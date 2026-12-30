@@ -1434,7 +1434,8 @@ export class Story {
       this.idle = 0;
     }
     this.ground(me, dt);
-    if (this.free || this.sent) this.walkPal(dt);
+    // while people talk, a partner who is already close stays put and keeps facing you
+    if ((this.free && (!this.busy || this.human || me.pos.distanceTo(pal.pos) > 3)) || this.sent) this.walkPal(dt);
     this.plates();
     a.update(t, dt);
     this.sky?.update(t, dt);

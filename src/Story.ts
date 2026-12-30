@@ -4,6 +4,7 @@ import { $, btn, cable, CHROME, cyl, E, focus, glow, halo, PAINT, place, portrai
 import { TILE, type Cell } from './Grid';
 import { AFTER, L, type Line, type Who } from './lines';
 import { DRAIN, YARD } from './maps';
+import { mags, teo } from './heroes';
 import { boltz, LOOKS, person } from './people';
 import { Coop } from './coop';
 import { LocalLog, RoomLog, type Ev, type Log, type Pos } from './net';
@@ -292,8 +293,8 @@ export class Story {
   private makeFaces(): void {
     if (this.faces.size) return;
     const shot = (who: Who, r: Rig, d: number): void => { this.faces.set(who, portrait(r, d)); r.dispose(); };
-    shot('MAGS', person(LOOKS.mags), 1.75);
-    shot('TEO', person(LOOKS.teo), 1.75);
+    shot('MAGS', mags(), 1.2);
+    shot('TEO', teo(), 1.2);
     shot('INES', person(LOOKS.ines), 1.75);
     shot('SAL', person(LOOKS.sal), 1.75);
     shot('BOLTZ', boltz(), 3.1);
@@ -948,8 +949,8 @@ export class Story {
     const { scene } = E.app.stage;
     const area = (this.area = new Area({ ...(kind === 'yard' ? YARD : DRAIN) }, kind === 'yard'));
     const other = this.save.who === 'mags' ? 'teo' : 'mags';
-    this.me = new Walker(person(LOOKS[this.save.who]));
-    this.pal = new Walker(person(LOOKS[other]));
+    this.me = new Walker(this.save.who === 'mags' ? mags() : teo());
+    this.pal = new Walker(other === 'mags' ? mags() : teo());
     if (kind === 'yard') this.dressYard(area);
     else this.dressDrain(area);
     area.finish();

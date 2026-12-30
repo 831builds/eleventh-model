@@ -1,6 +1,7 @@
 // Plays the prologue by itself from one checkpoint to the next. node tests/tale.mjs <yard|drain|gate|door|won> [WxH] [mags|teo]
 import { boot } from './boot.mjs';
 import fs from 'node:fs';
+import { see } from './see.mjs';
 fs.mkdirSync('/tmp/shots', { recursive: true });
 const at = process.argv[2], [w, h] = (process.argv[3] ?? '844x390').split('x').map(Number), who = process.argv[4] ?? 'mags';
 const fresh = true;
@@ -11,6 +12,7 @@ await p.exposeFunction('snap', async (n) => {
   await p.screenshot({ path: `/tmp/shots/${at}-${n}.png`, timeout: 60000 });
   await p.evaluate(() => { game.dev.draw = false; eleventh.app.clock.resume(); window.held = false; });
 });
+await p.evaluate(see);
 const out = await p.evaluate(async ({ at, who, fresh }) => {
   const g = window.game, E = window.eleventh, S = E.story, log = [], sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   g.dev.draw = false;
@@ -92,5 +94,8 @@ const out = await p.evaluate(async ({ at, who, fresh }) => {
   await sleep(300);
   return { at, end: read(), err, fights, log, sec: Math.round((performance.now() - t0) / 1000), pos: S.area && [S.cell(S.me), S.cell(S.pal)] };
 }, { at, who, fresh });
+const seen = await p.evaluate(() => window.seen);
 console.log(JSON.stringify(out), errs.slice(0, 5));
+console.log('rules in CLAUDE.md:', seen.bad.length ? 'BROKEN ' + JSON.stringify(seen.bad, null, 1) : 'kept', 'looks at dialogue ' + seen.talks, 'at enemies ' + seen.foes);
+if (seen.bad.length || !seen.talks || !seen.foes) process.exitCode = 1;
 await end();

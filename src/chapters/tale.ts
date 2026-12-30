@@ -9,6 +9,7 @@ import { Walker } from '../Walker';
 import type { Area, Theme } from '../Area';
 import { house } from '../town';
 import { CAST } from '../cast';
+import { OVER } from '../clutter';
 import { PROPS } from '../props';
 
 export interface PartDef {
@@ -105,9 +106,10 @@ export class Tale {
       const [name, o] = typeof p === 'string' ? [p, {}] : p;
       const f = PROPS[name];
       if (!f) throw new Error(`No prop ${name}`);
-      f(a.props, a, c * TILE, r * TILE, { ...o, c, r, first: this.grid.cell(ch).c === c && this.grid.cell(ch).r === r });
+      a.prop((b, q) => f(b, q, c * TILE, r * TILE, { ...o, c, r, first: this.grid.cell(ch).c === c && this.grid.cell(ch).r === r }), OVER[name]);
     };
     if (def.map.sections) { a.dresser = put; a.raiser = house; } else rows.forEach((row, r) => [...row].forEach((_, c) => put(a, c, r)));
+    for (const [name, c, r, o] of def.map.more ?? []) { if (!PROPS[name]) throw new Error(`No prop ${name}`); a.prop((b, q) => PROPS[name](b, q, c * TILE + (o?.x ?? 0), r * TILE + (o?.z ?? 0), { ...o, c, r, first: true }), OVER[name]); }
     // a place somebody only comes to later is not in your way yet (a small v is the rest of the van)
     for (const ch of def.map.solid ?? '') if (!def.props?.[ch] && !def.people?.[ch] && !def.map.blocks?.some((b) => b.id === ch) && !(ch === 'v' && def.props?.V)) this.grid.empty.add(ch);
     for (const [ch, [who, o]] of Object.entries(def.people ?? {})) this.person(ch, who, o);

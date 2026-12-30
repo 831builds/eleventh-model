@@ -1882,3 +1882,6 @@ h3.sect:not(:first-child) {
 .peek .show { display: grid; grid-template-columns: 210fr 250fr; gap: 8px; margin: 7px 0 5px; }
 .peek canvas { width: 100%; display: block; border-radius: 5px; background: #121b2e; }
 .peek canvas.none { visibility: hidden; }
+
+/* the corners of a place are a little darker, so the eye goes to the middle */
+.tale-ui::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, transparent 52%, #04060ab0 100%); }

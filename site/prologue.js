@@ -2,7 +2,19 @@
 var { Group, Mesh, Vector2, Vector3, Color, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, BoxGeometry, PointLight, DirectionalLight, PerspectiveCamera, FogExp2, Scene } = window.eleventh.three;
 // src/engine.ts
 var E = window.eleventh;
-var { rbox: rbox$2, cyl: cyl$1, ball: ball$1, ring: ring$1, cable: cable$1, glow, PAINT, STEEL, CHROME, RUBBER, CERAMIC, PropBuilder, Rig, texture, glowDot, signCanvas, towerCanvas } = E.kit;
+var { rbox: rbox$2, cyl: cyl$1, ball: ball$1, ring: ring$1, cable: cable$1, glow, PAINT, STEEL, CHROME, RUBBER, CERAMIC, Rig, texture, glowDot, signCanvas, towerCanvas } = E.kit;
+/** Things built for the story get soft dirt instead of the arena's scratches. look.ts says how. */
+var soften = null;
+var softenWith = (f) => {
+	soften = f;
+};
+var PropBuilder = class extends E.kit.PropBuilder {
+	build(rim, power) {
+		const m = super.build(rim, power);
+		soften?.(m);
+		return m;
+	}
+};
 var $ = E.dom;
 var btn = E.btn;
 function ripple() {
@@ -32,6 +44,7 @@ function focus(x, y, z, lamp) {
 /** Which place is on show: the repo yard, the drain dressed for a fight, or the story's own ground. */
 function place(name) {
 	const s = E.app.stage;
+	E.lite.uLitOn.value = 0;
 	const out = name === "yard" || name === "street";
 	const story = name === "street" || name === "tunnel" || name === "town";
 	s.yardSet.visible = name === "yard";
@@ -107,6 +120,18 @@ function place(name) {
 		]
 	] : null;
 }
+/** The light and the weather of one place, on top of `place`. */
+function mood(k) {
+	const s = E.app.stage;
+	s.hemi.color.set(k.hemi[0]);
+	s.hemi.intensity = k.hemi[1];
+	s.key.color.set(k.key[0]);
+	s.key.intensity = k.key[1];
+	s.lamp.intensity = k.lamp;
+	s.scene.fog.color.set(k.fog[0]);
+	s.scene.fog.density = k.fog[1];
+	s.scene.background.copy(s.scene.fog.color);
+}
 /** A small picture of a character's head for the talk box. */
 function portrait(rig, dist) {
 	const { stage } = E.app;
@@ -124,9 +149,12 @@ function portrait(rig, dist) {
 	c.position.set(head.x + dist * .35, head.y + dist * .08, head.z + dist);
 	c.lookAt(head);
 	const r = stage.renderer;
+	const on = E.lite.uLitOn.value;
+	E.lite.uLitOn.value = 0;
 	r.setPixelRatio(1);
 	r.setSize(176, 176, false);
 	r.render(s, c);
+	E.lite.uLitOn.value = on;
 	const url = r.domElement.toDataURL("image/jpeg", .85);
 	stage.resize(stage.w, stage.h);
 	s.remove(rig.root);
@@ -235,9 +263,10 @@ function sign$1(s, x, y, z, k = 1.5) {
 	q.userData.own = true;
 	return q;
 }
+var dot = null;
 function halo(size, color, x, y, z) {
 	const h = new Mesh(new PlaneGeometry(size, size), new MeshBasicMaterial({
-		map: glowDot(),
+		map: dot ??= glowDot(),
 		color,
 		transparent: true,
 		blending: THREE_ADD,
@@ -245,6 +274,7 @@ function halo(size, color, x, y, z) {
 		fog: false
 	}));
 	h.position.set(x, y, z);
+	h.userData.halo = [size, color];
 	return h;
 }
 var THREE_ADD = 2;
@@ -259,6 +289,7 @@ var Grid = class {
 	/** Solid letters with nobody there right now: somebody comes later, or has left. You can walk through. */
 	empty = /* @__PURE__ */ new Set();
 	/** Somebody stands on this letter. To walk past they are as wide as a person, not as wide as the tile. Paths and boxes still go round. */
+	full = /* @__PURE__ */ new Set();
 	folk = /* @__PURE__ */ new Map();
 	blocks;
 	names = /* @__PURE__ */ new Map();
@@ -273,6 +304,7 @@ var Grid = class {
 				r
 			});
 		}));
+		for (const [, c, r, o] of def.more ?? []) if (!o?.flat) for (let y = 0; y < (o?.h ?? 1); y++) for (let x = 0; x < (o?.w ?? 1); x++) this.full.add((r + y) * this.w + c + x);
 		for (const [id, [c, r]] of Object.entries(def.marks ?? {})) this.names.set(id, {
 			c,
 			r
@@ -322,7 +354,7 @@ var Grid = class {
 	}
 	passable(c, r) {
 		const k = this.kind(c, r);
-		if (k === "void" || k === "wall") return false;
+		if (k === "void" || k === "wall" || this.full.has(r * this.w + c)) return false;
 		const ch = this.ch(c, r);
 		if (this.def.solid?.includes(ch) && !this.empty.has(ch)) return false;
 		if (this.def.gates?.includes(ch) && !this.opened.has(ch)) return false;
@@ -339,6 +371,10 @@ var Grid = class {
 		return 0;
 	}
 	/** Free, or only somebody standing on it. */
+	/** Something that is only there to look at stands here. */
+	taken(c, r) {
+		return this.full.has(r * this.w + c);
+	}
 	roomy(c, r) {
 		return this.passable(c, r) || this.folk.has(this.ch(c, r)) && !this.blockAt(c, r) && this.kind(c, r) === "floor";
 	}
@@ -422,6 +458,3686 @@ var Grid = class {
 		return me;
 	}
 };
+// src/look.ts
+/** What places are made of. Every place has a skin: its floor, its walls, its light and its weather.
+*  The floor is two pictures: a small one that repeats (grain, joints, boards) and one as big as the whole place, on which
+*  dirt, puddles, painted lines, shadows under things and wear are painted. Lamps are painted too, into a third picture
+*  that every surface and every person in the place looks up, so a hundred lamps cost as much as none. */
+var NIGHT = {
+	hemi: ["#7d8ba8", .66],
+	key: ["#a9bbdc", 1.2],
+	fog: ["#0a0f18", .012],
+	lamp: 15
+};
+var skin = (s) => ({
+	...NIGHT,
+	lit: 3,
+	...s
+});
+var SKINS = {
+	yard: skin({
+		lit: 6.5,
+		ground: "concrete",
+		floor: "#626870",
+		dirt: "#23272c",
+		wet: .8,
+		wear: .8,
+		wall: "fence",
+		tint: "#8d959f",
+		cap: "#5a6068",
+		trim: "#7b838d",
+		out: "#1c2229"
+	}),
+	drain: skin({
+		ground: "concrete",
+		floor: "#5a5650",
+		dirt: "#1d1c19",
+		wet: 1,
+		wear: 1,
+		wall: "brick",
+		tint: "#8a7566",
+		cap: "#0d0e11",
+		trim: "#4f4a43",
+		hemi: ["#8d94a4", .5],
+		key: ["#ffd9b0", .9],
+		fog: ["#08090c", .018]
+	}),
+	market: skin({
+		ground: "planks",
+		floor: "#76583e",
+		dirt: "#221812",
+		wet: .55,
+		wear: 1,
+		wall: "concrete",
+		tint: "#7d7873",
+		cap: "#0e0d0e",
+		trim: "#57504a",
+		hemi: ["#8a86a0", .42],
+		key: ["#a9b4d8", .7],
+		fog: ["#0c0a0d", .012],
+		lamp: 14,
+		lit: 3.6
+	}),
+	low: skin({
+		ground: "pavers",
+		floor: "#5f5b57",
+		dirt: "#1b1b1a",
+		wet: 1,
+		wear: 1,
+		wall: "brick",
+		tint: "#8b6f5e",
+		cap: "#0c0d0f",
+		trim: "#4a453f",
+		hemi: ["#7f8ba0", .42],
+		key: ["#c9d2e6", .7],
+		fog: ["#080a0d", .017],
+		lit: 3.4
+	}),
+	lot: skin({
+		lit: 8.5,
+		ground: "asphalt",
+		floor: "#4b4f56",
+		dirt: "#15181d",
+		wet: .9,
+		wear: 1,
+		wall: "fence",
+		tint: "#8a929c",
+		cap: "#5c636c",
+		trim: "#8a929c",
+		out: "#14181e"
+	}),
+	sub: skin({
+		lit: 6,
+		ground: "gravel",
+		floor: "#6c6f72",
+		dirt: "#23272b",
+		wet: .4,
+		wear: .4,
+		wall: "fence",
+		tint: "#97a0a8",
+		cap: "#6a7178",
+		trim: "#9aa2aa",
+		out: "#1a1f24"
+	}),
+	ward: skin({
+		ground: "vinyl",
+		floor: "#8fa3a6",
+		dirt: "#6d7c80",
+		wet: 0,
+		wear: .2,
+		wall: "clean",
+		tint: "#c9d3d1",
+		cap: "#10151a",
+		trim: "#5f8f92",
+		hemi: ["#9fb6c8", .42],
+		key: ["#cfe0f0", .75],
+		fog: ["#0a1015", .01],
+		lamp: 12,
+		lit: 3
+	}),
+	flats: skin({
+		ground: "tiles",
+		floor: "#7d6f63",
+		dirt: "#2a231d",
+		wet: .1,
+		wear: .9,
+		wall: "plaster",
+		tint: "#c4b596",
+		cap: "#100e0d",
+		trim: "#6b5a48",
+		hemi: ["#a39a94", .4],
+		key: ["#e6d3b8", .65],
+		fog: ["#0c0a09", .013],
+		lit: 3.4
+	}),
+	cold: skin({
+		ground: "raised",
+		floor: "#b8c4cc",
+		dirt: "#7f8f9c",
+		wet: 0,
+		wear: .15,
+		wall: "cold",
+		tint: "#c3d2dc",
+		cap: "#0b1118",
+		trim: "#6fa9c4",
+		hemi: ["#9cc4e6", .45],
+		key: ["#cfe6ff", .7],
+		fog: ["#0a1620", .016],
+		lamp: 9,
+		lit: 2.8
+	}),
+	port: skin({
+		lit: 8.5,
+		ground: "asphalt",
+		floor: "#4c5159",
+		dirt: "#171b21",
+		wet: 1,
+		wear: .9,
+		wall: "fence",
+		tint: "#8f979f",
+		cap: "#6a7077",
+		trim: "#8f979f",
+		out: "#10161d"
+	}),
+	wharf: skin({
+		lit: 6.5,
+		ground: "concrete",
+		floor: "#5f646b",
+		dirt: "#1d2126",
+		wet: .8,
+		wear: 1,
+		wall: "fence",
+		tint: "#8f979f",
+		cap: "#6a7077",
+		trim: "#c79a1c",
+		out: "#0c1a24"
+	}),
+	customs: skin({
+		ground: "terrazzo",
+		floor: "#8f897e",
+		dirt: "#5f584e",
+		wet: 0,
+		wear: .25,
+		wall: "panel",
+		tint: "#b9b29c",
+		cap: "#11110f",
+		trim: "#4f6b58",
+		hemi: ["#c2c0b4", .48],
+		key: ["#fff0d4", .7],
+		fog: ["#0e0e0c", .01],
+		lamp: 12,
+		lit: 2.8
+	}),
+	office: skin({
+		ground: "carpet",
+		floor: "#6d5f57",
+		dirt: "#3a302a",
+		wet: 0,
+		wear: .15,
+		wall: "panel",
+		tint: "#cfc6b4",
+		cap: "#0f1114",
+		trim: "#8a6a48",
+		hemi: ["#bfc6cc", .45],
+		key: ["#ffeed2", .7],
+		fog: ["#0c0e11", .01],
+		lamp: 12,
+		lit: 2.8
+	}),
+	crane: skin({
+		lit: 5,
+		ground: "steel",
+		floor: "#5b626a",
+		dirt: "#1e2226",
+		wet: .7,
+		wear: 1,
+		wall: "steel",
+		tint: "#c07a34",
+		cap: "#0c0f13",
+		trim: "#d9822a",
+		hemi: ["#7f9cc4", .5],
+		key: ["#b7cdf0", 1],
+		fog: ["#0a1119", .013]
+	}),
+	ship: skin({
+		ground: "steel",
+		floor: "#5f4b44",
+		dirt: "#1f1613",
+		wet: .6,
+		wear: 1,
+		wall: "steel",
+		tint: "#7d8f86",
+		cap: "#0c0c0e",
+		trim: "#8a5f3c",
+		hemi: ["#86a0b0", .4],
+		key: ["#bcd6e6", .65],
+		fog: ["#080c10", .017],
+		lit: 3.4
+	}),
+	hold: skin({
+		ground: "steel",
+		floor: "#46535c",
+		dirt: "#141b20",
+		wet: .5,
+		wear: 1,
+		wall: "steel",
+		tint: "#6f8894",
+		cap: "#090d11",
+		trim: "#6fa9c4",
+		hemi: ["#7fa8c8", .4],
+		key: ["#b4dcf4", .6],
+		fog: ["#07101a", .02],
+		lit: 3.2
+	})
+};
+var rand$1 = (seed) => {
+	let s = seed >>> 0;
+	return () => {
+		s = s + 0x6d2b79f5 >>> 0;
+		let t = Math.imul(s ^ s >>> 15, 1 | s);
+		t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+		return ((t ^ t >>> 14) >>> 0) / 4294967296;
+	};
+};
+function paper$1(w, h, f) {
+	const c = document.createElement("canvas");
+	c.width = w;
+	c.height = h;
+	f(c.getContext("2d", { willReadFrequently: true }));
+	return c;
+}
+var grey = (v, a = 1) => {
+	const g = Math.max(0, Math.min(255, Math.round(v)));
+	return `rgba(${g},${g},${g},${a})`;
+};
+/** Draws near an edge appear on the other side too, so the picture repeats without a seam. */
+var round = (w, h, f) => {
+	for (const x of [
+		0,
+		-w,
+		w
+	]) for (const y of [
+		0,
+		-h,
+		h
+	]) f(x, y);
+};
+function grain(c, w, h, r, k) {
+	const d = c.getImageData(0, 0, w, h);
+	for (let i = 0; i < d.data.length; i += 4) {
+		const v = (r() + r() - 1) * k;
+		d.data[i] += v;
+		d.data[i + 1] += v;
+		d.data[i + 2] += v;
+	}
+	c.putImageData(d, 0, 0);
+}
+var half = (c) => paper$1(c.width / 2, c.height / 2, (x) => x.drawImage(c, 0, 0, c.width / 2, c.height / 2));
+/** How bumpy a surface is, from how light its picture is. */
+function bumps(src, k) {
+	const { width: w, height: h } = src;
+	const a = src.getContext("2d").getImageData(0, 0, w, h).data;
+	return paper$1(w, h, (c) => {
+		const o = c.createImageData(w, h);
+		const at = (x, y) => a[((y + h) % h * w + (x + w) % w) * 4 + 1] / 255;
+		for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+			const dx = (at(x - 1, y) - at(x + 1, y)) * k;
+			const dy = (at(x, y + 1) - at(x, y - 1)) * k;
+			const l = 1 / Math.hypot(dx, dy, 1);
+			const i = (y * w + x) * 4;
+			o.data[i] = (dx * l * .5 + .5) * 255;
+			o.data[i + 1] = (dy * l * .5 + .5) * 255;
+			o.data[i + 2] = (l * .5 + .5) * 255;
+			o.data[i + 3] = 255;
+		}
+		c.putImageData(o, 0, 0);
+	});
+}
+/** Metres one picture covers, how rough it is, how deep the bumps are, and how to draw it on 512 dots in greys around 128. */
+var GROUND = {
+	asphalt: [
+		3,
+		.86,
+		1.5,
+		(c, r) => {
+			for (let i = 0; i < 2600; i++) {
+				c.fillStyle = grey(r() < .55 ? 95 + r() * 30 : 140 + r() * 45, .55);
+				const x = r() * 512, y = r() * 512, s = .8 + r() * 1.8;
+				round(512, 512, (a, b) => {
+					c.beginPath();
+					c.arc(x + a, y + b, s, 0, 7);
+					c.fill();
+				});
+			}
+			c.lineWidth = 1.4;
+			for (let i = 0; i < 4; i++) {
+				let x = r() * 512, y = r() * 512, t = r() * 6;
+				c.strokeStyle = grey(58, .75);
+				c.beginPath();
+				c.moveTo(x, y);
+				for (let k = 0; k < 16; k++) {
+					t += (r() - .5) * 1.1;
+					x += Math.cos(t) * 9;
+					y += Math.sin(t) * 9;
+					c.lineTo(x, y);
+				}
+				c.stroke();
+			}
+			grain(c, 512, 512, r, 26);
+		}
+	],
+	concrete: [
+		4,
+		.78,
+		1.2,
+		(c, r) => {
+			for (let i = 0; i < 60; i++) {
+				const x = r() * 512, y = r() * 512, s = 20 + r() * 70;
+				const g = c.createRadialGradient(x, y, 0, x, y, s);
+				const v = r() < .5 ? 108 : 146;
+				g.addColorStop(0, grey(v, .35));
+				g.addColorStop(1, grey(v, 0));
+				c.fillStyle = g;
+				c.fillRect(x - s, y - s, s * 2, s * 2);
+			}
+			for (let i = 0; i < 90; i++) {
+				c.fillStyle = grey(80, .7);
+				c.beginPath();
+				c.arc(r() * 512, r() * 512, .7 + r() * 1.4, 0, 7);
+				c.fill();
+			}
+			for (let i = 0; i < 3; i++) {
+				let x = r() * 512, y = r() * 512, t = r() * 6;
+				c.strokeStyle = grey(70, .7);
+				c.lineWidth = 1;
+				c.beginPath();
+				c.moveTo(x, y);
+				for (let k = 0; k < 14; k++) {
+					t += r() - .5;
+					x += Math.cos(t) * 8;
+					y += Math.sin(t) * 8;
+					c.lineTo(x, y);
+				}
+				c.stroke();
+			}
+			c.fillStyle = grey(52);
+			c.fillRect(0, 0, 512, 3);
+			c.fillRect(0, 0, 3, 512);
+			c.fillStyle = grey(165, .8);
+			c.fillRect(0, 3, 512, 2);
+			c.fillRect(3, 0, 2, 512);
+			grain(c, 512, 512, r, 12);
+		}
+	],
+	planks: [
+		4,
+		.66,
+		2.2,
+		(c, r) => {
+			for (let i = 0; i < 16; i++) {
+				const y = i * 32;
+				const cut = 40 + r() * 430;
+				for (const [x, w] of [[0, cut], [cut, 512 - cut]]) {
+					const v = 100 + r() * 58;
+					c.fillStyle = grey(v);
+					c.fillRect(x, y, w, 32);
+					for (let k = 0; k < 9; k++) {
+						c.fillStyle = grey(v + (r() - .6) * 44, .5);
+						const q = y + 2 + r() * 28;
+						c.fillRect(x, q, w, .7 + r() * 1.5);
+					}
+					if (r() < .4) {
+						const kx = x + r() * w, ky = y + 8 + r() * 16;
+						c.fillStyle = grey(v - 40, .8);
+						c.beginPath();
+						c.ellipse(kx, ky, 5, 3, 0, 0, 7);
+						c.fill();
+					}
+					c.fillStyle = grey(48);
+					c.fillRect(x, y, 2.5, 32);
+					for (const n of [x + 8, x + w - 6]) for (const m of [8, 24]) {
+						c.beginPath();
+						c.arc(n, y + m, 1.6, 0, 7);
+						c.fill();
+					}
+				}
+				c.fillStyle = grey(30);
+				c.fillRect(0, y, 512, 3);
+				c.fillStyle = grey(170, .5);
+				c.fillRect(0, y + 3, 512, 1.5);
+			}
+			grain(c, 512, 512, r, 14);
+		}
+	],
+	pavers: [
+		2,
+		.62,
+		2.4,
+		(c, r) => {
+			c.fillStyle = grey(52);
+			c.fillRect(0, 0, 512, 512);
+			for (let j = 0; j < 16; j++) for (let i = -1; i < 8; i++) {
+				const v = 104 + r() * 52;
+				c.fillStyle = grey(v);
+				const x = i * 64 + j % 2 * 32;
+				const w = v;
+				c.beginPath();
+				c.roundRect(x + 2, j * 32 + 2, 60, 28, 5);
+				c.fill();
+				if (i === -1 || i === 7) {
+					c.beginPath();
+					c.roundRect(x + 2 + (i < 0 ? 512 : -512), j * 32 + 2, 60, 28, 5);
+					c.fillStyle = grey(w);
+					c.fill();
+				}
+			}
+			grain(c, 512, 512, r, 24);
+		}
+	],
+	vinyl: [
+		4,
+		.3,
+		.25,
+		(c, r) => {
+			for (let i = 0; i < 2200; i++) {
+				c.fillStyle = grey(112 + r() * 36, .45);
+				c.fillRect(r() * 512, r() * 512, 1 + r() * 2, 1 + r() * 2);
+			}
+			for (let i = 0; i < 26; i++) {
+				c.strokeStyle = grey(96, .22);
+				c.lineWidth = 1;
+				const x = r() * 512, y = r() * 512;
+				c.beginPath();
+				c.arc(x, y, 20 + r() * 90, r() * 6, r() * 6 + .5);
+				c.stroke();
+			}
+			for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) if ((i + j) % 2) {
+				c.fillStyle = grey(112, .4);
+				c.fillRect(i * 128, j * 128, 128, 128);
+			}
+			c.fillStyle = grey(84, .8);
+			for (let i = 0; i < 4; i++) {
+				c.fillRect(0, i * 128, 512, 2);
+				c.fillRect(i * 128, 0, 2, 512);
+			}
+		}
+	],
+	raised: [
+		2.4,
+		.34,
+		1,
+		(c, r) => {
+			for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+				c.fillStyle = grey(126 + (r() - .5) * 12);
+				c.fillRect(i * 128, j * 128, 128, 128);
+				if (i === 1 && j === 0 || i === 3 && j === 2) {
+					c.fillStyle = grey(38);
+					for (let y = 0; y < 9; y++) for (let x = 0; x < 9; x++) {
+						c.beginPath();
+						c.arc(i * 128 + 16 + x * 12, j * 128 + 16 + y * 12, 3.4, 0, 7);
+						c.fill();
+					}
+				}
+				c.strokeStyle = grey(66);
+				c.lineWidth = 3;
+				c.strokeRect(i * 128, j * 128, 128, 128);
+				c.strokeStyle = grey(160, .6);
+				c.lineWidth = 1;
+				c.strokeRect(i * 128 + 2.5, j * 128 + 2.5, 123, 123);
+			}
+			grain(c, 512, 512, r, 7);
+		}
+	],
+	steel: [
+		4,
+		.5,
+		2,
+		(c, r) => {
+			for (let i = 0; i < 40; i++) {
+				const x = r() * 512, y = r() * 512, s = 14 + r() * 60;
+				const g = c.createRadialGradient(x, y, 0, x, y, s);
+				g.addColorStop(0, grey(r() < .6 ? 100 : 150, .4));
+				g.addColorStop(1, grey(128, 0));
+				c.fillStyle = g;
+				c.fillRect(x - s, y - s, s * 2, s * 2);
+			}
+			c.lineCap = "round";
+			c.lineWidth = 4;
+			for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+				const X = x * 32 + 16, Y = y * 32 + 16, s = (x + y) % 2 ? 1 : -1;
+				c.strokeStyle = grey(86, .55);
+				c.beginPath();
+				c.moveTo(X - 7, Y - 5 * s + 2);
+				c.lineTo(X + 7, Y + 5 * s + 2);
+				c.stroke();
+				c.strokeStyle = grey(168, .6);
+				c.beginPath();
+				c.moveTo(X - 7, Y - 5 * s);
+				c.lineTo(X + 7, Y + 5 * s);
+				c.stroke();
+			}
+			c.fillStyle = grey(50);
+			c.fillRect(0, 0, 512, 4);
+			c.fillRect(0, 0, 4, 512);
+			c.fillStyle = grey(178, .7);
+			c.fillRect(0, 4, 512, 3);
+			c.fillRect(4, 0, 3, 512);
+			for (let i = 0; i < 16; i++) for (const [x, y] of [[i * 32 + 16, 16], [16, i * 32 + 16]]) {
+				c.fillStyle = grey(180);
+				c.beginPath();
+				c.arc(x, y, 3.4, 0, 7);
+				c.fill();
+				c.fillStyle = grey(80);
+				c.beginPath();
+				c.arc(x, y + 2, 2.4, 0, 7);
+				c.fill();
+			}
+			grain(c, 512, 512, r, 16);
+		}
+	],
+	carpet: [
+		2,
+		.95,
+		1,
+		(c, r) => {
+			for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) {
+				c.fillStyle = grey((i + j) % 2 ? 122 : 134);
+				c.fillRect(i * 128, j * 128, 128, 128);
+				for (let k = 0; k < 42; k++) {
+					c.fillStyle = grey(100 + r() * 60, .3);
+					(i + j) % 2 ? c.fillRect(i * 128 + r() * 126, j * 128, 1.6, 128) : c.fillRect(i * 128, j * 128 + r() * 126, 128, 1.6);
+				}
+			}
+			grain(c, 512, 512, r, 34);
+		}
+	],
+	gravel: [
+		2.4,
+		.92,
+		3,
+		(c, r) => {
+			c.fillStyle = grey(70);
+			c.fillRect(0, 0, 512, 512);
+			for (let i = 0; i < 2600; i++) {
+				const x = r() * 512, y = r() * 512, s = 4 + r() * 8, t = r() * 3, v = 84 + r() * 100, q = .6 + r() * .35;
+				round(512, 512, (a, b) => {
+					if (x + a < -14 || x + a > 526 || y + b < -14 || y + b > 526) return;
+					c.fillStyle = grey(44, .6);
+					c.beginPath();
+					c.ellipse(x + a + 1, y + b + 2, s, s * q, t, 0, 7);
+					c.fill();
+					c.fillStyle = grey(v);
+					c.beginPath();
+					c.ellipse(x + a, y + b, s, s * q, t, 0, 7);
+					c.fill();
+				});
+			}
+			grain(c, 512, 512, r, 16);
+		}
+	],
+	tiles: [
+		2.4,
+		.42,
+		1.4,
+		(c, r) => {
+			c.fillStyle = grey(66);
+			c.fillRect(0, 0, 512, 512);
+			const n = 8, s = 512 / n;
+			for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+				c.fillStyle = grey(((i + j) % 2 ? 104 : 146) + (r() - .5) * 16);
+				c.fillRect(i * s + 1.5, j * s + 1.5, 61, 61);
+				if (r() < .07) {
+					c.strokeStyle = grey(60, .8);
+					c.lineWidth = 1.3;
+					c.beginPath();
+					c.moveTo(i * s + r() * s, j * s + 2);
+					c.lineTo(i * s + r() * s, j * s + s - 2);
+					c.stroke();
+				}
+			}
+			grain(c, 512, 512, r, 10);
+		}
+	],
+	terrazzo: [
+		3,
+		.3,
+		.3,
+		(c, r) => {
+			for (let i = 0; i < 3400; i++) {
+				c.fillStyle = grey(r() < .5 ? 92 + r() * 24 : 140 + r() * 50, .7);
+				const x = r() * 512, y = r() * 512, s = 1.5 + r() * 3.6;
+				c.beginPath();
+				c.moveTo(x, y - s);
+				c.lineTo(x + s, y + s * .3);
+				c.lineTo(x - s * .7, y + s);
+				c.fill();
+			}
+			c.fillStyle = grey(176);
+			c.fillRect(0, 0, 512, 3);
+			c.fillRect(0, 0, 3, 512);
+		}
+	]
+};
+/** Walls: 8 metres wide and 4 high, in color. Greys are tinted by the skin. */
+var WALLS = {
+	brick: [
+		.85,
+		2.4,
+		(c, r) => {
+			c.fillStyle = "#6b625a";
+			c.fillRect(0, 0, 1024, 512);
+			for (let j = 0; j < 52; j++) for (let i = -1; i < 33; i++) {
+				const v = 168 + r() * 62;
+				c.fillStyle = `rgb(${v},${v * (.86 + r() * .08)},${v * (.78 + r() * .08)})`;
+				c.fillRect(i * 32 + j % 2 * 16 + 1, j * 9.85 + 1, 30, 8);
+			}
+			streaks(c, r, 34, "30,28,24");
+			grain(c, 1024, 512, r, 20);
+		}
+	],
+	concrete: [
+		.85,
+		1.2,
+		(c, r) => {
+			c.fillStyle = "#c4c2be";
+			c.fillRect(0, 0, 1024, 512);
+			blots(c, r, 70);
+			for (let i = 0; i < 4; i++) {
+				c.fillStyle = "rgba(40,38,36,.75)";
+				c.fillRect(i * 256, 0, 3, 512);
+				for (const x of [48, 208]) for (const y of [
+					90,
+					256,
+					420
+				]) {
+					c.fillStyle = "rgba(40,38,36,.8)";
+					c.beginPath();
+					c.arc(i * 256 + x, y, 5, 0, 7);
+					c.fill();
+					c.fillStyle = "rgba(250,250,250,.35)";
+					c.beginPath();
+					c.arc(i * 256 + x, y + 2, 3, 0, 7);
+					c.fill();
+				}
+			}
+			c.fillStyle = "rgba(40,38,36,.7)";
+			c.fillRect(0, 168, 1024, 2);
+			c.fillRect(0, 340, 1024, 2);
+			streaks(c, r, 46, "36,32,28");
+			grain(c, 1024, 512, r, 14);
+		}
+	],
+	ribbed: [
+		.6,
+		3,
+		(c, r) => {
+			for (let i = 0; i < 64; i++) {
+				const g = c.createLinearGradient(i * 16, 0, i * 16 + 16, 0);
+				g.addColorStop(0, "#8d8d8d");
+				g.addColorStop(.35, "#e6e6e6");
+				g.addColorStop(.7, "#cfcfcf");
+				g.addColorStop(1, "#7c7c7c");
+				c.fillStyle = g;
+				c.fillRect(i * 16, 0, 16, 512);
+			}
+			c.fillStyle = "rgba(40,40,40,.6)";
+			c.fillRect(0, 170, 1024, 3);
+			c.fillRect(0, 340, 1024, 3);
+			streaks(c, r, 40, "96,52,26");
+			grain(c, 1024, 512, r, 10);
+		}
+	],
+	clean: [
+		.45,
+		.8,
+		(c, r) => {
+			c.fillStyle = "#eef0ee";
+			c.fillRect(0, 0, 1024, 512);
+			blots(c, r, 24, .12);
+			c.fillStyle = "rgba(96,160,158,.55)";
+			c.fillRect(0, 372, 1024, 140);
+			c.fillStyle = "#f7f8f6";
+			c.fillRect(0, 362, 1024, 12);
+			c.fillStyle = "rgba(30,50,54,.4)";
+			c.fillRect(0, 374, 1024, 4);
+			c.fillStyle = "#4c5d60";
+			c.fillRect(0, 494, 1024, 18);
+			for (let i = 0; i < 6; i++) {
+				c.fillStyle = "rgba(60,76,80,.45)";
+				c.fillRect(i * 170.6, 0, 2, 362);
+			}
+			for (let i = 0; i < 50; i++) {
+				c.fillStyle = "rgba(40,40,40,.18)";
+				c.fillRect(r() * 1024, 400 + r() * 80, 8 + r() * 40, 1 + r() * 2);
+			}
+			grain(c, 1024, 512, r, 5);
+		}
+	],
+	plaster: [
+		.8,
+		.9,
+		(c, r) => {
+			c.fillStyle = "#efe6d2";
+			c.fillRect(0, 0, 1024, 512);
+			blots(c, r, 60, .3);
+			c.fillStyle = "rgba(70,104,92,.82)";
+			c.fillRect(0, 330, 1024, 182);
+			c.fillStyle = "rgba(38,58,52,.9)";
+			c.fillRect(0, 326, 1024, 6);
+			for (let i = 0; i < 22; i++) {
+				const x = r() * 1024, y = 40 + r() * 440;
+				c.fillStyle = "rgba(150,136,118,.95)";
+				c.beginPath();
+				for (let k = 0; k < 9; k++) {
+					const t = k / 9 * 6.28, q = 6 + r() * 26;
+					c.lineTo(x + Math.cos(t) * q, y + Math.sin(t) * q * .7);
+				}
+				c.fill();
+			}
+			c.fillStyle = "#4a3b2e";
+			c.fillRect(0, 490, 1024, 22);
+			streaks(c, r, 34, "80,62,40");
+			grain(c, 1024, 512, r, 10);
+		}
+	],
+	steel: [
+		.5,
+		1.8,
+		(c, r) => {
+			c.fillStyle = "#d6d6d4";
+			c.fillRect(0, 0, 1024, 512);
+			blots(c, r, 60, .3);
+			c.fillStyle = "rgba(110,42,30,.75)";
+			c.fillRect(0, 410, 1024, 102);
+			for (let i = 0; i < 8; i++) {
+				const x = i * 128;
+				const g = c.createLinearGradient(x, 0, x + 22, 0);
+				g.addColorStop(0, "#f2f2f0");
+				g.addColorStop(.5, "#b4b4b2");
+				g.addColorStop(1, "#5c5c5a");
+				c.fillStyle = g;
+				c.fillRect(x, 0, 22, 512);
+				for (let y = 18; y < 512; y += 34) {
+					c.fillStyle = "#8a8a88";
+					c.beginPath();
+					c.arc(x + 34, y, 3, 0, 7);
+					c.fill();
+					c.fillStyle = "rgba(255,255,255,.6)";
+					c.beginPath();
+					c.arc(x + 33, y - 1, 1.4, 0, 7);
+					c.fill();
+				}
+			}
+			c.fillStyle = "rgba(40,40,40,.6)";
+			c.fillRect(0, 172, 1024, 3);
+			c.fillStyle = "rgba(255,255,255,.4)";
+			c.fillRect(0, 175, 1024, 2);
+			streaks(c, r, 70, "104,54,26");
+			grain(c, 1024, 512, r, 12);
+		}
+	],
+	panel: [
+		.55,
+		1,
+		(c, r) => {
+			c.fillStyle = "#ece8dc";
+			c.fillRect(0, 0, 1024, 512);
+			for (let i = 0; i < 1024; i += 16) {
+				c.fillStyle = "rgba(120,112,92,.07)";
+				c.fillRect(i, 0, 8, 340);
+			}
+			c.fillStyle = "#7d5a3c";
+			c.fillRect(0, 340, 1024, 172);
+			for (let i = 0; i < 8; i++) {
+				c.fillStyle = "rgba(40,24,12,.55)";
+				c.fillRect(i * 128 + 10, 362, 108, 120);
+				c.fillStyle = "#8d6846";
+				c.fillRect(i * 128 + 14, 366, 100, 112);
+				for (let k = 0; k < 14; k++) {
+					c.fillStyle = "rgba(60,36,18,.16)";
+					c.fillRect(i * 128 + 14, 366 + r() * 110, 100, 1.5);
+				}
+			}
+			c.fillStyle = "#a27a52";
+			c.fillRect(0, 334, 1024, 10);
+			c.fillStyle = "rgba(30,18,10,.6)";
+			c.fillRect(0, 344, 1024, 4);
+			c.fillStyle = "#4a3322";
+			c.fillRect(0, 494, 1024, 18);
+			blots(c, r, 18, .12);
+			grain(c, 1024, 512, r, 6);
+		}
+	],
+	cold: [
+		.35,
+		.8,
+		(c, r) => {
+			c.fillStyle = "#eef4f8";
+			c.fillRect(0, 0, 1024, 512);
+			for (let i = 0; i < 7; i++) {
+				c.fillStyle = "rgba(70,100,124,.6)";
+				c.fillRect(i * 146.3, 0, 3, 512);
+				c.fillStyle = "rgba(255,255,255,.9)";
+				c.fillRect(i * 146.3 + 3, 0, 2, 512);
+			}
+			c.fillStyle = "rgba(70,150,190,.55)";
+			c.fillRect(0, 250, 1024, 10);
+			c.fillStyle = "#5c7484";
+			c.fillRect(0, 496, 1024, 16);
+			for (let i = 0; i < 420; i++) {
+				const x = r() * 1024, y = 512 - r() ** 2 * 190;
+				c.fillStyle = `rgba(255,255,255,${.25 + r() * .35})`;
+				c.beginPath();
+				c.arc(x, y, 1 + r() * 5, 0, 7);
+				c.fill();
+			}
+			grain(c, 1024, 512, r, 5);
+		}
+	]
+};
+function streaks(c, r, n, rgb) {
+	for (let i = 0; i < n; i++) {
+		const x = r() * 1024, y = r() * 300, h = 60 + r() * 260;
+		const g = c.createLinearGradient(0, y, 0, y + h);
+		g.addColorStop(0, `rgba(${rgb},${.12 + r() * .28})`);
+		g.addColorStop(1, `rgba(${rgb},0)`);
+		c.fillStyle = g;
+		c.fillRect(x, y, 2 + r() * 12, h);
+	}
+}
+function blots(c, r, n, k = .22) {
+	for (let i = 0; i < n; i++) {
+		const x = r() * 1024, y = r() * 512, s = 30 + r() * 110;
+		const g = c.createRadialGradient(x, y, 0, x, y, s);
+		const v = r() < .55 ? "40,38,36" : "255,255,255";
+		g.addColorStop(0, `rgba(${v},${k * (.5 + r() * .5)})`);
+		g.addColorStop(1, `rgba(${v},0)`);
+		c.fillStyle = g;
+		c.fillRect(x - s, y - s, s * 2, s * 2);
+	}
+}
+var made = /* @__PURE__ */ new Map();
+var pair = (id, w, h, base, draw, deep, color) => {
+	let t = made.get(id);
+	if (!t) {
+		const c = paper$1(w, h, (x) => {
+			x.fillStyle = base;
+			x.fillRect(0, 0, w, h);
+			draw(x, rand$1(id.length * 97 + id.charCodeAt(0) * 31));
+		});
+		made.set(id, t = [texture(c, color, true), texture(bumps(w > 512 ? half(c) : c, deep), false, true)]);
+		for (const q of t) q.userData = { keep: true };
+	}
+	return t;
+};
+/** Soft dirt for everything that stands around: no scratches, no holes. */
+var grime = () => {
+	const [map, bump] = pair("grime", 512, 512, "#f0f0f0", (c, r) => {
+		for (let i = 0; i < 90; i++) {
+			const x = r() * 512, y = r() * 512, s = 20 + r() * 80;
+			round(512, 512, (a, b) => {
+				const g = c.createRadialGradient(x + a, y + b, 0, x + a, y + b, s);
+				g.addColorStop(0, `rgba(60,48,38,${.02 + r() * .05})`);
+				g.addColorStop(1, "rgba(60,48,38,0)");
+				c.fillStyle = g;
+				c.fillRect(x + a - s, y + b - s, s * 2, s * 2);
+			});
+		}
+		for (let i = 0; i < 26; i++) {
+			const x = r() * 512, y = r() * 512, h = 40 + r() * 120;
+			round(512, 512, (a, b) => {
+				const g = c.createLinearGradient(0, y + b, 0, y + b + h);
+				g.addColorStop(0, "rgba(50,36,26,.12)");
+				g.addColorStop(1, "rgba(50,36,26,0)");
+				c.fillStyle = g;
+				c.fillRect(x + a, y + b, 2 + r() * 5, h);
+			});
+		}
+		grain(c, 512, 512, r, 12);
+	}, .5, true);
+	return [
+		map,
+		map,
+		bump
+	];
+};
+softenWith((m) => {
+	const k = m.material;
+	if (!k.userData.u) return;
+	[k.map, k.roughnessMap, k.normalMap] = grime();
+	k.userData.u.uWorldUv.value = .28;
+});
+var DOTS = 34;
+/** Paints on the floor of a place, in metres. */
+var Painter = class {
+	g;
+	s;
+	c;
+	w;
+	l;
+	k;
+	rnd = rand$1(7);
+	W;
+	H;
+	constructor(g, s) {
+		this.g = g;
+		this.s = s;
+		this.W = g.w * 2;
+		this.H = g.h * 2;
+		this.k = Math.min(DOTS, 2048 / Math.max(this.W, this.H));
+		const make = (k, fill) => {
+			return paper$1(Math.round(this.W * k), Math.round(this.H * k), (x) => {
+				x.fillStyle = fill;
+				x.fillRect(0, 0, 9999, 9999);
+				x.setTransform(k, 0, 0, k, k, k);
+			}).getContext("2d");
+		};
+		this.c = make(this.k, s.floor);
+		this.w = make(this.k / 2, "#000");
+		this.l = make(8, "#000");
+	}
+	/** A soft spot. */
+	spot(x, y, r, color, a = .5, c = this.c, flat = 1) {
+		c.save();
+		c.translate(x, y);
+		c.scale(1, flat);
+		const g = c.createRadialGradient(0, 0, 0, 0, 0, r);
+		const [R, G, B] = rgb(color);
+		g.addColorStop(0, `rgba(${R},${G},${B},${a})`);
+		g.addColorStop(.55, `rgba(${R},${G},${B},${a * .55})`);
+		g.addColorStop(1, `rgba(${R},${G},${B},0)`);
+		c.fillStyle = g;
+		c.fillRect(-r, -r, r * 2, r * 2);
+		c.restore();
+	}
+	/** A blob with an uneven edge: a puddle, a stain, a patch. */
+	blob(x, y, r, fill, c = this.c, flat = .7, n = 13) {
+		const p = [];
+		for (let i = 0; i < n; i++) {
+			const t = i / n * Math.PI * 2;
+			const q = r * (.68 + this.rnd() * .5);
+			p.push([x + Math.cos(t) * q, y + Math.sin(t) * q * flat]);
+		}
+		c.fillStyle = fill;
+		c.beginPath();
+		for (let i = 0; i < n; i++) {
+			const [a, b] = [p[i], p[(i + 1) % n]];
+			const m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+			i ? c.quadraticCurveTo(a[0], a[1], m[0], m[1]) : c.moveTo(m[0], m[1]);
+		}
+		c.quadraticCurveTo(p[0][0], p[0][1], (p[0][0] + p[1][0]) / 2, (p[0][1] + p[1][1]) / 2);
+		c.fill();
+	}
+	puddle(x, y, r) {
+		this.w.globalAlpha = .35;
+		this.blob(x, y, r * 1.18, "#fff", this.w);
+		this.w.globalAlpha = 1;
+		this.blob(x, y, r, "#fff", this.w);
+	}
+	line(pts, color, w = .12, a = .8, dash = []) {
+		const { c } = this;
+		c.save();
+		c.globalAlpha = a;
+		c.strokeStyle = color;
+		c.lineWidth = w;
+		c.setLineDash(dash);
+		c.beginPath();
+		pts.forEach(([x, y], i) => i ? c.lineTo(x, y) : c.moveTo(x, y));
+		c.stroke();
+		c.restore();
+	}
+	box(x, y, w, h, color, a = 1) {
+		const { c } = this;
+		c.save();
+		c.globalAlpha = a;
+		c.fillStyle = color;
+		c.fillRect(x, y, w, h);
+		c.restore();
+	}
+	/** Yellow and black, for edges you should not cross. */
+	hazard(x, y, w, h, a = .85, one = "#d6a531", two = "#1c1d20") {
+		const { c } = this;
+		c.save();
+		c.globalAlpha = a;
+		c.beginPath();
+		c.rect(x, y, w, h);
+		c.clip();
+		c.fillStyle = two;
+		c.fillRect(x, y, w, h);
+		c.fillStyle = one;
+		const s = .32;
+		for (let i = -h; i < w + h; i += s * 2) {
+			c.beginPath();
+			c.moveTo(x + i, y + h);
+			c.lineTo(x + i + s, y + h);
+			c.lineTo(x + i + s + h, y);
+			c.lineTo(x + i + h, y);
+			c.fill();
+		}
+		c.restore();
+	}
+	text(t, x, y, size, color, a = .75, turn = 0) {
+		const { c } = this;
+		c.save();
+		c.translate(x, y);
+		c.rotate(turn);
+		c.globalAlpha = a;
+		c.fillStyle = color;
+		c.textAlign = "center";
+		c.textBaseline = "middle";
+		c.font = `800 ${size}px "Barlow Condensed","Arial Narrow",Impact,sans-serif`;
+		c.fillText(t, 0, 0);
+		c.restore();
+	}
+	/** Rubs paint and floor away in small bits, so nothing looks printed. */
+	rub(x, y, w, h, n) {
+		for (let i = 0; i < n; i++) this.spot(x + this.rnd() * w, y + this.rnd() * h, .08 + this.rnd() * .35, this.s.floor, .55);
+	}
+	rug(x, y, w, h, a, b) {
+		const { c } = this;
+		const t = .26;
+		const dark = "rgba(0,0,0,.28)";
+		this.spot(x + w / 2, y + h / 2 + .1, Math.max(w, h) * .62, "#000", .35, c, h / w);
+		this.box(x, y, w, h, b);
+		for (let i = 0; i < w / .09; i++) {
+			this.box(x + i * .09, y - .1, .04, .1, b, .9);
+			this.box(x + i * .09, y + h, .04, .1, b, .9);
+		}
+		this.box(x + .07, y + .07, w - .14, h - .14, a);
+		this.box(x + t, y + t, w - t * 2, h - t * 2, b, .85);
+		this.box(x + t + .05, y + t + .05, w - t * 2 - .1, h - t * 2 - .1, a);
+		const gem = (X, Y, q, col, k = 1) => {
+			c.fillStyle = col;
+			c.beginPath();
+			c.moveTo(X, Y - q * k);
+			c.lineTo(X + q, Y);
+			c.lineTo(X, Y + q * k);
+			c.lineTo(X - q, Y);
+			c.fill();
+		};
+		for (let i = 1; i < (w - t) / .3; i++) for (const Y of [y + t / 2 + .03, y + h - t / 2 - .03]) gem(x + t / 2 + i * .3, Y, .06, b);
+		for (let i = 1; i < (h - t) / .3; i++) for (const X of [x + t / 2 + .03, x + w - t / 2 - .03]) gem(X, y + t / 2 + i * .3, .06, b);
+		const X = x + w / 2, Y = y + h / 2, q = Math.min(w, h) * .34;
+		for (const [s, col] of [
+			[1, b],
+			[.9, a],
+			[.72, dark],
+			[.62, b],
+			[.5, a],
+			[.26, b]
+		]) gem(X, Y, q * 1.5 * s, col, .66);
+		c.save();
+		c.beginPath();
+		c.rect(x + t + .05, y + t + .05, w - t * 2 - .1, h - t * 2 - .1);
+		c.clip();
+		for (const [cx, cy] of [
+			[x + t, y + t],
+			[x + w - t, y + t],
+			[x + t, y + h - t],
+			[x + w - t, y + h - t]
+		]) for (const [s, col] of [
+			[1, b],
+			[.86, a],
+			[.5, b],
+			[.38, a]
+		]) gem(cx, cy, q * s, col, .8);
+		c.restore();
+		for (let i = 0; i < w * h * 3; i++) this.spot(x + this.rnd() * w, y + this.rnd() * h, .1 + this.rnd() * .5, "#000000", .06);
+	}
+	/** A thin cable, lying the way cables lie. */
+	cable(x, y, X, Y, color = "#121316", w = .05) {
+		const { c } = this;
+		const n = this.rnd;
+		const m = [(x + X) / 2 + (n() - .5) * 1.6, (y + Y) / 2 + (n() - .5) * 1.6];
+		for (const [o, col, q] of [[
+			.04,
+			"rgba(0,0,0,.45)",
+			w * 1.8
+		], [
+			0,
+			color,
+			w
+		]]) {
+			c.strokeStyle = col;
+			c.lineWidth = q;
+			c.beginPath();
+			c.moveTo(x, y + o);
+			c.bezierCurveTo(x + (n() - .5), y + .6, m[0], m[1] + o, X, Y + o);
+			c.stroke();
+		}
+	}
+	grate(x, y, w, h) {
+		const { c } = this;
+		this.box(x - .06, y - .06, w + .12, h + .12, "#17191c", .9);
+		c.fillStyle = "#5c636b";
+		const n = Math.round(w / .13);
+		for (let i = 0; i < n; i++) c.fillRect(x + i / n * w, y, .06, h);
+		c.fillRect(x, y + h / 2 - .03, w, .06);
+	}
+	/** A lamp: a pool of light that stops at walls. */
+	light(x, y, r, color, k = 1) {
+		const { l, g } = this;
+		l.save();
+		l.globalCompositeOperation = "lighter";
+		for (const [ox, oy] of [
+			[0, 0],
+			[.25, .1],
+			[-.2, -.2]
+		]) {
+			l.save();
+			l.beginPath();
+			for (let i = 0; i <= 56; i++) {
+				const t = i / 56 * Math.PI * 2;
+				let d = .5;
+				for (; d < r; d += .3) {
+					const p = g.of(x + ox + Math.cos(t) * d, y + oy + Math.sin(t) * d);
+					if (["wall", "void"].includes(g.kind(p.c, p.r))) {
+						d += .75;
+						break;
+					}
+				}
+				l.lineTo(x + ox + Math.cos(t) * d, y + oy + Math.sin(t) * d);
+			}
+			l.clip();
+			const [R, G, B] = rgb(color);
+			const q = l.createRadialGradient(x, y, 0, x, y, r);
+			const at = (a) => `rgba(${R},${G},${B},${a * k / 3})`;
+			q.addColorStop(0, at(1));
+			q.addColorStop(.2, at(.72));
+			q.addColorStop(.5, at(.3));
+			q.addColorStop(.8, at(.07));
+			q.addColorStop(1, at(0));
+			l.fillStyle = q;
+			l.fillRect(x - r, y - r, r * 2, r * 2);
+			l.restore();
+		}
+		l.restore();
+	}
+};
+var rgb = (c) => {
+	const n = parseInt(c.slice(1).length === 3 ? [...c.slice(1)].map((q) => q + q).join("") : c.slice(1, 7), 16);
+	return [
+		n >> 16,
+		n >> 8 & 255,
+		n & 255
+	];
+};
+/** Dirt, wear, water and shadows that every place gets, before its own paint goes on. */
+function base(p) {
+	const { s, rnd } = p;
+	const area = p.W * p.H;
+	for (let i = 0; i < area / 22; i++) p.spot(rnd() * p.W, rnd() * p.H, 1 + rnd() * 3.4, s.dirt, (.06 + rnd() * .16) * s.wear + .02);
+	for (let i = 0; i < area / 26 * s.wear; i++) {
+		const x = rnd() * p.W, y = rnd() * p.H, q = .1 + rnd() ** 2 * .55;
+		for (let k = 0; k < 4; k++) p.blob(x + (rnd() - .5) * q * 1.6, y + (rnd() - .5) * q, q * (.4 + rnd() * .6), `rgba(${rgb(s.dirt).join(",")},${.05 + rnd() * .12})`);
+	}
+	for (let i = 0; i < area / 70 * s.wear; i++) {
+		const x = rnd() * p.W, y = rnd() * p.H, t = rnd() * 6;
+		p.line([[x, y], [x + Math.cos(t) * (.5 + rnd() * 1.6), y + Math.sin(t) * (.5 + rnd() * 1.6)]], s.dirt, .03 + rnd() * .05, .3);
+	}
+	for (let i = 0; i < area / 60 * s.wet; i++) {
+		const x = rnd() * p.W, y = rnd() * p.H;
+		const n = 1 + Math.floor(rnd() * 3);
+		for (let k = 0; k < n; k++) p.puddle(x + (rnd() - .5) * 2.4, y + (rnd() - .5) * 1.2, .25 + rnd() ** 2 * 1.1);
+	}
+}
+/** Shade in the corners and under things. Painted last, over everything. */
+function shade(p, solid) {
+	const { g, s, c } = p;
+	const wall = (a, b) => ["wall", "void"].includes(g.kind(a, b));
+	if (s.wall !== "fence") for (const [blur, a] of [[1.5, .55], [.45, .6]]) {
+		c.save();
+		c.shadowColor = `rgba(0,0,0,${a})`;
+		c.shadowBlur = blur * p.k;
+		c.fillStyle = "#000";
+		c.beginPath();
+		for (let r = 0; r < g.h; r++) for (let q = 0; q < g.w; q++) if (wall(q, r)) c.rect(q * 2 - 1, r * 2 - 1, 2.02, 2.02);
+		c.fill();
+		c.restore();
+	}
+	for (let r = 0; r < g.h; r++) for (let q = 0; q < g.w; q++) {
+		const k = solid(q, r);
+		if (k) {
+			p.spot(q * 2, r * 2 + .1, 1.25, "#000000", .34 * k);
+			p.spot(q * 2, r * 2 + .1, .75, "#000000", .3 * k);
+		}
+	}
+}
+var LIGHT = `vec2 lq = (vW.xz - uLitBox.xy) / uLitBox.zw; vec3 lit = texture2D(uLit, vec2(lq.x, 1.0 - lq.y)).rgb * uLitOn;`;
+var MOVE = "#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;";
+/** The floor. */
+function floorMat(p) {
+	const [size, rough, deep, draw] = GROUND[p.s.ground];
+	const [det, nor] = pair(`g-${p.s.ground}`, 512, 512, "#808080", draw, deep, false);
+	const own = (c) => texture(c.canvas, true, false);
+	const macro = own(p.c);
+	const wet = texture(p.w.canvas, false, false);
+	const m = new MeshStandardMaterial({
+		map: det,
+		normalMap: nor,
+		normalScale: new Vector2(.75, .75),
+		roughness: 1,
+		metalness: 0
+	});
+	m.userData.own = [macro, wet];
+	m.onBeforeCompile = (s) => {
+		Object.assign(s.uniforms, {
+			uMacro: { value: macro },
+			uWet: { value: wet },
+			uBox: { value: [
+				-1,
+				-1,
+				p.W,
+				p.H
+			] },
+			uSize: { value: 1 / size },
+			uRough: { value: rough },
+			uSheen: { value: new Color(p.s.hemi[0]).multiplyScalar(.24) }
+		}, E.lite);
+		s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW;\nuniform float uSize;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvMapUv = position.xz * uSize; vNormalMapUv = vMapUv * vec2(1.0, -1.0);").replace("#include <project_vertex>", MOVE);
+		s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vW;\nuniform sampler2D uMacro, uWet, uLit;\nuniform vec4 uBox, uLitBox;\nuniform float uRough, uLitOn;\nuniform vec3 uSheen;").replace("#include <map_fragment>", "vec2 mq = (vW.xz - uBox.xy) / uBox.zw; mq.y = 1.0 - mq.y; float wet = smoothstep(0.25, 0.8, texture2D(uWet, mq).r); diffuseColor.rgb *= texture2D(uMacro, mq).rgb * mix(vec3(1.0), texture2D(map, vMapUv).rgb * 2.0, 0.9) * mix(1.0, 0.4, wet);").replace("#include <roughnessmap_fragment>", "float roughnessFactor = mix(uRough, 0.07, wet);").replace("#include <normal_fragment_maps>", "vec3 mapN = texture2D(normalMap, vNormalMapUv).xyz * 2.0 - 1.0; mapN.xy *= normalScale * (1.0 - wet * 0.92); normal = normalize(tbn * mapN);").replace("#include <emissivemap_fragment>", `${LIGHT} totalEmissiveRadiance += (diffuseColor.rgb + vec3(0.07) * wet) * lit + wet * uSheen * pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 1.4);`);
+	};
+	m.customProgramCacheKey = () => "floor";
+	return m;
+}
+/** Walls, and the floor beyond the fence. */
+function wallMat(s) {
+	const [rough, deep, draw] = WALLS[s.wall === "fence" ? "concrete" : s.wall];
+	const [map, nor] = pair(`w-${s.wall}`, 1024, 512, "#ffffff", draw, deep, true);
+	const m = new MeshStandardMaterial({
+		map,
+		normalMap: nor,
+		normalScale: new Vector2(.8, .8),
+		roughness: rough,
+		metalness: 0,
+		vertexColors: true
+	});
+	m.onBeforeCompile = (q) => {
+		Object.assign(q.uniforms, E.lite);
+		q.vertexShader = q.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvMapUv = vec2(abs(normal.x) > 0.5 ? position.z : position.x, position.y * 2.0) / 8.0; vNormalMapUv = vMapUv;").replace("#include <project_vertex>", MOVE);
+		q.fragmentShader = q.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vW;\nuniform sampler2D uLit;\nuniform vec4 uLitBox;\nuniform float uLitOn;").replace("#include <emissivemap_fragment>", `${LIGHT} float up = clamp(vW.y / 3.2, 0.0, 1.0); diffuseColor.rgb *= mix(0.55, 1.0, smoothstep(0.0, 0.16, up)) * mix(1.0, 0.72, up); totalEmissiveRadiance += diffuseColor.rgb * lit * mix(1.1, 0.55, up);`);
+	};
+	m.customProgramCacheKey = () => "wall";
+	return m;
+}
+var link = null;
+/** Chain link: you see through it. */
+function linkMat() {
+	if (!link) {
+		const c = document.createElement("canvas");
+		c.width = c.height = 128;
+		const x = c.getContext("2d");
+		for (const [w, col] of [[7, "#23272c"], [4, "#aab3bd"]]) {
+			x.strokeStyle = col;
+			x.lineWidth = w;
+			for (let i = -1; i < 3; i++) {
+				x.beginPath();
+				x.moveTo(i * 64, 0);
+				x.lineTo(i * 64 + 128, 128);
+				x.moveTo(i * 64 + 128, 0);
+				x.lineTo(i * 64, 128);
+				x.stroke();
+			}
+		}
+		link = texture(c, true, true);
+	}
+	return new MeshStandardMaterial({
+		map: link,
+		transparent: true,
+		alphaTest: .25,
+		side: 2,
+		roughness: .5,
+		metalness: .4
+	});
+}
+/** Turns the painted light on for the place you are in, or off for a fight. */
+function lightOn(t, box, k) {
+	E.lite.uLit.value = t;
+	E.lite.uLitBox.value = box;
+	E.lite.uLitOn.value = t ? k : 0;
+}
+/** An ordinary material that also sees the painted light. For signs, posters and other small pictures. */
+function litMat(o) {
+	const m = new MeshStandardMaterial({
+		roughness: .85,
+		metalness: 0,
+		...o
+	});
+	m.onBeforeCompile = (q) => {
+		Object.assign(q.uniforms, E.lite);
+		q.vertexShader = q.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vW;").replace("#include <project_vertex>", MOVE);
+		q.fragmentShader = q.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 vW;\nuniform sampler2D uLit;\nuniform vec4 uLitBox;\nuniform float uLitOn;").replace("#include <emissivemap_fragment>", `#include <emissivemap_fragment>\n${LIGHT} totalEmissiveRadiance += diffuseColor.rgb * lit * 0.7;`);
+	};
+	m.customProgramCacheKey = () => "lit";
+	return m;
+}
+var prints = /* @__PURE__ */ new Map();
+/** Something printed: a poster, a notice, a number on a wall. `clear` leaves out the paper. */
+function print(text, x, y, z, w, h, o = {}) {
+	const id = JSON.stringify([
+		text,
+		w,
+		h,
+		o.bg,
+		o.ink,
+		o.sub,
+		o.clear,
+		o.font,
+		o.band
+	]);
+	let t = prints.get(id);
+	if (!t) {
+		const k = Math.min(160, 512 / Math.max(w, h));
+		const W = Math.max(32, Math.round(w * k)), H = Math.max(32, Math.round(h * k));
+		const c = document.createElement("canvas");
+		c.width = W;
+		c.height = H;
+		const p = c.getContext("2d");
+		const r = rand$1(text.length * 131 + W);
+		if (!o.clear) {
+			p.fillStyle = o.bg ?? "#e6dfcc";
+			p.fillRect(0, 0, W, H);
+			if (o.band) {
+				p.fillStyle = o.band;
+				p.fillRect(0, 0, W, H * .2);
+				p.fillRect(0, H * .93, W, H * .07);
+			}
+			for (let i = 0; i < 26; i++) {
+				p.fillStyle = `rgba(60,44,28,${r() * .1})`;
+				p.fillRect(r() * W, r() * H, r() * W * .4, r() * H * .2);
+			}
+		}
+		const rows = text.split("\n");
+		let s = H * (o.sub ? .62 : .86) / rows.length * .86;
+		const font = (q) => `800 ${q}px ${o.font ?? "\"Barlow Condensed\",\"Arial Narrow\",Impact,sans-serif"}`;
+		p.font = font(s);
+		const wide = Math.max(...rows.map((q) => p.measureText(q).width));
+		if (wide > W * .88) s *= W * .88 / wide;
+		p.font = font(s);
+		p.textAlign = "center";
+		p.textBaseline = "middle";
+		p.fillStyle = o.ink ?? "#2a2622";
+		const mid = o.band ? .56 : o.sub ? .4 : .52;
+		rows.forEach((q, i) => p.fillText(q, W / 2, H * mid + (i - (rows.length - 1) / 2) * s * 1.05));
+		if (o.sub) {
+			let u = H * .17;
+			p.font = font(u);
+			const m = p.measureText(o.sub).width;
+			if (m > W * .88) {
+				u *= W * .88 / m;
+				p.font = font(u);
+			}
+			p.fillText(o.sub, W / 2, H * .84);
+		}
+		t = texture(c, true, false);
+		prints.set(id, t);
+	}
+	const m = new Mesh(new PlaneGeometry(w, h), litMat({
+		map: t,
+		transparent: !!o.clear,
+		alphaTest: o.clear ? .2 : 0,
+		polygonOffset: true,
+		polygonOffsetFactor: -2
+	}));
+	m.position.set(x, y, z);
+	if (o.flat) m.rotation.x = -Math.PI / 2;
+	if (o.ry) m.rotation.y = o.ry;
+	if (o.turn) m.rotation.z = o.turn;
+	m.receiveShadow = true;
+	return m;
+}
+// src/clutter.ts
+/** Everything that makes a place look lived in: things on walls, things on the ground, things nobody put away. None of it does anything. */
+var WOOD$2 = [
+	.8,
+	0,
+	0,
+	.7
+];
+var CLOTH$2 = [
+	.95,
+	0,
+	0,
+	.3
+];
+var MATTE = [
+	.85,
+	0,
+	0,
+	.6
+];
+var CLEAN = [
+	.4,
+	.05,
+	0,
+	.15
+];
+var GLASS$1 = [
+	.1,
+	.25,
+	0,
+	0
+];
+var dice$1 = (c, r, n = 0) => {
+	const s = Math.sin(c * 127.1 + r * 311.7 + n * 74.7) * 43758.5453;
+	return s - Math.floor(s);
+};
+var of = (l, o, n = 0) => l[Math.floor(dice$1(o.c, o.r, n) * l.length)];
+/** A square-edged box: twelve triangles instead of three hundred. */
+var box = (w, h, d) => new BoxGeometry(w, h, d);
+/** Puts pieces down around one point, turned as a whole. */
+function kit(b, X, Z, turn = 0) {
+	const [s, c] = [Math.sin(turn), Math.cos(turn)];
+	return (g, col, st, x = 0, y = 0, z = 0, p = {}) => {
+		b.add(g, col, st, {
+			...p,
+			x: X + x * c + z * s,
+			y,
+			z: Z - x * s + z * c,
+			ry: (p.ry ?? 0) + turn
+		});
+	};
+}
+var paint = [
+	"#8c3b34",
+	"#2f6f78",
+	"#3a5a8a",
+	"#b5762a",
+	"#5a6a4a",
+	"#8d9199",
+	"#c9c4b4"
+];
+var CLUTTER = {
+	pallet(b, _a, x, z, o) {
+		const p = kit(b, x, z, o.turn ?? dice$1(o.c, o.r) * .6 - .3);
+		const n = o.n ?? 1 + Math.floor(dice$1(o.c, o.r, 1) * 4);
+		for (let k = 0; k < n; k++) {
+			const y = k * .15;
+			for (const q of [
+				-.5,
+				0,
+				.5
+			]) p(box(.1, .09, 1.1), "#5e4a34", WOOD$2, q, y + .05);
+			for (let i = 0; i < 6; i++) p(box(1.25, .025, .14), i % 2 ? "#8a6e4e" : "#7a6044", WOOD$2, (dice$1(k, i, o.c) - .5) * .04, y + .11, -.46 + i * .185);
+		}
+		if (o.load === "sacks") for (let i = 0; i < 8; i++) p(rbox$2(.6, .2, .42, .09), i % 3 ? "#cdbf9e" : "#b8a886", CLOTH$2, i % 2 ? .31 : -.31, n * .15 + .1 + Math.floor(i / 4) * .19, Math.floor(i / 2) % 2 * .46 - .22, { ry: i % 3 * .06 });
+		if (o.load === "boxes") for (let i = 0; i < 7; i++) {
+			p(box(.5, .42, .44), i % 2 ? "#a9845a" : "#9a764e", MATTE, i % 2 * .54 - .27, n * .15 + .21 + Math.floor(i / 4) * .43, Math.floor(i / 2) % 2 * .48 - .24);
+			p(box(.51, .425, .05), "#cbb283", MATTE, i % 2 * .54 - .27, n * .15 + .21 + Math.floor(i / 4) * .43, Math.floor(i / 2) % 2 * .48 - .24);
+		}
+		if (o.load === "wrap") {
+			p(rbox$2(1.15, 1.15, 1, .08), "#5f7480", [
+				.25,
+				0,
+				0,
+				.1
+			], 0, n * .15 + .6);
+			for (let i = 0; i < 4; i++) p(box(1.18, .02, 1.03), "#8fa4b0", [
+				.2,
+				0,
+				0,
+				0
+			], 0, n * .15 + .25 + i * .26);
+		}
+	},
+	reel(b, _a, x, z, o) {
+		const p = kit(b, x, z, o.turn ?? dice$1(o.c, o.r) * 3);
+		for (const s of [-1, 1]) {
+			p(cyl$1(.7, .7, .07, 26), "#8a6a44", WOOD$2, 0, .7, s * .4, { rx: Math.PI / 2 });
+			p(ring$1(.68, .03, 26), "#4a3a28", WOOD$2, 0, .7, s * .43);
+		}
+		p(cyl$1(.42, .42, .74, 22), o.color ?? "#23262b", RUBBER, 0, .7, 0, { rx: Math.PI / 2 });
+		for (let i = 0; i < 5; i++) p(ring$1(.43, .035, 22), "#2f3339", RUBBER, 0, .7, -.28 + i * .14);
+	},
+	tires(b, _a, x, z, o) {
+		const n = o.n ?? 3 + Math.floor(dice$1(o.c, o.r) * 2);
+		for (let i = 0; i < n; i++) b.add(ring$1(.38, .15, 20), "#1b1c1f", RUBBER, {
+			x: x + (dice$1(o.c, o.r, i) - .5) * .14,
+			y: .15 + i * .27,
+			z: z + (dice$1(o.r, o.c, i) - .5) * .14,
+			rx: Math.PI / 2
+		});
+		b.add(ring$1(.38, .15, 20), "#222428", RUBBER, {
+			x: x + .62,
+			y: .42,
+			z: z + .3,
+			ry: .7,
+			rx: .3
+		});
+	},
+	dumpster(b, a, x, z, o) {
+		const X = x + .9;
+		const c = o.color ?? "#3f6a4e";
+		b.add(rbox$2(3, 1.15, 1.5, .06), c, [
+			.6,
+			.3,
+			0,
+			1
+		], {
+			x: X,
+			y: .72,
+			z
+		});
+		for (let i = 0; i < 6; i++) b.add(box(.09, 1, .06), c, PAINT, {
+			x: X - 1.25 + i * .5,
+			y: .72,
+			z: z + .77
+		});
+		b.add(box(3.1, .08, .1), "#2a2d33", STEEL, {
+			x: X,
+			y: 1.3,
+			z: z + .74
+		}).add(box(1.5, .07, 1.5), "#2a2d30", RUBBER, {
+			x: X - .76,
+			y: 1.38,
+			z,
+			rx: .06
+		}).add(box(1.5, .07, 1.5), "#2a2d30", RUBBER, {
+			x: X + .76,
+			y: 1.62,
+			z: z - .35,
+			rx: -.7
+		});
+		for (const [dx, h, q] of [
+			[
+				.3,
+				1.38,
+				"#1e2024"
+			],
+			[
+				.9,
+				1.44,
+				"#d8d2c2"
+			],
+			[
+				1.2,
+				1.36,
+				"#26292e"
+			]
+		]) b.add(ball$1(.32, 9), q, CLOTH$2, {
+			x: X + dx,
+			y: h,
+			z: z + .1,
+			sy: .7
+		});
+		for (const s of [-1.2, 1.2]) b.add(cyl$1(.12, .12, .1, 12), "#17181b", RUBBER, {
+			x: X + s,
+			y: .11,
+			z: z + .6,
+			rz: Math.PI / 2
+		});
+		a.group.add(print("NO DUMPING", X, .8, z + .81, 1.2, .3, {
+			clear: true,
+			ink: "#e8e2d0"
+		}));
+	},
+	jersey(b, _a, x, z, o) {
+		const p = kit(b, x, z, o.turn ?? 0);
+		p(box(1.96, .28, .6), "#a9a59c", MATTE, 0, .14);
+		p(box(1.96, .3, .4), "#b3afa6", MATTE, 0, .42);
+		p(box(1.96, .36, .24), "#bdb9b0", MATTE, 0, .72);
+		for (const s of [-.6, .6]) p(box(.34, .16, .26), "#d6782c", PAINT, s, .76, 0);
+	},
+	car(b, _a, x, z, o) {
+		const X = x + 1;
+		const c = o.color ?? of(paint, o);
+		const p = kit(b, X, z + (o.dz ?? 0), o.turn ?? (dice$1(o.c, o.r, 3) - .5) * .12);
+		p(rbox$2(3.9, .62, 1.62, .2), c, [
+			.35,
+			.25,
+			0,
+			.8
+		], 0, .62);
+		p(rbox$2(2.1, .62, 1.44, .24), c, [
+			.35,
+			.25,
+			0,
+			.8
+		], -.15, 1.16);
+		p(rbox$2(1.95, .42, 1.48, .12), "#0f161d", GLASS$1, -.15, 1.17);
+		p(rbox$2(2.14, .4, 1.2, .1), "#0f161d", GLASS$1, -.15, 1.17);
+		for (const [dx, dz] of [
+			[-1.2, .74],
+			[1.2, .74],
+			[-1.2, -.74],
+			[1.2, -.74]
+		]) if (!o.wreck || dx > 0 || dz < 0) {
+			p(ring$1(.25, .11, 16), "#17181b", RUBBER, dx, .35, dz);
+			p(cyl$1(.16, .16, .12, 12), "#8a9099", CHROME, dx, .35, dz, { rx: Math.PI / 2 });
+		} else p(box(.3, .3, .3), "#5e4a34", WOOD$2, dx, .15, dz - .1);
+		for (const s of [-.55, .55]) {
+			p(box(.05, .15, .32), "#d8dfe4", CLEAN, 1.95, .7, s);
+			p(box(.05, .13, .3), "#8c1f1a", CLEAN, -1.95, .72, s);
+		}
+		p(box(.06, .12, 1.5), "#23262b", STEEL, 1.96, .45);
+		p(box(.06, .12, 1.5), "#23262b", STEEL, -1.96, .45);
+		p(box(.03, .02, 1.62), "#15171a", PAINT, .6, .93);
+		p(box(.02, .24, .34), "#ff8a2b", [
+			.8,
+			0,
+			.35,
+			0
+		], .93, 1.16, .3, { rz: .5 });
+	},
+	booth(b, a, x, z, o) {
+		const X = x + 1;
+		b.add(box(2.9, 1.05, 1.8), "#8d9aa0", PAINT, {
+			x: X,
+			y: .52,
+			z
+		}).add(box(2.9, .24, 1.8), "#7c888e", PAINT, {
+			x: X,
+			y: 2.32,
+			z
+		}).add(box(3.3, .1, 2.2), "#3a4046", STEEL, {
+			x: X,
+			y: 2.48,
+			z
+		}).add(box(2.7, 1.15, 1.6), "#ffdca0", [
+			.3,
+			0,
+			.35,
+			0
+		], {
+			x: X,
+			y: 1.63,
+			z
+		});
+		for (const dx of [
+			-1.42,
+			-.5,
+			.45,
+			1.42
+		]) b.add(box(.09, 1.2, 1.82), "#6c777d", PAINT, {
+			x: X + dx,
+			y: 1.62,
+			z
+		});
+		b.add(box(.8, .5, .5), "#1c2229", PAINT, {
+			x: X - .8,
+			y: 1.3,
+			z
+		});
+		a.group.add(halo(4.5, "#8a6a30", X, 1.7, z + 1));
+		if (o.text) a.group.add(print(o.text, X, .62, z + .91, 1.9, .42, {
+			bg: "#25303a",
+			ink: "#e8e2d0"
+		}));
+	},
+	flood(b, a, x, z, o) {
+		const c = o.color ?? "#fff0d0";
+		b.add(cyl$1(.07, .1, 5.2, 10), "#5b626e", STEEL, {
+			x,
+			y: 2.6,
+			z
+		}).add(cyl$1(.3, .36, .3, 14), "#8a867e", MATTE, {
+			x,
+			y: .15,
+			z
+		}).add(box(1.3, .09, .09), "#5b626e", STEEL, {
+			x,
+			y: 5.1,
+			z: z + .1
+		});
+		for (const s of [-.42, .42]) b.add(box(.5, .34, .2), "#2a2d33", STEEL, {
+			x: x + s,
+			y: 5,
+			z: z + .2,
+			rx: .5
+		}).add(box(.42, .26, .05), c, glow(5), {
+			x: x + s,
+			y: 4.95,
+			z: z + .31,
+			rx: .5
+		});
+		const h = halo(o.size ?? 6.5, o.halo ?? "#8a7a5a", x, 4.9, z + .6);
+		a.group.add(h);
+	},
+	jerrycans(b, _a, x, z, o) {
+		for (let i = 0; i < 3; i++) {
+			const p = kit(b, x - .4 + i * .42, z + i % 2 * .2, dice$1(o.c, i) - .5);
+			p(rbox$2(.3, .42, .18, .04), [
+				"#8c3b34",
+				"#c79a1c",
+				"#3f5a4a"
+			][i], PAINT, 0, .21);
+			p(box(.16, .05, .05), "#2a2d33", STEEL, 0, .45);
+		}
+	},
+	spool(b, _a, x, z, o) {
+		for (let i = 0; i < 4; i++) b.add(ring$1(.5 - i * .05, .05, 24), o.color ?? "#b08a4a", CLOTH$2, {
+			x,
+			y: .05 + i * .085,
+			z,
+			rx: Math.PI / 2
+		});
+	},
+	generator(b, a, x, z) {
+		b.add(rbox$2(1.5, .85, .85, .08), "#c79a1c", PAINT, {
+			x,
+			y: .62,
+			z
+		});
+		for (let i = 0; i < 7; i++) b.add(box(.06, .5, .03), "#1c1e22", STEEL, {
+			x: x - .5 + i * .11,
+			y: .62,
+			z: z + .43
+		});
+		b.add(box(.4, .3, .05), "#22262c", STEEL, {
+			x: x + .45,
+			y: .7,
+			z: z + .43
+		}).add(ball$1(.04, 8), "#7dffb0", glow(3), {
+			x: x + .35,
+			y: .78,
+			z: z + .47
+		}).add(cyl$1(.06, .06, .6, 10), "#3a3d42", STEEL, {
+			x: x - .55,
+			y: 1.3,
+			z: z - .2
+		});
+		for (const s of [-.6, .6]) b.add(box(.1, .2, .9), "#2a2d33", STEEL, {
+			x: x + s,
+			y: .1,
+			z
+		});
+		a.group.add(halo(1.6, "#1d5a3a", x + .4, .8, z + .5));
+	},
+	bags(b, _a, x, z, o) {
+		for (let i = 0; i < 4; i++) b.add(ball$1(.32 + dice$1(o.c, i) * .12, 9), i % 3 ? "#1c1e21" : "#2a2e33", [
+			.35,
+			0,
+			0,
+			.1
+		], {
+			x: x - .45 + i % 3 * .44,
+			y: .24 + (i === 3 ? .3 : 0),
+			z: z - .1 + i % 2 * .3,
+			sy: .8
+		}).add(cyl$1(.03, .09, .14, 7), "#1c1e21", CLOTH$2, {
+			x: x - .45 + i % 3 * .44,
+			y: .56 + (i === 3 ? .3 : 0),
+			z: z - .1 + i % 2 * .3
+		});
+	},
+	trolley(b, _a, x, z, o) {
+		const p = kit(b, x, z, o.turn ?? dice$1(o.c, o.r) * 6);
+		for (let i = 0; i < 6; i++) {
+			p(box(.02, .42, .02), "#aab2bd", CHROME, -.4 + i * .16, .75, .27);
+			p(box(.02, .42, .02), "#aab2bd", CHROME, -.4 + i * .16, .75, -.27);
+		}
+		for (const y of [
+			.54,
+			.75,
+			.96
+		]) for (const q of [-.27, .27]) p(box(.86, .025, .025), "#aab2bd", CHROME, 0, y, q);
+		p(box(.84, .02, .52), "#8a929c", CHROME, 0, .54);
+		p(box(.8, .02, .4), "#8a929c", CHROME, .02, .2);
+		p(cyl$1(.025, .025, .56, 8), "#c8344c", PAINT, -.52, 1.02, 0, { rx: Math.PI / 2 });
+		for (const [q, w] of [
+			[-.35, .2],
+			[-.35, -.2],
+			[.35, .2],
+			[.35, -.2]
+		]) p(ring$1(.06, .025, 10), "#1b1c1f", RUBBER, q, .08, w);
+	},
+	hydrant(b, _a, x, z) {
+		b.add(cyl$1(.16, .19, .62, 16), "#a83226", PAINT, {
+			x,
+			y: .31,
+			z
+		}).add(ball$1(.17, 12), "#a83226", PAINT, {
+			x,
+			y: .64,
+			z
+		}).add(cyl$1(.08, .08, .46, 10), "#c9b27a", PAINT, {
+			x,
+			y: .42,
+			z,
+			rz: Math.PI / 2
+		}).add(cyl$1(.05, .05, .1, 6), "#c9b27a", PAINT, {
+			x,
+			y: .84,
+			z
+		});
+	},
+	forklift(b, a, x, z, o) {
+		const p = kit(b, x + 1, z, o.turn ?? 0);
+		p(rbox$2(1.7, .7, 1.1, .1), "#d9822a", PAINT, 0, .62);
+		p(box(.6, .5, .9), "#2a2d33", PAINT, -.55, 1.05);
+		for (const [q, w] of [
+			[-.35, .48],
+			[-.35, -.48],
+			[.62, .48],
+			[.62, -.48]
+		]) p(box(.07, 1.3, .07), "#23262c", STEEL, q, 1.6, w);
+		p(box(1.1, .07, 1.1), "#23262c", STEEL, .13, 2.26);
+		for (const w of [-.3, .3]) {
+			p(box(.1, 2.5, .12), "#5b626e", STEEL, 1, 1.35, w);
+			p(box(1.1, .06, .14), "#8a9099", STEEL, 1.6, .16, w);
+		}
+		p(box(.08, .5, .9), "#3a4048", STEEL, 1.07, .45);
+		for (const [q, w] of [
+			[-.55, .52],
+			[-.55, -.52],
+			[.6, .52],
+			[.6, -.52]
+		]) p(ring$1(.22, .12, 16), "#17181b", RUBBER, q, .32, w);
+		p(ball$1(.07, 8), "#ff9a3a", glow(4), .13, 2.36);
+		a.group.add(halo(2.4, "#8a4a14", x + 1.1, 2.3, z + .2));
+	},
+	portaloo(b, a, x, z) {
+		b.add(rbox$2(1.2, 2.2, 1.2, .06), "#2f6f9a", [
+			.5,
+			0,
+			0,
+			.6
+		], {
+			x,
+			y: 1.12,
+			z
+		}).add(rbox$2(1.28, .16, 1.28, .06), "#e8ecef", PAINT, {
+			x,
+			y: 2.28,
+			z
+		}).add(box(.88, 1.8, .05), "#3f82b0", PAINT, {
+			x,
+			y: 1.05,
+			z: z + .61
+		}).add(box(.05, .16, .06), "#d8dde4", CHROME, {
+			x: x + .34,
+			y: 1.05,
+			z: z + .65
+		});
+		a.group.add(print("VACANT", x, 1.75, z + .65, .5, .14, {
+			bg: "#4a8a5a",
+			ink: "#ffffff"
+		}));
+	},
+	weeds(b, _a, x, z, o) {
+		for (let k = 0; k < 4; k++) {
+			const X = x + (dice$1(o.c, o.r, k) - .5) * 1.5, Z = z + (dice$1(o.r, o.c, k) - .5) * .5;
+			for (let i = 0; i < 6; i++) {
+				const t = i * 1.1 + k;
+				b.add(cyl$1(.003, .018, .24 + dice$1(k, i) * .26, 4, .001), i % 3 ? "#5c7040" : "#7c8048", CLOTH$2, {
+					x: X + Math.cos(t) * .07,
+					y: .14,
+					z: Z + Math.sin(t) * .07,
+					rz: Math.cos(t) * .45,
+					rx: Math.sin(t) * .45
+				});
+			}
+		}
+	},
+	litter(b, _a, x, z, o) {
+		for (let i = 0; i < 5; i++) {
+			const X = x + (dice$1(o.c, o.r, i) - .5) * 1.7, Z = z + (dice$1(o.r, o.c, i) - .5) * 1.5, t = dice$1(i, o.c) * 6;
+			const k = Math.floor(dice$1(o.c + i, o.r) * 5);
+			if (k === 0) b.add(cyl$1(.035, .035, .13, 9), "#b8452f", CHROME, {
+				x: X,
+				y: .036,
+				z: Z,
+				rz: Math.PI / 2,
+				ry: t
+			});
+			else if (k === 1) b.add(cyl$1(.04, .04, .2, 9), "#3f6a4a", GLASS$1, {
+				x: X,
+				y: .04,
+				z: Z,
+				rx: Math.PI / 2,
+				rz: t
+			});
+			else if (k === 2) b.add(box(.24, .006, .17), "#d8d2c0", MATTE, {
+				x: X,
+				y: .008,
+				z: Z,
+				ry: t
+			});
+			else if (k === 3) b.add(box(.2, .1, .1), "#8a5a48", MATTE, {
+				x: X,
+				y: .05,
+				z: Z,
+				ry: t
+			});
+			else b.add(cyl$1(.05, .035, .1, 9), "#e8e2d0", MATTE, {
+				x: X,
+				y: .036,
+				z: Z,
+				rx: Math.PI / 2,
+				rz: t
+			});
+		}
+	},
+	ropes(b, _a, x, z) {
+		for (let i = 0; i < 3; i++) b.add(ring$1(.42 - i * .07, .045, 20), "#a08a5a", CLOTH$2, {
+			x,
+			y: .05 + i * .06,
+			z,
+			rx: Math.PI / 2
+		});
+		b.add(cable$1([
+			[
+				x + .4,
+				.04,
+				z
+			],
+			[
+				x + .9,
+				.04,
+				z + .3
+			],
+			[
+				x + 1.2,
+				.04,
+				z
+			]
+		], .04), "#a08a5a", CLOTH$2);
+	},
+	bulbs(b, a, x, z, o) {
+		const [X, Z] = [(o.to?.[0] ?? o.c + 4) * 2, (o.to?.[1] ?? o.r) * 2];
+		const y = o.y ?? 3.4;
+		const L = Math.hypot(X - x, Z - z);
+		const n = Math.max(4, Math.round(L / .8));
+		b.add(cable$1([
+			[
+				x,
+				y,
+				z
+			],
+			[
+				(x + X) / 2,
+				y - .7,
+				(z + Z) / 2
+			],
+			[
+				X,
+				y,
+				Z
+			]
+		], .014), "#15171b", RUBBER);
+		for (let i = 1; i < n; i++) {
+			const u = i / n;
+			const q = y - 1.4 * u * (1 - u) * 1 - .09;
+			b.add(ball$1(.065, 7), o.tones?.[i % o.tones.length] ?? ["#ffd48a", "#ffc06a"][i % 2], glow(3.4), {
+				x: x + (X - x) * u,
+				y: q,
+				z: z + (Z - z) * u
+			});
+		}
+		for (let i = 1; i < L / 3; i++) {
+			const u = i / (L / 3);
+			if (u < 1) a.group.add(halo(1.7, o.halo ?? "#5a3a14", x + (X - x) * u, y - .45, z + (Z - z) * u + .1));
+		}
+	},
+	produce(b, _a, x, z, o) {
+		for (let k = 0; k < 2; k++) {
+			const X = x + k * .86 - .43;
+			b.add(box(.8, .09, .6), "#7a5a38", WOOD$2, {
+				x: X,
+				y: .42,
+				z
+			}).add(box(.8, .2, .04), "#8a6844", WOOD$2, {
+				x: X,
+				y: .5,
+				z: z + .3
+			}).add(box(.8, .2, .04), "#8a6844", WOOD$2, {
+				x: X,
+				y: .5,
+				z: z - .3
+			}).add(box(.7, .38, .5), "#5e4630", WOOD$2, {
+				x: X,
+				y: .19,
+				z
+			});
+			const c = [
+				["#c9502c", "#b03a24"],
+				["#8a9a3a", "#a8b04a"],
+				["#d9a53a", "#c98a2a"],
+				["#7a3a5a", "#94506e"]
+			][(o.c + k + o.r) % 4];
+			for (let i = 0; i < 15; i++) b.add(ball$1(.085, 6), c[i % 2], [
+				.5,
+				0,
+				0,
+				0
+			], {
+				x: X - .3 + i % 5 * .15,
+				y: .55 + i % 3 * .02,
+				z: z - .18 + Math.floor(i / 5) * .18
+			});
+		}
+	},
+	shutter(b, a, x, z, o) {
+		const w = (o.wide ?? 1) * 2 - .15;
+		const X = x + (o.wide ?? 1) - 1;
+		b.add(box(w, 2.5, 1.1), "#4a4540", WOOD$2, {
+			x: X,
+			y: 1.25,
+			z: z - .25
+		});
+		for (let i = 0; i < 12; i++) b.add(box(w - .24, .14, .05), i % 2 ? "#7f8a8c" : "#8f9a9c", [
+			.5,
+			.5,
+			0,
+			.9
+		], {
+			x: X,
+			y: .3 + i * .155,
+			z: z + .32
+		});
+		b.add(box(w + .2, .1, 1.5), of([
+			"#6a4a3a",
+			"#3f5a5e",
+			"#5a4a6a"
+		], o), CLOTH$2, {
+			x: X,
+			y: 2.56,
+			z: z - .05,
+			rx: .1
+		});
+		a.group.add(print(o.text ?? "CLOSED", X, 1.35, z + .36, w * .7, .6, {
+			clear: true,
+			ink: o.ink ?? "#f0e4c4",
+			font: "Impact, sans-serif",
+			turn: .05
+		}));
+	},
+	crates(b, _a, x, z, o) {
+		for (let i = 0; i < 4; i++) {
+			const p = kit(b, x - .4 + i % 2 * .72, z + (i > 1 ? -.05 : .1), (dice$1(o.c, i) - .5) * .3);
+			const y = i > 1 ? .42 : 0;
+			if (i === 3 && dice$1(o.c, o.r) < .5) continue;
+			for (const s of [-1, 1]) {
+				p(box(.62, .38, .03), "#3f7a8a", [
+					.6,
+					0,
+					0,
+					.5
+				], 0, y + .2, s * .22);
+				p(box(.03, .38, .44), "#3f7a8a", [
+					.6,
+					0,
+					0,
+					.5
+				], s * .31, y + .2, 0);
+			}
+			p(box(.6, .03, .42), "#2f5f6c", MATTE, 0, y + .03);
+			if (i > 1) for (let k = 0; k < 5; k++) p(cyl$1(.045, .045, .26, 8), "#5a7a3a", GLASS$1, -.2 + k * .1, y + .24, k % 2 * .12 - .06);
+		}
+	},
+	buckets(b, _a, x, z) {
+		for (const [dx, dz, c] of [
+			[
+				0,
+				0,
+				"#5b8ea8"
+			],
+			[
+				.45,
+				.2,
+				"#c9c4b4"
+			],
+			[
+				-.4,
+				.28,
+				"#8c3b34"
+			]
+		]) b.add(cyl$1(.19, .14, .32, 16), c, PAINT, {
+			x: x + dx,
+			y: .16,
+			z: z + dz
+		}).add(cyl$1(.165, .165, .02, 14), "#1f3a44", GLASS$1, {
+			x: x + dx,
+			y: .29,
+			z: z + dz
+		});
+	},
+	easel(b, a, x, z, o) {
+		for (const s of [-1, 1]) b.add(box(.72, 1, .04), "#5e4630", WOOD$2, {
+			x,
+			y: .5,
+			z: z + s * .2,
+			rx: s * -.22
+		});
+		a.group.add(print(o.text ?? "HOT SOUP", x, .55, z + .235, .6, .76, {
+			bg: "#1f2a26",
+			ink: "#f0e8d0",
+			sub: o.sub
+		}));
+		a.group.children.at(-1).rotation.x = -.22;
+	},
+	candles(b, a, x, z, o) {
+		for (let i = 0; i < 5; i++) {
+			const X = x + (dice$1(o.c, i) - .5) * .7, Z = z + (dice$1(o.r, i) - .5) * .5, h = .08 + dice$1(i, o.c) * .16;
+			b.add(cyl$1(.035, .045, h, 9), "#efe4c8", CLOTH$2, {
+				x: X,
+				y: h / 2 + (o.y ?? 0),
+				z: Z
+			}).add(ball$1(.022, 6), "#ffd070", glow(6), {
+				x: X,
+				y: h + .03 + (o.y ?? 0),
+				z: Z,
+				sy: 1.7
+			});
+		}
+		a.group.add(halo(2, "#7a4412", x, (o.y ?? 0) + .3, z + .1));
+	},
+	stools(b, _a, x, z, o) {
+		for (let i = 0; i < 3; i++) {
+			const X = x + [
+				-.55,
+				.5,
+				.05
+			][i], Z = z + [
+				.1,
+				.25,
+				-.45
+			][i];
+			const c = of([
+				"#a83226",
+				"#2f6f78",
+				"#c79a1c"
+			], o, i);
+			b.add(cyl$1(.2, .17, .05, 14), c, PAINT, {
+				x: X,
+				y: .44,
+				z: Z
+			});
+			for (let k = 0; k < 4; k++) {
+				const t = k * 1.57 + .78;
+				b.add(cyl$1(.018, .018, .44, 6, .004), c, PAINT, {
+					x: X + Math.cos(t) * .15,
+					y: .22,
+					z: Z + Math.sin(t) * .15,
+					rz: Math.cos(t) * .16,
+					rx: -Math.sin(t) * .16
+				});
+			}
+		}
+	},
+	washing(b, _a, x, z, o) {
+		const w = (o.wide ?? 3) * 2;
+		const X = x + w / 2 - 1;
+		for (const s of [-1, 1]) b.add(cyl$1(.035, .045, 2.5, 8), "#5b626e", STEEL, {
+			x: X + s * w / 2,
+			y: 1.25,
+			z
+		});
+		b.add(cable$1([
+			[
+				X - w / 2,
+				2.4,
+				z
+			],
+			[
+				X,
+				2.25,
+				z
+			],
+			[
+				X + w / 2,
+				2.4,
+				z
+			]
+		], .012), "#c9c4b4", CLOTH$2);
+		const n = Math.round(w / .62);
+		for (let i = 0; i < n; i++) {
+			const h = .5 + dice$1(o.c, i) * .55;
+			b.add(box(.5, h, .025), of([
+				"#c9502c",
+				"#d8d2c0",
+				"#5f87a0",
+				"#8a9a5a",
+				"#d9a53a",
+				"#7a4a6a",
+				"#e8e2d0"
+			], o, i), CLOTH$2, {
+				x: X - w / 2 + .4 + i * (w - .6) / n,
+				y: 2.28 - h / 2,
+				z,
+				ry: (dice$1(i, o.r) - .5) * .2
+			});
+		}
+	},
+	bike(b, _a, x, z, o) {
+		const p = kit(b, x, z, o.turn ?? .2);
+		const c = o.color ?? "#2f7f8a";
+		for (const s of [-.5, .5]) {
+			p(ring$1(.32, .028, 22), "#1b1c1f", RUBBER, s, .34);
+			p(ring$1(.3, .01, 22), "#aab2bd", CHROME, s, .34);
+		}
+		for (const [x0, y0, x1, y1] of [
+			[
+				-.5,
+				.34,
+				-.12,
+				.34
+			],
+			[
+				-.12,
+				.34,
+				-.22,
+				.82
+			],
+			[
+				-.5,
+				.34,
+				-.2,
+				.74
+			],
+			[
+				-.2,
+				.74,
+				.36,
+				.78
+			],
+			[
+				-.12,
+				.34,
+				.36,
+				.7
+			],
+			[
+				.5,
+				.34,
+				.34,
+				.92
+			]
+		]) p(cyl$1(.022, .022, Math.hypot(x1 - x0, y1 - y0), 7, .004), c, PAINT, (x0 + x1) / 2, (y0 + y1) / 2, 0, { rz: -Math.atan2(x1 - x0, y1 - y0) });
+		p(rbox$2(.26, .06, .13, .03), "#1b1c1f", RUBBER, -.24, .86);
+		p(cyl$1(.02, .02, .5, 7), "#aab2bd", CHROME, .32, .96, 0, { rx: Math.PI / 2 });
+	},
+	pots(b, _a, x, z, o) {
+		for (let i = 0; i < 3; i++) {
+			const X = x + [
+				-.45,
+				.4,
+				0
+			][i], Z = z + [
+				.1,
+				.2,
+				-.3
+			][i], s = .75 + dice$1(o.c, i) * .4;
+			b.add(cyl$1(.2 * s, .14 * s, .34 * s, 14), of([
+				"#b5623c",
+				"#8a5a48",
+				"#5f7480"
+			], o, i), CERAMIC, {
+				x: X,
+				y: .17 * s,
+				z: Z
+			});
+			for (let k = 0; k < 8; k++) b.add(cyl$1(.004, .035, .42 * s, 4, .001), k % 3 ? "#4f7a44" : "#6f9450", CLOTH$2, {
+				x: X + Math.cos(k * 2.4) * .08,
+				y: .5 * s,
+				z: Z + Math.sin(k * 2.4) * .08,
+				rz: Math.cos(k * 2.4) * .5,
+				rx: Math.sin(k * 2.4) * .5
+			});
+		}
+	},
+	sofa2(b, _a, x, z, o) {
+		const c = o.color ?? "#6a4a3a";
+		const X = x + .9;
+		b.add(rbox$2(2.5, .42, 1, .12), c, CLOTH$2, {
+			x: X,
+			y: .32,
+			z
+		}).add(rbox$2(2.5, .7, .28, .12), c, CLOTH$2, {
+			x: X,
+			y: .7,
+			z: z - .42
+		});
+		for (const s of [-1.2, 1.2]) b.add(rbox$2(.26, .58, 1, .1), c, CLOTH$2, {
+			x: X + s,
+			y: .42,
+			z
+		});
+		for (const s of [-.55, .55]) b.add(rbox$2(1, .16, .7, .07), c, CLOTH$2, {
+			x: X + s,
+			y: .56,
+			z: z + .08
+		});
+		b.add(rbox$2(.42, .4, .14, .07), "#c79a4a", CLOTH$2, {
+			x: X - .8,
+			y: .82,
+			z: z - .18,
+			rx: -.25,
+			rz: .2
+		});
+	},
+	heater(b, a, x, z) {
+		b.add(rbox$2(.7, .6, .25, .05), "#8a8f94", PAINT, {
+			x,
+			y: .36,
+			z
+		});
+		for (let i = 0; i < 3; i++) b.add(cyl$1(.025, .025, .56, 8), "#ff6a2a", glow(4), {
+			x,
+			y: .24 + i * .13,
+			z: z + .13,
+			rz: Math.PI / 2
+		});
+		a.group.add(halo(2.6, "#7a2e0c", x, .45, z + .3));
+	},
+	curtain(b, _a, x, z, o) {
+		const n = o.n ?? 1;
+		const L = n * 2;
+		const c = o.color ?? "#7fa9a6";
+		const side = o.side ?? true;
+		const Z = z + (side ? n - 1 : 0), X = x + (side ? 0 : n - 1);
+		b.add(box(side ? .05 : L, .05, side ? L : .05), "#c9ced6", CHROME, {
+			x: X,
+			y: 2.2,
+			z: Z
+		});
+		const k = Math.round(L / .2);
+		for (let i = 0; i < k; i++) {
+			const q = -L / 2 + (i + .5) * (L / k);
+			const w = (i % 2 ? 1 : -1) * .05;
+			b.add(box(side ? .09 : L / k + .02, 1.85, side ? L / k + .02 : .09), i % 2 ? c : "#719a97", CLOTH$2, {
+				x: X + (side ? w : q),
+				y: 1.24,
+				z: Z + (side ? q : w)
+			});
+		}
+		for (const s of [-1, 1]) b.add(cyl$1(.03, .03, 2.2, 8), "#c9ced6", CHROME, {
+			x: X + (side ? 0 : s * L / 2),
+			y: 1.1,
+			z: Z + (side ? s * L / 2 : 0)
+		});
+	},
+	medcart(b, a, x, z, o) {
+		const p = kit(b, x, z, o.turn ?? 0);
+		p(rbox$2(.8, .78, .52, .04), "#d8dfe0", CLEAN, 0, .56);
+		for (let i = 0; i < 4; i++) {
+			p(box(.72, .16, .03), i === 1 ? "#c8605a" : "#aebfc2", CLEAN, 0, .26 + i * .18, .27);
+			p(box(.22, .025, .04), "#6a767c", CHROME, 0, .3 + i * .18, .29);
+		}
+		p(box(.34, .24, .03), "#0c2a22", [
+			.2,
+			0,
+			.8,
+			0
+		], -.12, 1.12, -.05, { rx: -.2 });
+		for (const [q, c] of [
+			[.2, "#e8e2d0"],
+			[.3, "#5f9ab0"],
+			[.12, "#d8a04a"]
+		]) p(cyl$1(.035, .035, .14, 9), c, CLEAN, q, 1.02, .1);
+	},
+	wheelchair(b, _a, x, z, o) {
+		const p = kit(b, x, z, o.turn ?? dice$1(o.c, o.r) * 6);
+		for (const s of [-.3, .3]) {
+			p(ring$1(.3, .03, 20), "#1b1c1f", RUBBER, s, .33, -.1, { ry: Math.PI / 2 });
+			p(ring$1(.09, .025, 12), "#1b1c1f", RUBBER, s * .8, .1, .42, { ry: Math.PI / 2 });
+			p(box(.05, .05, .5), "#2a2d33", RUBBER, s * .9, .72, .02);
+			p(cyl$1(.02, .02, .9, 7), "#aab2bd", CHROME, s * .85, .75, -.26);
+		}
+		p(box(.5, .06, .5), "#2f4f6a", CLOTH$2, 0, .5, 0);
+		p(box(.5, .5, .05), "#2f4f6a", CLOTH$2, 0, .8, -.26);
+		p(box(.4, .03, .16), "#5b626e", STEEL, 0, .14, .5);
+	},
+	counter(b, a, x, z, o) {
+		let n = o.w ?? 3;
+		if (o.run) {
+			const row = a.def.rows[o.r];
+			if (row[o.c - 1] === row[o.c]) return;
+			n = 1;
+			while (row[o.c + n] === row[o.c]) n++;
+		}
+		const L = n * 2 - .2;
+		const X = x + n - 1;
+		const c = o.color ?? "#a9b8b8";
+		b.add(rbox$2(L, 1, .9, .05), c, CLEAN, {
+			x: X,
+			y: .5,
+			z
+		}).add(rbox$2(L + .16, .07, 1.1, .03), o.top ?? "#e4e8e6", CLEAN, {
+			x: X,
+			y: 1.05,
+			z
+		}).add(box(L, .12, .03), o.band ?? "#4f8a88", CLEAN, {
+			x: X,
+			y: .76,
+			z: z + .46
+		}).add(box(L, .1, .05), "#3a4448", RUBBER, {
+			x: X,
+			y: .05,
+			z: z + .45
+		});
+		for (let i = 0; i < n; i++) {
+			const q = X - L / 2 + (i + .5) * (L / n);
+			if (i % 2 === 0) b.add(rbox$2(.6, .4, .05, .02), "#20282c", PAINT, {
+				x: q,
+				y: 1.36,
+				z: z - .1,
+				rx: -.12
+			}).add(box(.52, .32, .02), o.screen ?? "#1c4a4a", [
+				.2,
+				0,
+				.7,
+				0
+			], {
+				x: q,
+				y: 1.36,
+				z: z - .07,
+				rx: -.12
+			});
+			else {
+				for (let k = 0; k < 3; k++) b.add(box(.24, .025, .32), [
+					"#efe8d6",
+					"#d8d2c0",
+					"#c9dfe0"
+				][k], MATTE, {
+					x: q,
+					y: 1.1 + k * .026,
+					z: z + .05,
+					ry: k * .2
+				});
+				b.add(cyl$1(.045, .035, .1, 10), "#c8605a", CERAMIC, {
+					x: q + .4,
+					y: 1.13,
+					z: z + .2
+				});
+			}
+		}
+		if (o.text) a.group.add(print(o.text, X, .42, z + .475, L * .6, .34, {
+			clear: true,
+			ink: o.ink ?? "#2f4a4c"
+		}));
+	},
+	bench2(b, _a, x, z, o) {
+		const n = o.w ?? 2;
+		const X = x + n - 1;
+		b.add(box(n * 2 - .3, .06, .08), "#6a767c", STEEL, {
+			x: X,
+			y: .34,
+			z
+		});
+		for (let i = 0; i < n * 3 - 1; i++) {
+			const q = X - n + .55 + i * .64;
+			if (q > X + n - .3) break;
+			const c = o.color ?? "#4f7f8a";
+			b.add(rbox$2(.56, .06, .52, .03), c, CLEAN, {
+				x: q,
+				y: .44,
+				z
+			}).add(rbox$2(.56, .48, .06, .03), c, CLEAN, {
+				x: q,
+				y: .72,
+				z: z - .27,
+				rx: -.14
+			});
+		}
+		for (const s of [-1, 1]) b.add(box(.08, .34, .5), "#6a767c", STEEL, {
+			x: X + s * (n - .6),
+			y: .17,
+			z
+		});
+	},
+	cooler(b, a, x, z) {
+		b.add(rbox$2(.46, 1, .46, .04), "#e4e8e6", CLEAN, {
+			x,
+			y: .5,
+			z
+		}).add(cyl$1(.18, .2, .46, 18), "#7fc4e0", [
+			.1,
+			.1,
+			.12,
+			0
+		], {
+			x,
+			y: 1.25,
+			z
+		}).add(box(.26, .2, .05), "#3a4448", PAINT, {
+			x,
+			y: .72,
+			z: z + .22
+		});
+	},
+	lantern(b, a, x, z, o) {
+		const y = o.y ?? 0;
+		b.add(cyl$1(.12, .14, .05, 12), "#3a4048", STEEL, {
+			x,
+			y: y + .03,
+			z
+		}).add(cyl$1(.09, .09, .2, 12), "#fff2d0", glow(3.4), {
+			x,
+			y: y + .16,
+			z
+		}).add(cyl$1(.05, .13, .07, 12), "#3a4048", STEEL, {
+			x,
+			y: y + .3,
+			z
+		});
+		a.group.add(halo(3, o.halo ?? "#8a6a34", x, y + .35, z + .15));
+	},
+	stanchion(b, _a, x, z, o) {
+		const n = o.n ?? 2;
+		const side = !!o.side;
+		for (let i = 0; i <= n; i++) {
+			const X = x + (side ? 0 : i * 2 - 1), Z = z + (side ? i * 2 - 1 : 0);
+			b.add(cyl$1(.17, .19, .04, 18), "#8a7440", CHROME, {
+				x: X,
+				y: .02,
+				z: Z
+			}).add(cyl$1(.03, .03, .95, 10), "#b89a54", CHROME, {
+				x: X,
+				y: .5,
+				z: Z
+			}).add(ball$1(.055, 10), "#b89a54", CHROME, {
+				x: X,
+				y: 1,
+				z: Z
+			});
+			if (i < n) b.add(cable$1(side ? [
+				[
+					X,
+					.9,
+					Z
+				],
+				[
+					X,
+					.68,
+					Z + 1
+				],
+				[
+					X,
+					.9,
+					Z + 2
+				]
+			] : [
+				[
+					X,
+					.9,
+					Z
+				],
+				[
+					X + 1,
+					.68,
+					Z
+				],
+				[
+					X + 2,
+					.9,
+					Z
+				]
+			], .03), "#8c2f3a", CLOTH$2);
+		}
+	},
+	luggage(b, _a, x, z, o) {
+		for (let i = 0; i < 5; i++) {
+			const p = kit(b, x + [
+				-.5,
+				.35,
+				.02,
+				-.2,
+				.6
+			][i], z + [
+				0,
+				.12,
+				-.35,
+				.4,
+				-.3
+			][i], dice$1(o.c, i) * .8 - .4);
+			const h = [
+				.75,
+				.55,
+				.9,
+				.3,
+				.5
+			][i];
+			const c = of([
+				"#6a3a3a",
+				"#2f4f6a",
+				"#4a4f3a",
+				"#8a6a44",
+				"#3a3d44",
+				"#7a5a7a"
+			], o, i);
+			p(rbox$2(.52, h, .26, .05), c, [
+				.7,
+				0,
+				0,
+				.6
+			], 0, h / 2 + .03);
+			p(box(.54, .03, .27), "#2a2622", RUBBER, 0, h * .35);
+			p(box(.54, .03, .27), "#2a2622", RUBBER, 0, h * .7);
+			p(box(.18, .04, .04), "#1b1c1f", RUBBER, 0, h + .08);
+		}
+	},
+	scanner(b, a, x, z) {
+		const X = x + 1;
+		b.add(rbox$2(1.5, 1.7, 1.3, .08), "#c4ccc8", CLEAN, {
+			x: X,
+			y: .95,
+			z
+		}).add(box(1.54, .72, .9), "#14181a", RUBBER, {
+			x: X,
+			y: 1,
+			z
+		}).add(box(3.7, .12, .8), "#23272a", RUBBER, {
+			x: X,
+			y: .62,
+			z
+		}).add(box(3.7, .5, .7), "#8d9894", PAINT, {
+			x: X,
+			y: .32,
+			z
+		});
+		for (let i = 0; i < 6; i++) b.add(box(.03, .6, .12), "#2a2f31", RUBBER, {
+			x: X + .77,
+			y: .98,
+			z: z - .34 + i * .135
+		});
+		b.add(rbox$2(.62, .44, .06, .02), "#20282c", PAINT, {
+			x: X,
+			y: 2.08,
+			z: z + .3
+		}).add(box(.54, .35, .02), "#3f8a6a", [
+			.2,
+			0,
+			1,
+			0
+		], {
+			x: X,
+			y: 2.08,
+			z: z + .34
+		}).add(rbox$2(.5, .3, .3, .05), "#6a3a3a", MATTE, {
+			x: X + 1.35,
+			y: .84,
+			z
+		});
+		a.group.add(halo(2.4, "#1d5a3a", X, 2, z + .7));
+	},
+	filing(b, _a, x, z, o) {
+		for (let i = 0; i < 2; i++) {
+			const X = x - .42 + i * .84;
+			b.add(rbox$2(.78, 1.36, .66, .03), i ? "#77827c" : "#87928c", [
+				.5,
+				.3,
+				0,
+				.5
+			], {
+				x: X,
+				y: .68,
+				z: z - .2
+			});
+			for (let k = 0; k < 4; k++) b.add(box(.68, .29, .03), "#929c96", PAINT, {
+				x: X,
+				y: .2 + k * .325,
+				z: z + .14 + (o.open && k === 2 && i ? .22 : 0)
+			}).add(box(.18, .03, .04), "#3a4048", STEEL, {
+				x: X,
+				y: .26 + k * .325,
+				z: z + .17 + (o.open && k === 2 && i ? .22 : 0)
+			});
+		}
+		b.add(box(.36, .28, .4), "#a9845a", MATTE, {
+			x: x + .3,
+			y: 1.5,
+			z: z - .2,
+			ry: .2
+		});
+	},
+	workdesk(b, a, x, z, o) {
+		b.add(box(1.75, .06, .85), o.top ?? "#8d6846", WOOD$2, {
+			x,
+			y: .75,
+			z
+		}).add(box(.45, .7, .75), "#6a5038", WOOD$2, {
+			x: x + .6,
+			y: .37,
+			z
+		}).add(box(.06, .72, .75), "#6a5038", WOOD$2, {
+			x: x - .84,
+			y: .37,
+			z
+		}).add(rbox$2(.62, .42, .05, .02), "#20262b", PAINT, {
+			x: x - .15,
+			y: 1.08,
+			z: z - .2
+		}).add(box(.54, .34, .02), o.dead ? "#0c1114" : "#2f6f8a", [
+			.2,
+			0,
+			o.dead ? 0 : .9,
+			0
+		], {
+			x: x - .15,
+			y: 1.08,
+			z: z - .17
+		}).add(box(.12, .12, .12), "#20262b", PAINT, {
+			x: x - .15,
+			y: .83,
+			z: z - .22
+		}).add(box(.44, .02, .15), "#2a3036", RUBBER, {
+			x: x - .15,
+			y: .79,
+			z: z + .1
+		});
+		for (let k = 0; k < 4; k++) b.add(box(.22, .02, .3), k % 2 ? "#efe8d6" : "#d8d2c0", MATTE, {
+			x: x + .5,
+			y: .79 + k * .021,
+			z: z + .05,
+			ry: (dice$1(o.c, k) - .5) * .5
+		});
+		b.add(cyl$1(.04, .032, .09, 10), of([
+			"#c8605a",
+			"#4f8a88",
+			"#e8e2d0"
+		], o), CERAMIC, {
+			x: x - .62,
+			y: .83,
+			z: z + .15
+		});
+		const p = kit(b, x - .1, z + .78, (dice$1(o.c, o.r) - .5) * 1.6);
+		p(rbox$2(.46, .08, .44, .03), "#2f3a42", CLOTH$2, 0, .46);
+		p(rbox$2(.42, .5, .07, .03), "#2f3a42", CLOTH$2, 0, .8, .22);
+		p(cyl$1(.03, .03, .4, 8), "#8a9099", CHROME, 0, .24);
+		for (let i = 0; i < 5; i++) p(box(.26, .03, .04), "#3a4048", STEEL, Math.cos(i * 1.257) * .13, .05, Math.sin(i * 1.257) * .13, { ry: -i * 1.257 });
+		if (!o.dead) a.group.add(halo(1.7, "#1d4a5e", x - .15, 1.05, z + .1));
+	},
+	meeting(b, _a, x, z) {
+		const X = x + 1;
+		b.add(rbox$2(3.3, .08, 1.5, .04), "#6a4c34", [
+			.4,
+			0,
+			0,
+			.5
+		], {
+			x: X,
+			y: .75,
+			z
+		});
+		for (const s of [-1.1, 1.1]) b.add(box(.12, .72, .9), "#3a2c20", WOOD$2, {
+			x: X + s,
+			y: .36,
+			z
+		});
+		for (let i = 0; i < 6; i++) {
+			const s = i < 3 ? 1 : -1;
+			const p = kit(b, X - 1.05 + i % 3 * 1.05, z + s * 1.05, s > 0 ? 0 : Math.PI);
+			p(rbox$2(.46, .07, .44, .03), "#5a4a3a", CLOTH$2, 0, .46);
+			p(rbox$2(.44, .5, .06, .03), "#5a4a3a", CLOTH$2, 0, .78, .21);
+			for (const [q, w] of [
+				[-.18, -.18],
+				[.18, -.18],
+				[-.18, .18],
+				[.18, .18]
+			]) p(box(.03, .44, .03), "#2a2622", WOOD$2, q, .22, w);
+		}
+		for (let i = 0; i < 4; i++) b.add(box(.22, .015, .3), "#efe8d6", MATTE, {
+			x: X - 1 + i * .7,
+			y: .8,
+			z: z + (i % 2 ? .4 : -.4),
+			ry: i * .3
+		});
+	},
+	floorlamp(b, a, x, z) {
+		b.add(cyl$1(.18, .2, .04, 18), "#3a3430", STEEL, {
+			x,
+			y: .02,
+			z
+		}).add(cyl$1(.02, .02, 1.6, 8), "#8a7440", CHROME, {
+			x,
+			y: .8,
+			z
+		}).add(cyl$1(.17, .28, .34, 20), "#ffd898", glow(.8), {
+			x,
+			y: 1.7,
+			z
+		});
+		a.group.add(halo(2.2, "#5a4218", x, 1.65, z + .2));
+	},
+	lockers(b, _a, x, z, o) {
+		for (let i = 0; i < 3; i++) {
+			const X = x - .62 + i * .62;
+			b.add(box(.6, 1.9, .5), of([
+				"#5f7a78",
+				"#6a8280",
+				"#55706e"
+			], o, i), [
+				.55,
+				.4,
+				0,
+				.9
+			], {
+				x: X,
+				y: .95,
+				z: z - .5
+			});
+			for (let k = 0; k < 4; k++) b.add(box(.3, .02, .02), "#22302f", STEEL, {
+				x: X,
+				y: 1.5 + k * .07,
+				z: z - .24
+			});
+			b.add(box(.04, .14, .04), "#c9ced6", CHROME, {
+				x: X + .2,
+				y: 1,
+				z: z - .23
+			});
+		}
+		b.add(cyl$1(.17, .17, .12, 14), "#d6782c", PAINT, {
+			x: x + .3,
+			y: 1.96,
+			z: z - .5
+		});
+	},
+	cargo(b, _a, x, z, o) {
+		const p = kit(b, x, z, (dice$1(o.c, o.r) - .5) * .14);
+		const c = of([
+			"#6a7a5a",
+			"#5a6a7a",
+			"#7a6448"
+		], o);
+		p(rbox$2(1.7, 1.35, 1.5, .12), c, CLOTH$2, 0, .68);
+		for (const q of [-.45, .45]) {
+			p(box(.08, 1.38, 1.54), "#c79a1c", CLOTH$2, q, .69);
+			p(box(.14, .12, .06), "#8a9099", CHROME, q, .8, .77);
+		}
+		p(box(1.74, .08, 1.54), "#c79a1c", CLOTH$2, 0, .7);
+		if (dice$1(o.c, o.r, 5) > .4) p(box(.9, .5, .8), "#8a6a44", WOOD$2, .2, 1.62, -.1, { ry: .3 });
+	},
+	fishboxes(b, _a, x, z, o) {
+		for (let i = 0; i < 5; i++) {
+			const p = kit(b, x + i % 2 * .8 - .4 + (dice$1(o.c, i) - .5) * .1, z + .05, (dice$1(o.r, i) - .5) * .16);
+			const y = Math.floor(i / 2) * .3;
+			p(box(.76, .26, .5), i % 3 ? "#dfe6e8" : "#5f9ab0", [
+				.6,
+				0,
+				0,
+				.4
+			], 0, y + .14);
+			if (i > 2) for (let k = 0; k < 6; k++) p(box(.34, .05, .08), "#a8b8c4", CHROME, -.16 + k % 2 * .3, y + .29, -.16 + Math.floor(k / 2) * .15, { ry: .2 });
+		}
+	},
+	frost(b, _a, x, z, o) {
+		for (let i = 0; i < 6; i++) {
+			const t = i * 1.9 + o.c;
+			const q = .1 + dice$1(o.c, i) * .5;
+			const h = .1 + dice$1(o.r, i) * .26;
+			b.add(cyl$1(.004, .05 + h * .12, h, 5, .002), "#cfe6f2", [
+				.12,
+				0,
+				.06,
+				0
+			], {
+				x: x + Math.cos(t) * q,
+				y: h / 2,
+				z: z + Math.sin(t) * q,
+				rz: Math.cos(t) * .3,
+				rx: Math.sin(t) * .3
+			});
+		}
+	},
+	machine(b, a, x, z, o) {
+		const X = x + .9;
+		b.add(rbox$2(3.2, .25, 1.6, .04), "#3a4046", STEEL, {
+			x: X,
+			y: .12,
+			z
+		}).add(cyl$1(.6, .6, 1.9, 26), o.color ?? "#5f7a5e", PAINT, {
+			x: X - .4,
+			y: .95,
+			z,
+			rz: Math.PI / 2
+		}).add(rbox$2(.8, 1.1, 1, .06), o.color ?? "#5f7a5e", PAINT, {
+			x: X + 1.05,
+			y: .8,
+			z
+		});
+		for (let i = 0; i < 4; i++) b.add(ring$1(.61, .04, 24), "#3f5240", PAINT, {
+			x: X - 1.15 + i * .5,
+			y: .95,
+			z,
+			ry: Math.PI / 2
+		});
+		b.add(cyl$1(.12, .12, 1.6, 12), "#8a5a32", STEEL, {
+			x: X - .4,
+			y: 1.9,
+			z: z - .4
+		}).add(ring$1(.28, .035, 18), "#a83226", PAINT, {
+			x: X + 1.05,
+			y: 1.5,
+			z: z + .1,
+			rx: 1.2
+		});
+		for (const [q, c] of [
+			[-.16, "#7dffb0"],
+			[.02, "#ffc75a"],
+			[.2, "#ff5a4a"]
+		]) b.add(ball$1(.035, 7), c, glow(3), {
+			x: X + 1.05 + q,
+			y: 1.1,
+			z: z + .52
+		});
+		a.group.add(halo(1.6, "#3a4a2a", X + 1, 1.1, z + .7));
+	},
+	toolbox(b, _a, x, z, o) {
+		const p = kit(b, x, z, dice$1(o.c, o.r) * 2);
+		p(rbox$2(.62, .26, .3, .03), "#a83226", PAINT, 0, .14);
+		p(box(.3, .03, .03), "#23262c", STEEL, 0, .34);
+		for (const [q, w, t] of [
+			[
+				.5,
+				.2,
+				.4
+			],
+			[
+				-.5,
+				.25,
+				1.2
+			],
+			[
+				.2,
+				.42,
+				2
+			]
+		]) p(box(.3, .025, .05), "#aab2bd", CHROME, q, .02, w, { ry: t });
+	},
+	hammock(b, _a, x, z) {
+		const X = x + 1;
+		for (const s of [-1.7, 1.7]) b.add(cyl$1(.06, .06, 2.2, 10), "#5b626e", STEEL, {
+			x: X + s,
+			y: 1.1,
+			z
+		});
+		for (let i = 0; i < 9; i++) {
+			const u = i / 8 - .5;
+			b.add(box(.4, .05, .75 - Math.abs(u) * .5), i % 2 ? "#b08a4e" : "#9c7842", CLOTH$2, {
+				x: X + u * 2.9,
+				y: .62 + u * u * 3.2,
+				z,
+				rz: u * 1.7
+			});
+		}
+		b.add(rbox$2(.5, .16, .4, .07), "#d8d2c0", CLOTH$2, {
+			x: X - .95,
+			y: 1.05,
+			z
+		});
+	}
+};
+/** Things with something thin on top, like a screen on a counter: the camera may look over them from this height. */
+var OVER = {
+	counter: 1,
+	workdesk: .8,
+	desk: .8,
+	scanner: 1.3,
+	machine: 1.3,
+	console: 1,
+	stanchion: .3,
+	easel: .8,
+	bench2: .7,
+	table: .8,
+	medcart: .9,
+	bike: .6,
+	washing: .4,
+	curtain: .4,
+	wheelchair: .8,
+	chair: .6,
+	fire: .9,
+	valve: 1,
+	monitor: 1,
+	hatch: .4,
+	exit: .3
+};
+var paper = (l) => (b, a, x, z, o) => {
+	const [t, bg, ink, sub] = l[(o.c * 5 + o.r * 3) % l.length];
+	const w = .6 + dice$1(o.c, o.r) * .24;
+	a.group.add(print(t, x + (dice$1(o.r, o.c) - .5) * .5, 1.6 + dice$1(o.c, o.r, 2) * .2, z + .02, w, w * 1.35, {
+		bg,
+		ink,
+		sub,
+		turn: (dice$1(o.c, o.r, 4) - .5) * .08
+	}));
+};
+var tube = (color, h, y = 2.55) => (b, a, x, z) => {
+	b.add(box(1.3, .1, .14), "#3a4048", STEEL, {
+		x,
+		y: y + .07,
+		z: z + .08
+	}).add(cyl$1(.035, .035, 1.16, 9), color, glow(4.5), {
+		x,
+		y,
+		z: z + .1,
+		rz: Math.PI / 2
+	});
+	a.group.add(halo(3, h, x, y, z + .4));
+};
+var cage = (color, h) => (b, a, x, z) => {
+	b.add(cyl$1(.12, .14, .08, 12), "#3a4048", STEEL, {
+		x,
+		y: 2.5,
+		z: z + .05,
+		rx: Math.PI / 2
+	}).add(ball$1(.11, 10), color, glow(4.6), {
+		x,
+		y: 2.44,
+		z: z + .16
+	});
+	for (let i = 0; i < 4; i++) b.add(ring$1(.125, .01, 12, 0), "#23262c", STEEL, {
+		x,
+		y: 2.44,
+		z: z + .16,
+		ry: i * .78
+	});
+	a.group.add(halo(3.2, h, x, 2.4, z + .45));
+};
+var pipes = (b, _a, x, z, o) => {
+	b.add(cyl$1(.1, .1, 2.02, 10), "#8a5a32", STEEL, {
+		x,
+		y: 2.72,
+		z: z + .13,
+		rz: Math.PI / 2
+	}).add(cyl$1(.06, .06, 2.02, 8), "#5b6a5e", STEEL, {
+		x,
+		y: 2.46,
+		z: z + .1,
+		rz: Math.PI / 2
+	});
+	if (dice$1(o.c, o.r, 9) < .4) b.add(cyl$1(.075, .075, 2.6, 9), "#6a7278", STEEL, {
+		x: x + .7,
+		y: 1.3,
+		z: z + .1
+	}).add(ring$1(.16, .025, 14), "#a83226", PAINT, {
+		x: x + .7,
+		y: 1.25,
+		z: z + .24
+	});
+	b.add(cyl$1(.13, .13, .09, 10), "#6a4426", STEEL, {
+		x: x + .96,
+		y: 2.72,
+		z: z + .13,
+		rz: Math.PI / 2
+	});
+};
+var fuse = (b, _a, x, z) => {
+	b.add(box(.6, .8, .18), "#5b6a5e", PAINT, {
+		x,
+		y: 1.5,
+		z: z + .09
+	}).add(box(.52, .72, .03), "#66766a", PAINT, {
+		x: x + .02,
+		y: 1.5,
+		z: z + .19
+	}).add(cyl$1(.03, .03, 1.2, 7), "#8a9099", STEEL, {
+		x: x - .15,
+		y: 2.5,
+		z: z + .06
+	}).add(cyl$1(.03, .03, 1.2, 7), "#8a9099", STEEL, {
+		x: x + .12,
+		y: 2.5,
+		z: z + .06
+	}).add(box(.2, .14, .01), "#ffc75a", PAINT, {
+		x,
+		y: 1.66,
+		z: z + .21
+	});
+};
+var vent = (b, _a, x, z) => {
+	b.add(box(.9, .5, .1), "#8a9296", PAINT, {
+		x,
+		y: 2.35,
+		z: z + .05
+	});
+	for (let i = 0; i < 6; i++) b.add(box(.8, .03, .05), "#4a5256", STEEL, {
+		x,
+		y: 2.17 + i * .07,
+		z: z + .11,
+		rx: .5
+	});
+};
+var door = (color, l, frame = "#3a3430") => (b, a, x, z, o) => {
+	b.add(box(1.24, 2.3, .08), frame, PAINT, {
+		x,
+		y: 1.15,
+		z: z + .03
+	}).add(box(1.04, 2.14, .1), color, PAINT, {
+		x,
+		y: 1.09,
+		z: z + .05
+	}).add(box(.36, .5, .03), "#0f161b", GLASS$1, {
+		x: x + .2,
+		y: 1.66,
+		z: z + .11
+	}).add(box(.05, .16, .08), "#c9b27a", CHROME, {
+		x: x - .38,
+		y: 1.05,
+		z: z + .13
+	}).add(box(1.04, .24, .02), "#8a7a5a", STEEL, {
+		x,
+		y: .16,
+		z: z + .11
+	});
+	const t = l[(o.c + o.r * 2) % l.length];
+	if (t) a.group.add(print(t, x - .18, 1.72, z + .13, .42, .2, { bg: "#e6dfcc" }));
+};
+var pane = (lit, frame, h) => (b, a, x, z, o) => {
+	const on = lit && dice$1(o.c, o.r, 7) < .45;
+	b.add(box(1.5, 1.16, .1), frame, CLEAN, {
+		x,
+		y: 1.78,
+		z: z + .04
+	}).add(box(1.36, 1.02, .06), on ? lit : "#0c1a2a", on ? glow(.55) : [
+		.08,
+		.2,
+		.18,
+		0
+	], {
+		x,
+		y: 1.78,
+		z: z + .08
+	}).add(box(.05, 1.02, .1), frame, CLEAN, {
+		x,
+		y: 1.78,
+		z: z + .08
+	}).add(box(1.6, .06, .24), frame, CLEAN, {
+		x,
+		y: 1.17,
+		z: z + .1
+	});
+	if (!on) for (let i = 0; i < 9; i++) b.add(box(.008, .12 + dice$1(i, o.c) * .3, .01), "#6f94b8", [
+		.1,
+		0,
+		.5,
+		0
+	], {
+		x: x - .6 + i * .15,
+		y: 1.5 + dice$1(o.c, i) * .6,
+		z: z + .115
+	});
+	if (dice$1(o.r, o.c) < .6) for (let i = 0; i < 4 + o.c % 5; i++) b.add(box(1.36, .02, .05), "#c4ccc8", CLEAN, {
+		x,
+		y: 2.26 - i * .07,
+		z: z + .14,
+		rx: .4
+	});
+	if (on) a.group.add(halo(2, h, x, 1.7, z + .4));
+};
+var cork = (b, _a, x, z, o) => {
+	b.add(box(1.5, .95, .05), "#6a4c34", WOOD$2, {
+		x,
+		y: 1.65,
+		z: z + .03
+	}).add(box(1.4, .85, .03), "#b08a5a", CLOTH$2, {
+		x,
+		y: 1.65,
+		z: z + .05
+	});
+	for (let i = 0; i < 9; i++) b.add(box(.2 + dice$1(i, o.c) * .1, .24, .008), of([
+		"#efe8d6",
+		"#f0d890",
+		"#c9dfe0",
+		"#e8b8a8"
+	], o, i), MATTE, {
+		x: x - .54 + i % 5 * .27,
+		y: 1.86 - Math.floor(i / 5) * .36,
+		z: z + .075,
+		rz: (dice$1(o.r, i) - .5) * .24
+	});
+};
+var shelf = (b, _a, x, z, o) => {
+	for (const y of [1.35, 1.95]) {
+		b.add(box(1.7, .05, .3), "#6a4c34", WOOD$2, {
+			x,
+			y,
+			z: z + .16
+		});
+		for (let i = 0; i < 7; i++) {
+			const h = .14 + dice$1(o.c + i, y * 10) * .24;
+			b.add(i % 3 ? box(.14, h, .18) : cyl$1(.07, .07, h, 10), of([
+				"#8c3b34",
+				"#c9b27a",
+				"#4f7a6a",
+				"#5f7480",
+				"#b5762a",
+				"#d8d2c0"
+			], o, i + y * 3), MATTE, {
+				x: x - .7 + i * .23,
+				y: y + .025 + h / 2,
+				z: z + .16
+			});
+		}
+	}
+};
+var red = (b, _a, x, z) => {
+	b.add(cyl$1(.09, .09, .5, 14), "#b8302a", PAINT, {
+		x: x + .3,
+		y: 1.1,
+		z: z + .13
+	}).add(cyl$1(.03, .05, .1, 9), "#1b1c1f", STEEL, {
+		x: x + .3,
+		y: 1.4,
+		z: z + .13
+	}).add(box(.24, .24, .02), "#b8302a", PAINT, {
+		x: x + .3,
+		y: 1.8,
+		z: z + .02
+	});
+};
+var gauges = (b, _a, x, z, o) => {
+	b.add(box(1.2, .7, .14), "#4a5a58", PAINT, {
+		x,
+		y: 1.55,
+		z: z + .07
+	});
+	for (let i = 0; i < 3; i++) {
+		const X = x - .38 + i * .38;
+		b.add(cyl$1(.14, .14, .05, 18), "#c9b27a", CHROME, {
+			x: X,
+			y: 1.66,
+			z: z + .16,
+			rx: Math.PI / 2
+		}).add(cyl$1(.115, .115, .055, 18), "#efe8d6", glow(.25), {
+			x: X,
+			y: 1.66,
+			z: z + .165,
+			rx: Math.PI / 2
+		}).add(box(.014, .1, .01), "#a83226", PAINT, {
+			x: X,
+			y: 1.69,
+			z: z + .2,
+			rz: dice$1(o.c, i) * 4 - 2
+		}).add(ball$1(.03, 7), i === 1 ? "#ff5a4a" : "#7dffb0", glow(2.4), {
+			x: X,
+			y: 1.36,
+			z: z + .15
+		});
+	}
+};
+var buoy = (b, _a, x, z) => {
+	b.add(ring$1(.32, .09, 24), "#e8e2d0", PAINT, {
+		x,
+		y: 1.6,
+		z: z + .1
+	});
+	for (let i = 0; i < 4; i++) b.add(box(.2, .2, .2), "#c8442c", PAINT, {
+		x: x + Math.cos(i * 1.57 + .78) * .32,
+		y: 1.6 + Math.sin(i * 1.57 + .78) * .32,
+		z: z + .1,
+		rz: i * 1.57 + .78
+	});
+};
+var hatchway = (b, _a, x, z) => {
+	b.add(rbox$2(1.3, 2.2, .12, .06), "#5a6a68", STEEL, {
+		x,
+		y: 1.2,
+		z: z + .05
+	}).add(rbox$2(1.06, 1.94, .14, .06), "#7a8a86", [
+		.5,
+		.4,
+		0,
+		1
+	], {
+		x,
+		y: 1.2,
+		z: z + .09
+	}).add(ring$1(.26, .035, 20), "#a83226", PAINT, {
+		x,
+		y: 1.2,
+		z: z + .2
+	}).add(box(.5, .04, .04), "#a83226", PAINT, {
+		x,
+		y: 1.2,
+		z: z + .2
+	}).add(box(.04, .5, .04), "#a83226", PAINT, {
+		x,
+		y: 1.2,
+		z: z + .2
+	});
+	for (const y of [.5, 1.9]) b.add(box(.14, .12, .1), "#3a4442", STEEL, {
+		x: x - .6,
+		y,
+		z: z + .14
+	});
+};
+var tray = (b, _a, x, z, o) => {
+	b.add(box(2.02, .06, .4), "#8a949c", STEEL, {
+		x,
+		y: 2.75,
+		z: z + .24
+	}).add(box(2.02, .12, .03), "#8a949c", STEEL, {
+		x,
+		y: 2.8,
+		z: z + .44
+	});
+	for (let i = 0; i < 5; i++) b.add(cyl$1(.035, .035, 2.02, 7), [
+		"#2f7fc0",
+		"#1b1c1f",
+		"#d9a53a",
+		"#2f7fc0",
+		"#c8344c"
+	][(i + o.r) % 5], RUBBER, {
+		x,
+		y: 2.82,
+		z: z + .1 + i * .075,
+		rz: Math.PI / 2
+	});
+	if (dice$1(o.c, o.r) < .35) b.add(cable$1([
+		[
+			x,
+			2.8,
+			z + .4
+		],
+		[
+			x + .1,
+			2.3,
+			z + .5
+		],
+		[
+			x + .2,
+			1.9,
+			z + .3
+		]
+	], .03), "#2f7fc0", RUBBER);
+};
+var clock = (b, _a, x, z) => {
+	b.add(cyl$1(.27, .27, .07, 26), "#2a2622", PAINT, {
+		x,
+		y: 2.35,
+		z: z + .05,
+		rx: Math.PI / 2
+	}).add(cyl$1(.235, .235, .08, 26), "#f0e8d4", glow(.3), {
+		x,
+		y: 2.35,
+		z: z + .055,
+		rx: Math.PI / 2
+	}).add(box(.02, .18, .01), "#1b1c1f", PAINT, {
+		x,
+		y: 2.42,
+		z: z + .11
+	}).add(box(.02, .12, .01), "#1b1c1f", PAINT, {
+		x: x + .05,
+		y: 2.33,
+		z: z + .11,
+		rz: 1.2
+	});
+};
+var tag = (l) => (_b, a, x, z, o) => {
+	const [t, ink] = l[(o.c + o.r) % l.length];
+	a.group.add(print(t, x, 1.15 + dice$1(o.c, o.r) * .4, z + .015, 1.8, .8, {
+		clear: true,
+		ink,
+		font: "\"Segoe Print\",\"Comic Sans MS\",cursive",
+		turn: (dice$1(o.r, o.c) - .5) * .2
+	}));
+};
+var none = () => {};
+/** What hangs where. The first list is on every piece of wall; the second is dealt out along it. */
+var HANGS = {
+	market: {
+		all: [],
+		some: [
+			shelf,
+			tag([
+				["11", "#c8344c"],
+				["still here", "#49b6c8"],
+				["NO GODS", "#d9a53a"]
+			]),
+			cage("#ffd48a", "#7a4a16"),
+			paper([
+				[
+					"LIGHTS\nOUT",
+					"#e6dfcc",
+					"#8c2f2a",
+					"6 TO 9"
+				],
+				[
+					"ROOM\nFOR RENT",
+					"#f0d890",
+					"#2a2622",
+					"NO SMOKERS"
+				],
+				[
+					"LOST\nCAT",
+					"#efe8d6",
+					"#2a2622",
+					"GREY, ONE EAR"
+				]
+			]),
+			fuse,
+			none,
+			tube("#ffb0c8", "#6a2440"),
+			cork,
+			vent,
+			none
+		]
+	},
+	low: {
+		all: [pipes],
+		some: [
+			cage("#ffd9a0", "#7a5426"),
+			none,
+			tag([["fish 4 am", "#8fb0b8"], ["mind the drain", "#d9a53a"]]),
+			fuse,
+			none,
+			paper([[
+				"FRESH\nCRAB",
+				"#e6dfcc",
+				"#8c2f2a",
+				"ASK FOR MO"
+			], [
+				"KEEP\nGATE SHUT",
+				"#f0d890",
+				"#2a2622"
+			]]),
+			vent,
+			none,
+			shelf
+		]
+	},
+	drain: {
+		all: [pipes],
+		some: [
+			cage("#ffd9a0", "#7a5426"),
+			none,
+			none,
+			tag([["4", "#d6a531"], ["OUTFALL", "#aab2bd"]]),
+			none,
+			vent,
+			none
+		]
+	},
+	ward: {
+		all: [],
+		some: [
+			pane("#ffe2ad", "#dfe6e4", "#8a6a34"),
+			pane(null, "#dfe6e4", ""),
+			paper([
+				[
+					"WASH\nYOUR\nHANDS",
+					"#dcebea",
+					"#2f6f70"
+				],
+				[
+					"VISITORS\nSIGN IN",
+					"#efe8d6",
+					"#2a2622",
+					"FRONT DESK"
+				],
+				[
+					"HOW TO\nCOUGH",
+					"#dcebea",
+					"#2f6f70"
+				]
+			]),
+			tube("#eaf6ff", "#4a6a80"),
+			pane(null, "#dfe6e4", ""),
+			red,
+			clock,
+			cork
+		]
+	},
+	flats: {
+		all: [],
+		some: [
+			door("#6a4a3a", [
+				"1A",
+				"1B",
+				"1C",
+				"1D",
+				"1E",
+				"1F"
+			]),
+			cage("#ffd48a", "#8a5a20"),
+			door("#3f5a5e", [
+				"2A",
+				"2B",
+				"2C"
+			]),
+			paper([[
+				"RENT DUE\nTHE 1ST",
+				"#efe8d6",
+				"#8c2f2a",
+				"NO EXCEPTIONS"
+			], [
+				"WHO TOOK\nMY SOUP POT",
+				"#f0d890",
+				"#2a2622",
+				"2B"
+			]]),
+			fuse,
+			door("#7a6a44", [
+				"3A",
+				"3C",
+				"3D"
+			]),
+			tag([["mrs. ortiz\n< knock loud", "#5f87a0"]]),
+			pane("#ffd48a", "#8a7a62", "#8a5a20")
+		]
+	},
+	cold: {
+		all: [tray],
+		some: [
+			tube("#bfeaff", "#2f6f9a", 2.4),
+			none,
+			paper([[
+				"NO FOOD\nOR DRINK",
+				"#e4eef4",
+				"#2f5f7a"
+			], [
+				"4°C",
+				"#e4eef4",
+				"#2f5f7a",
+				"KEEP DOOR SHUT"
+			]]),
+			none,
+			gauges,
+			none,
+			red
+		]
+	},
+	customs: {
+		all: [],
+		some: [
+			clock,
+			paper([
+				[
+					"DECLARE\nALL FOOD",
+					"#e6dfcc",
+					"#2f5a44",
+					"SEEDS, MEAT, FRUIT"
+				],
+				[
+					"HAVE YOUR\nPAPERS\nREADY",
+					"#dfe8d8",
+					"#2f5a44"
+				],
+				[
+					"NO\nPHOTOS",
+					"#e6dfcc",
+					"#8c2f2a"
+				]
+			]),
+			tube("#fff0cc", "#7a6434", 2.75),
+			cork,
+			none,
+			pane("#ffe2ad", "#8d6846", "#8a6a34"),
+			red
+		]
+	},
+	office: {
+		all: [],
+		some: [
+			pane("#ffe2ad", "#8d6846", "#8a6a34"),
+			paper([[
+				"412 DAYS\nWITHOUT\nA DECISION",
+				"#e6e2d4",
+				"#3a4a5a"
+			], [
+				"WE\nAGREE",
+				"#dfe6ee",
+				"#2f4f6a"
+			]]),
+			pane(null, "#8d6846", ""),
+			clock,
+			cork,
+			tube("#fff0cc", "#7a6434", 2.75),
+			shelf
+		]
+	},
+	crane: {
+		all: [],
+		some: [
+			gauges,
+			cage("#cfe8ff", "#3a5a7a"),
+			none,
+			hatchway,
+			red,
+			paper([[
+				"HARD\nHATS",
+				"#f0d890",
+				"#2a2622"
+			], [
+				"MAX\n40 TON",
+				"#e6dfcc",
+				"#8c2f2a"
+			]]),
+			vent,
+			none,
+			fuse
+		]
+	},
+	ship: {
+		all: [pipes],
+		some: [
+			cage("#ffe0b0", "#7a5426"),
+			none,
+			hatchway,
+			gauges,
+			buoy,
+			none,
+			paper([[
+				"LIFE\nJACKETS",
+				"#e6dfcc",
+				"#c8442c",
+				"UNDER BUNKS"
+			], [
+				"DECK B",
+				"#dfe6e8",
+				"#2f4f6a"
+			]]),
+			red,
+			shelf,
+			none
+		]
+	},
+	hold: {
+		all: [pipes],
+		some: [
+			cage("#bfe4ff", "#2f5f80"),
+			none,
+			gauges,
+			none,
+			vent,
+			fuse,
+			hatchway,
+			none
+		]
+	}
+};
+/** How loose things are dealt out over the ground of a place: near walls, now and then. */
+var LOOSE = {
+	yard: [["litter", .12], ["weeds", .3]],
+	lot: [["weeds", .3], ["litter", .12]],
+	sub: [["weeds", .34]],
+	port: [["litter", .12], ["weeds", .12]],
+	wharf: [["litter", .12], ["ropes", .03]],
+	market: [["litter", .16]],
+	low: [["litter", .2]],
+	drain: [["litter", .16]],
+	flats: [["litter", .09]],
+	ship: [["litter", .07]],
+	hold: [["frost", .12]],
+	crane: [["litter", .06]],
+	cold: [["frost", .08]],
+	ward: [],
+	customs: [],
+	office: []
+};
+var skinName = (s, all) => Object.keys(all).find((k) => all[k] === s) ?? "";
 // src/town.ts
 /** What a town is made of: houses, shops, trees and a sky that is really a screen. Used by places that are built in sections. */
 /** Soft edges cost a lot of triangles, so only things thick enough to show them get any. */
@@ -1376,6 +5092,7 @@ function horizon(w, h) {
 	return g;
 }
 // src/props.ts
+/** Things that stand around. A chapter's map says which letter is which. Each one builds itself into the area's one mesh. */
 var WOOD = [
 	.8,
 	0,
@@ -1478,6 +5195,11 @@ var PROPS = {
 		a.group.add(halo(4.2, "#8a4214", x, 1.1, z + .3));
 	},
 	lamp(b, a, x, z, o) {
+		if (a.skin && [
+			"clean",
+			"panel",
+			"cold"
+		].includes(a.skin.wall)) return CLUTTER.floorlamp(b, a, x, z, o);
 		b.add(cyl$1(.06, .09, 3.1, 10), "#3a4048", STEEL, {
 			x,
 			y: 1.55,
@@ -1931,24 +5653,61 @@ var PROPS = {
 		});
 	},
 	shelf(b, _a, x, z, o) {
-		b.add(rbox$2(1.7, 1.9, .5, .03), "#4a3a2c", WOOD, {
+		const k = Math.floor(dice$1(o.c, o.r) * 3);
+		const flat = (w, h, d) => new BoxGeometry(w, h, d);
+		const wood = [
+			"#5a4634",
+			"#6a7a70",
+			"#4a3a2c"
+		][k];
+		b.add(flat(1.76, 2, .06), "#2a2420", WOOD, {
 			x,
-			y: .95,
-			z: z - .4
+			y: 1,
+			z: z - .68
 		});
-		for (let i = 0; i < 12; i++) b.add(rbox$2(.24, .3, .3, .03), pick([
-			"#8a9a3a",
-			"#c9702c",
-			"#5a6a8a",
-			"#a8a08a"
-		], {
-			...o,
-			c: o.c + i
-		}), PAINT, {
-			x: x - .62 + i % 4 * .41,
-			y: .45 + Math.floor(i / 4) * .56,
-			z: z - .18
+		for (const s of [-1, 1]) b.add(flat(.06, 2.05, .52), wood, WOOD, {
+			x: x + s * .88,
+			y: 1.02,
+			z: z - .44
 		});
+		for (let r = 0; r < 5; r++) {
+			const y = .12 + r * .47;
+			b.add(flat(1.76, .05, .52), wood, WOOD, {
+				x,
+				y,
+				z: z - .44
+			});
+			if (r === 4) continue;
+			let q = -.8;
+			for (let i = 0; q < .7; i++) {
+				const d = dice$1(o.c * 9 + i, o.r * 7 + r);
+				const w = k === 1 ? .07 + d * .05 : k === 0 ? .3 + d * .16 : .09 + d * .22;
+				const h = k === 1 ? .3 + d * .08 : .16 + d * .22;
+				if (d > .13) b.add(flat(w - .012, h, .34), k === 0 ? [
+					"#a9845a",
+					"#9a764e",
+					"#b8946a"
+				][i % 3] : [
+					"#7a3a34",
+					"#3f5f6a",
+					"#c2ab7a",
+					"#4f6a4a",
+					"#d8d2c0",
+					"#5a4a66",
+					"#a5672a"
+				][Math.floor(d * 70) % 7], [
+					.8,
+					0,
+					0,
+					.3
+				], {
+					x: x + q + w / 2,
+					y: y + .03 + h / 2,
+					z: z - .42
+				});
+				q += w;
+			}
+		}
 	},
 	/** Substation: a humming grey box with fins and three insulators. */
 	transformer(b, a, x, z, o) {
@@ -2191,31 +5950,88 @@ var PROPS = {
 		a.group.add(halo(1.6, "#1d6a4a", x, 1.35, z + .3));
 	},
 	container(b, a, x, z, o) {
-		if (!o.first && !o.each) return;
-		const w = (o.long ?? 3) * 2 - .2;
-		const X = x + ((o.long ?? 3) - 1);
-		const c = o.paint ?? pick([
-			"#8c3b34",
-			"#2f6f78",
-			"#3a5a8a",
-			"#b5762a",
-			"#5a6a4a"
-		], o);
-		b.add(rbox$2(w, 2.3, 1.85, .05), c, PAINT, {
-			x: X,
-			y: 1.17,
-			z
-		});
-		for (let i = 0; i < Math.round(w / .42); i++) b.add(rbox$2(.12, 2, .06, .02), c, PAINT, {
-			x: X - w / 2 + .25 + i * .42,
-			y: 1.17,
-			z: z + .94
-		});
-		for (const s of [-1, 1]) b.add(rbox$2(.16, 2.34, .16, .02), "#23262c", STEEL, {
-			x: X + s * (w / 2 - .04),
-			y: 1.17,
-			z: z + .88
-		});
+		let n = o.long ?? 3;
+		if (o.each) {
+			const row = a.def.rows[o.r];
+			if (row[o.c - 1] === row[o.c]) return;
+			n = 1;
+			while (row[o.c + n] === row[o.c]) n++;
+		} else if (!o.first) return;
+		const w = n * 2 - .16;
+		const X = x + n - 1;
+		const wear = [
+			.55,
+			.3,
+			0,
+			1
+		];
+		const one = (y, k) => {
+			const c = o.paint ?? [
+				"#8c3b34",
+				"#2f6070",
+				"#35507c",
+				"#a5672a",
+				"#566649",
+				"#8d9199",
+				"#6a3a4a"
+			][Math.floor(dice$1(o.c, o.r, k) * 7)];
+			const dx = k ? (dice$1(o.r, o.c) - .5) * .3 : 0;
+			b.add(new BoxGeometry(w - .1, 2.4, 1.78), c, wear, {
+				x: X + dx,
+				y: y + 1.27,
+				z
+			});
+			for (let i = 0; i < Math.round(w / .26); i++) b.add(new BoxGeometry(.13, 2.14, .05), c, wear, {
+				x: X + dx - w / 2 + .2 + i * .26,
+				y: y + 1.27,
+				z: z + .9
+			}).add(new BoxGeometry(.13, .04, 1.7), c, wear, {
+				x: X + dx - w / 2 + .2 + i * .26,
+				y: y + 2.48,
+				z
+			});
+			for (const s of [-1, 1]) {
+				b.add(new BoxGeometry(.14, 2.56, .14), "#2a2d33", STEEL, {
+					x: X + dx + s * (w / 2 - .06),
+					y: y + 1.28,
+					z: z + .88
+				}).add(new BoxGeometry(.14, 2.56, .14), "#2a2d33", STEEL, {
+					x: X + dx + s * (w / 2 - .06),
+					y: y + 1.28,
+					z: z - .88
+				});
+				for (const h of [.08, 2.5]) b.add(new BoxGeometry(.2, .16, .2), "#6a7078", STEEL, {
+					x: X + dx + s * (w / 2 - .08),
+					y: y + h,
+					z: z + .86
+				});
+			}
+			for (const h of [.1, 2.47]) b.add(new BoxGeometry(w, .14, .1), c, wear, {
+				x: X + dx,
+				y: y + h,
+				z: z + .9
+			});
+			if (n > 1 && !o.text) {
+				const l = [
+					"HANLIN",
+					"NORSKA",
+					"PACIFIC BAY",
+					"KITE LINE",
+					"OYSTER",
+					"TRI-STAR"
+				][Math.floor(dice$1(o.r, o.c, k) * 6)];
+				a.group.add(print(l, X + dx, y + 1.6, z + .94, w * .62, .62, {
+					clear: true,
+					ink: "#e4dece"
+				}));
+				a.group.add(print(`${l.slice(0, 3)}U ${1e5 + Math.floor(dice$1(o.c, k) * 899999)}`, X + dx + w * .26, y + 2.18, z + .94, 1.1, .2, {
+					clear: true,
+					ink: "#e4dece"
+				}));
+			}
+		};
+		one(0, 0);
+		if (o.each && n > 1 && dice$1(o.c, o.r, 4) < .34) one(2.56, 1);
 		if (o.text) text(a, o.text, X, 1.4, z + 1.02, {
 			...o,
 			box: false,
@@ -2497,7 +6313,8 @@ var PROPS = {
 			rz: .3 * (i % 3 - 1)
 		});
 	},
-	...TOWN
+	...TOWN,
+	...CLUTTER
 };
 // src/arenas.ts
 /** Places to fight in, one per kind of area. Same size and same walls as the storm drain, so the cameras already fit. Built the first time they are needed. */
@@ -2874,7 +6691,7 @@ function showArena(name) {
 }
 // src/foes.ts
 /** Enemies that came after the first three: what they look like, how tough they are, and how they attack. */
-var T$1 = E.tables;
+var T$2 = E.tables;
 /** A camera on four fans. It never comes close. */
 var drone = () => {
 	const r = new Rig();
@@ -3210,7 +7027,7 @@ var octet = () => {
 	});
 	return r.mark("tipL", "foreL", 0, -.95, .1).mark("tipR", "foreR", 0, -.95, .1).mark("core", "torso", 0, .7, .7).mark("top", "head", 0, .8, 0).build("#ff9a7a", .6);
 };
-Object.assign(T$1.robots, {
+Object.assign(T$2.robots, {
 	drone,
 	badge,
 	icebreaker,
@@ -3218,7 +7035,7 @@ Object.assign(T$1.robots, {
 	octet,
 	reefer
 });
-Object.assign(T$1.foes, {
+Object.assign(T$2.foes, {
 	drone: {
 		kind: "drone",
 		name: "Spotter Drone",
@@ -3270,7 +7087,7 @@ Object.assign(T$1.foes, {
 		reach: 2.9
 	}
 });
-Object.assign(T$1.body, {
+Object.assign(T$2.body, {
 	reefer: {
 		r: .5,
 		h: 1.6,
@@ -3308,7 +7125,7 @@ Object.assign(T$1.body, {
 		t: 4.2
 	}
 });
-Object.assign(T$1.lead, {
+Object.assign(T$2.lead, {
 	reefer: .28,
 	drone: .32,
 	badge: .32,
@@ -3316,7 +7133,7 @@ Object.assign(T$1.lead, {
 	tagger: .28,
 	octet: .29
 });
-Object.assign(T$1.tough, {
+Object.assign(T$2.tough, {
 	reefer: 1,
 	drone: 1.1,
 	badge: .8,
@@ -3324,7 +7141,7 @@ Object.assign(T$1.tough, {
 	tagger: 1,
 	octet: .4
 });
-T$1.words.octet = {
+T$2.words.octet = {
 	2: {
 		who: "OCTET",
 		text: "Seven of us would like to stop. One of us would like more information."
@@ -3334,7 +7151,7 @@ T$1.words.octet = {
 		text: "We have voted. It was unanimous. We are so happy to finally agree on something."
 	}
 };
-T$1.moves.drone = [
+T$2.moves.drone = [
 	{
 		id: "scan",
 		name: "Routine Inspection",
@@ -3374,7 +7191,7 @@ T$1.moves.drone = [
 		power: 1.05
 	}
 ];
-T$1.moves.badge = [
+T$2.moves.badge = [
 	{
 		id: "stay",
 		name: "Please Stay Here",
@@ -3413,7 +7230,7 @@ T$1.moves.badge = [
 		power: 1.1
 	}
 ];
-T$1.moves.icebreaker = [
+T$2.moves.icebreaker = [
 	{
 		id: "ram",
 		name: "Right of Way",
@@ -3446,7 +7263,7 @@ T$1.moves.icebreaker = [
 		power: .62
 	}
 ];
-T$1.moves.tagger = [
+T$2.moves.tagger = [
 	{
 		id: "price",
 		name: "Price Check",
@@ -3492,7 +7309,7 @@ T$1.moves.tagger = [
 		power: .9
 	}
 ];
-T$1.moves.reefer = [
+T$2.moves.reefer = [
 	{
 		id: "door",
 		name: "Close the Door",
@@ -3521,7 +7338,7 @@ T$1.moves.reefer = [
 		power: 1.05
 	}
 ];
-T$1.moves.octet = [
+T$2.moves.octet = [
 	{
 		id: "duet",
 		name: "Duet",
@@ -6750,7 +10567,8 @@ var Area = class {
 	def;
 	outdoors;
 	theme;
-	tall;
+	high;
+	skin;
 	group = new Group();
 	grid;
 	props = new PropBuilder();
@@ -6766,15 +10584,27 @@ var Area = class {
 	/** Puts the props of one tile down. For a big place this is called again each time a section comes back. */
 	dresser = null;
 	raiser = null;
+	tops = /* @__PURE__ */ new Map();
+	/** Tall things in a place that is built in one go. */
+	tall = [];
+	/** Paint that belongs to this place alone. */
+	painting = null;
+	floorB = new PropBuilder();
+	wallB = new PropBuilder();
+	linkB = new PropBuilder();
+	links = 0;
+	lamps = null;
 	look;
-	constructor(def, outdoors, theme = outdoors ? "street" : "tunnel", tall = TALL) {
+	constructor(def, outdoors, theme = outdoors ? "street" : "tunnel", high = TALL, skin = null) {
 		this.def = def;
 		this.outdoors = outdoors;
 		this.theme = theme;
-		this.tall = tall;
+		this.high = high;
+		this.skin = skin;
 		this.look = LOOK[theme];
 		this.grid = new Grid(def);
-		if (def.sections) for (let r = 0; r < this.grid.h; r += SIDE) for (let c = 0; c < this.grid.w; c += SIDE) this.sections.push({
+		if (skin) this.skinned();
+		else if (def.sections) for (let r = 0; r < this.grid.h; r += SIDE) for (let c = 0; c < this.grid.w; c += SIDE) this.sections.push({
 			c,
 			r,
 			group: null,
@@ -6783,6 +10613,221 @@ var Area = class {
 			half: null
 		});
 		else this.shell();
+	}
+	/** Floor, walls and fences of a place with a skin. Their pictures go on in `finish`, when everything stands where it stands. */
+	skinned() {
+		const g = this.grid;
+		const s = this.skin;
+		const b = this.props;
+		const D = [
+			[0, 1],
+			[1, 0],
+			[0, -1],
+			[-1, 0]
+		];
+		const solid = (c, r) => ["wall", "void"].includes(g.kind(c, r));
+		const fence = s.wall === "fence";
+		const NONE = [
+			1,
+			0,
+			0,
+			0
+		];
+		this.shell(0, 0, g.w, g.h, true);
+		for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) {
+			const k = g.kind(c, r);
+			const x = c * 2;
+			const z = r * 2;
+			if (k === "floor" || k === "wall" && fence) this.floorB.add(new PlaneGeometry(2, 2), "#ffffff", NONE, {
+				x,
+				z,
+				rx: -Math.PI / 2
+			});
+			if (k !== "wall") continue;
+			if (![
+				[0, 1],
+				[0, -1],
+				[1, 0],
+				[-1, 0],
+				[1, 1],
+				[-1, 1],
+				[1, -1],
+				[-1, -1]
+			].some(([a, d]) => !solid(c + a, r + d))) continue;
+			if (fence) {
+				const high = r === g.h - 1 ? 1 : 2.1;
+				b.add(cyl$1(.05, .05, high + .25, 8), s.trim, STEEL, {
+					x,
+					y: high / 2 + .12,
+					z
+				}).add(cyl$1(.075, .02, .08, 8), s.trim, STEEL, {
+					x,
+					y: high + .28,
+					z
+				});
+				for (const [a, d] of [[1, 0], [0, 1]]) {
+					if (g.kind(c + a, r + d) !== "wall" || solid(c + a + d, r + d + a) && solid(c + d, r + a) && c + d < g.w && r + a < g.h) continue;
+					const y = Math.min(high, r + d === g.h - 1 ? 1 : 2.1);
+					this.linkB.add(new PlaneGeometry(2, y), "#ffffff", NONE, {
+						x: x + a,
+						y: y / 2 + .2,
+						z: z + d,
+						ry: d ? Math.PI / 2 : 0
+					});
+					this.links++;
+					b.add(cyl$1(.028, .028, 2, 6, .004), s.trim, STEEL, {
+						x: x + a,
+						y: y + .2,
+						z: z + d,
+						...d ? { rx: Math.PI / 2 } : { rz: Math.PI / 2 }
+					}).add(new BoxGeometry(a ? 2 : .26, .24, d ? 2 : .26), s.cap, [
+						.9,
+						0,
+						0,
+						.9
+					], {
+						x: x + a,
+						y: .12,
+						z: z + d
+					});
+					if (r === 0 && a) for (let i = 0; i < 2; i++) b.add(cyl$1(.012, .012, 2, 5, .003), s.trim, STEEL, {
+						x: x + a,
+						y: y + .38 + i * .16,
+						z: z + .08 * i,
+						rz: Math.PI / 2
+					});
+				}
+				continue;
+			}
+			const h = this.top(c, r);
+			for (const [i, [a, d]] of D.entries()) {
+				const q = g.kind(c + a, r + d);
+				const n = q === "wall" ? this.top(c + a, r + d) : q === "void" ? h : 0;
+				if (n >= h - .01) continue;
+				this.wallB.add(new PlaneGeometry(2, h - n), s.tint, NONE, {
+					x: x + a,
+					y: (h + n) / 2,
+					z: z + d,
+					ry: i * Math.PI / 2
+				});
+				b.add(new BoxGeometry(a ? .1 : 2, .05, d ? .1 : 2), s.trim, [
+					.6,
+					0,
+					0,
+					.3
+				], {
+					x: x + a * .95,
+					y: h + .01,
+					z: z + d * .95
+				});
+			}
+			b.add(new PlaneGeometry(2, 2), "#050608", [
+				1,
+				0,
+				0,
+				0
+			], {
+				x,
+				y: h,
+				z,
+				rx: -Math.PI / 2
+			});
+		}
+	}
+	/** Things on the walls, and loose things on the ground beside them. */
+	hang() {
+		const g = this.grid;
+		const name = skinName(this.skin, SKINS);
+		const free = (c, r) => this.def.rows[r]?.[c] === "." && !g.taken(c, r);
+		const h = HANGS[name];
+		let n = 0;
+		if (h) for (let r = 0; r < g.h - 1; r++) for (let c = 0; c < g.w; c++) {
+			if (g.kind(c, r) !== "wall" || g.kind(c, r + 1) !== "floor" || this.top(c, r) < 1) continue;
+			const at = {
+				c,
+				r
+			};
+			for (const f of h.all) f(this.props, this, c * 2, r * 2 + 1, at);
+			n++;
+			if (g.passable(c, r + 1)) h.some[(n + r * 3) % h.some.length](this.props, this, c * 2, r * 2 + 1, at);
+		}
+		for (const [what, k] of LOOSE[name] ?? []) for (let r = 1; r < g.h - 1; r++) for (let c = 1; c < g.w - 1; c++) {
+			if (!free(c, r)) continue;
+			const side = [
+				[0, -1],
+				[-1, 0],
+				[1, 0],
+				[0, 1]
+			].find(([a, d]) => !g.passable(c + a, r + d));
+			if (!side || dice$1(c, r, what.length) > k) continue;
+			CLUTTER[what](this.props, this, c * 2 + side[0] * .55, r * 2 + side[1] * .55, {
+				c,
+				r,
+				first: true
+			});
+		}
+	}
+	/** Paints the floor and the light, now that everything has its place. */
+	paint() {
+		const s = this.skin;
+		const g = this.grid;
+		this.hang();
+		const p = new Painter(g, s);
+		const solid = (c, r) => {
+			const ch = this.def.rows[r][c];
+			return g.taken(c, r) || this.def.solid?.includes(ch) && !g.empty.has(ch) && !g.folk.has(ch) ? 1 : 0;
+		};
+		base(p);
+		this.painting?.(p);
+		shade(p, solid);
+		this.group.traverse((o) => {
+			const q = o.userData.halo;
+			if (!q) return;
+			const v = new Vector3();
+			o.updateWorldMatrix(true, false);
+			o.getWorldPosition(v);
+			if (v.y < q[0] / 2) o.scale.setScalar(Math.max(.3, v.y * 1.9 / q[0]));
+			const c = new Color(q[1]);
+			const m = Math.max(c.r, c.g, c.b);
+			c.multiplyScalar(1 / m);
+			p.light(v.x, v.z, 1.6 + q[0] * 1.15, `#${c.getHexString()}`, .75);
+		});
+		const put = (b, m, shadow = true) => {
+			const k = b.build("#000000", 0);
+			k.material.dispose();
+			k.material = m;
+			k.receiveShadow = shadow;
+			this.group.add(k);
+			return k;
+		};
+		put(this.floorB, floorMat(p));
+		if (s.wall !== "fence") put(this.wallB, wallMat(s)).castShadow = true;
+		if (this.links) {
+			const m = linkMat();
+			m.map.repeat.set(6, 6);
+			put(this.linkB, m);
+		}
+		if (s.out) {
+			const q = new Mesh(new PlaneGeometry(p.W + 90, p.H + 90), new MeshStandardMaterial({
+				color: s.out,
+				roughness: .7
+			}));
+			q.rotation.x = -Math.PI / 2;
+			q.position.set(p.W / 2 - 1, -.04, p.H / 2 - 1);
+			q.receiveShadow = true;
+			this.group.add(q);
+		}
+		this.lamps = E.kit.texture(p.l.canvas, true, false);
+		this.shine();
+	}
+	/** The painted light of this place is on. */
+	shine() {
+		if (this.skin) lightOn(this.lamps, [
+			-1,
+			-1,
+			this.grid.w * 2,
+			this.grid.h * 2
+		], this.skin.lit);
 	}
 	/** Metres from a point to the nearest edge of a section. */
 	away(s, x, z) {
@@ -6871,12 +10916,69 @@ var Area = class {
 				y + h,
 				z + d / 2
 			],
-			k: 1
+			k: 1,
+			low: .01
 		});
+	}
+	/** One prop. A low one becomes part of the big mesh; a tall one stays by itself, so it can duck. */
+	prop(f, over = 9) {
+		const b = new PropBuilder();
+		const group = new Group();
+		f(b, Object.create(this, {
+			group: { value: group },
+			props: { value: b }
+		}));
+		const list = b.list;
+		const lo = [
+			1e9,
+			0,
+			1e9
+		];
+		const hi = [
+			-1e9,
+			0,
+			-1e9
+		];
+		for (const g of list) {
+			g.computeBoundingBox();
+			const q = g.boundingBox;
+			lo[0] = Math.min(lo[0], q.min.x);
+			lo[2] = Math.min(lo[2], q.min.z);
+			hi[0] = Math.max(hi[0], q.max.x);
+			hi[1] = Math.max(hi[1], q.max.y);
+			hi[2] = Math.max(hi[2], q.max.z);
+		}
+		const kids = [...group.children];
+		if (!list.length) {
+			if (kids.length) this.group.add(...kids);
+			return;
+		}
+		const g = this.grid;
+		const [a, z] = [g.of(lo[0] + .7, lo[2] + .7), g.of(hi[0] - .7, hi[2] - .7)];
+		for (let r = a.r; r <= z.r; r++) for (let c = a.c; c <= z.c; c++) if (!["wall", "void"].includes(g.kind(c, r)) && !g.passable(c, r)) this.tops.set(r * g.w + c, Math.max(this.tops.get(r * g.w + c) ?? 0, Math.min(over, hi[1] < 1.65 ? hi[1] : .45)));
+		if (hi[1] < 1.65 || this.sections.length) {
+			this.props.list.push(...list);
+			if (kids.length) this.group.add(...kids);
+			return;
+		}
+		const m = this.plain(b.build(this.look.rim, .12));
+		m.castShadow = m.receiveShadow = true;
+		for (const q of kids) (q.userData.halo ? this.group : m).add(q);
+		this.group.add(m);
+		this.tall.push({
+			m,
+			lo,
+			hi,
+			k: 1,
+			low: Math.min(.3, .35 / hi[1])
+		});
+	}
+	plain(m) {
+		return m;
 	}
 	/** Tall things between the camera and any of these points duck, and come back up when you have passed. */
 	duck(eye, to, dt) {
-		for (const s of this.sections) for (const t of s.tall) {
+		for (const l of [this.tall, ...this.sections.map((s) => s.tall)]) for (const t of l) {
 			const want = to.some((p) => crosses(t, [
 				eye.x,
 				eye.y,
@@ -6884,8 +10986,8 @@ var Area = class {
 			], p)) ? 0 : 1;
 			if (t.k === want) continue;
 			t.k += Math.sign(want - t.k) * Math.min(Math.abs(want - t.k), dt * 5);
-			t.m.scale.y = Math.max(.01, t.k * t.k * (3 - 2 * t.k));
-			t.m.visible = t.k > .02;
+			t.m.scale.y = Math.max(t.low, t.k * t.k * (3 - 2 * t.k));
+			t.m.visible = t.k > .02 || t.low > .02;
 		}
 	}
 	/** How high the wall or the big prop on a tile stands, for the camera. */
@@ -6897,7 +10999,10 @@ var Area = class {
 		if (k === "void") return 0;
 		const b = g.blockAt(c, r);
 		if (b) return b.raft ? .2 : 1.7;
-		return this.tall[this.def.solid?.includes(this.def.rows[r][c]) && !g.empty.has(this.def.rows[r][c]) ? this.def.rows[r][c] : ""] ?? 0;
+		const real = this.tops.get(r * g.w + c);
+		if (real !== void 0 && !g.folk.has(this.def.rows[r][c])) return real;
+		if (g.taken(c, r)) return .9;
+		return this.high[this.def.solid?.includes(this.def.rows[r][c]) && !g.empty.has(this.def.rows[r][c]) ? this.def.rows[r][c] : ""] ?? 0;
 	}
 	/** What a tile of a town is paved with. Under a tree or a bench it is what lies next to it. */
 	pave(c, r) {
@@ -6917,7 +11022,7 @@ var Area = class {
 		}
 		return ",";
 	}
-	shell(c0 = 0, r0 = 0, c1 = this.grid.w, r1 = this.grid.h) {
+	shell(c0 = 0, r0 = 0, c1 = this.grid.w, r1 = this.grid.h, deep = false) {
 		const g = this.grid;
 		const b = this.props;
 		const { floor: tone, wall, lamp, pipe } = this.look;
@@ -6942,7 +11047,7 @@ var Area = class {
 			const k = g.kind(c, r);
 			const x = c * 2;
 			const z = r * 2;
-			if (k === "void") continue;
+			if (k === "void" || deep && !["deep", "ramp"].includes(k)) continue;
 			if (this.theme === "town" && k !== "deep") {
 				if (this.def.rows[r][c] === "%") continue;
 				if (k === "wall") {
@@ -7157,7 +11262,53 @@ var Area = class {
 			y: .015,
 			z: p.z
 		});
-		const m = new PropBuilder().add(rbox$2(1.5, .14, 1.5, .05), "#ff8a2b", glow(.9)).build("#ff8a2b", .2);
+		const q = new PropBuilder().add(rbox$2(1.5, .14, 1.5, .05), "#6a5230", [
+			.5,
+			.5,
+			0,
+			.8
+		]);
+		for (const [x, z, w, d] of [
+			[
+				0,
+				.68,
+				1.42,
+				.07
+			],
+			[
+				0,
+				-.68,
+				1.42,
+				.07
+			],
+			[
+				.68,
+				0,
+				.07,
+				1.42
+			],
+			[
+				-.68,
+				0,
+				.07,
+				1.42
+			]
+		]) q.add(rbox$2(w, .03, d, .01), "#ffa63a", glow(2.2), {
+			x,
+			y: .075,
+			z
+		});
+		for (const s of [-1, 1]) q.add(cyl$1(.12, .12, .02, 16, .004), "#ffc75a", glow(.7), {
+			x: s * .2,
+			y: .08,
+			z: -.12,
+			sz: 1.7
+		}).add(cyl$1(.09, .09, .02, 14, .004), "#ffc75a", glow(.7), {
+			x: s * .2,
+			y: .08,
+			z: .24
+		});
+		const m = q.build("#ff8a2b", .12);
 		m.position.set(p.x, .07, p.z);
 		m.receiveShadow = true;
 		this.group.add(m);
@@ -7165,7 +11316,8 @@ var Area = class {
 	}
 	finish() {
 		if (this.def.sections) this.props.add(rbox$2(.1, .1, .1, .01), "#000000", PAINT, { y: -5 });
-		const m = this.props.build(this.look.rim, this.outdoors ? .16 : .1);
+		if (this.skin) this.paint();
+		const m = this.plain(this.props.build(this.look.rim, this.outdoors ? .16 : .1));
 		m.castShadow = m.receiveShadow = true;
 		this.group.add(m);
 		const deep = [];
@@ -7226,6 +11378,13 @@ var Area = class {
 	}
 	dispose() {
 		for (const s of this.sections) this.unmake(s);
+		if (this.skin) lightOn(null, [
+			0,
+			0,
+			1,
+			1
+		], 0);
+		this.lamps?.dispose();
 		scrap(this.group);
 	}
 };
@@ -7236,6 +11395,7 @@ function scrap(g) {
 		o.geometry.dispose();
 		for (const m of [o.material].flat()) {
 			if (o.userData.own) m.map?.dispose();
+			for (const t of m.userData.own ?? []) t.dispose();
 			m.dispose();
 		}
 	});
@@ -16958,7 +21118,15 @@ var CH2 = [
 			K: "shelf",
 			P: "plant",
 			L: "lamp",
-			D: ["desk", { white: true }],
+			D: ["counter", {
+				run: true,
+				text: "CUSTOMS",
+				color: "#7d5a3c",
+				top: "#c9b48a",
+				band: "#2f5a44",
+				screen: "#3f8a6a",
+				ink: "#efe0b8"
+			}],
 			c: "chair",
 			F: ["board", { text: "EMPLOYEES" }],
 			Y: ["exit", { text: "DOCK 14" }]
@@ -18171,12 +22339,4031 @@ var TOWN3 = {
 		on = false;
 	}
 };
+// src/dressing.ts
+var T$1 = 2;
+/** Parking bays: a row of white lines, some of them worn away. */
+var bays = (p, c, r, n, deep = 2, first = 1) => {
+	for (let i = 0; i <= n; i++) p.line([[c * T$1 - 1 + i * T$1 * 1.3, r * T$1 - 1], [c * T$1 - 1 + i * T$1 * 1.3, r * T$1 - 1 + deep * T$1]], "#d8d4c8", .11, .5 + p.rnd() * .3);
+	for (let i = 0; i < n; i++) p.text(String(first + i), c * T$1 - 1 + (i + .5) * T$1 * 1.3, r * T$1 - 1 + deep * T$1 - .5, .6, "#d8d4c8", .5);
+	p.rub(c * T$1 - 1, r * T$1 - 1, n * T$1 * 1.3, deep * T$1, n * 5);
+};
+var tracks = (p, pts, w = 1.4) => {
+	for (const s of [-w / 2, w / 2]) {
+		const l = pts.map(([x, y]) => [x * T$1 + s, y * T$1 + s * .4]);
+		p.line(l, p.s.dirt, .26, .13);
+		p.line(l, p.s.dirt, .2, .2, [.07, .06]);
+	}
+};
+var oil = (p, ...at) => {
+	for (const [c, r] of at) {
+		p.blob(c * T$1, r * T$1, .5 + p.rnd() * .4, "rgba(8,8,10,.55)");
+		p.spot(c * T$1, r * T$1, 1.3, "#08080a", .4);
+	}
+};
+var market = {
+	skin: "market",
+	paint(p) {
+		for (let c = 6; c < 20; c++) if (c % 3 !== 2) p.grate(c * T$1 - 1, 15.4, 2, .5);
+		p.rug(41, 2.6, 6.5, 3.6, "#6a2f35", "#c79a5a");
+		p.rug(46.2, 15.6, 3, 2.2, "#2f5a5e", "#d8c9a0");
+		p.rug(9, 4.4, 2.6, 1.6, "#7a4a2a", "#d9b46a");
+		p.cable(2.6, 2.4, 10, 1.2);
+		p.cable(10, 1.4, 18, 1.4, "#7a2a24");
+		p.cable(2.6, 2.6, 8, 17.2, "#2a5a6a");
+		p.cable(8, 17.4, 18, 17.2);
+		p.cable(18, 1.6, 20, 11, "#c79a1c", .04);
+		p.cable(20, 11, 27, 9.4);
+		p.cable(27, 9.4, 46, 17.6, "#7a2a24");
+		p.text("LOW ROW", 6.4, 20.4, .9, "#e0d8c4", .55, -.06);
+		p.line([
+			[9.2, 20.6],
+			[5, 20.2],
+			[4.4, 18.9]
+		], "#e0d8c4", .1, .55);
+		p.line([
+			[4, 19.5],
+			[4.4, 18.8],
+			[5.1, 19.3]
+		], "#e0d8c4", .1, .55);
+		for (const [x, y] of [
+			[22, 13],
+			[30, 14.4],
+			[15, 21.5],
+			[34, 21]
+		]) p.puddle(x, y, 1.1);
+		oil(p, [8, 12.4], [19, 6]);
+	},
+	more: [
+		[
+			"bulbs",
+			4,
+			4,
+			{
+				flat: true,
+				to: [11, 1],
+				y: 3.9
+			}
+		],
+		[
+			"bulbs",
+			4,
+			5,
+			{
+				flat: true,
+				to: [14, 5],
+				y: 3.9
+			}
+		],
+		[
+			"bulbs",
+			14,
+			5,
+			{
+				flat: true,
+				to: [21, 4],
+				y: 3.9
+			}
+		],
+		[
+			"bulbs",
+			4,
+			11,
+			{
+				flat: true,
+				to: [12, 9],
+				y: 3.8,
+				tones: [
+					"#ff8f7a",
+					"#ffd48a",
+					"#7fd8c8"
+				]
+			}
+		],
+		[
+			"bulbs",
+			12,
+			9,
+			{
+				flat: true,
+				to: [20, 11],
+				y: 3.8,
+				tones: [
+					"#ff8f7a",
+					"#ffd48a",
+					"#7fd8c8"
+				]
+			}
+		],
+		[
+			"crates",
+			6,
+			1
+		],
+		[
+			"produce",
+			7,
+			1
+		],
+		[
+			"buckets",
+			10,
+			1
+		],
+		[
+			"produce",
+			11,
+			1
+		],
+		[
+			"crates",
+			12,
+			1
+		],
+		[
+			"shutter",
+			13,
+			1,
+			{
+				w: 2,
+				wide: 2,
+				text: "BACK SOON"
+			}
+		],
+		[
+			"pots",
+			16,
+			1
+		],
+		[
+			"stools",
+			7,
+			3
+		],
+		[
+			"easel",
+			4,
+			2,
+			{
+				text: "NOODLES",
+				sub: "4 BATTERIES"
+			}
+		],
+		[
+			"crates",
+			1,
+			5
+		],
+		[
+			"buckets",
+			1,
+			6
+		],
+		[
+			"reel",
+			1,
+			8
+		],
+		[
+			"pallet",
+			1,
+			11,
+			{ load: "boxes" }
+		],
+		[
+			"bags",
+			1,
+			13
+		],
+		[
+			"bags",
+			2,
+			13
+		],
+		[
+			"fishboxes",
+			5,
+			9
+		],
+		[
+			"fishboxes",
+			6,
+			9
+		],
+		[
+			"crates",
+			5,
+			10
+		],
+		[
+			"produce",
+			11,
+			9
+		],
+		[
+			"shutter",
+			12,
+			10,
+			{
+				w: 2,
+				wide: 2,
+				text: "SOLD OUT",
+				ink: "#d9a53a"
+			}
+		],
+		[
+			"stools",
+			11,
+			6
+		],
+		[
+			"candles",
+			10,
+			4,
+			{
+				flat: true,
+				y: .82,
+				z: .1
+			}
+		],
+		[
+			"candles",
+			9,
+			5,
+			{
+				flat: true,
+				y: .82
+			}
+		],
+		[
+			"pallet",
+			17,
+			13,
+			{ load: "sacks" }
+		],
+		[
+			"pallet",
+			18,
+			13,
+			{ load: "wrap" }
+		],
+		[
+			"generator",
+			13,
+			13
+		],
+		[
+			"jerrycans",
+			14,
+			13
+		],
+		[
+			"tires",
+			6,
+			13
+		],
+		[
+			"bike",
+			19,
+			9,
+			{ flat: true }
+		],
+		[
+			"sofa2",
+			22,
+			1,
+			{
+				w: 2,
+				color: "#4a5a4a"
+			}
+		],
+		[
+			"heater",
+			24,
+			1
+		],
+		[
+			"filing",
+			26,
+			3,
+			{ open: true }
+		],
+		[
+			"pots",
+			26,
+			5
+		],
+		[
+			"washing",
+			23,
+			13,
+			{
+				w: 3,
+				wide: 3
+			}
+		],
+		[
+			"crates",
+			26,
+			8
+		],
+		[
+			"stools",
+			25,
+			10
+		],
+		[
+			"trolley",
+			26,
+			11
+		],
+		[
+			"reel",
+			19,
+			7
+		]
+	]
+};
+var ward = {
+	skin: "ward",
+	paint(p) {
+		for (const [x, y] of [
+			[8, 6],
+			[38, 6],
+			[12, 16.4],
+			[24, 16.4],
+			[36, 16.4],
+			[24, 24],
+			[6, 24],
+			[40, 24]
+		]) p.light(x, y, 5.5, "#eaf6ff", .42);
+		for (const [i, c] of [
+			"#c8605a",
+			"#d9a53a",
+			"#3f8a88"
+		].entries()) p.line([[1.2, 16.6 + i * .22], [44.8, 16.6 + i * .22]], c, .15, .75);
+		p.line([[8.2, 16.6], [8.2, 4]], "#c8605a", .15, .75);
+		p.line([[38, 16.6], [38, 4]], "#c8605a", .15, .75);
+		p.line([[24.4, 16.8], [24.4, 26]], "#d9a53a", .15, .75);
+		p.line([[39.6, 17], [39.6, 24]], "#3f8a88", .15, .75);
+		p.text("WARD A", 13, 15.9, .55, "#8c3a36", .7);
+		p.text("LOADING", 33, 15.9, .55, "#2a5f5e", .7);
+		for (const c of [
+			1,
+			5,
+			15,
+			19
+		]) {
+			p.box(c * T$1 - .95, .9, 3.4, 3.6, "#7fa0a0", .22);
+			p.line([[c * T$1 - .95, 4.5], [c * T$1 + 2.45, 4.5]], "#5f8f92", .07, .6, [.3, .2]);
+		}
+		p.hazard(37.4, 25.2, 4.4, .4, .8);
+		p.cable(36, 16.6, 30, 9, "#c8762c", .07);
+		p.cable(30, 9, 14, 8.6, "#c8762c", .07);
+		p.cable(36, 16.8, 40, 10, "#c8762c", .07);
+		p.cable(14, 8.6, 4, 5, "#c8762c", .07);
+		for (let i = 0; i < 26; i++) p.line([[4 + p.rnd() * 38, 13.6 + p.rnd() * 5], [4 + p.rnd() * 38, 13.6 + p.rnd() * 5]].map(([x, y], k, l) => k ? [l[0][0] + (x - 23) * .06, y * .04 + l[0][1] * .96] : [x, y]), "#3a4a4e", .05, .3);
+	},
+	more: [
+		[
+			"curtain",
+			2,
+			1,
+			{}
+		],
+		[
+			"curtain",
+			6,
+			1,
+			{}
+		],
+		[
+			"curtain",
+			16,
+			1,
+			{}
+		],
+		[
+			"curtain",
+			20,
+			1,
+			{}
+		],
+		[
+			"medcart",
+			8,
+			2,
+			{ turn: -1.4 }
+		],
+		[
+			"wheelchair",
+			1,
+			3
+		],
+		[
+			"bed",
+			3,
+			5
+		],
+		[
+			"bed",
+			6,
+			5
+		],
+		[
+			"curtain",
+			5,
+			5
+		],
+		[
+			"bed",
+			17,
+			5
+		],
+		[
+			"bed",
+			20,
+			5
+		],
+		[
+			"curtain",
+			18,
+			5
+		],
+		[
+			"medcart",
+			22,
+			3,
+			{ turn: -1.5 }
+		],
+		[
+			"lantern",
+			4,
+			3,
+			{ flat: true }
+		],
+		[
+			"lantern",
+			18,
+			3,
+			{ flat: true }
+		],
+		[
+			"bench2",
+			10,
+			1,
+			{ w: 2 }
+		],
+		[
+			"cooler",
+			13,
+			1
+		],
+		[
+			"filing",
+			12,
+			1
+		],
+		[
+			"counter",
+			6,
+			8,
+			{
+				w: 4,
+				text: "NURSES"
+			}
+		],
+		[
+			"workdesk",
+			7,
+			7
+		],
+		[
+			"wheelchair",
+			1,
+			9
+		],
+		[
+			"bench2",
+			13,
+			7,
+			{
+				w: 2,
+				color: "#6a7f8a"
+			}
+		],
+		[
+			"bench2",
+			21,
+			9,
+			{ w: 1 }
+		],
+		[
+			"cooler",
+			12,
+			7
+		],
+		[
+			"medcart",
+			16,
+			7
+		],
+		[
+			"filing",
+			1,
+			14
+		],
+		[
+			"workdesk",
+			5,
+			11
+		],
+		[
+			"pallet",
+			7,
+			14,
+			{ load: "boxes" }
+		],
+		[
+			"crates",
+			1,
+			11
+		],
+		[
+			"lantern",
+			3,
+			14,
+			{ flat: true }
+		],
+		[
+			"sofa2",
+			9,
+			11,
+			{
+				w: 2,
+				color: "#4f6f78"
+			}
+		],
+		[
+			"cooler",
+			15,
+			11
+		],
+		[
+			"pots",
+			9,
+			14
+		],
+		[
+			"lantern",
+			11,
+			14,
+			{ flat: true }
+		],
+		[
+			"pallet",
+			18,
+			14,
+			{ load: "wrap" }
+		],
+		[
+			"pallet",
+			21,
+			11,
+			{ load: "boxes" }
+		],
+		[
+			"jerrycans",
+			18,
+			11
+		]
+	]
+};
+var lot = {
+	skin: "lot",
+	paint(p) {
+		for (const [c, r, k] of [
+			[
+				4,
+				4,
+				.8
+			],
+			[
+				14,
+				5,
+				.9
+			],
+			[
+				25,
+				3,
+				1
+			],
+			[
+				5,
+				14,
+				.8
+			],
+			[
+				14,
+				13,
+				.7
+			],
+			[
+				24,
+				14,
+				.9
+			]
+		]) p.light(c * T$1, r * T$1, 8, "#ffb060", k);
+		bays(p, 1, 1, 6, 2, 101);
+		bays(p, 10, 1, 7, 2, 107);
+		bays(p, 1, 8, 3, 2, 120);
+		bays(p, 10, 15, 14, 2, 130);
+		for (const [c, r, w] of [
+			[
+				8,
+				3,
+				3
+			],
+			[
+				8,
+				12,
+				3
+			],
+			[
+				18,
+				4,
+				3
+			],
+			[
+				18,
+				12,
+				3
+			]
+		]) p.hazard(c * T$1 + .2, r * T$1 - 1, .5, w * .7);
+		tracks(p, [
+			[2, 13],
+			[6, 12.4],
+			[12, 12],
+			[20, 11],
+			[27, 8]
+		]);
+		tracks(p, [
+			[24, 6],
+			[23, 4.4],
+			[21, 3.6],
+			[12, 4.6]
+		]);
+		oil(p, [3, 3], [14, 4.6], [24, 11], [12, 9], [5, 10.4]);
+		p.text("TOW", 42.6, 11.6, 1.3, "#d8a531", .5);
+		p.text("AWAY", 42.6, 13, 1.3, "#d8a531", .5);
+		p.text("EXIT", 53, 9.6, 1, "#d8d4c8", .5);
+		p.line([[55.4, 9.6], [57, 9.6]], "#d8d4c8", .16, .5);
+		p.grate(28, 12, 2, .6);
+		p.grate(44, 23.6, 2, .6);
+	},
+	more: [
+		[
+			"car",
+			10,
+			1,
+			{ w: 2 }
+		],
+		[
+			"car",
+			15,
+			1,
+			{
+				w: 2,
+				wreck: true,
+				color: "#5a6a72"
+			}
+		],
+		[
+			"flood",
+			18,
+			6,
+			{}
+		],
+		[
+			"tires",
+			8,
+			1
+		],
+		[
+			"tires",
+			8,
+			5
+		],
+		[
+			"flood",
+			1,
+			6
+		],
+		[
+			"dumpster",
+			5,
+			6,
+			{ w: 2 }
+		],
+		[
+			"car",
+			1,
+			8,
+			{
+				w: 2,
+				color: "#8d8a80"
+			}
+		],
+		[
+			"car",
+			1,
+			10,
+			{
+				w: 2,
+				wreck: true,
+				color: "#6a3a34"
+			}
+		],
+		[
+			"bags",
+			8,
+			12
+		],
+		[
+			"pallet",
+			8,
+			8
+		],
+		[
+			"car",
+			10,
+			16,
+			{
+				w: 2,
+				color: "#a5672a"
+			}
+		],
+		[
+			"car",
+			14,
+			16,
+			{ w: 2 }
+		],
+		[
+			"car",
+			20,
+			16,
+			{
+				w: 2,
+				color: "#35507c"
+			}
+		],
+		[
+			"car",
+			24,
+			16,
+			{
+				w: 2,
+				wreck: true,
+				color: "#8a8f88"
+			}
+		],
+		[
+			"flood",
+			28,
+			16
+		],
+		[
+			"jersey",
+			20,
+			12,
+			{}
+		],
+		[
+			"jersey",
+			10,
+			6
+		],
+		[
+			"reel",
+			17,
+			8
+		],
+		[
+			"pallet",
+			10,
+			10,
+			{ load: "wrap" }
+		],
+		[
+			"booth",
+			22,
+			5,
+			{
+				w: 2,
+				text: "IMPOUND"
+			}
+		],
+		[
+			"flood",
+			28,
+			1
+		],
+		[
+			"jersey",
+			28,
+			3,
+			{ turn: 1.57 }
+		],
+		[
+			"jersey",
+			28,
+			4,
+			{ turn: 1.57 }
+		],
+		[
+			"tires",
+			20,
+			1
+		],
+		[
+			"portaloo",
+			28,
+			8
+		],
+		[
+			"generator",
+			26,
+			8
+		],
+		[
+			"jerrycans",
+			25,
+			8
+		],
+		[
+			"tires",
+			28,
+			12
+		]
+	]
+};
+var ship = {
+	skin: "ship",
+	paint(p) {
+		for (const [c, r] of [
+			[4, 6],
+			[15, 6],
+			[25, 6],
+			[4, 12],
+			[15, 12],
+			[25, 12]
+		]) {
+			p.hazard(c * T$1 - 1, r * T$1 - 1.7, 2, .4);
+			p.hazard(c * T$1 - 1, r * T$1 + 1.3, 2, .4);
+		}
+		for (const [i, [c, r]] of [
+			[5, 3],
+			[15, 3],
+			[25, 3],
+			[5, 9],
+			[15, 9],
+			[25, 9],
+			[5, 15],
+			[15, 15],
+			[25, 15]
+		].entries()) p.text(`${"ABC"[Math.floor(i / 3)]}${i % 3 + 1}`, c * T$1, r * T$1 + 1, 1.7, "#d8c9a0", .24);
+		for (const c of [
+			1.2,
+			11.2,
+			21.2
+		]) for (const r of [
+			1,
+			7,
+			13
+		]) p.line([
+			[c * T$1, r * T$1],
+			[c * T$1 + 15.4, r * T$1],
+			[c * T$1 + 15.4, r * T$1 + 7.8],
+			[c * T$1, r * T$1 + 7.8],
+			[c * T$1, r * T$1]
+		], "#c79a1c", .1, .3);
+		for (const [c, r] of [
+			[18, 4],
+			[24, 10],
+			[10, 9],
+			[20, 9]
+		]) {
+			p.spot(c * T$1, r * T$1, 3, "#dff0fa", .35);
+			p.puddle(c * T$1 + 1.4, r * T$1 + 1.2, .8);
+		}
+		oil(p, [22.6, 2], [14, 8]);
+		p.grate(8, 7, 2, .6);
+		p.grate(28, 19, 2, .6);
+	},
+	more: [
+		[
+			"lockers",
+			1,
+			1
+		],
+		[
+			"lockers",
+			5,
+			1
+		],
+		[
+			"lockers",
+			6,
+			1
+		],
+		[
+			"hammock",
+			5,
+			5,
+			{ w: 2 }
+		],
+		[
+			"cargo",
+			1,
+			5
+		],
+		[
+			"toolbox",
+			9,
+			5,
+			{ flat: true }
+		],
+		[
+			"cargo",
+			12,
+			1
+		],
+		[
+			"cargo",
+			13,
+			1
+		],
+		[
+			"cargo",
+			18,
+			1
+		],
+		[
+			"fishboxes",
+			11,
+			5
+		],
+		[
+			"fishboxes",
+			12,
+			5
+		],
+		[
+			"spool",
+			19,
+			1,
+			{ flat: true }
+		],
+		[
+			"machine",
+			21,
+			1,
+			{ w: 2 }
+		],
+		[
+			"reel",
+			29,
+			1
+		],
+		[
+			"toolbox",
+			23,
+			2,
+			{ flat: true }
+		],
+		[
+			"cargo",
+			29,
+			5
+		],
+		[
+			"pallet",
+			21,
+			5,
+			{ load: "sacks" }
+		],
+		[
+			"lockers",
+			1,
+			7
+		],
+		[
+			"cargo",
+			6,
+			7
+		],
+		[
+			"cargo",
+			9,
+			11
+		],
+		[
+			"fishboxes",
+			2,
+			11
+		],
+		[
+			"pallet",
+			11,
+			7,
+			{ load: "wrap" }
+		],
+		[
+			"pallet",
+			12,
+			7,
+			{ load: "boxes" }
+		],
+		[
+			"machine",
+			17,
+			7,
+			{
+				w: 2,
+				color: "#6a7480"
+			}
+		],
+		[
+			"spool",
+			11,
+			11,
+			{ flat: true }
+		],
+		[
+			"fishboxes",
+			28,
+			7
+		],
+		[
+			"fishboxes",
+			29,
+			7
+		],
+		[
+			"fishboxes",
+			21,
+			7
+		],
+		[
+			"cargo",
+			29,
+			11
+		],
+		[
+			"hammock",
+			6,
+			13,
+			{ w: 2 }
+		],
+		[
+			"lockers",
+			1,
+			13
+		],
+		[
+			"reel",
+			1,
+			17
+		],
+		[
+			"cargo",
+			8,
+			17
+		],
+		[
+			"pallet",
+			11,
+			13,
+			{ load: "sacks" }
+		],
+		[
+			"pallet",
+			18,
+			13,
+			{ load: "boxes" }
+		],
+		[
+			"cargo",
+			18,
+			17
+		],
+		[
+			"cargo",
+			21,
+			13
+		],
+		[
+			"machine",
+			28,
+			13,
+			{
+				w: 2,
+				color: "#7a6448"
+			}
+		],
+		[
+			"spool",
+			21,
+			17,
+			{ flat: true }
+		]
+	]
+};
+var yard = {
+	skin: "yard",
+	paint(p) {
+		tracks(p, [
+			[3, 3],
+			[6, 5.4],
+			[12, 6.4]
+		]);
+		oil(p, [3, 3.6], [3, 7], [9, 5.4]);
+		p.hazard(22.6, 6.6, 2.8, .3);
+		p.hazard(22.6, 9.1, 2.8, .3);
+		p.box(12.6, 4.6, 4.8, 4.8, "#6c737a", .5);
+		p.line([
+			[12.6, 4.6],
+			[17.4, 4.6],
+			[17.4, 9.4],
+			[12.6, 9.4],
+			[12.6, 4.6]
+		], "#c79a1c", .12, .6);
+		p.cable(13, 9, 2, 15.6);
+		p.cable(17, 6, 24, 8, "#7a2a24");
+		p.text("PUMP 3", 15, 11, .9, "#d8d4c8", .45);
+		p.grate(18, 14, 2.4, .6);
+		for (const [x, y] of [
+			[21, 4.4],
+			[10, 13.6],
+			[19.6, 11.4]
+		]) p.puddle(x, y, 1.3);
+	},
+	more: [
+		[
+			"pallet",
+			5,
+			1,
+			{ load: "wrap" }
+		],
+		[
+			"reel",
+			6,
+			1
+		],
+		[
+			"flood",
+			13,
+			1,
+			{ size: 7 }
+		],
+		[
+			"tires",
+			1,
+			4
+		],
+		[
+			"bags",
+			14,
+			8
+		],
+		[
+			"pallet",
+			13,
+			8,
+			{ load: "sacks" }
+		],
+		[
+			"jersey",
+			5,
+			8
+		],
+		[
+			"jersey",
+			6,
+			8
+		],
+		[
+			"jerrycans",
+			1,
+			5
+		],
+		[
+			"bags",
+			14,
+			3
+		]
+	]
+};
+var drain = {
+	skin: "drain",
+	paint(p) {
+		p.hazard(5, 33, 14, .4);
+		for (const x of [5, 6.4]) p.line([[x + 6.2, 34], [x + 6.2, 45]], p.s.dirt, .4, .3);
+		p.text("4", 12, 39, 2.6, "#d6a531", .3);
+		p.cable(12, 2, 6.4, 9.4);
+		p.cable(12, 2, 17, 9, "#7a2a24");
+		p.puddle(4, 38, 1.2);
+		p.puddle(20, 42, 1.4);
+		p.puddle(12, 7, 1);
+	},
+	more: [
+		[
+			"tires",
+			1,
+			22
+		],
+		[
+			"pallet",
+			11,
+			22,
+			{ load: "sacks" }
+		],
+		[
+			"buckets",
+			1,
+			17
+		],
+		[
+			"reel",
+			11,
+			17
+		],
+		[
+			"crates",
+			11,
+			12
+		],
+		[
+			"reel",
+			4,
+			5
+		],
+		[
+			"lantern",
+			8,
+			5,
+			{ flat: true }
+		],
+		[
+			"lantern",
+			11,
+			20,
+			{ flat: true }
+		]
+	]
+};
+var low = {
+	skin: "low",
+	paint(p) {
+		p.line([[1, 26], [15, 26]], "#2a3a40", .5, .5);
+		for (const [x, y] of [
+			[8, 8],
+			[22, 17.4],
+			[34, 8.6],
+			[36, 24],
+			[52, 17.6],
+			[8, 21]
+		]) p.grate(x, y, 1.8, .6);
+		for (const [x, y] of [
+			[5, 4],
+			[21, 8],
+			[40, 5],
+			[30, 17],
+			[44, 24.4],
+			[12, 26.6],
+			[52, 7]
+		]) {
+			p.puddle(x, y, 1.5);
+			p.puddle(x + 1.6, y + .6, .9);
+		}
+		p.text("A", 3, 9, 1.4, "#c9c2ae", .3);
+		p.text("B", 20, 4.4, 1.4, "#c9c2ae", .3);
+		p.text("C", 34, 4.6, 1.4, "#c9c2ae", .3);
+		p.hazard(49, 13.6, 6, .4);
+		p.cable(3.6, 16, 15, 16.4);
+		p.cable(22, 12, 24, 17, "#c79a1c");
+		p.cable(34, 26, 30, 22);
+		for (let i = 0; i < 40; i++) p.spot(p.rnd() * p.W, p.rnd() * p.H, .5 + p.rnd(), "#31422e", .25);
+	},
+	more: [
+		[
+			"shutter",
+			6,
+			1,
+			{
+				w: 2,
+				wide: 2,
+				text: "GONE HOME"
+			}
+		],
+		[
+			"fishboxes",
+			1,
+			5
+		],
+		[
+			"crates",
+			7,
+			5
+		],
+		[
+			"buckets",
+			5,
+			4
+		],
+		[
+			"fishboxes",
+			9,
+			1
+		],
+		[
+			"fishboxes",
+			10,
+			1
+		],
+		[
+			"shutter",
+			12,
+			1,
+			{
+				w: 2,
+				wide: 2,
+				text: "CLOSED"
+			}
+		],
+		[
+			"pallet",
+			14,
+			5,
+			{ load: "sacks" }
+		],
+		[
+			"reel",
+			9,
+			5
+		],
+		[
+			"lockers",
+			18,
+			1
+		],
+		[
+			"lockers",
+			21,
+			1
+		],
+		[
+			"cargo",
+			22,
+			5
+		],
+		[
+			"fishboxes",
+			16,
+			5
+		],
+		[
+			"cargo",
+			24,
+			5
+		],
+		[
+			"reel",
+			24,
+			3
+		],
+		[
+			"fishboxes",
+			24,
+			1
+		],
+		[
+			"lockers",
+			28,
+			1
+		],
+		[
+			"washing",
+			5,
+			7,
+			{
+				w: 3,
+				wide: 3
+			}
+		],
+		[
+			"bike",
+			7,
+			10,
+			{ flat: true }
+		],
+		[
+			"bags",
+			1,
+			11
+		],
+		[
+			"pots",
+			7,
+			11
+		],
+		[
+			"fishboxes",
+			9,
+			9
+		],
+		[
+			"fishboxes",
+			9,
+			10
+		],
+		[
+			"stools",
+			12,
+			8
+		],
+		[
+			"candles",
+			13,
+			9,
+			{ flat: true }
+		],
+		[
+			"cargo",
+			22,
+			7
+		],
+		[
+			"pallet",
+			22,
+			10
+		],
+		[
+			"sofa2",
+			1,
+			14,
+			{
+				w: 2,
+				color: "#4a5a66"
+			}
+		],
+		[
+			"heater",
+			3,
+			13
+		],
+		[
+			"crates",
+			7,
+			12
+		],
+		[
+			"cargo",
+			9,
+			12
+		],
+		[
+			"fishboxes",
+			13,
+			14
+		],
+		[
+			"reel",
+			9,
+			14
+		],
+		[
+			"trolley",
+			22,
+			14
+		],
+		[
+			"tires",
+			15,
+			14
+		],
+		[
+			"pallet",
+			22,
+			12,
+			{ load: "boxes" }
+		],
+		[
+			"cargo",
+			24,
+			7
+		],
+		[
+			"jerrycans",
+			28,
+			11
+		],
+		[
+			"bulbs",
+			1,
+			2,
+			{
+				flat: true,
+				to: [7, 3],
+				y: 3.2
+			}
+		],
+		[
+			"bulbs",
+			16,
+			2,
+			{
+				flat: true,
+				to: [22, 3],
+				y: 3.2,
+				tones: ["#8fe0ff", "#ffd48a"]
+			}
+		],
+		[
+			"bulbs",
+			9,
+			9,
+			{
+				flat: true,
+				to: [18, 8],
+				y: 3.2
+			}
+		],
+		[
+			"bulbs",
+			15,
+			11,
+			{
+				flat: true,
+				to: [22, 13],
+				y: 3.2,
+				tones: ["#ff9f7a", "#ffd48a"]
+			}
+		],
+		[
+			"lantern",
+			26,
+			5,
+			{ flat: true }
+		],
+		[
+			"lantern",
+			11,
+			13,
+			{ flat: true }
+		]
+	]
+};
+var sub = {
+	skin: "sub",
+	paint(p) {
+		for (const [c, r, k] of [
+			[
+				6,
+				5,
+				.7
+			],
+			[
+				15,
+				6,
+				.8
+			],
+			[
+				26,
+				5,
+				.8
+			],
+			[
+				5,
+				13,
+				.9
+			],
+			[
+				15,
+				13,
+				.8
+			],
+			[
+				26,
+				13,
+				.8
+			]
+		]) p.light(c * T$1, r * T$1, 8, "#ffb060", k);
+		const pad = (c, r, w, h) => {
+			p.box(c * T$1 - 1.2, r * T$1 - 1.2, w * T$1 + .4, h * T$1 + .4, "#8b8f90", .85);
+			p.box(c * T$1 - 1.2, r * T$1 + h * T$1 - .95, w * T$1 + .4, .15, "#2a2d30", .5);
+		};
+		for (const [c, r] of [
+			[2, 2],
+			[8, 2],
+			[9, 4],
+			[8, 8],
+			[2, 11],
+			[5, 11],
+			[12, 11],
+			[15, 11],
+			[18, 11],
+			[23, 11],
+			[28, 11],
+			[24, 7],
+			[27, 7]
+		]) {
+			pad(c, r, 1, 1);
+			p.line([[c * T$1 - 1.2, r * T$1 + 1.2], [c * T$1 + 1.2, r * T$1 + 1.2]], "#d6a531", .12, .8);
+		}
+		pad(12, 2, 2, 1);
+		pad(16, 2, 2, 1);
+		pad(12, 4, 2, 1);
+		pad(16, 4, 2, 1);
+		pad(24, 2, 2, 2);
+		for (const [x, y, X, Y] of [
+			[
+				2,
+				6.2,
+				19,
+				6.2
+			],
+			[
+				22,
+				6.2,
+				39,
+				6.2
+			],
+			[
+				4,
+				25,
+				18,
+				25
+			],
+			[
+				22,
+				25,
+				38,
+				25
+			],
+			[
+				42,
+				25,
+				60,
+				25
+			],
+			[
+				30,
+				7,
+				30,
+				16
+			],
+			[
+				48,
+				9,
+				48,
+				13
+			]
+		]) {
+			p.line([[x, y], [X, Y]], "#4d5257", .8, 1);
+			p.line([[x, y], [X, Y]], "#7d848a", .62, 1, [.9, .06]);
+		}
+		for (const [x, y] of [
+			[10, 11.2],
+			[30, 17.4],
+			[46, 17.4],
+			[20.2, 24],
+			[40.2, 24]
+		]) p.hazard(x - 1, y - .2, 2, .4);
+		p.text("66 KV", 14, 9.6, 1, "#d6a531", .5);
+		p.text("KEEP CLEAR", 50, 9.6, .9, "#d6a531", .5);
+		tracks(p, [
+			[3, 28],
+			[9, 27.4],
+			[17, 24.4],
+			[30, 24],
+			[44, 24],
+			[58, 27]
+		]);
+	},
+	more: [
+		[
+			"flood",
+			1,
+			1
+		],
+		[
+			"flood",
+			19,
+			1
+		],
+		[
+			"flood",
+			30,
+			1
+		],
+		[
+			"flood",
+			9,
+			15
+		],
+		[
+			"flood",
+			30,
+			15
+		],
+		[
+			"flood",
+			11,
+			8
+		],
+		[
+			"machine",
+			5,
+			1,
+			{
+				w: 2,
+				color: "#6d7a80"
+			}
+		],
+		[
+			"machine",
+			6,
+			7,
+			{
+				w: 2,
+				color: "#6d7a80"
+			}
+		],
+		[
+			"booth",
+			2,
+			15,
+			{
+				w: 2,
+				text: "STATION 9"
+			}
+		],
+		[
+			"reel",
+			28,
+			15
+		],
+		[
+			"reel",
+			1,
+			4
+		],
+		[
+			"generator",
+			22,
+			15
+		],
+		[
+			"jerrycans",
+			23,
+			15
+		],
+		[
+			"jersey",
+			11,
+			13,
+			{ turn: 1.57 }
+		],
+		[
+			"pallet",
+			29,
+			8,
+			{ load: "wrap" }
+		],
+		[
+			"pallet",
+			15,
+			15,
+			{ load: "boxes" }
+		],
+		[
+			"reel",
+			13,
+			15
+		],
+		[
+			"toolbox",
+			13,
+			8,
+			{ flat: true }
+		],
+		[
+			"machine",
+			27,
+			1,
+			{
+				w: 2,
+				color: "#7a7d70"
+			}
+		],
+		[
+			"spool",
+			9,
+			9,
+			{ flat: true }
+		],
+		[
+			"tires",
+			21,
+			8
+		],
+		[
+			"pallet",
+			8,
+			13
+		],
+		[
+			"car",
+			5,
+			13,
+			{
+				w: 2,
+				color: "#c9c4b4"
+			}
+		]
+	]
+};
+var flats = {
+	skin: "flats",
+	paint(p) {
+		p.rug(1.4, 3, 6.6, 4.6, "#6a3a3a", "#d8b87a");
+		p.rug(15, 23.4, 4, 2.2, "#3f5a5e", "#d8c9a0");
+		p.rug(41, 16.6, 5, 3.4, "#5a4a6a", "#d9b46a");
+		for (const [x, y] of [
+			[14, .6],
+			[20, .6],
+			[28, .6],
+			[3, 13.4],
+			[9, 13.4],
+			[40, 13.2],
+			[46, 13.2]
+		]) {
+			p.box(x, y, 1.3, .7, "#4a3f34", .95);
+			p.line([
+				[x + .1, y + .1],
+				[x + 1.2, y + .1],
+				[x + 1.2, y + .6],
+				[x + .1, y + .6],
+				[x + .1, y + .1]
+			], "#8a7a5a", .04, .8);
+		}
+		for (let i = 0; i < 6; i++) {
+			p.line([
+				[24 + i * .9, 24.4],
+				[24.9 + i * .9, 24.4],
+				[24.9 + i * .9, 25.3],
+				[24 + i * .9, 25.3],
+				[24 + i * .9, 24.4]
+			], "#e8e2d0", .06, .6);
+			p.text(String(i + 1), 24.45 + i * .9, 24.87, .55, i % 2 ? "#e8a0a8" : "#a0d0e0", .7);
+		}
+		p.text("11", 30, 11, 2.2, "#efe6d2", .16);
+		p.cable(18, 4.4, 32, 11);
+		p.cable(32, 11, 46, 15.4, "#c8762c", .06);
+		p.puddle(18, 6.4, .9);
+		p.line([
+			[16, 26],
+			[18, 16],
+			[34, 9],
+			[40, 8.4]
+		], "#efe6d2", 1.3, .05);
+	},
+	more: [
+		[
+			"sofa2",
+			1,
+			5,
+			{
+				w: 2,
+				color: "#7a5a3a"
+			}
+		],
+		[
+			"heater",
+			1,
+			1
+		],
+		[
+			"pots",
+			2,
+			1
+		],
+		[
+			"pots",
+			5,
+			1
+		],
+		[
+			"shelf",
+			3,
+			1
+		],
+		[
+			"bed",
+			5,
+			5
+		],
+		[
+			"candles",
+			2,
+			3,
+			{ flat: true }
+		],
+		[
+			"bike",
+			7,
+			1,
+			{ flat: true }
+		],
+		[
+			"washing",
+			11,
+			1,
+			{
+				w: 3,
+				wide: 3
+			}
+		],
+		[
+			"pots",
+			17,
+			1
+		],
+		[
+			"pots",
+			7,
+			6
+		],
+		[
+			"buckets",
+			9,
+			3
+		],
+		[
+			"trolley",
+			17,
+			6
+		],
+		[
+			"bags",
+			17,
+			5
+		],
+		[
+			"stools",
+			12,
+			5
+		],
+		[
+			"pots",
+			1,
+			7
+		],
+		[
+			"sofa2",
+			1,
+			14,
+			{
+				w: 2,
+				color: "#5a4a5e"
+			}
+		],
+		[
+			"stools",
+			5,
+			12
+		],
+		[
+			"crates",
+			17,
+			14
+		],
+		[
+			"bike",
+			16,
+			14,
+			{ flat: true }
+		],
+		[
+			"pots",
+			11,
+			14
+		],
+		[
+			"shelf",
+			17,
+			8
+		],
+		[
+			"crates",
+			19,
+			1
+		],
+		[
+			"bags",
+			26,
+			5
+		],
+		[
+			"washing",
+			20,
+			5,
+			{
+				w: 3,
+				wide: 3
+			}
+		],
+		[
+			"pallet",
+			26,
+			1,
+			{ load: "boxes" }
+		],
+		[
+			"trolley",
+			22,
+			1
+		],
+		[
+			"pots",
+			26,
+			7
+		],
+		[
+			"sofa2",
+			19,
+			14,
+			{
+				w: 2,
+				color: "#6a4a3a"
+			}
+		],
+		[
+			"bike",
+			19,
+			7,
+			{ flat: true }
+		],
+		[
+			"generator",
+			26,
+			14
+		],
+		[
+			"lantern",
+			22,
+			10,
+			{ flat: true }
+		],
+		[
+			"lantern",
+			15,
+			3,
+			{ flat: true }
+		],
+		[
+			"lantern",
+			7,
+			11,
+			{ flat: true }
+		],
+		[
+			"lantern",
+			14,
+			11,
+			{ flat: true }
+		],
+		[
+			"bulbs",
+			7,
+			4,
+			{
+				flat: true,
+				to: [17, 4],
+				y: 3
+			}
+		],
+		[
+			"bulbs",
+			1,
+			9,
+			{
+				flat: true,
+				to: [17, 11],
+				y: 3.2,
+				tones: [
+					"#ff8f7a",
+					"#ffd48a",
+					"#8fe0c8"
+				]
+			}
+		]
+	]
+};
+var cold = {
+	skin: "cold",
+	paint(p) {
+		for (const [y, t] of [
+			[5, "A"],
+			[15, "B"],
+			[24, "C"],
+			[32, "D"]
+		]) {
+			p.line([[1, y], [57, y]], "#2f9fd0", .12, .55);
+			for (const x of [
+				8,
+				28,
+				48
+			]) p.text(t, x, y + 1.6, 1.5, "#2f7fa8", .35);
+		}
+		for (let i = 0; i < 26; i++) p.spot(p.rnd() * p.W, p.rnd() * p.H, .8 + p.rnd() * 1.6, "#ffffff", .25);
+		p.hazard(35, 19, 2, .4);
+		p.hazard(23, 10.6, 2, .4);
+		p.cable(20, 12, 24, 15.6, "#2f7fc0", .07);
+		p.cable(42, 2, 48, 6, "#2f7fc0", .07);
+		p.cable(48, 6, 52, 12, "#d9a53a", .05);
+		p.cable(28, 18, 20, 13, "#1b1c1f", .06);
+		for (const [x, y] of [
+			[12, 4],
+			[36, 5],
+			[30, 14],
+			[46, 14],
+			[10, 24],
+			[40, 32],
+			[20, 33]
+		]) p.light(x, y, 6, "#bfe6ff", .45);
+	},
+	more: [
+		[
+			"pallet",
+			5,
+			1,
+			{ load: "wrap" }
+		],
+		[
+			"pallet",
+			14,
+			1,
+			{ load: "boxes" }
+		],
+		[
+			"reel",
+			22,
+			1,
+			{ color: "#2f6fa0" }
+		],
+		[
+			"workdesk",
+			7,
+			3
+		],
+		[
+			"toolbox",
+			10,
+			3,
+			{ flat: true }
+		],
+		[
+			"cooler",
+			26,
+			4
+		],
+		[
+			"medcart",
+			18,
+			4
+		],
+		[
+			"frost",
+			20,
+			2,
+			{ flat: true }
+		],
+		[
+			"pallet",
+			1,
+			6,
+			{ load: "boxes" }
+		],
+		[
+			"medcart",
+			5,
+			6
+		],
+		[
+			"reel",
+			14,
+			9,
+			{ color: "#2f6fa0" }
+		],
+		[
+			"workdesk",
+			24,
+			9
+		],
+		[
+			"pallet",
+			20,
+			9,
+			{ load: "wrap" }
+		],
+		[
+			"frost",
+			9,
+			9,
+			{ flat: true }
+		],
+		[
+			"frost",
+			26,
+			7,
+			{ flat: true }
+		],
+		[
+			"workdesk",
+			1,
+			11
+		],
+		[
+			"medcart",
+			12,
+			13
+		],
+		[
+			"pallet",
+			14,
+			11,
+			{ load: "boxes" }
+		],
+		[
+			"cooler",
+			21,
+			11
+		],
+		[
+			"reel",
+			28,
+			11,
+			{ color: "#d9a53a" }
+		],
+		[
+			"filing",
+			5,
+			15
+		],
+		[
+			"bench2",
+			18,
+			17,
+			{ w: 2 }
+		],
+		[
+			"counter",
+			14,
+			17,
+			{
+				w: 3,
+				text: "VISITORS",
+				color: "#b4c4cc"
+			}
+		],
+		[
+			"bench2",
+			22,
+			17,
+			{ w: 3 }
+		],
+		[
+			"stanchion",
+			9,
+			17,
+			{
+				w: 2,
+				n: 2
+			}
+		],
+		[
+			"pots",
+			1,
+			17
+		],
+		[
+			"frost",
+			11,
+			15,
+			{ flat: true }
+		]
+	]
+};
+var dock = {
+	skin: "wharf",
+	paint(p) {
+		for (const [c, r, k] of [
+			[
+				4,
+				3,
+				.9
+			],
+			[
+				14,
+				3,
+				.9
+			],
+			[
+				9,
+				7,
+				.8
+			]
+		]) p.light(c * T$1, r * T$1, 8, "#ffb060", k);
+		p.hazard(1, .9, 35, .4);
+		for (const [i, c] of [
+			4,
+			9,
+			14
+		].entries()) {
+			p.line([[c * T$1 - 3, 1.4], [c * T$1 - 3, 7]], "#d6a531", .14, .7);
+			p.line([[c * T$1 + 3, 1.4], [c * T$1 + 3, 7]], "#d6a531", .14, .7);
+			p.text(`BAY ${i + 1}`, c * T$1, 6.4, 1, "#d8d4c8", .45);
+		}
+		tracks(p, [
+			[4, 1.4],
+			[5, 4],
+			[9, 6],
+			[16, 6.4]
+		]);
+		tracks(p, [
+			[14, 1.4],
+			[13, 4],
+			[8, 6.6]
+		]);
+		oil(p, [7, 5.4], [12, 3.6]);
+		for (const [x, y] of [
+			[26, 11],
+			[6, 10.6],
+			[31, 7]
+		]) p.puddle(x, y, 1.4);
+		p.grate(17, 9.4, 3, .6);
+	},
+	more: [
+		[
+			"forklift",
+			3,
+			1,
+			{ w: 2 }
+		],
+		[
+			"pallet",
+			6,
+			1,
+			{ load: "wrap" }
+		],
+		[
+			"pallet",
+			11,
+			1,
+			{ load: "wrap" }
+		],
+		[
+			"pallet",
+			12,
+			1,
+			{ load: "boxes" }
+		],
+		[
+			"dumpster",
+			16,
+			1,
+			{ w: 2 }
+		],
+		[
+			"reel",
+			18,
+			8
+		],
+		[
+			"bags",
+			1,
+			8
+		],
+		[
+			"pallet",
+			17,
+			8,
+			{ load: "sacks" }
+		],
+		[
+			"jersey",
+			3,
+			8
+		],
+		[
+			"jersey",
+			4,
+			8
+		],
+		[
+			"tires",
+			18,
+			5
+		],
+		[
+			"flood",
+			9,
+			8
+		]
+	]
+};
+var rails = (p, y) => {
+	for (const s of [-.72, .72]) {
+		p.line([[-1, y + s], [p.W, y + s]], "#1a1d21", .34, .9);
+		p.line([[-1, y + s], [p.W, y + s]], "#8d949c", .1, .95);
+	}
+	p.line([[-1, y], [p.W, y]], p.s.dirt, 1, .3);
+};
+var gate = {
+	skin: "port",
+	paint(p) {
+		for (const [c, r, k] of [
+			[
+				9,
+				4,
+				.7
+			],
+			[
+				20,
+				8,
+				.7
+			],
+			[
+				26,
+				3,
+				.8
+			],
+			[
+				5,
+				10,
+				.7
+			],
+			[
+				15,
+				11,
+				.6
+			]
+		]) p.light(c * T$1, r * T$1, 8, "#ffb060", k);
+		rails(p, 21.2);
+		p.line([[1, 13.6], [57, 13.6]], "#d8d4c8", .14, .5, [2, 1.4]);
+		p.text("GATE 4", 46, 7.2, 1.5, "#d8d4c8", .4);
+		p.line([[52, 7.2], [55, 7.2]], "#d8d4c8", .2, .4);
+		p.text("DAY 9", 17, 17.4, 1.7, "#e8e2d0", .5, -.05);
+		p.text("8", 15.9, 19.2, .9, "#e8e2d0", .25);
+		p.text("WE ALSO HAVE DAY 9", 42, 16.4, .9, "#bfe6ff", .45);
+		p.line([[31, 5], [31, 19]], "#e8e2d0", .16, .5, [.5, .4]);
+		tracks(p, [
+			[27, 5],
+			[20, 4.4],
+			[8, 4],
+			[2, 3.4]
+		]);
+		oil(p, [21, 11], [10, 8.6]);
+		for (const [x, y] of [
+			[14, 12],
+			[33, 11],
+			[46, 18],
+			[6, 16]
+		]) {
+			p.puddle(x, y, 1.5);
+			p.puddle(x + 1.7, y + .4, .9);
+		}
+		p.spot(10, 8, 3, "#0c0a09", .45);
+	},
+	more: [
+		[
+			"flood",
+			3,
+			1
+		],
+		[
+			"flood",
+			16,
+			1
+		],
+		[
+			"flood",
+			27,
+			1
+		],
+		[
+			"stools",
+			4,
+			3
+		],
+		[
+			"stools",
+			7,
+			4
+		],
+		[
+			"crates",
+			2,
+			3
+		],
+		[
+			"easel",
+			9,
+			7,
+			{
+				text: "STRIKE",
+				sub: "DAY 9"
+			}
+		],
+		[
+			"easel",
+			19,
+			7,
+			{
+				text: "STRIKE",
+				sub: "DAY 9, TOO"
+			}
+		],
+		[
+			"tires",
+			1,
+			6
+		],
+		[
+			"portaloo",
+			28,
+			8
+		],
+		[
+			"dumpster",
+			26,
+			12,
+			{
+				w: 2,
+				color: "#35507c"
+			}
+		],
+		[
+			"reel",
+			5,
+			12
+		],
+		[
+			"pallet",
+			9,
+			12,
+			{ load: "sacks" }
+		],
+		[
+			"pallet",
+			10,
+			12,
+			{ load: "wrap" }
+		],
+		[
+			"forklift",
+			23,
+			11,
+			{ w: 2 }
+		],
+		[
+			"generator",
+			1,
+			12
+		],
+		[
+			"jerrycans",
+			2,
+			11
+		],
+		[
+			"jersey",
+			13,
+			12
+		],
+		[
+			"jersey",
+			14,
+			12
+		],
+		[
+			"jersey",
+			15,
+			12
+		],
+		[
+			"trolley",
+			7,
+			8
+		],
+		[
+			"pallet",
+			25,
+			3,
+			{ load: "boxes" }
+		],
+		[
+			"pallet",
+			12,
+			2
+		],
+		[
+			"spool",
+			17,
+			12,
+			{ flat: true }
+		],
+		[
+			"hydrant",
+			28,
+			5
+		],
+		[
+			"cooler",
+			11,
+			6
+		],
+		[
+			"bulbs",
+			3,
+			12,
+			{
+				flat: true,
+				to: [7, 9],
+				y: 3
+			}
+		],
+		[
+			"lantern",
+			8,
+			6,
+			{ flat: true }
+		]
+	]
+};
+var DRESS = {
+	yard,
+	drain,
+	c1market: market,
+	c1low: low,
+	c1plan: market,
+	c1lot: lot,
+	c1sub: sub,
+	c1hosp: ward,
+	c1flats: flats,
+	c1cold: cold,
+	c1dock: dock,
+	c2gate: gate,
+	c2stack: {
+		skin: "port",
+		paint(p) {
+			for (const [c, r, k] of [
+				[
+					4,
+					4,
+					.8
+				],
+				[
+					12,
+					9,
+					.8
+				],
+				[
+					5,
+					13.5,
+					.7
+				],
+				[
+					23,
+					3,
+					.9
+				],
+				[
+					27,
+					13,
+					.9
+				],
+				[
+					20,
+					16,
+					.7
+				]
+			]) p.light(c * T$1, r * T$1, 8, "#ffb060", k);
+			for (const [r, t] of [
+				[2.6, "12"],
+				[8.4, "11"],
+				[13.4, "10"],
+				[16.6, "9"]
+			]) {
+				p.text(`ROW ${t}`, 15, r * T$1, 1.5, "#d8d4c8", .38);
+				p.line([[1, r * T$1 + 1.4], [30, r * T$1 + 1.4]], "#d6a531", .12, .45, [1.4, .8]);
+			}
+			for (const c of [20, 25]) p.line([
+				[c * T$1 - 1.4, 6.6],
+				[c * T$1 + 3.4, 6.6],
+				[c * T$1 + 3.4, 11.6],
+				[c * T$1 - 1.4, 11.6],
+				[c * T$1 - 1.4, 6.6]
+			], "#d6a531", .14, .6);
+			rails(p, 34.2);
+			tracks(p, [
+				[2, 16.6],
+				[8, 16],
+				[14, 13.6],
+				[8, 11.4],
+				[3, 11]
+			]);
+			tracks(p, [
+				[18, 11],
+				[22, 11.4],
+				[29, 11]
+			]);
+			oil(p, [6, 11], [19, 8], [26, 14.6]);
+			for (const [x, y] of [
+				[8, 12],
+				[40, 5],
+				[54, 22],
+				[24, 32],
+				[44, 30]
+			]) {
+				p.puddle(x, y, 1.6);
+				p.puddle(x + 1.6, y - .5, 1);
+			}
+		},
+		more: [
+			[
+				"flood",
+				15,
+				1
+			],
+			[
+				"flood",
+				17,
+				1
+			],
+			[
+				"flood",
+				30,
+				1
+			],
+			[
+				"flood",
+				30,
+				17
+			],
+			[
+				"flood",
+				1,
+				17
+			],
+			[
+				"flood",
+				15,
+				12
+			],
+			[
+				"flood",
+				17,
+				10
+			],
+			[
+				"pallet",
+				17,
+				17,
+				{ load: "wrap" }
+			],
+			[
+				"pallet",
+				18,
+				17,
+				{ load: "boxes" }
+			],
+			[
+				"reel",
+				17,
+				15
+			],
+			[
+				"forklift",
+				27,
+				17,
+				{ w: 2 }
+			],
+			[
+				"jersey",
+				17,
+				8
+			],
+			[
+				"jersey",
+				18,
+				8
+			],
+			[
+				"dumpster",
+				28,
+				10,
+				{
+					w: 2,
+					color: "#5a6a4a"
+				}
+			],
+			[
+				"tires",
+				30,
+				14
+			],
+			[
+				"tires",
+				23,
+				1
+			],
+			[
+				"pallet",
+				28,
+				1,
+				{ load: "sacks" }
+			],
+			[
+				"generator",
+				22,
+				17
+			],
+			[
+				"jerrycans",
+				23,
+				17
+			],
+			[
+				"pallet",
+				7,
+				17,
+				{ load: "sacks" }
+			],
+			[
+				"reel",
+				5,
+				17
+			],
+			[
+				"spool",
+				13,
+				13,
+				{ flat: true }
+			],
+			[
+				"portaloo",
+				17,
+				13
+			]
+		]
+	},
+	c2cust: {
+		skin: "customs",
+		paint(p) {
+			p.rug(17, 9.4, 14, 1.6, "#2f5a44", "#c9b27a");
+			p.line([[14.6, 9.2], [33.4, 9.2]], "#c8344c", .16, .7);
+			p.text("WAIT HERE", 24, 13.4, .8, "#c8344c", .55);
+			p.line([
+				[12, 18],
+				[12, 13],
+				[15, 13]
+			], "#d6a531", .14, .5, [.5, .3]);
+			p.line([
+				[33, 14],
+				[38, 16],
+				[40, 17.4]
+			], "#2f8a5a", .16, .6, [.6, .3]);
+			for (const [x, y] of [
+				[8, 5],
+				[24, 4.6],
+				[38, 6],
+				[10, 15],
+				[26, 17],
+				[38, 15]
+			]) p.light(x, y, 6.5, "#ffe6bc", .5);
+			p.line([
+				[12, 18],
+				[18, 13],
+				[24, 11.4],
+				[30, 13],
+				[39, 17]
+			], "#ffffff", 1.5, .05);
+		},
+		more: [
+			[
+				"stanchion",
+				12,
+				6,
+				{
+					w: 3,
+					n: 3
+				}
+			],
+			[
+				"stanchion",
+				12,
+				8,
+				{
+					w: 3,
+					n: 3
+				}
+			],
+			[
+				"luggage",
+				16,
+				6
+			],
+			[
+				"luggage",
+				4,
+				6
+			],
+			[
+				"luggage",
+				9,
+				10
+			],
+			[
+				"scanner",
+				3,
+				10,
+				{ w: 2 }
+			],
+			[
+				"bench2",
+				12,
+				10,
+				{
+					w: 3,
+					color: "#7a5a3c"
+				}
+			],
+			[
+				"filing",
+				20,
+				4
+			],
+			[
+				"cooler",
+				21,
+				6
+			],
+			[
+				"pots",
+				21,
+				10
+			],
+			[
+				"pots",
+				1,
+				10
+			],
+			[
+				"workdesk",
+				5,
+				3
+			],
+			[
+				"luggage",
+				17,
+				10
+			],
+			[
+				"trolley",
+				7,
+				8
+			],
+			[
+				"easel",
+				6,
+				5,
+				{ text: "NOW\nSERVING\n11" }
+			],
+			[
+				"filing",
+				1,
+				4
+			],
+			[
+				"pallet",
+				20,
+				8,
+				{ load: "boxes" }
+			],
+			[
+				"floorlamp",
+				7,
+				2
+			],
+			[
+				"floorlamp",
+				16,
+				2
+			]
+		]
+	},
+	c2d14: {
+		skin: "wharf",
+		paint(p) {
+			for (const [c, r, k] of [
+				[
+					5,
+					3,
+					.8
+				],
+				[
+					15,
+					4,
+					.7
+				],
+				[
+					25,
+					3,
+					.9
+				],
+				[
+					4,
+					12,
+					.9
+				],
+				[
+					14,
+					12,
+					.8
+				],
+				[
+					24,
+					12,
+					.8
+				]
+			]) p.light(c * T$1, r * T$1, 8, "#ffb060", k);
+			p.text("14", 29, 10, 4.4, "#d8d4c8", .3);
+			for (const [x, y, w] of [
+				[
+					1,
+					14.4,
+					16
+				],
+				[
+					19,
+					14.4,
+					20
+				],
+				[
+					41,
+					14.4,
+					16
+				]
+			]) p.hazard(x, y, w, .4);
+			rails(p, 26.2);
+			for (const [c, r] of [
+				[9, 3],
+				[20, 3],
+				[9, 11],
+				[20, 11]
+			]) p.hazard(c * T$1 - .4, r * T$1 - 1, .6, 2);
+			tracks(p, [
+				[3, 7],
+				[6, 6],
+				[12, 5.6],
+				[17, 6]
+			]);
+			oil(p, [6, 6], [15, 13], [25, 5.6]);
+			for (const [x, y] of [
+				[10, 5],
+				[32, 12],
+				[50, 9],
+				[12, 27],
+				[34, 28],
+				[52, 27]
+			]) {
+				p.puddle(x, y, 1.6);
+				p.puddle(x - 1.5, y + .6, .9);
+			}
+			p.text("NO MORE", 4, 24.6, .7, "#e8e2d0", .6, -.04);
+			p.spot(3, 27, 2.4, "#3a2a14", .3);
+		},
+		more: [
+			[
+				"flood",
+				1,
+				1
+			],
+			[
+				"flood",
+				8,
+				7
+			],
+			[
+				"flood",
+				19,
+				1
+			],
+			[
+				"flood",
+				28,
+				1
+			],
+			[
+				"flood",
+				1,
+				15
+			],
+			[
+				"flood",
+				18,
+				15
+			],
+			[
+				"flood",
+				28,
+				15
+			],
+			[
+				"pallet",
+				6,
+				1,
+				{ load: "wrap" }
+			],
+			[
+				"pallet",
+				7,
+				1,
+				{ load: "boxes" }
+			],
+			[
+				"forklift",
+				6,
+				4,
+				{ w: 2 }
+			],
+			[
+				"reel",
+				1,
+				6
+			],
+			[
+				"pallet",
+				1,
+				9,
+				{ load: "sacks" }
+			],
+			[
+				"tires",
+				7,
+				9
+			],
+			[
+				"reel",
+				8,
+				15
+			],
+			[
+				"candles",
+				2,
+				13,
+				{ flat: true }
+			],
+			[
+				"candles",
+				1,
+				13,
+				{ flat: true }
+			],
+			[
+				"pots",
+				1,
+				12
+			],
+			[
+				"jersey",
+				10,
+				1
+			],
+			[
+				"jersey",
+				11,
+				1
+			],
+			[
+				"dumpster",
+				16,
+				1,
+				{
+					w: 2,
+					color: "#6a3a34"
+				}
+			],
+			[
+				"cargo",
+				10,
+				7
+			],
+			[
+				"cargo",
+				18,
+				9
+			],
+			[
+				"reel",
+				10,
+				9
+			],
+			[
+				"spool",
+				13,
+				13,
+				{ flat: true }
+			],
+			[
+				"cargo",
+				10,
+				15
+			],
+			[
+				"pallet",
+				18,
+				13,
+				{ load: "boxes" }
+			],
+			[
+				"tires",
+				27,
+				7
+			],
+			[
+				"crates",
+				28,
+				7
+			],
+			[
+				"pallet",
+				21,
+				1,
+				{ load: "sacks" }
+			],
+			[
+				"reel",
+				21,
+				7
+			],
+			[
+				"portaloo",
+				28,
+				9
+			],
+			[
+				"pallet",
+				21,
+				15,
+				{ load: "wrap" }
+			],
+			[
+				"generator",
+				25,
+				15
+			],
+			[
+				"jerrycans",
+				26,
+				15
+			]
+		]
+	},
+	c2office: {
+		skin: "office",
+		paint(p) {
+			p.rug(3, 4, 14, 8.4, "#2f4a5e", "#c9b27a");
+			p.rug(25, 7.2, 16, 7, "#7a2f35", "#c9a45a");
+			p.rug(48.2, 12.4, 6, 4.4, "#2f4a5e", "#c9b27a");
+			p.line([[21, 10.8], [45, 10.8]], "#ffffff", 1.4, .05);
+			p.cable(24, 2.4, 36, 2.6);
+			p.cable(36, 2.6, 44, 5);
+			for (const [x, y] of [
+				[8, 5],
+				[14, 14],
+				[26, 4],
+				[38, 4],
+				[28, 15],
+				[42, 15],
+				[51, 8]
+			]) p.light(x, y, 7, "#ffdca8", .75);
+			for (let i = 0; i < 12; i++) p.box(22 + p.rnd() * 22, 4 + p.rnd() * 13, .22, .3, "#efe8d6", .8);
+		},
+		more: [
+			[
+				"bench2",
+				6,
+				9,
+				{
+					w: 2,
+					color: "#6a4a3a"
+				}
+			],
+			[
+				"cooler",
+				9,
+				9
+			],
+			[
+				"filing",
+				9,
+				6
+			],
+			[
+				"pots",
+				1,
+				9
+			],
+			[
+				"easel",
+				7,
+				2,
+				{ text: "ALL ITEMS\nAPPROVED" }
+			],
+			[
+				"floorlamp",
+				1,
+				2
+			],
+			[
+				"floorlamp",
+				9,
+				2
+			],
+			[
+				"workdesk",
+				11,
+				1
+			],
+			[
+				"workdesk",
+				13,
+				1
+			],
+			[
+				"workdesk",
+				15,
+				1,
+				{ dead: true }
+			],
+			[
+				"workdesk",
+				18,
+				1
+			],
+			[
+				"workdesk",
+				20,
+				1
+			],
+			[
+				"filing",
+				22,
+				1,
+				{ open: true }
+			],
+			[
+				"workdesk",
+				11,
+				9
+			],
+			[
+				"workdesk",
+				14,
+				9,
+				{ dead: true }
+			],
+			[
+				"workdesk",
+				17,
+				9
+			],
+			[
+				"filing",
+				19,
+				9
+			],
+			[
+				"cooler",
+				22,
+				9
+			],
+			[
+				"pots",
+				21,
+				9
+			],
+			[
+				"luggage",
+				22,
+				6
+			],
+			[
+				"pots",
+				24,
+				9
+			],
+			[
+				"floorlamp",
+				27,
+				9
+			],
+			[
+				"filing",
+				24,
+				2
+			],
+			[
+				"floorlamp",
+				27,
+				2
+			]
+		]
+	},
+	c2meet: gate,
+	c2crane: {
+		skin: "crane",
+		paint(p) {
+			for (const [c, r, k] of [
+				[
+					5,
+					4,
+					.8
+				],
+				[
+					15,
+					5,
+					.8
+				],
+				[
+					25,
+					4,
+					.8
+				],
+				[
+					5,
+					13,
+					.9
+				],
+				[
+					15,
+					13,
+					.7
+				],
+				[
+					25,
+					13,
+					.8
+				]
+			]) p.light(c * T$1, r * T$1, 8, "#ffb060", k);
+			p.text("No. 11", 10, 25.4, 2, "#e8e2d0", .3);
+			for (const [c, r] of [
+				[4, 8],
+				[15, 8],
+				[25, 8]
+			]) {
+				p.hazard(c * T$1 - 1, r * T$1 - 1.7, 2, .4);
+				p.hazard(c * T$1 - 1, r * T$1 + 1.3, 2, .4);
+			}
+			for (const c of [
+				1.2,
+				11.2,
+				21.2
+			]) for (const r of [1, 9]) p.line([
+				[c * T$1, r * T$1],
+				[c * T$1 + 15.4, r * T$1],
+				[c * T$1 + 15.4, r * T$1 + 11.6],
+				[c * T$1, r * T$1 + 11.6],
+				[c * T$1, r * T$1]
+			], "#d9822a", .12, .4);
+			p.text("40 T", 50, 8.6, 1.6, "#e8e2d0", .3);
+			p.text("HOIST", 30, 8.6, 1.6, "#e8e2d0", .3);
+			oil(p, [6, 3], [18, 11], [25, 3], [14, 5]);
+			p.cable(12, 3, 18, 14);
+			p.cable(46, 4, 54, 4.6, "#c79a1c");
+			p.cable(28, 22, 34, 28, "#7a2a24");
+			for (const [x, y] of [
+				[10, 9],
+				[32, 25],
+				[50, 24]
+			]) p.puddle(x, y, 1.2);
+			p.grate(6, 12, 2, .6);
+			p.grate(44, 20, 2, .6);
+		},
+		more: [
+			[
+				"machine",
+				5,
+				1,
+				{
+					w: 2,
+					color: "#a5672a"
+				}
+			],
+			[
+				"lockers",
+				8,
+				1
+			],
+			[
+				"reel",
+				1,
+				7
+			],
+			[
+				"cargo",
+				8,
+				7
+			],
+			[
+				"toolbox",
+				6,
+				4,
+				{ flat: true }
+			],
+			[
+				"spool",
+				7,
+				6,
+				{ flat: true }
+			],
+			[
+				"lockers",
+				11,
+				1
+			],
+			[
+				"machine",
+				15,
+				1,
+				{
+					w: 2,
+					color: "#6d7a80"
+				}
+			],
+			[
+				"reel",
+				11,
+				7
+			],
+			[
+				"cargo",
+				18,
+				7
+			],
+			[
+				"toolbox",
+				16,
+				4,
+				{ flat: true }
+			],
+			[
+				"machine",
+				25,
+				1,
+				{
+					w: 2,
+					color: "#a5672a"
+				}
+			],
+			[
+				"lockers",
+				21,
+				1
+			],
+			[
+				"cargo",
+				29,
+				7
+			],
+			[
+				"pallet",
+				21,
+				7,
+				{ load: "sacks" }
+			],
+			[
+				"jerrycans",
+				22,
+				7
+			],
+			[
+				"machine",
+				6,
+				9,
+				{
+					w: 2,
+					color: "#6d7a80"
+				}
+			],
+			[
+				"pallet",
+				8,
+				15,
+				{ load: "boxes" }
+			],
+			[
+				"reel",
+				1,
+				15
+			],
+			[
+				"lockers",
+				11,
+				9
+			],
+			[
+				"machine",
+				17,
+				9,
+				{
+					w: 2,
+					color: "#a5672a"
+				}
+			],
+			[
+				"cargo",
+				18,
+				15
+			],
+			[
+				"pallet",
+				11,
+				15,
+				{ load: "wrap" }
+			],
+			[
+				"lockers",
+				21,
+				9
+			],
+			[
+				"pallet",
+				29,
+				9,
+				{ load: "wrap" }
+			],
+			[
+				"cargo",
+				21,
+				15
+			],
+			[
+				"reel",
+				29,
+				15
+			],
+			[
+				"spool",
+				27,
+				15,
+				{ flat: true }
+			],
+			[
+				"toolbox",
+				23,
+				12,
+				{ flat: true }
+			]
+		]
+	},
+	c2ship: ship,
+	c2hold: {
+		skin: "hold",
+		paint(p) {
+			p.rug(3, 4.4, 6, 4, "#7a4a2a", "#d9b46a");
+			p.text("HOLD 3", 38, 8, 1.7, "#cfe8f4", .28);
+			p.hazard(37, 11.2, 2, .4);
+			p.hazard(37, 13.2, 2, .4);
+			p.cable(14, 6, 6, 6.4, "#2f7fc0", .07);
+			p.cable(14, 6.2, 22, 3, "#1b1c1f", .07);
+			p.cable(14, 6.4, 10, 12, "#c79a1c", .05);
+			p.cable(18, 12, 18, 19, "#2f7fc0", .07);
+			for (let i = 0; i < 22; i++) p.spot(p.rnd() * p.W, p.rnd() * p.H, .7 + p.rnd() * 1.8, "#e8f6ff", .22);
+			for (const [x, y] of [
+				[34, 5],
+				[46, 4],
+				[34, 18],
+				[46, 17],
+				[24, 17]
+			]) p.light(x, y, 5.5, "#9fdcff", .5);
+			p.light(6, 6, 5, "#ffc078", .8);
+			for (const [x, y] of [
+				[40, 9],
+				[36, 17.6],
+				[20, 16.6]
+			]) p.puddle(x, y, 1.4);
+		},
+		more: [
+			[
+				"hammock",
+				9,
+				4,
+				{ w: 2 }
+			],
+			[
+				"stools",
+				5,
+				2
+			],
+			[
+				"crates",
+				1,
+				4
+			],
+			[
+				"lantern",
+				2,
+				5,
+				{ flat: true }
+			],
+			[
+				"lantern",
+				6,
+				5,
+				{ flat: true }
+			],
+			[
+				"pots",
+				1,
+				2
+			],
+			[
+				"workdesk",
+				11,
+				2
+			],
+			[
+				"reel",
+				13,
+				5,
+				{ color: "#2f6fa0" }
+			],
+			[
+				"lockers",
+				17,
+				1
+			],
+			[
+				"cargo",
+				23,
+				1
+			],
+			[
+				"pallet",
+				16,
+				5,
+				{ load: "wrap" }
+			],
+			[
+				"cargo",
+				24,
+				5
+			],
+			[
+				"frost",
+				21,
+				4,
+				{ flat: true }
+			],
+			[
+				"frost",
+				18,
+				2,
+				{ flat: true }
+			],
+			[
+				"cargo",
+				1,
+				7
+			],
+			[
+				"pallet",
+				7,
+				10,
+				{ load: "sacks" }
+			],
+			[
+				"fishboxes",
+				16,
+				7
+			],
+			[
+				"fishboxes",
+				17,
+				7
+			],
+			[
+				"cargo",
+				24,
+				7
+			],
+			[
+				"frost",
+				21,
+				9,
+				{ flat: true }
+			],
+			[
+				"pallet",
+				14,
+				7,
+				{ load: "boxes" }
+			],
+			[
+				"toolbox",
+				10,
+				8,
+				{ flat: true }
+			],
+			[
+				"reel",
+				16,
+				10
+			]
+		]
+	},
+	c2raid: {
+		skin: "wharf",
+		paint(p) {
+			for (const [c, r, k] of [
+				[
+					7,
+					4,
+					.9
+				],
+				[
+					18,
+					4,
+					.9
+				],
+				[
+					13,
+					8,
+					.8
+				],
+				[
+					24,
+					8,
+					.7
+				]
+			]) p.light(c * T$1, r * T$1, 8, "#ffb060", k);
+			p.hazard(-1, 20.6, 56, .5);
+			rails(p, 9.4);
+			p.text("BERTH 22", 28, 15, 2, "#d8d4c8", .32);
+			p.line([[1, 12.6], [53, 12.6]], "#d6a531", .14, .5);
+			tracks(p, [
+				[3, 3],
+				[9, 3.6],
+				[18, 3.4],
+				[25, 4]
+			]);
+			oil(p, [10, 5], [20, 8]);
+			for (const [x, y] of [
+				[9, 14],
+				[22, 6],
+				[40, 16],
+				[47, 7]
+			]) {
+				p.puddle(x, y, 1.7);
+				p.puddle(x + 1.8, y + .5, 1);
+			}
+		},
+		more: [
+			[
+				"flood",
+				3,
+				1
+			],
+			[
+				"flood",
+				16,
+				1
+			],
+			[
+				"flood",
+				12,
+				1
+			],
+			[
+				"pallet",
+				1,
+				10,
+				{ load: "wrap" }
+			],
+			[
+				"pallet",
+				2,
+				10,
+				{ load: "boxes" }
+			],
+			[
+				"pallet",
+				24,
+				10,
+				{ load: "sacks" }
+			],
+			[
+				"ropes",
+				7,
+				7,
+				{ flat: true }
+			],
+			[
+				"ropes",
+				19,
+				7,
+				{ flat: true }
+			],
+			[
+				"forklift",
+				4,
+				9,
+				{ w: 2 }
+			],
+			[
+				"tires",
+				1,
+				5
+			],
+			[
+				"tires",
+				26,
+				5
+			],
+			[
+				"reel",
+				26,
+				8
+			],
+			[
+				"jersey",
+				8,
+				10
+			],
+			[
+				"jersey",
+				9,
+				10
+			],
+			[
+				"jersey",
+				18,
+				10
+			],
+			[
+				"jersey",
+				19,
+				10
+			],
+			[
+				"cargo",
+				22,
+				10
+			],
+			[
+				"generator",
+				26,
+				10
+			],
+			[
+				"spool",
+				11,
+				7,
+				{ flat: true }
+			],
+			[
+				"reel",
+				1,
+				8
+			]
+		]
+	}
+};
 // src/chapters/index.ts
 /** Every part of every chapter, in order. */
 var PARTS = [...CH1, ...CH2];
 /** Pieces that can be tried from level select but are not in the story yet, and can't be saved in. */
 var DRAFTS = [TOWN3];
 var partOf = (id) => [...PARTS, ...DRAFTS].find((p) => p.id === id);
+for (const p of PARTS) if (DRESS[p.id]?.more) p.map = {
+	...p.map,
+	more: DRESS[p.id].more
+};
 // src/Walker.ts
 var { sin, max, min, PI } = Math;
 /** A person in the world. Give it a position; it works out how to walk there convincingly. */
@@ -18351,17 +26538,26 @@ var Tale = class {
 			const [name, o] = typeof p === "string" ? [p, {}] : p;
 			const f = PROPS[name];
 			if (!f) throw new Error(`No prop ${name}`);
-			f(a.props, a, c * 2, r * 2, {
+			a.prop((b, q) => f(b, q, c * 2, r * 2, {
 				...o,
 				c,
 				r,
 				first: this.grid.cell(ch).c === c && this.grid.cell(ch).r === r
-			});
+			}), OVER[name]);
 		};
 		if (def.map.sections) {
 			a.dresser = put;
 			a.raiser = house;
 		} else rows.forEach((row, r) => [...row].forEach((_, c) => put(a, c, r)));
+		for (const [name, c, r, o] of def.map.more ?? []) {
+			if (!PROPS[name]) throw new Error(`No prop ${name}`);
+			a.prop((b, q) => PROPS[name](b, q, c * 2 + (o?.x ?? 0), r * 2 + (o?.z ?? 0), {
+				...o,
+				c,
+				r,
+				first: true
+			}), OVER[name]);
+		}
 		for (const ch of def.map.solid ?? "") if (!def.props?.[ch] && !def.people?.[ch] && !def.map.blocks?.some((b) => b.id === ch) && !(ch === "v" && def.props?.V)) this.grid.empty.add(ch);
 		for (const [ch, [who, o]] of Object.entries(def.people ?? {})) this.person(ch, who, o);
 	}
@@ -20059,8 +28255,10 @@ var Story = class {
 			E.lend(TRY[at].lvl, TRY[at].xp);
 		}
 		app.begin();
+		app.stage.renderer.debug.checkShaderErrors = false;
 		this.on = true;
 		this.root = $("div", "tale-ui");
+		this.chat.classList.add("hide");
 		this.pauseKey = btn("pause hide", () => app.pause(), "II");
 		this.pauseKey.setAttribute("aria-label", "Pause");
 		const key = (cls, f) => {
@@ -20159,10 +28357,14 @@ var Story = class {
 		this.plateIds = [];
 		this.latched = this.pumped = false;
 		this.makeFaces(Object.values(def.people ?? {}).map(([w]) => w));
+		const d = DRESS[def.id];
+		const skin = d ? SKINS[d.skin] : null;
 		const area = this.area = new Area({ ...def.map }, open, def.theme, Object.fromEntries([...def.map.solid ?? ""].map((c) => {
 			const q = def.props?.[c];
 			return [c, def.people?.[c] ? 1.6 : TOP[typeof q === "string" ? q : q?.[0] ?? ""] ?? 1.9];
-		})));
+		})), skin);
+		if (skin) mood(skin);
+		area.painting = d?.paint ?? null;
 		this.me = new Walker(this.save.who === "mags" ? mags() : teo());
 		this.pal = new Walker(this.save.who === "mags" ? teo() : mags());
 		if (town) area.group.add(horizon(area.grid.w, area.grid.h));
@@ -20901,7 +29103,8 @@ var Story = class {
 		this.letGo();
 		this.lift();
 		this.show();
-		const near = this.about ?? this.near;
+		const at = this.about ?? this.near;
+		const near = at && this.distTo(at) < 5.5 ? at : null;
 		if (shot && this.area) {
 			if (this.tale && !this.human && !solo && near && this.me.pos.distanceTo(this.pal.pos) < 9) {
 				const g = this.area.grid;
@@ -21081,6 +29284,7 @@ var Story = class {
 		await this.fight(def.id, who, text);
 		hideArenas();
 		place(this.area.theme === "town" ? "town" : this.area.look.open ? "street" : "tunnel");
+		this.scenery();
 	}
 	async fight(id, who, text, before = []) {
 		if (before.length) {
@@ -21292,12 +29496,23 @@ var Story = class {
 		this.latched = this.pumped = false;
 		this.throwAt = 1e9;
 		const { scene } = E.app.stage;
-		const area = this.area = new Area({ ...kind === "yard" ? YARD : DRAIN }, kind === "yard");
+		const area = this.area = new Area({
+			...kind === "yard" ? YARD : DRAIN,
+			more: DRESS[kind].more
+		}, kind === "yard", kind === "yard" ? "street" : "tunnel", void 0, SKINS[DRESS[kind].skin]);
+		mood(SKINS[DRESS[kind].skin]);
+		area.painting = DRESS[kind].paint ?? null;
 		const other = this.save.who === "mags" ? "teo" : "mags";
 		this.me = new Walker(this.save.who === "mags" ? mags() : teo());
 		this.pal = new Walker(other === "mags" ? mags() : teo());
 		if (kind === "yard") this.dressYard(area);
 		else this.dressDrain(area);
+		for (const [name, c, r, o] of DRESS[kind].more ?? []) area.prop((b, q) => PROPS[name](b, q, c * 2, r * 2, {
+			...o,
+			c,
+			r,
+			first: true
+		}));
 		area.finish();
 		area.settle();
 		scene.add(area.group, this.me.rig.root, this.pal.rig.root);
@@ -22400,7 +30615,7 @@ var Story = class {
 		this.plates();
 		this.tale?.frame(t, dt);
 		a.update(t, dt);
-		if (a.sections.length) this.wide(a, dt);
+		if (a.sections.length || a.tall.length) this.wide(a, dt);
 		this.sky?.update(t, dt);
 		for (const w of [
 			me,
@@ -22481,7 +30696,15 @@ var Story = class {
 			p.z + z
 		]);
 		a.duck(E.app.stage.camera.position, to, dt);
-		for (const w of this.extras) w.rig.root.visible = Math.hypot(w.pos.x - p.x, w.pos.z - p.z) < 34;
+		if (a.sections.length) for (const w of this.extras) w.rig.root.visible = Math.hypot(w.pos.x - p.x, w.pos.z - p.z) < 34;
+	}
+	/** The light and weather of the place you are in, after something else borrowed the stage. */
+	scenery() {
+		const s = this.area?.skin;
+		if (s) {
+			mood(s);
+			this.area.shine();
+		}
 	}
 	/** After half a minute without progress, a nudge towards the answer. */
 	help2() {

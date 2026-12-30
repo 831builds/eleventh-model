@@ -133,6 +133,7 @@ exec(compile(pathlib.Path('patch_menu.py').read_text(), 'patch_menu.py', 'exec')
 
 exec(compile(pathlib.Path('patch_combat.py').read_text(encoding='utf8'), 'patch_combat.py', 'exec'))
 exec(compile(pathlib.Path('patch_music.py').read_text(encoding='utf8'), 'patch_music.py', 'exec'))
+exec(compile(pathlib.Path('patch_look.py').read_text(encoding='utf8'), 'patch_look.py', 'exec'))
 
 # leaving the story asks first, and says how long ago the last checkpoint was
 sub('''              let n = o;
@@ -149,7 +150,7 @@ var EM = (window.eleventh = {{
   three: {obj(T)},
   kit: {obj(K)},
   tables: {{ robots: s9, foes: iS, body: BODY, songs: m9, moves: CBT.MOVES, lead: CBT.LEAD, tough: CBT.TOUGH, xp: CBT.XP, before: rw, words: CBT.WORDS }},
-  dom: $, btn: gw, lend: CBT.lend, keepSquad: CBT.keep, quit: i5, walls: null, sim: {{ unit: lS, alive: uS, bot: fC }},
+  dom: $, btn: gw, lend: CBT.lend, keepSquad: CBT.keep, quit: i5, lite: LITE, walls: null, sim: {{ unit: lS, alive: uS, bot: fC }},
 }});
 try {{
   cT();''')

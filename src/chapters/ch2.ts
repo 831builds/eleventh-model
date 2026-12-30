@@ -159,7 +159,7 @@ const cust: PartDef = {
     ],
     solid: 'KPQLDcF',
   },
-  props: { K: 'shelf', P: 'plant', L: 'lamp', D: ['desk', { white: true }], c: 'chair', F: ['board', { text: 'EMPLOYEES' }], Y: ['exit', { text: 'DOCK 14' }] },
+  props: { K: 'shelf', P: 'plant', L: 'lamp', D: ['counter', { run: true, text: 'CUSTOMS', color: '#7d5a3c', top: '#c9b48a', band: '#2f5a44', screen: '#3f8a6a', ink: '#efe0b8' }], c: 'chair', F: ['board', { text: 'EMPLOYEES' }], Y: ['exit', { text: 'DOCK 14' }] },
   people: { Q: ['QUILL', { face: 0 }] },
   try: { lvl: 12, xp: 100, kits: 3, text: 'Eight cases, three stamps, one tired officer' },
   help: () => 'Officer Quill is behind the counter.',

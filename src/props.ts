@@ -1,6 +1,10 @@
 /** Things that stand around. A chapter's map says which letter is which. Each one builds itself into the area's one mesh. */
+import * as THREE from 'three';
 import type { Area } from './Area';
+import { dice } from './clutter';
+import { print } from './look';
 import { TOWN } from './town';
+import { CLUTTER } from './clutter';
 import { ball, cable, CERAMIC, CHROME, cyl, glow, halo, PAINT, type PropBuilder, rbox, ring, RUBBER, sign, STEEL, type Stuff } from './engine';
 
 type O = Record<string, any> & { c: number; r: number; first: boolean };
@@ -27,6 +31,8 @@ export const PROPS: Record<string, Prop> = {
     a.group.add(halo(4.2, '#8a4214', x, 1.1, z + 0.3));
   },
   lamp(b, a, x, z, o) {
+    // indoors a street lamp would be silly
+    if (a.skin && ['clean', 'panel', 'cold'].includes(a.skin.wall)) return CLUTTER.floorlamp(b, a, x, z, o);
     b.add(cyl(0.06, 0.09, 3.1, 10), '#3a4048', STEEL, { x, y: 1.55, z }).add(rbox(0.5, 0.1, 0.24, 0.04), '#23262c', STEEL, { x: x + 0.15, y: 3.1, z }).add(rbox(0.42, 0.05, 0.18, 0.02), o.color ?? '#ffc06a', glow(o.dead ? 0 : 5), { x: x + 0.15, y: 3.03, z });
     if (!o.dead) a.group.add(halo(3.6, o.halo ?? '#7a4a16', x + 0.15, 2.9, z + 0.2));
   },
@@ -107,7 +113,26 @@ export const PROPS: Record<string, Prop> = {
   },
   pillar(b, _a, x, z) { b.add(rbox(1.5, 5, 1.5, 0.1), '#6a6660', [0.8, 0, 0, 1], { x, y: 2.5, z }).add(rbox(1.56, 0.3, 1.56, 0.04), '#c79a1c', PAINT, { x, y: 0.4, z }); },
   tarp(b, _a, x, z, o) { for (const s of [-1, 1]) b.add(cyl(0.04, 0.04, 2.6, 8), '#4a4f58', STEEL, { x: x + s * 0.9, y: 1.3, z }); b.add(rbox(2.1, 0.05, 2, 0.02), pick(['#2f6f78', '#8a5a2a', '#5a4a6a'], o), CLOTH, { x, y: 2.62, z, rx: 0.1, rz: 0.06 }); },
-  shelf(b, _a, x, z, o) { b.add(rbox(1.7, 1.9, 0.5, 0.03), '#4a3a2c', WOOD, { x, y: 0.95, z: z - 0.4 }); for (let i = 0; i < 12; i++) b.add(rbox(0.24, 0.3, 0.3, 0.03), pick(['#8a9a3a', '#c9702c', '#5a6a8a', '#a8a08a'], { ...o, c: o.c + i }), PAINT, { x: x - 0.62 + (i % 4) * 0.41, y: 0.45 + Math.floor(i / 4) * 0.56, z: z - 0.18 }); },
+  shelf(b, _a, x, z, o) {
+    const k = Math.floor(dice(o.c, o.r) * 3);
+    const flat = (w: number, h: number, d: number): THREE.BufferGeometry => new THREE.BoxGeometry(w, h, d);
+    const wood = ['#5a4634', '#6a7a70', '#4a3a2c'][k];
+    b.add(flat(1.76, 2, 0.06), '#2a2420', WOOD, { x, y: 1, z: z - 0.68 });
+    for (const s of [-1, 1]) b.add(flat(0.06, 2.05, 0.52), wood, WOOD, { x: x + s * 0.88, y: 1.02, z: z - 0.44 });
+    for (let r = 0; r < 5; r++) {
+      const y = 0.12 + r * 0.47;
+      b.add(flat(1.76, 0.05, 0.52), wood, WOOD, { x, y, z: z - 0.44 });
+      if (r === 4) continue;
+      let q = -0.8;
+      for (let i = 0; q < 0.7; i++) {
+        const d = dice(o.c * 9 + i, o.r * 7 + r);
+        const w = k === 1 ? 0.07 + d * 0.05 : k === 0 ? 0.3 + d * 0.16 : 0.09 + d * 0.22;
+        const h = k === 1 ? 0.3 + d * 0.08 : 0.16 + d * 0.22;
+        if (d > 0.13) b.add(flat(w - 0.012, h, 0.34), k === 0 ? ['#a9845a', '#9a764e', '#b8946a'][i % 3] : ['#7a3a34', '#3f5f6a', '#c2ab7a', '#4f6a4a', '#d8d2c0', '#5a4a66', '#a5672a'][Math.floor(d * 70) % 7], [0.8, 0, 0, 0.3], { x: x + q + w / 2, y: y + 0.03 + h / 2, z: z - 0.42 });
+        q += w;
+      }
+    }
+  },
   /** Substation: a humming grey box with fins and three insulators. */
   transformer(b, a, x, z, o) {
     if (!o.first) return;
@@ -133,13 +158,23 @@ export const PROPS: Record<string, Prop> = {
   bed(b, _a, x, z) { b.add(rbox(1, 0.2, 1.9, 0.06), '#e8ecef', CLOTH, { x, y: 0.72, z }).add(rbox(1, 0.12, 1.2, 0.05), '#8fc8d8', CLOTH, { x, y: 0.85, z: z + 0.3 }).add(rbox(0.7, 0.14, 0.36, 0.06), '#ffffff', CLOTH, { x, y: 0.88, z: z - 0.68 }); for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.add(cyl(0.03, 0.03, 0.62, 8), '#aab2bd', CHROME, { x: x + dx * 0.44, y: 0.31, z: z + dz * 0.85 }); b.add(cyl(0.02, 0.02, 1.8, 8), '#aab2bd', CHROME, { x: x + 0.65, y: 0.9, z: z - 0.8 }).add(rbox(0.16, 0.26, 0.06, 0.03), '#bfeaff', glow(0.4), { x: x + 0.65, y: 1.7, z: z - 0.8 }); },
   monitor(b, a, x, z) { b.add(cyl(0.05, 0.2, 1.1, 12), '#aab2bd', CHROME, { x, y: 0.55, z }).add(rbox(0.7, 0.5, 0.14, 0.04), '#3a424c', PAINT, { x, y: 1.35, z }).add(rbox(0.58, 0.38, 0.02, 0.01), '#0a2018', [0.1, 0.2, 0, 0], { x, y: 1.35, z: z + 0.08 }).add(rbox(0.5, 0.02, 0.02, 0.005), '#5dffa8', glow(2.5), { x, y: 1.35, z: z + 0.095 }); a.group.add(halo(1.6, '#1d6a4a', x, 1.35, z + 0.3)); },
   container(b, a, x, z, o) {
-    if (!o.first && !o.each) return;
-    const w = (o.long ?? 3) * 2 - 0.2;
-    const X = x + ((o.long ?? 3) - 1);
-    const c = o.paint ?? pick(['#8c3b34', '#2f6f78', '#3a5a8a', '#b5762a', '#5a6a4a'], o);
-    b.add(rbox(w, 2.3, 1.85, 0.05), c, PAINT, { x: X, y: 1.17, z });
-    for (let i = 0; i < Math.round(w / 0.42); i++) b.add(rbox(0.12, 2, 0.06, 0.02), c, PAINT, { x: X - w / 2 + 0.25 + i * 0.42, y: 1.17, z: z + 0.94 });
-    for (const s of [-1, 1]) b.add(rbox(0.16, 2.34, 0.16, 0.02), '#23262c', STEEL, { x: X + s * (w / 2 - 0.04), y: 1.17, z: z + 0.88 });
+    // the same letter side by side is one container, as long as that
+    let n = o.long ?? 3;
+    if (o.each) { const row = a.def.rows[o.r]; if (row[o.c - 1] === row[o.c]) return; n = 1; while (row[o.c + n] === row[o.c]) n++; } else if (!o.first) return;
+    const w = n * 2 - 0.16;
+    const X = x + n - 1;
+    const wear: Stuff = [0.55, 0.3, 0, 1];
+    const one = (y: number, k: number): void => {
+      const c = o.paint ?? ['#8c3b34', '#2f6070', '#35507c', '#a5672a', '#566649', '#8d9199', '#6a3a4a'][Math.floor(dice(o.c, o.r, k) * 7)];
+      const dx = k ? (dice(o.r, o.c) - 0.5) * 0.3 : 0;
+      b.add(new THREE.BoxGeometry(w - 0.1, 2.4, 1.78), c, wear, { x: X + dx, y: y + 1.27, z });
+      for (let i = 0; i < Math.round(w / 0.26); i++) b.add(new THREE.BoxGeometry(0.13, 2.14, 0.05), c, wear, { x: X + dx - w / 2 + 0.2 + i * 0.26, y: y + 1.27, z: z + 0.9 }).add(new THREE.BoxGeometry(0.13, 0.04, 1.7), c, wear, { x: X + dx - w / 2 + 0.2 + i * 0.26, y: y + 2.48, z });
+      for (const s of [-1, 1]) { b.add(new THREE.BoxGeometry(0.14, 2.56, 0.14), '#2a2d33', STEEL, { x: X + dx + s * (w / 2 - 0.06), y: y + 1.28, z: z + 0.88 }).add(new THREE.BoxGeometry(0.14, 2.56, 0.14), '#2a2d33', STEEL, { x: X + dx + s * (w / 2 - 0.06), y: y + 1.28, z: z - 0.88 }); for (const h of [0.08, 2.5]) b.add(new THREE.BoxGeometry(0.2, 0.16, 0.2), '#6a7078', STEEL, { x: X + dx + s * (w / 2 - 0.08), y: y + h, z: z + 0.86 }); }
+      for (const h of [0.1, 2.47]) b.add(new THREE.BoxGeometry(w, 0.14, 0.1), c, wear, { x: X + dx, y: y + h, z: z + 0.9 });
+      if (n > 1 && !o.text) { const l = ['HANLIN', 'NORSKA', 'PACIFIC BAY', 'KITE LINE', 'OYSTER', 'TRI-STAR'][Math.floor(dice(o.r, o.c, k) * 6)]; a.group.add(print(l, X + dx, y + 1.6, z + 0.94, w * 0.62, 0.62, { clear: true, ink: '#e4dece' })); a.group.add(print(`${l.slice(0, 3)}U ${100000 + Math.floor(dice(o.c, k) * 899999)}`, X + dx + w * 0.26, y + 2.18, z + 0.94, 1.1, 0.2, { clear: true, ink: '#e4dece' })); }
+    };
+    one(0, 0);
+    if (o.each && n > 1 && dice(o.c, o.r, 4) < 0.34) one(2.56, 1);
     if (o.text) text(a, o.text, X, 1.4, z + 1.02, { ...o, box: false, color: o.color ?? '#e8e2d0' }, 2.6, 0.6, 1);
   },
   bollard(b, _a, x, z) { b.add(cyl(0.22, 0.28, 0.6, 16), '#c79a1c', PAINT, { x, y: 0.3, z }).add(cyl(0.3, 0.22, 0.14, 16), '#c79a1c', PAINT, { x, y: 0.62, z }).add(ring(0.27, 0.05, 16), '#8a7a5a', CLOTH, { x, y: 0.36, z, rx: Math.PI / 2 }); },
@@ -165,4 +200,5 @@ export const PROPS: Record<string, Prop> = {
   stamp(b, a, x, z, o) { PROPS.desk(b, a, x, z, o); b.add(cyl(0.05, 0.07, 0.16, 12), '#6a3f22', WOOD, { x: x + 0.1, y: 0.9, z: z + 0.2 }).add(rbox(0.5, 0.12, 0.5, 0.02), '#b8452f', PAINT, { x: x - 0.55, y: 0.88, z: z + 0.2 }); },
   wreck(b, _a, x, z, o) { for (let i = 0; i < 7; i++) b.add(rbox(0.5 + (i % 3) * 0.2, 0.16, 0.4, 0.04), pick(['#c9ced6', '#8a8f99', '#5a636e'], { ...o, c: o.c + i }), PAINT, { x: x + Math.cos(i * 1.7) * 0.5, y: 0.1 + i * 0.09, z: z + Math.sin(i * 2.1) * 0.45, ry: i, rz: 0.3 * (i % 3 - 1) }); },
   ...TOWN,
+  ...CLUTTER,
 };

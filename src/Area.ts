@@ -1,5 +1,7 @@
 import * as THREE from 'three';
-import { cyl, ripple, glow, PAINT, PropBuilder, rbox, sign, STEEL, type Stuff } from './engine';
+import { cyl, E, ripple, glow, PAINT, PropBuilder, rbox, sign, STEEL, type Stuff } from './engine';
+import { CLUTTER, dice, HANGS, LOOSE, skinName } from './clutter';
+import { SKINS, base, floorMat, lightOn, linkMat, Painter, shade, wallMat, type Skin } from './look';
 import { Grid, TILE, type Cell, type GridDef, type House } from './Grid';
 
 const CONCRETE: Stuff = [0.6, 0.04, 0, 1];
@@ -21,7 +23,7 @@ const LOOK: Record<Theme, { floor: string[]; wall: string; high: number; pipe: b
 const PAVE: Record<string, string[]> = { '.': ['#cfc4b4', '#c6baa9', '#d5cbbc'], ',': ['#7d9a52', '#789450', '#83a058'], ':': ['#75716e', '#716d6a', '#797572'], _: ['#c99a78', '#c2916e', '#d0a384'], '-': ['#d3bd95', '#cdb58b', '#d8c4a0'] };
 
 /** Something tall that ducks when it stands between you and the camera. The box is in world metres. */
-export interface Tall { m: THREE.Mesh; lo: [number, number, number]; hi: [number, number, number]; k: number }
+export interface Tall { m: THREE.Mesh; lo: [number, number, number]; hi: [number, number, number]; k: number; low: number }
 /** A square of a big place. It only exists while you are near it. */
 interface Section { c: number; r: number; group: THREE.Group | null; tall: Tall[]; job: Generator<void> | null; half: THREE.Group | null }
 /** Tiles along one side of a section, and how close you have to be: built at once, built in good time, and taken away again. All in metres. */
@@ -47,14 +49,113 @@ export class Area {
   /** Puts the props of one tile down. For a big place this is called again each time a section comes back. */
   dresser: ((a: Area, c: number, r: number) => void) | null = null;
   raiser: ((a: Area, h: House) => void) | null = null;
+  private readonly tops = new Map<number, number>();
+  /** Tall things in a place that is built in one go. */
+  readonly tall: Tall[] = [];
+  /** Paint that belongs to this place alone. */
+  painting: ((p: Painter) => void) | null = null;
+  private floorB = new PropBuilder();
+  private wallB = new PropBuilder();
+  private linkB = new PropBuilder();
+  private links = 0;
+  private lamps: THREE.Texture | null = null;
 
   readonly look: (typeof LOOK)[Theme];
-  constructor(readonly def: GridDef, private outdoors: boolean, readonly theme: Theme = outdoors ? 'street' : 'tunnel', private tall: Record<string, number> = TALL) {
+  constructor(readonly def: GridDef, private outdoors: boolean, readonly theme: Theme = outdoors ? 'street' : 'tunnel', private high: Record<string, number> = TALL, readonly skin: Skin | null = null) {
     this.look = LOOK[theme];
     this.grid = new Grid(def);
-    if (def.sections) for (let r = 0; r < this.grid.h; r += SIDE) for (let c = 0; c < this.grid.w; c += SIDE) this.sections.push({ c, r, group: null, tall: [], job: null, half: null });
+    if (skin) this.skinned();
+    else if (def.sections) for (let r = 0; r < this.grid.h; r += SIDE) for (let c = 0; c < this.grid.w; c += SIDE) this.sections.push({ c, r, group: null, tall: [], job: null, half: null });
     else this.shell();
   }
+
+  /** Floor, walls and fences of a place with a skin. Their pictures go on in `finish`, when everything stands where it stands. */
+  private skinned(): void {
+    const g = this.grid;
+    const s = this.skin!;
+    const b = this.props;
+    const D = [[0, 1], [1, 0], [0, -1], [-1, 0]];
+    const solid = (c: number, r: number): boolean => ['wall', 'void'].includes(g.kind(c, r));
+    const fence = s.wall === 'fence';
+    const NONE: Stuff = [1, 0, 0, 0];
+    this.shell(0, 0, g.w, g.h, true);
+    for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) {
+      const k = g.kind(c, r);
+      const x = c * TILE;
+      const z = r * TILE;
+      if (k === 'floor' || (k === 'wall' && fence)) this.floorB.add(new THREE.PlaneGeometry(TILE, TILE), '#ffffff', NONE, { x, z, rx: -Math.PI / 2 });
+      if (k !== 'wall') continue;
+      const near = [[0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1]].some(([a, d]) => !solid(c + a, r + d));
+      if (!near) continue;
+      if (fence) {
+        // a wire fence on a low kerb, from the middle of one tile to the middle of the next
+        const high = r === g.h - 1 ? 1 : 2.1;
+        b.add(cyl(0.05, 0.05, high + 0.25, 8), s.trim, STEEL, { x, y: high / 2 + 0.12, z }).add(cyl(0.075, 0.02, 0.08, 8), s.trim, STEEL, { x, y: high + 0.28, z });
+        for (const [a, d] of [[1, 0], [0, 1]]) {
+          if (g.kind(c + a, r + d) !== 'wall' || (solid(c + a + d, r + d + a) && solid(c + d, r + a) && c + d < g.w && r + a < g.h)) continue;
+          const y = Math.min(high, r + d === g.h - 1 ? 1 : 2.1);
+          this.linkB.add(new THREE.PlaneGeometry(TILE, y), '#ffffff', NONE, { x: x + a, y: y / 2 + 0.2, z: z + d, ry: d ? Math.PI / 2 : 0 });
+          this.links++;
+          b.add(cyl(0.028, 0.028, TILE, 6, 0.004), s.trim, STEEL, { x: x + a, y: y + 0.2, z: z + d, ...(d ? { rx: Math.PI / 2 } : { rz: Math.PI / 2 }) })
+            .add(new THREE.BoxGeometry(a ? TILE : 0.26, 0.24, d ? TILE : 0.26), s.cap, [0.9, 0, 0, 0.9], { x: x + a, y: 0.12, z: z + d });
+          if (r === 0 && a) for (let i = 0; i < 2; i++) b.add(cyl(0.012, 0.012, TILE, 5, 0.003), s.trim, STEEL, { x: x + a, y: y + 0.38 + i * 0.16, z: z + 0.08 * i, rz: Math.PI / 2 });
+        }
+        continue;
+      }
+      const h = this.top(c, r);
+      for (const [i, [a, d]] of D.entries()) {
+        const q = g.kind(c + a, r + d);
+        const n = q === 'wall' ? this.top(c + a, r + d) : q === 'void' ? h : 0;
+        if (n >= h - 0.01) continue;
+        this.wallB.add(new THREE.PlaneGeometry(TILE, h - n), s.tint, NONE, { x: x + a, y: (h + n) / 2, z: z + d, ry: (i * Math.PI) / 2 });
+        // a bright edge along the cut, so you can read where the wall runs
+        b.add(new THREE.BoxGeometry(a ? 0.1 : TILE, 0.05, d ? 0.1 : TILE), s.trim, [0.6, 0, 0, 0.3], { x: x + a * 0.95, y: h + 0.01, z: z + d * 0.95 });
+      }
+      b.add(new THREE.PlaneGeometry(TILE, TILE), '#050608', [1, 0, 0, 0], { x, y: h, z, rx: -Math.PI / 2 });
+    }
+  }
+  /** Things on the walls, and loose things on the ground beside them. */
+  private hang(): void {
+    const g = this.grid;
+    const name = skinName(this.skin!, SKINS);
+    const free = (c: number, r: number): boolean => this.def.rows[r]?.[c] === '.' && !g.taken(c, r);
+    const h = HANGS[name];
+    let n = 0;
+    if (h) for (let r = 0; r < g.h - 1; r++) for (let c = 0; c < g.w; c++) {
+      if (g.kind(c, r) !== 'wall' || g.kind(c, r + 1) !== 'floor' || this.top(c, r) < 1) continue;
+      const at = { c, r };
+      for (const f of h.all) f(this.props, this, c * TILE, r * TILE + 1, at);
+      n++;
+      if (g.passable(c, r + 1)) h.some[(n + r * 3) % h.some.length](this.props, this, c * TILE, r * TILE + 1, at);
+    }
+    for (const [what, k] of LOOSE[name] ?? []) for (let r = 1; r < g.h - 1; r++) for (let c = 1; c < g.w - 1; c++) {
+      if (!free(c, r)) continue;
+      const side = [[0, -1], [-1, 0], [1, 0], [0, 1]].find(([a, d]) => !g.passable(c + a, r + d));
+      if (!side || dice(c, r, what.length) > k) continue;
+      CLUTTER[what](this.props, this, c * TILE + side[0] * 0.55, r * TILE + side[1] * 0.55, { c, r, first: true });
+    }
+  }
+  /** Paints the floor and the light, now that everything has its place. */
+  private paint(): void {
+    const s = this.skin!;
+    const g = this.grid;
+    this.hang();
+    const p = new Painter(g, s);
+    const solid = (c: number, r: number): number => { const ch = this.def.rows[r][c]; return g.taken(c, r) || (this.def.solid?.includes(ch) && !g.empty.has(ch) && !g.folk.has(ch)) ? 1 : 0; };
+    base(p);
+    this.painting?.(p);
+    shade(p, solid);
+    this.group.traverse((o) => { const q = o.userData.halo as [number, string] | undefined; if (!q) return; const v = new THREE.Vector3(); o.updateWorldMatrix(true, false); o.getWorldPosition(v); if (v.y < q[0] / 2) o.scale.setScalar(Math.max(0.3, (v.y * 1.9) / q[0])); /* a glow never sinks into the floor */ const c = new THREE.Color(q[1]); const m = Math.max(c.r, c.g, c.b); c.multiplyScalar(1 / m); p.light(v.x, v.z, 1.6 + q[0] * 1.15, `#${c.getHexString()}`, 0.75); });
+    const put = (b: PropBuilder, m: THREE.Material, shadow = true): THREE.Mesh => { const k = b.build('#000000', 0); (k.material as THREE.Material).dispose(); k.material = m; k.receiveShadow = shadow; this.group.add(k); return k; };
+    put(this.floorB, floorMat(p));
+    if (s.wall !== 'fence') put(this.wallB, wallMat(s)).castShadow = true;
+    if (this.links) { const m = linkMat(); m.map!.repeat.set(6, 6); put(this.linkB, m); }
+    if (s.out) { const q = new THREE.Mesh(new THREE.PlaneGeometry(p.W + 90, p.H + 90), new THREE.MeshStandardMaterial({ color: s.out, roughness: 0.7 })); q.rotation.x = -Math.PI / 2; q.position.set(p.W / 2 - 1, -0.04, p.H / 2 - 1); q.receiveShadow = true; this.group.add(q); }
+    this.lamps = E.kit.texture(p.l.canvas, true, false);
+    this.shine();
+  }
+  /** The painted light of this place is on. */
+  shine(): void { if (this.skin) lightOn(this.lamps, [-1, -1, this.grid.w * TILE, this.grid.h * TILE], this.skin.lit); }
 
   /* ---- a big place, in sections ---- */
   /** Metres from a point to the nearest edge of a section. */
@@ -110,16 +211,44 @@ export class Area {
     m.position.set(x, y, z);
     if (kids.length) m.add(...kids);
     this.group.add(m);
-    this.into?.tall.push({ m, lo: [x - w / 2, y, z - d / 2], hi: [x + w / 2, y + h, z + d / 2], k: 1 });
+    this.into?.tall.push({ m, lo: [x - w / 2, y, z - d / 2], hi: [x + w / 2, y + h, z + d / 2], k: 1, low: 0.01 });
+  }
+  /** One prop. A low one becomes part of the big mesh; a tall one stays by itself, so it can duck. */
+  prop(f: (b: PropBuilder, a: Area) => void, over = 9): void {
+    const b = new PropBuilder();
+    const group = new THREE.Group();
+    f(b, Object.create(this, { group: { value: group }, props: { value: b } }) as Area);
+    const list = (b as unknown as { list: THREE.BufferGeometry[] }).list;
+    const lo: [number, number, number] = [1e9, 0, 1e9];
+    const hi: [number, number, number] = [-1e9, 0, -1e9];
+    for (const g of list) { g.computeBoundingBox(); const q = g.boundingBox!; lo[0] = Math.min(lo[0], q.min.x); lo[2] = Math.min(lo[2], q.min.z); hi[0] = Math.max(hi[0], q.max.x); hi[1] = Math.max(hi[1], q.max.y); hi[2] = Math.max(hi[2], q.max.z); }
+    const kids = [...group.children];
+    if (!list.length) { if (kids.length) this.group.add(...kids); return; }
+    const g = this.grid;
+    const [a, z] = [g.of(lo[0] + 0.7, lo[2] + 0.7), g.of(hi[0] - 0.7, hi[2] - 0.7)];
+    for (let r = a.r; r <= z.r; r++) for (let c = a.c; c <= z.c; c++) if (!['wall', 'void'].includes(g.kind(c, r)) && !g.passable(c, r)) this.tops.set(r * g.w + c, Math.max(this.tops.get(r * g.w + c) ?? 0, Math.min(over, hi[1] < 1.65 ? hi[1] : 0.45)));
+    if (hi[1] < 1.65 || this.sections.length) {
+      (this.props as unknown as { list: THREE.BufferGeometry[] }).list.push(...list);
+      if (kids.length) this.group.add(...kids);
+      return;
+    }
+    const m = this.plain(b.build(this.look.rim, 0.12));
+    m.castShadow = m.receiveShadow = true;
+    for (const q of kids) (q.userData.halo ? this.group : m).add(q);
+    this.group.add(m);
+    this.tall.push({ m, lo, hi, k: 1, low: Math.min(0.3, 0.35 / hi[1]) });
+  }
+  private plain(m: THREE.Mesh): THREE.Mesh {
+    return m;
   }
   /** Tall things between the camera and any of these points duck, and come back up when you have passed. */
   duck(eye: THREE.Vector3, to: readonly [number, number, number][], dt: number): void {
-    for (const s of this.sections) for (const t of s.tall) {
+    for (const l of [this.tall, ...this.sections.map((s) => s.tall)]) for (const t of l) {
       const want = to.some((p) => crosses(t, [eye.x, eye.y, eye.z], p)) ? 0 : 1;
       if (t.k === want) continue;
       t.k += Math.sign(want - t.k) * Math.min(Math.abs(want - t.k), dt * 5);
-      t.m.scale.y = Math.max(0.01, t.k * t.k * (3 - 2 * t.k));
-      t.m.visible = t.k > 0.02;
+      t.m.scale.y = Math.max(t.low, t.k * t.k * (3 - 2 * t.k));
+      t.m.visible = t.k > 0.02 || t.low > 0.02;
     }
   }
 
@@ -133,7 +262,11 @@ export class Area {
     if (k === 'void') return 0;
     const b = g.blockAt(c, r);
     if (b) return b.raft ? 0.2 : 1.7;
-    return this.tall[this.def.solid?.includes(this.def.rows[r][c]) && !g.empty.has(this.def.rows[r][c]) ? this.def.rows[r][c] : ''] ?? 0;
+    // how tall it really is; what ducks is as good as low
+    const real = this.tops.get(r * g.w + c);
+    if (real !== undefined && !g.folk.has(this.def.rows[r][c])) return real;
+    if (g.taken(c, r)) return 0.9;
+    return this.high[this.def.solid?.includes(this.def.rows[r][c]) && !g.empty.has(this.def.rows[r][c]) ? this.def.rows[r][c] : ''] ?? 0;
   }
 
   /** What a tile of a town is paved with. Under a tree or a bench it is what lies next to it. */
@@ -141,7 +274,7 @@ export class Area {
     for (const [a, d] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]]) { const k = this.def.rows[r + d]?.[c + a]; if (k && PAVE[k]) return k; }
     return ',';
   }
-  private shell(c0 = 0, r0 = 0, c1 = this.grid.w, r1 = this.grid.h): void {
+  private shell(c0 = 0, r0 = 0, c1 = this.grid.w, r1 = this.grid.h, deep = false): void {
     const g = this.grid;
     const b = this.props;
     const { floor: tone, wall, lamp, pipe } = this.look;
@@ -151,7 +284,7 @@ export class Area {
       const k = g.kind(c, r);
       const x = c * TILE;
       const z = r * TILE;
-      if (k === 'void') continue;
+      if (k === 'void' || (deep && !['deep', 'ramp'].includes(k))) continue;
       if (this.theme === 'town' && k !== 'deep') {
         if (this.def.rows[r][c] === '%') continue;
         if (k === 'wall') { b.add(rbox(TILE + 0.06, 1.25, 1.5, 0.3), (c + r) % 2 ? '#5f7f46' : '#587842', [0.95, 0, 0, 0.6], { x, y: 0.55, z }); continue; }
@@ -227,7 +360,11 @@ export class Area {
   addPlate(id: string): void {
     const p = this.grid.at(id);
     this.props.add(rbox(1.8, 0.05, 1.8, 0.02), '#23262c', STEEL, { x: p.x, y: 0.015, z: p.z });
-    const m = new PropBuilder().add(rbox(1.5, 0.14, 1.5, 0.05), '#ff8a2b', glow(0.9)).build('#ff8a2b', 0.2);
+    // a steel plate with a lit edge and two feet on it, so you know what it wants
+    const q = new PropBuilder().add(rbox(1.5, 0.14, 1.5, 0.05), '#6a5230', [0.5, 0.5, 0, 0.8]);
+    for (const [x, z, w, d] of [[0, 0.68, 1.42, 0.07], [0, -0.68, 1.42, 0.07], [0.68, 0, 0.07, 1.42], [-0.68, 0, 0.07, 1.42]]) q.add(rbox(w, 0.03, d, 0.01), '#ffa63a', glow(2.2), { x, y: 0.075, z });
+    for (const s of [-1, 1]) q.add(cyl(0.12, 0.12, 0.02, 16, 0.004), '#ffc75a', glow(0.7), { x: s * 0.2, y: 0.08, z: -0.12, sz: 1.7 }).add(cyl(0.09, 0.09, 0.02, 14, 0.004), '#ffc75a', glow(0.7), { x: s * 0.2, y: 0.08, z: 0.24 });
+    const m = q.build('#ff8a2b', 0.12);
     m.position.set(p.x, 0.07, p.z);
     m.receiveShadow = true;
     this.group.add(m);
@@ -236,7 +373,8 @@ export class Area {
 
   finish(): void {
     if (this.def.sections) this.props.add(rbox(0.1, 0.1, 0.1, 0.01), '#000000', PAINT, { y: -5 });
-    const m = this.props.build(this.look.rim, this.outdoors ? 0.16 : 0.1);
+    if (this.skin) this.paint();
+    const m = this.plain(this.props.build(this.look.rim, this.outdoors ? 0.16 : 0.1));
     m.castShadow = m.receiveShadow = true;
     this.group.add(m);
     const deep: Cell[] = [];
@@ -282,6 +420,8 @@ export class Area {
   }
   dispose(): void {
     for (const s of this.sections) this.unmake(s);
+    if (this.skin) lightOn(null, [0, 0, 1, 1], 0);
+    this.lamps?.dispose();
     scrap(this.group);
   }
 }
@@ -292,6 +432,7 @@ function scrap(g: THREE.Object3D): void {
     o.geometry.dispose();
     for (const m of [o.material].flat() as THREE.Material[]) {
       if (o.userData.own) (m as THREE.MeshBasicMaterial).map?.dispose();
+      for (const t of (m.userData.own ?? []) as THREE.Texture[]) t.dispose();
       m.dispose();
     }
   });

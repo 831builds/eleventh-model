@@ -6365,6 +6365,8 @@ function n7(e) {
         t() > 0.2 || ((e.globalAlpha = 0.25 + t() * 0.7), (e.fillStyle = n[Math.floor(t() * 4)]), e.fillRect(i, r, 5, 4));
   });
 }
+// lamps painted into one picture that every surface looks up. The story fills it in; in a fight it is off.
+var LITE = { uLit: { value: null }, uLitBox: { value: [0, 0, 1, 1] }, uLitOn: { value: 0 } };
 var r7 = null;
 function i7(e, t = 1) {
   r7 ??= (function () {
@@ -6426,7 +6428,7 @@ function i7(e, t = 1) {
       });
     return { map: h5(a, !0, !0), rough: h5(o, !1, !0), normal: h5(g5(s, 2.2), !1, !0) };
   })();
-  let n = { uFlash: { value: new q(0, 0, 0) }, uGlow: { value: 1 }, uRim: { value: new q(e).multiplyScalar(t) } },
+  let n = { uFlash: { value: new q(0, 0, 0) }, uGlow: { value: 1 }, uRim: { value: new q(e).multiplyScalar(t) }, uWorldUv: { value: 0 } },
     r = new a_({
       vertexColors: !0,
       map: r7.map,
@@ -6438,19 +6440,24 @@ function i7(e, t = 1) {
     });
   return (
     (r.onBeforeCompile = (e) => {
-      (Object.assign(e.uniforms, n),
+      (Object.assign(e.uniforms, n, LITE),
         (e.vertexShader = e.vertexShader
           .replace(
             `#include <common>`,
             `#include <common>
 attribute vec4 aPbr;
-varying vec4 vPbr;`,
+varying vec4 vPbr;
+varying vec3 vW;
+uniform float uWorldUv;`,
           )
           .replace(
             `#include <begin_vertex>`,
             `#include <begin_vertex>
-vPbr = aPbr;`,
-          )),
+vPbr = aPbr;
+if (uWorldUv > 0.0) { vec3 an = abs(normal); vec2 wq = (an.y > 0.6 ? position.xz : an.x > an.z ? position.zy : position.xy) * uWorldUv; vMapUv = wq; vRoughnessMapUv = wq; vNormalMapUv = wq; }`,
+          )
+          .replace(`#include <project_vertex>`, `#include <project_vertex>
+vW = (modelMatrix * vec4(transformed, 1.0)).xyz;`)),
         (e.fragmentShader = e.fragmentShader
           .replace(
             `#include <common>`,
@@ -6458,8 +6465,13 @@ vPbr = aPbr;`,
 varying vec4 vPbr;
 uniform vec3 uFlash;
 uniform float uGlow;
-uniform vec3 uRim;`,
+uniform vec3 uRim;
+varying vec3 vW;
+uniform float uWorldUv, uLitOn;
+uniform sampler2D uLit;
+uniform vec4 uLitBox;`,
           )
+          .replace(`#include <normal_fragment_maps>`, `vec3 mapN = texture2D(normalMap, vNormalMapUv).xyz * 2.0 - 1.0; mapN.xy *= normalScale * (uWorldUv > 0.0 ? vPbr.w : 1.0); normal = normalize(tbn * mapN);`)
           .replace(`#include <map_fragment>`, `diffuseColor.rgb *= mix(vec3(1.0), texture2D(map, vMapUv).rgb, vPbr.w);`)
           .replace(
             `#include <roughnessmap_fragment>`,
@@ -6471,10 +6483,12 @@ uniform vec3 uRim;`,
             `
         float rimK = pow(1.0 - clamp(dot(normalize(vViewPosition), normal), 0.0, 1.0), 3.0);
         totalEmissiveRadiance += uRim * rimK * (0.35 + 0.65 * clamp(normal.y * 0.5 + 0.5, 0.0, 1.0));
-        totalEmissiveRadiance += vColor.rgb * vPbr.z * uGlow + uFlash;`,
+        totalEmissiveRadiance += vColor.rgb * vPbr.z * uGlow + uFlash;
+        if (uLitOn > 0.0) { vec2 lq = (vW.xz - uLitBox.xy) / uLitBox.zw; totalEmissiveRadiance += diffuseColor.rgb * texture2D(uLit, vec2(lq.x, 1.0 - lq.y)).rgb * min(uLitOn, 2.6) * mix(0.75, 0.35, clamp(vW.y / 4.0, 0.0, 1.0)); }`,
           )));
     }),
     (r.customProgramCacheKey = () => `pbr`),
+    (r.userData.u = n),
     { material: r, uniforms: n }
   );
 }
@@ -10529,7 +10543,7 @@ var EM = (window.eleventh = {
   three: { BoxGeometry: rh, Group: ao, Mesh: lf, Vector2: U, Vector3: W, Color: q, MeshBasicMaterial: cd, MeshStandardMaterial: a_, PlaneGeometry: lg, PointLight: s0, DirectionalLight: u0, PerspectiveCamera: a0, FogExp2: mo, Scene: ho },
   kit: { rbox: Z, cyl: Q, ball: f7, ring: p7, cable: m7, glow: d7, PAINT: a7, STEEL: X, CHROME: o7, RUBBER: s7, CERAMIC: c7, PropBuilder: _7, Rig: e9, texture: h5, glowDot: e7, signCanvas: t7, towerCanvas: n7 },
   tables: { robots: s9, foes: iS, body: BODY, songs: m9, moves: CBT.MOVES, lead: CBT.LEAD, tough: CBT.TOUGH, xp: CBT.XP, before: rw, words: CBT.WORDS },
-  dom: $, btn: gw, lend: CBT.lend, keepSquad: CBT.keep, quit: i5, walls: null, sim: { unit: lS, alive: uS, bot: fC },
+  dom: $, btn: gw, lend: CBT.lend, keepSquad: CBT.keep, quit: i5, lite: LITE, walls: null, sim: { unit: lS, alive: uS, bot: fC },
 });
 try {
   cT();

@@ -54,10 +54,14 @@ export interface App {
   fight(def: FightDef, opt: FightOpt): void;
   out(): void;
 }
-export interface Engine { lend(level: number, xp?: number): void; keepSquad(): void; kit: Kit; app: App; quit: unknown; tables: any; walls: number[][] | null; story: any; room: any; sim: any; dom(tag: string, cls?: string, ...kids: (Node | string)[]): HTMLElement; btn(cls: string, fn: () => void, ...kids: (Node | string)[]): HTMLButtonElement }
+export interface Engine { lend(level: number, xp?: number): void; keepSquad(): void; kit: Kit; app: App; quit: unknown; tables: any; walls: number[][] | null; lite: Record<string, { value: any }>; story: any; room: any; sim: any; dom(tag: string, cls?: string, ...kids: (Node | string)[]): HTMLElement; btn(cls: string, fn: () => void, ...kids: (Node | string)[]): HTMLButtonElement }
 
 export const E = (window as any).eleventh as Engine;
-export const { rbox, cyl, ball, ring, cable, glow, PAINT, STEEL, CHROME, RUBBER, CERAMIC, PropBuilder, Rig, texture, glowDot, signCanvas, towerCanvas } = E.kit;
+export const { rbox, cyl, ball, ring, cable, glow, PAINT, STEEL, CHROME, RUBBER, CERAMIC, Rig, texture, glowDot, signCanvas, towerCanvas } = E.kit;
+/** Things built for the story get soft dirt instead of the arena's scratches. look.ts says how. */
+let soften: ((m: THREE.Mesh) => void) | null = null;
+export const softenWith = (f: (m: THREE.Mesh) => void): void => { soften = f; };
+export const PropBuilder: new () => PropBuilder = class extends (E.kit.PropBuilder as any) { build(rim: Col, power: number): THREE.Mesh { const m = (super.build as any)(rim, power) as THREE.Mesh; soften?.(m); return m; } } as any;
 export const $ = E.dom;
 export const btn = E.btn;
 
@@ -86,6 +90,7 @@ export function focus(x: number, y: number, z: number, lamp: boolean): void {
 /** Which place is on show: the repo yard, the drain dressed for a fight, or the story's own ground. */
 export function place(name: 'yard' | 'drain' | 'street' | 'tunnel' | 'town'): void {
   const s = E.app.stage;
+  E.lite.uLitOn.value = 0;
   const out = name === 'yard' || name === 'street';
   const story = name === 'street' || name === 'tunnel' || name === 'town';
   s.yardSet.visible = name === 'yard';
@@ -122,6 +127,18 @@ export function place(name: 'yard' | 'drain' | 'street' | 'tunnel' | 'town'): vo
   E.walls = name === 'drain' ? [[0, -9.6, 13, 1.1, 8], [-11.8, 2, 1.1, 12, 8], [11.8, 2, 1.1, 12, 8], [0, 13, 13, 0.7, 8]] : null;
 }
 
+/** The light and the weather of one place, on top of `place`. */
+export function mood(k: { hemi: readonly [string, number]; key: readonly [string, number]; fog: readonly [string, number]; lamp: number }): void {
+  const s = E.app.stage;
+  s.hemi.color.set(k.hemi[0]);
+  s.hemi.intensity = k.hemi[1];
+  s.key.color.set(k.key[0]);
+  s.key.intensity = k.key[1];
+  s.lamp.intensity = k.lamp;
+  s.scene.fog.color.set(k.fog[0]);
+  s.scene.fog.density = k.fog[1];
+  s.scene.background.copy(s.scene.fog.color);
+}
 /** A small picture of a character's head for the talk box. */
 export function portrait(rig: Rig, dist: number): string {
   const { stage } = E.app;
@@ -139,9 +156,12 @@ export function portrait(rig: Rig, dist: number): string {
   c.position.set(head.x + dist * 0.35, head.y + dist * 0.08, head.z + dist);
   c.lookAt(head);
   const r = stage.renderer as THREE.WebGLRenderer;
+  const on = E.lite.uLitOn.value;
+  E.lite.uLitOn.value = 0;
   r.setPixelRatio(1);
   r.setSize(176, 176, false);
   r.render(s, c);
+  E.lite.uLitOn.value = on;
   const url = r.domElement.toDataURL('image/jpeg', 0.85);
   stage.resize(stage.w, stage.h);
   s.remove(rig.root);
@@ -183,9 +203,11 @@ export function sign(s: SignSpec, x: number, y: number, z: number, k = 1.5): THR
   q.userData.own = true; // its picture is its own, so it can go when the sign goes
   return q;
 }
+let dot: THREE.Texture | null = null;
 export function halo(size: number, color: string, x: number, y: number, z: number): THREE.Mesh {
-  const h = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: glowDot(), color, transparent: true, blending: THREE_ADD, depthWrite: false, fog: false }));
+  const h = new THREE.Mesh(new THREE.PlaneGeometry(size, size), new THREE.MeshBasicMaterial({ map: (dot ??= glowDot()), color, transparent: true, blending: THREE_ADD, depthWrite: false, fog: false }));
   h.position.set(x, y, z);
+  h.userData.halo = [size, color];
   return h;
 }
 const THREE_ADD = 2 as THREE.Blending;

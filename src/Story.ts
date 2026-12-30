@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { Area } from './Area';
-import { $, btn, cable, CHROME, cyl, E, focus, glow, halo, PAINT, place, portrait, PropBuilder, rbox, ring, Rig, RUBBER, sign, STEEL, type FightDef } from './engine';
+import { $, btn, cable, CHROME, cyl, E, focus, glow, halo, mood, PAINT, place, portrait, PropBuilder, rbox, ring, Rig, RUBBER, sign, STEEL, type FightDef } from './engine';
 import { TILE, type Cell } from './Grid';
 import { AFTER, L, type Line, type Who } from './lines';
 import { DRAIN, YARD } from './maps';
@@ -17,6 +17,9 @@ import { frameShot, type Seen } from './shot';
 import { fresh, Saves, STAGES as ORDER, type At, type Hero, type Save } from './Saves';
 import { Skyline } from './Skyline';
 import { horizon } from './town';
+import { DRESS } from './dressing';
+import { PROPS } from './props';
+import { SKINS } from './look';
 import { Walker } from './Walker';
 
 interface Spot { id: string; x: number; z: number; reach: number; label: string; run: () => Promise<void> | void; when?: () => boolean; goal?: () => boolean; top?: number }
@@ -249,8 +252,11 @@ export class Story {
       E.lend(TRY[at].lvl, TRY[at].xp);
     }
     app.begin();
+    // asking the graphics card after every shader whether it is happy takes longer than making them
+    app.stage.renderer.debug.checkShaderErrors = false;
     this.on = true;
     this.root = $('div', 'tale-ui');
+    this.chat.classList.add('hide'); // words from a scene you left halfway
     this.pauseKey = btn('pause hide', () => app.pause(), 'II');
     this.pauseKey.setAttribute('aria-label', 'Pause');
     const key = (cls: string, f: () => void): HTMLButtonElement => {
@@ -326,7 +332,11 @@ export class Story {
     this.plateIds = [];
     this.latched = this.pumped = false;
     this.makeFaces(Object.values(def.people ?? {}).map(([w]) => w));
-    const area = (this.area = new Area({ ...def.map }, open, def.theme, Object.fromEntries([...(def.map.solid ?? '')].map((c) => { const q = def.props?.[c]; return [c, def.people?.[c] ? 1.6 : TOP[typeof q === 'string' ? q : q?.[0] ?? ''] ?? 1.9]; }))));
+    const d = DRESS[def.id];
+    const skin = d ? SKINS[d.skin] : null;
+    const area = (this.area = new Area({ ...def.map }, open, def.theme, Object.fromEntries([...(def.map.solid ?? '')].map((c) => { const q = def.props?.[c]; return [c, def.people?.[c] ? 1.6 : TOP[typeof q === 'string' ? q : q?.[0] ?? ''] ?? 1.9]; })), skin));
+    if (skin) mood(skin);
+    area.painting = d?.paint ?? null;
     this.me = new Walker(this.save.who === 'mags' ? mags() : teo());
     this.pal = new Walker(this.save.who === 'mags' ? teo() : mags());
     if (town) area.group.add(horizon(area.grid.w, area.grid.h));
@@ -807,7 +817,9 @@ export class Story {
     this.letGo();
     this.lift();
     this.show();
-    const near = this.about ?? this.near;
+    // what this is about, unless the two of them have walked on since
+    const at = this.about ?? this.near;
+    const near = at && this.distTo(at) < 5.5 ? at : null;
     if (shot && this.area) {
       // your partner comes and stands next to you, not between you and the camera
       if (this.tale && !this.human && !solo && near && this.me.pos.distanceTo(this.pal.pos) < 9) {
@@ -921,6 +933,7 @@ export class Story {
     await this.fight(def.id, who, text);
     hideArenas();
     place(this.area!.theme === 'town' ? 'town' : this.area!.look.open ? 'street' : 'tunnel');
+    this.scenery();
   }
   async fight(id: string, who: string, text: string, before: readonly Line[] = []): Promise<void> {
     if (before.length) {
@@ -1067,12 +1080,15 @@ export class Story {
     this.latched = this.pumped = false;
     this.throwAt = 1e9;
     const { scene } = E.app.stage;
-    const area = (this.area = new Area({ ...(kind === 'yard' ? YARD : DRAIN) }, kind === 'yard'));
+    const area = (this.area = new Area({ ...(kind === 'yard' ? YARD : DRAIN), more: DRESS[kind].more }, kind === 'yard', kind === 'yard' ? 'street' : 'tunnel', undefined, SKINS[DRESS[kind].skin]));
+    mood(SKINS[DRESS[kind].skin]);
+    area.painting = DRESS[kind].paint ?? null;
     const other = this.save.who === 'mags' ? 'teo' : 'mags';
     this.me = new Walker(this.save.who === 'mags' ? mags() : teo());
     this.pal = new Walker(other === 'mags' ? mags() : teo());
     if (kind === 'yard') this.dressYard(area);
     else this.dressDrain(area);
+    for (const [name, c, r, o] of DRESS[kind].more ?? []) area.prop((b, q) => PROPS[name](b, q, c * TILE, r * TILE, { ...o, c, r, first: true }));
     area.finish();
     area.settle();
     scene.add(area.group, this.me.rig.root, this.pal.rig.root);
@@ -1570,7 +1586,7 @@ export class Story {
     this.plates();
     this.tale?.frame(t, dt);
     a.update(t, dt);
-    if (a.sections.length) this.wide(a, dt);
+    if (a.sections.length || a.tall.length) this.wide(a, dt);
     this.sky?.update(t, dt);
     for (const w of [me, pal, ...this.extras, ...(this.boltz ? [this.boltz] : [])]) w.update(t, dt);
     for (const [i, r] of this.beasts.entries()) { r.rot('head', Math.sin(t * 2 + i) * 0.1, Math.sin(t * 1.3 + i * 2) * 0.2); r.rot('jaw', 0.15 + Math.max(0, Math.sin(t * 5 + i)) * 0.2); }
@@ -1609,8 +1625,10 @@ export class Story {
     // while you walk you also want to see where you are going
     if (!this.watch) for (const [x, z] of [[-4, 0], [4, 0], [-8, -1], [8, -1], [0, 2.2], [-3, 2], [3, 2]]) to.push([p.x + x, 0.2, p.z + z]);
     a.duck(E.app.stage.camera.position, to, dt);
-    for (const w of this.extras) w.rig.root.visible = Math.hypot(w.pos.x - p.x, w.pos.z - p.z) < 34;
+    if (a.sections.length) for (const w of this.extras) w.rig.root.visible = Math.hypot(w.pos.x - p.x, w.pos.z - p.z) < 34;
   }
+  /** The light and weather of the place you are in, after something else borrowed the stage. */
+  scenery(): void { const s = this.area?.skin; if (s) { mood(s); this.area!.shine(); } }
   /** After half a minute without progress, a nudge towards the answer. */
   help2(): string {
     if (this.tale) return this.tale.def.help?.(this.tale) ?? '';

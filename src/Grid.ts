@@ -16,9 +16,12 @@ export interface GridDef {
   marks?: Record<string, [c: number, r: number]>;
   /** Buildings. They stand on `%` tiles. */
   houses?: House[];
+  /** Things that are only there to look at: what, where, and `flat` when you can walk over it, `w` and `h` when it is more than one tile. */
+  more?: More[];
   /** A big place: built in sections, and only the ones near you exist. */
   sections?: boolean;
 }
+export type More = [prop: string, c: number, r: number, o?: Record<string, any>];
 export interface House { c: number; r: number; w: number; h: number; front?: 'S' | 'N'; kind?: 'home' | 'shop' | 'hall' | 'works'; wall?: string; roof?: string; trim?: string; text?: string; floors?: number }
 
 export class Grid {
@@ -32,6 +35,7 @@ export class Grid {
   /** Solid letters with nobody there right now: somebody comes later, or has left. You can walk through. */
   readonly empty = new Set<string>();
   /** Somebody stands on this letter. To walk past they are as wide as a person, not as wide as the tile. Paths and boxes still go round. */
+  private readonly full = new Set<number>();
   readonly folk = new Map<string, { x: number; z: number; r: number }>();
   readonly blocks: Block[];
   private readonly names = new Map<string, Cell>();
@@ -43,6 +47,7 @@ export class Grid {
     this.h = def.rows.length;
     this.w = Math.max(...def.rows.map((r) => r.length));
     def.rows.forEach((row, r) => [...row].forEach((ch, c) => { if (/[A-Za-z]/.test(ch) && !this.names.has(ch)) this.names.set(ch, { c, r }); }));
+    for (const [, c, r, o] of def.more ?? []) if (!o?.flat) for (let y = 0; y < (o?.h ?? 1); y++) for (let x = 0; x < (o?.w ?? 1); x++) this.full.add((r + y) * this.w + c + x);
     for (const [id, [c, r]] of Object.entries(def.marks ?? {})) this.names.set(id, { c, r });
     this.blocks = (def.blocks ?? []).map((b) => ({ id: b.id, raft: !!b.raft, ...this.cell(b.id) }));
   }
@@ -67,7 +72,7 @@ export class Grid {
 
   passable(c: number, r: number): boolean {
     const k = this.kind(c, r);
-    if (k === 'void' || k === 'wall') return false;
+    if (k === 'void' || k === 'wall' || this.full.has(r * this.w + c)) return false;
     const ch = this.ch(c, r);
     if (this.def.solid?.includes(ch) && !this.empty.has(ch)) return false;
     if (this.def.gates?.includes(ch) && !this.opened.has(ch)) return false;
@@ -84,6 +89,8 @@ export class Grid {
     return 0;
   }
   /** Free, or only somebody standing on it. */
+  /** Something that is only there to look at stands here. */
+  taken(c: number, r: number): boolean { return this.full.has(r * this.w + c); }
   roomy(c: number, r: number): boolean { return this.passable(c, r) || (this.folk.has(this.ch(c, r)) && !this.blockAt(c, r) && this.kind(c, r) === 'floor'); }
   /** Can someone standing at height `y` be here? */
   fits(x: number, z: number, y: number, rad = 0.42): boolean {

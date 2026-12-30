@@ -88,14 +88,14 @@ const yard: Dress = {
     p.box(12.6, 4.6, 4.8, 4.8, '#6c737a', 0.5); p.line([[12.6, 4.6], [17.4, 4.6], [17.4, 9.4], [12.6, 9.4], [12.6, 4.6]], '#c79a1c', 0.12, 0.6); p.cable(13, 9, 2, 15.6); p.cable(17, 6, 24, 8, '#7a2a24');
     p.text('PUMP 3', 15, 11, 0.9, '#d8d4c8', 0.45); p.grate(18, 14, 2.4, 0.6); for (const [x, y] of [[21, 4.4], [10, 13.6], [19.6, 11.4]]) p.puddle(x, y, 1.3);
   },
-  more: [['pallet', 5, 1, { load: 'wrap' }], ['reel', 6, 1], ['flood', 13, 1, { size: 7 }], ['tires', 1, 4], ['bags', 14, 8], ['pallet', 13, 8, { load: 'sacks' }], ['jersey', 5, 8], ['jersey', 6, 8], ['jerrycans', 1, 5], ['bags', 14, 3]],
+  more: [['pallet', 5, 1, { load: 'wrap' }], ['reel', 6, 1], ['flood', 14, 1, { size: 7 }], ['tires', 1, 4], ['bags', 14, 8], ['pallet', 13, 8, { load: 'sacks' }], ['jersey', 5, 8], ['jersey', 6, 8], ['jerrycans', 1, 5]],
 };
 const drain: Dress = {
   skin: 'drain',
   paint(p) {
     p.hazard(5, 33, 14, 0.4); for (const x of [5, 6.4]) p.line([[x + 6.2, 34], [x + 6.2, 45]], p.s.dirt, 0.4, 0.3); p.text('4', 12, 39, 2.6, '#d6a531', 0.3); p.cable(12, 2, 6.4, 9.4); p.cable(12, 2, 17, 9, '#7a2a24'); p.puddle(4, 38, 1.2); p.puddle(20, 42, 1.4); p.puddle(12, 7, 1);
   },
-  more: [['tires', 1, 22], ['pallet', 11, 22, { load: 'sacks' }], ['buckets', 1, 17], ['reel', 11, 17], ['crates', 11, 12], ['reel', 4, 5], ['lantern', 8, 5, { flat: true }], ['lantern', 11, 20, { flat: true }]],
+  more: [['tires', 1, 22], ['pallet', 11, 22, { load: 'sacks' }], ['buckets', 1, 17], ['reel', 11, 17], ['toolbox', 8, 12, { flat: true }], ['reel', 4, 4], ['lantern', 7, 4, { flat: true }], ['lantern', 11, 20, { flat: true }]],
 };
 const low: Dress = {
   skin: 'low',

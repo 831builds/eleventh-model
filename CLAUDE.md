@@ -16,3 +16,8 @@ Each part of a chapter is one entry in `src/chapters/chN.ts`: a map drawn in let
 - `node tests/duopart.mjs <part>` plays it with two phones. Start the emulator in `tests/emulator` first.
 - `node tests/peek.mjs` holds a finger on every skill in a fight and checks the card that explains it.
 - `node tests/balance.mjs "badge+tagger+hound@8" 3 easy,medium,hard` plays that fight at level 8 as a new, an average and a good player.
+
+## How places look
+- `src/look.ts`: skins (floor, walls, fences, light and fog of a kind of place), the big painted floor, and lamps painted into one picture that every surface looks up (`patch_look.py` teaches the shared material to do that).
+- `src/clutter.ts`: props that do nothing, and what hangs on walls. `src/dressing.ts`: one entry per part with its skin, floor paint and list of props.
+- Props in `more` block the way unless they are `flat`, so run `node tests/paper.mjs` after every change. Anything taller than 1.65 m ducks when it is in front of somebody.

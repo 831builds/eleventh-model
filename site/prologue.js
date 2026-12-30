@@ -23522,7 +23522,7 @@ var yard = {
 		],
 		[
 			"flood",
-			13,
+			14,
 			1,
 			{ size: 7 }
 		],
@@ -23556,11 +23556,6 @@ var yard = {
 			"jerrycans",
 			1,
 			5
-		],
-		[
-			"bags",
-			14,
-			3
 		]
 	]
 };
@@ -23599,19 +23594,20 @@ var drain = {
 			17
 		],
 		[
-			"crates",
-			11,
-			12
+			"toolbox",
+			8,
+			12,
+			{ flat: true }
 		],
 		[
 			"reel",
 			4,
-			5
+			4
 		],
 		[
 			"lantern",
-			8,
-			5,
+			7,
+			4,
 			{ flat: true }
 		],
 		[

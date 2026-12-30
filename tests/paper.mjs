@@ -6,10 +6,10 @@ import fs from 'node:fs';
 const [only = '', search] = process.argv.slice(2);
 const stub = { name: 'stub', resolveId: (id) => (/(engine|cast|props|Walker|Story|firebase|Area)$/.test(id) || id === 'three' ? `\0stub` : null), load: (id) => (id === '\0stub' ? { code: 'const f = new Proxy(function(){}, { get: () => f, apply: () => f, construct: () => f }); export const $ = f, btn = f, cyl = f, E = f, glow = f, halo = f, PAINT = f, PropBuilder = f, rbox = f, ring = f, STEEL = f, CAST = f, PROPS = f, Walker = f; export default f;', moduleSideEffects: false } : null) };
 const out = `node_modules/.paper-${process.pid}.mjs`;
-fs.writeFileSync(`src/.paper-${process.pid}.ts`, "export * from './chapters'; export { Grid } from './Grid';");
+fs.writeFileSync(`src/.paper-${process.pid}.ts`, "export * from './chapters'; export { Grid } from './Grid'; export { YARD, DRAIN } from './maps'; export { DRESS } from './dressing';");
 const b = await rolldown({ input: `src/.paper-${process.pid}.ts`, plugins: [stub], external: [], shimMissingExports: true, logLevel: 'silent' });
 await b.write({ file: out, format: 'esm' }); await b.close(); fs.rmSync(`src/.paper-${process.pid}.ts`);
-const { PARTS: BUILT, DRAFTS, Grid } = await import(pathToFileURL(out).href); fs.rmSync(out);
+const { PARTS: BUILT, DRAFTS, Grid, YARD, DRAIN, DRESS } = await import(pathToFileURL(out).href); fs.rmSync(out);
 const PARTS = [...BUILT, ...DRAFTS];
 let bad = 0;
 const no = (part, s) => { bad++; console.log(`  NOT OK ${part}: ${s}`); };
@@ -54,6 +54,15 @@ function solve(def, br, fences, open, goal) {
   // could you ever get stuck?
   const ok = new Set(wins.map(([k]) => k)); for (let more = true; more;) { more = false; for (const [k, n] of nodes) if (!ok.has(k) && n.to.some((x) => ok.has(x))) { ok.add(k); more = true; } }
   return { all, near, win: wins[0]?.[1], stuck: nodes.size - ok.size, nodes: nodes.size };
+}
+// the prologue: its props may not stand on anything, in front of anything, or cut a place off
+for (const [id, map] of [['yard', YARD], ['drain', DRAIN]]) {
+  const more = DRESS[id].more ?? [], bare = new Grid({ ...map }), g = new Grid({ ...map, more });
+  for (const q of [bare, g]) { q.high = true; for (const c of map.gates ?? '') q.opened.add(c); }
+  for (const [what, c, r, o] of more) if (!o?.flat) { if (map.rows[r]?.[c] !== '.') no(id, `${what} at ${c},${r} stands on ${map.rows[r]?.[c]}`); for (const [a, d] of D.filter(([, d]) => d < 1)) { const ch = map.rows[r + d]?.[c + a]; if (/[A-Za-z]/.test(ch) && (map.solid ?? '').includes(ch)) no(id, `${what} at ${c},${r} is in the way of ${ch}`); } }
+  const all = (q) => { const l = [q.cell('S')], n = new Set([l[0].r * 99 + l[0].c]); for (const p of l) for (const [a, d] of D) { const m = { c: p.c + a, r: p.r + d }, k = m.r * 99 + m.c; if (!n.has(k) && q.step(p, m)) { n.add(k); l.push(m); } } return n; };
+  const was = all(bare), now = all(g); const lost = [...was].filter((k) => !now.has(k) && !g.taken(k % 99, Math.floor(k / 99))); if (lost.length) no(id, `cut off: ${lost.map((k) => `${k % 99},${Math.floor(k / 99)}`).join(' ')}`);
+  console.log(`${id}: ${more.length} props, ${now.size} squares to walk on`);
 }
 const sum = {};
 for (const def of PARTS.filter((p) => !only || only.startsWith('--') || p.id === only)) {

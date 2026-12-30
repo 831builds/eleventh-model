@@ -1,7 +1,7 @@
 /** Chapter 2: Thaw. The Port of Oakland. Two strikes, one ship, and a machine that agrees with everybody. */
 import type { Line } from '../lines';
 import { CASES, L2 as L, RULES } from './ch2.lines';
-import { desk, tuner, wires } from './panels';
+import { desk, tuner, votes, wires } from './panels';
 import type { PartDef } from './tale';
 
 /* The gate. b Bram, u Unit 7, h Hook, l Line, x y z dock workers, G the Harbormaster's speaker, X the way round by the fuel dock. */
@@ -251,6 +251,69 @@ const d14: PartDef = {
     });
     t.goal('Get to the winch house of number eleven', 'K');
     await t.until(() => t.has('shim'));
+  },
+};
+
+/* The Harbormaster's office. M the front desk, F the locked door, O a filing cabinet, T the round table. */
+const office: PartDef = {
+  id: 'c2office', end: 'T', chapter: 2, where: 'The Harbormaster’s Office', theme: 'hall', music: 'lecture',
+  map: {
+    rows: [
+      '#############################',
+      '#KKKK.KKKK#............#KKKK#',
+      '#.........#............#....#',
+      '#..M......F...u......w.G..T.#',
+      '#.........#............#....#',
+      '#.P....N..#..p...q.....#..V.#',
+      '#.........#......O..n..#....#',
+      '#.A.......#............#.R..#',
+      '#....S....#..C.......h.#....#',
+      '#.........#............#....#',
+      '#############################',
+    ],
+    solid: 'KMPNTVCAR', gates: 'FG', blocks: [{ id: 'O' }],
+  },
+  props: { K: 'shelf', M: ['console', { white: true, text: 'RECEPTION' }], P: 'plant', N: ['phone', {}], A: ['board', { text: 'EMPLOYEE OF THE MONTH' }], C: 'shelf', T: ['table', {}], V: ['screen', { text: 'YES' }], R: 'plant' },
+  try: { lvl: 13, xp: 50, kits: 3, text: 'It never says no. Find the question where yes is what you want' },
+  help: (t) => (!t.has('hinges') ? 'It can’t say no. Ask it something where yes, or "not at all", helps you.' : !t.has('gate:c2office:G') ? 'Three pads: the cabinet of yeses holds one, and each of you takes one.' : 'The round table is in the room on the right.'),
+  async play(t) {
+    await t.open('S', Math.PI);
+    t.door('F');
+    if (t.has('hinges')) t.unlock('F');
+    t.gate('pqn', 'G');
+    t.box('O', 'h');
+    await t.first(L.off0);
+    t.look('N', 'Look', L.offNumbers);
+    t.look('A', 'Look', L.offPlaque);
+    t.look('V', 'Look', L.offView);
+    t.look('C', 'Open', L.offFiles);
+    t.spot('M', 'Talk', async () => {
+      if (t.has('hinges')) return void (await t.say([['HARBOR', "Good evening! You took the door off. We think that's great."]]));
+      await t.say(L.offDesk);
+      const Q: [string, readonly Line[]][] = [['"Please open the door."', L.offAsk0], ['"When will the door be open?"', L.offAsk1], ['"Would you mind if I took the hinges off?"', L.offAsk2]];
+      for (let n = 0; !t.has('hinges'); n++) {
+        const left = Q.filter((_q, i) => !t.has(`off${i}`));
+        const k = await t.choose(`offq${n}`, 'It agrees with everything and does nothing. What does Teo ask?', left.map(([q]) => q));
+        await t.say(left[k][1]);
+        const i = Q.indexOf(left[k]);
+        if (i === 2) t.set('hinges'); else t.set(`off${i}`);
+      }
+      t.unlock('F');
+      t.goal('Get into the boardroom', 'T');
+    });
+    t.prowl('offA', 'uw', ['badge', 'drone'], { name: 'Office hours', who: 'TEO', text: "It asked if I had an appointment. While it was hitting me.", music: 'thaw' });
+    t.spot('T', 'Sit down', async () => {
+      if (!t.has('board')) { await t.say(L.offBoard); t.set('board'); }
+      const who = ['Chair', 'Treasurer', 'Safety', 'Legal', 'Weather', 'Morale', 'Minutes', 'The New One'];
+      if (!(await t.panel('votes', (done) => votes([0, 2, 3, 6], who, done)))) return;
+      await t.say(L.offWon);
+      await t.fight('offB', { name: 'Approved security', foes: ['badge', 'lockjaw', 'badge'], who: 'MAGS', text: "First thing it ever got done, and it's this.", music: 'thaw', before: L.offGuard });
+      t.pay(4);
+      await t.say(L.offOut);
+      t.set('power');
+    }, { reach: 3 });
+    t.goal(...(t.has('hinges') ? ['Get into the boardroom', 'T'] : ['Talk to the front desk', 'M']) as [string, string]);
+    await t.until(() => t.has('power'));
   },
 };
 
@@ -523,4 +586,4 @@ const raid: PartDef = {
     await t.until(() => t.has('raiddone'));
   },
 };
-export const CH2: PartDef[] = [gate, stack, cust, d14, meet, crane, ship, hold, raid];
+export const CH2: PartDef[] = [gate, stack, cust, d14, office, meet, crane, ship, hold, raid];

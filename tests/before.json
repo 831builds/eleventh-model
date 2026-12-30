@@ -25,6 +25,12 @@
   "fedhospital",
   "cells:15"
  ],
+ "c1flats": [
+  "biscuit",
+  "seal",
+  "fedhospital",
+  "cells:16"
+ ],
  "c1cold": [
   "biscuit",
   "seal",
@@ -57,6 +63,12 @@
  "c2d14": [
   "frontgate=0",
   "stamped",
+  "cells:30"
+ ],
+ "c2office": [
+  "frontgate=0",
+  "stamped",
+  "shim",
   "cells:30"
  ],
  "c2meet": [

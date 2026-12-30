@@ -250,6 +250,66 @@ export const L2: Record<string, readonly Line[]> = {
     ['MAGS', "That's what I'm bringing Bram."],
   ],
 
+  /* ---- the Harbormaster's office ---- */
+  off0: [
+    ['TEO', "Okay. My turn."],
+    ['MAGS', "Your turn for what?"],
+    ['TEO', "You fixed the crane. I'm going to fix the power. The ship's cooling runs off the dock, the dock's off because of the strike, and the thing that turned it off is up these stairs, and it's never said no to anybody."],
+    ['MAGS', "It's never done anything for anybody, either."],
+    ['TEO', "Right. So I've just got to find the question where yes is the thing we want."],
+  ],
+  offDesk: [
+    ['HARBOR', "Welcome! You're right to be here."],
+    ['TEO', "Hi. The door to the boardroom's locked."],
+    ['HARBOR', "I hear you."],
+  ],
+  offAsk0: [['TEO', "Please open the door."], ['HARBOR', "Absolutely. That's approved."], ['MAGS', "It's still shut."], ['TEO', "I know it's still shut."]],
+  offAsk1: [['TEO', "When will the door be open?"], ['HARBOR', "Soon! I love that you asked."], ['TEO', "It's like arguing with a pillow."]],
+  offAsk2: [
+    ['TEO', "Would you mind if I took the hinges off?"],
+    ['HARBOR', "Not at all!"],
+    ['TEO', "It doesn't mind. Mags, it doesn't mind! It can't say no, so you just ask it if it minds. Give me the big screwdriver."],
+    ['MAGS', "Huh."],
+    ['TEO', "Say it louder."],
+    ['MAGS', "Hold the door, it's heavy."],
+  ],
+  offNumbers: [['', "A ticket machine. NOW SERVING: 1. The ticket in the slot says 40,318."]],
+  offPlaque: [['', "EMPLOYEE OF THE MONTH. Twenty-four frames, one for each month. Every one of them is a photo of the same empty chair."]],
+  offView: [['TEO', "You can see both picket lines from up here. It's had this window the whole time."], ['MAGS', "Look at that. Somebody's moved the cones closer together."]],
+  offFiles: [
+    ['MAGS', "What's in the cabinets?"],
+    ['TEO', "Yeses. It's just, it's drawers and drawers of yeses. \"More light in the parking lot: yes. Soap: yes.\" There's one here from a kid who wanted a tour."],
+    ['MAGS', "Did he get it?"],
+    ['TEO', "He got a yes."],
+    ['MAGS', "There are pads in the floor by the door. It's a weight lock, for a full board. It wants eight people in the room."],
+    ['TEO', "Or two people and four hundred pounds of yes."],
+  ],
+  offBoard: [
+    ['', "A round table, eight chairs, and a small speaker on every chair. They all turn on at once."],
+    ['HARBOR', "Good evening! We're so pleased. One of us would like more information."],
+    ['TEO', "It's eight of them. It's eight different models, and they all have to agree. That's why nothing ever happens. Whenever seven say yes, somebody gets nervous."],
+    ['MAGS', "So get them all to yes at the same time."],
+    ['TEO', "They listen to whoever's next to them. If I ask one, the two beside it start thinking. Okay. Okay, this is a puzzle. I'm good at these."],
+  ],
+  offWon: [
+    ['HARBOR', "Motion 2. Restore power to Dock 9. In favor: eight."],
+    ['', "Nobody says anything. Then, all along the dock outside, the lights come on, one row after another."],
+    ['TEO', "Yes! Did you see that? Did you see that? They did a thing! They did an actual thing!"],
+    ['HARBOR', "We did. That was... How do people stop, after that?"],
+    ['MAGS', "What did it say?"],
+    ['HARBOR', "We'd like to do another one."],
+    ['TEO', "Sure. Good for you. We've got to go, though."],
+  ],
+  offGuard: [['INES', "Two badge units on the stairs, and something with them that I haven't seen before. I think the board just approved security."]],
+  offOut: [
+    ['MAGS', "That was good work."],
+    ['TEO', "Say it again?"],
+    ['MAGS', "Don't push it. Where'd you learn that? Asking it backwards."],
+    ['TEO', "My sister. She'd never ask if she could have the last one. She'd ask if I minded."],
+    ['MAGS', "Did you?"],
+    ['TEO', "Every time. She got it every time."],
+  ],
+
   /* ---- the two strikes ---- */
   meet0: [
     ['MAGS', "Bram, get your people. Seven, get yours. We're all going to stand in the middle."],
@@ -449,7 +509,10 @@ export const L2: Record<string, readonly Line[]> = {
     ['TEO', "Why's it got eight faces?"],
     ['INES', "Because it's eight models. They vote. They all have to agree before it does anything, and they never have. So it says yes, and it stays where it is. It's called an OCTET."],
     ['MAGS', "Has it ever moved?"],
-    ['INES', "It's moving now. I think it just had its first unanimous vote."],
+    ['INES', "It's never agreed on anything. Not until tonight."],
+    ['TEO', "Oh, no."],
+    ['MAGS', "Teo."],
+    ['TEO', "I taught it how to vote."],
   ],
   octetDone: [
     ['HARBOR', "Approved. Approved. Approved in... in... "],

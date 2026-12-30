@@ -14,12 +14,12 @@ let bad = 0;
 const no = (part, s) => { bad++; console.log(`  NOT OK ${part}: ${s}`); };
 /** Runs a part's script with a stand-in for the game, and writes down what it asks for. */
 async function script(def, yes) {
-  const got = { breakers: {}, fences: '', gates: [], boxes: {}, spots: [], prowl: [], fights: [], lines: 0, words: 0, panels: 0, zones: [] };
+  const got = { breakers: {}, fences: '', gates: [], doors: [], boxes: {}, spots: [], prowl: [], fights: [], lines: 0, words: 0, panels: 0, zones: [] };
   const flags = new Set(), handlers = [];
   const say = async (l) => { for (const [, t] of l) { got.lines++; got.words += t.split(/\s+/).length; if (t.length > 235) no(def.id, `line too long (${t.length}): ${t.slice(0, 50)}`); } };
   const t = {
     def, s: { dark: { classList: { add() {}, remove() {} } }, wait: async () => {}, shared: false, flashHint() {}, show() {}, save: { who: 'mags', seen: [], kits: 1 }, human: false }, cells: 9, kits: 1, hunted: 0, people: new Map(),
-    has: (f) => flags.has(f), set: (f) => flags.add(f), kit() {}, pay: () => true, open: async () => {}, person() {}, gone() {}, dog() {}, wreck() {}, live: () => true, door() {}, move() {}, up: async () => {}, unlock: (g) => flags.add(`open:${g}`), dress() {}, flip() {}, goal: (_t, s) => { if (s) got.spots.push([s, 2.6]); },
+    has: (f) => flags.has(f), set: (f) => flags.add(f), kit() {}, pay: () => true, open: async () => {}, person() {}, gone() {}, dog() {}, wreck() {}, live: () => true, door(id) { got.doors.push(id); },  move() {}, up: async () => {}, unlock: (g) => flags.add(`open:${g}`), dress() {}, flip() {}, goal: (_t, s) => { if (s) got.spots.push([s, 2.6]); },
     spot(at, _l, f, o = {}) { got.spots.push([at, o.reach ?? 2.6, o.x ?? 0, o.z ?? 0]); handlers.push([o.id ?? at, f, o]); }, look(at, _l, l, o = {}) { got.spots.push([at, o.reach ?? 2.6]); handlers.push([o.id ?? at, async () => { await say(typeof l === 'function' ? l() : l); o.then?.(); }, o]); },
     zone(id, hit, f) { got.zones.push(hit); handlers.push([id, f, {}, 1]); }, zoneAt(id, at, f, near = 1) { got.spots.push([at, near * 2 + 0.1]); handlers.push([id, f, {}, 1]); },
     say, first: say, choose: async (id, _a, o) => { if (/^buy/.test(id)) return 1; return yes ? 0 : o.length - 1; }, fight: async (id, o) => { got.fights.push([id, o.foes]); if (o.before) await say(o.before); await say([[o.who, o.text]]); },
@@ -64,7 +64,7 @@ for (const def of PARTS.filter((p) => !only || only.startsWith('--') || p.id ===
   const plates = got.gates.map(([, g]) => g);
   // boxes first: can each one get onto a plate of its gate, with only the gates before it open?
   got.gates.forEach(([ps, gate], i) => {
-    const g = new Grid(def.map); for (const f of got.fences) g.opened.add(f); plates.slice(0, i).forEach((p) => g.opened.add(p));
+    const g = new Grid(def.map); for (const f of [...got.fences, ...got.doors]) g.opened.add(f); plates.slice(0, i).forEach((p) => g.opened.add(p));
     { // every plate has to be on this side of its gate, and there may be only one of each
       const l = [g.cell('S')], sn = new Set([l[0].r * 99 + l[0].c]); for (const a of l) for (const [x, y] of D) { const n = { c: a.c + x, r: a.r + y }, k = n.r * 99 + n.c; if (!sn.has(k) && g.step(a, n)) { sn.add(k); l.push(n); } }
       for (const p of ps) { const c = g.cell(p); if (!sn.has(c.r * 99 + c.c)) no(def.id, `plate ${p} is behind its own gate ${gate}`); if (rows.join('').split(p).length > 2) no(def.id, `there are two plates ${p}`); }
@@ -90,8 +90,8 @@ for (const def of PARTS.filter((p) => !only || only.startsWith('--') || p.id ===
     }
   });
   const target = def.end;
-  const r = solve(def, got.breakers, got.fences, plates, (seen, near) => { const s = got.spots.find((q) => q[0] === target) ?? [target, 2.6]; return near(seen, target, s[1], s[2], s[3]); });
-  if (plates.length) { const sp = got.spots.find((q) => q[0] === target) ?? [target, 2.6]; if (solve(def, got.breakers, got.fences, plates.slice(0, -1), (seen, near) => near(seen, target, sp[1], sp[2], sp[3])).win) no(def.id, `gate ${plates.at(-1)} can be walked around`); }
+  const r = solve(def, got.breakers, got.fences, [...got.doors, ...plates], (seen, near) => { const s = got.spots.find((q) => q[0] === target) ?? [target, 2.6]; return near(seen, target, s[1], s[2], s[3]); });
+  if (plates.length) { const sp = got.spots.find((q) => q[0] === target) ?? [target, 2.6]; if (solve(def, got.breakers, got.fences, [...got.doors, ...plates.slice(0, -1)], (seen, near) => near(seen, target, sp[1], sp[2], sp[3])).win) no(def.id, `gate ${plates.at(-1)} can be walked around`); }
   if (!r.win) no(def.id, `can't reach ${target}`);
   if (r.stuck) no(def.id, `${r.stuck} of ${r.nodes} fence states lock you in`);
   for (const [at, reach, x, z] of [...got.spots, ...other.spots]) { let c; try { c = r.near(r.all, at, reach, x, z); } catch { no(def.id, `no place ${at} on the map`); continue; } if (!c) no(def.id, `${at} can't be reached`); }

@@ -1861,3 +1861,12 @@ h3.sect:not(:first-child) {
 .picks button.main, .ten button.main, .five button.main { background: #8a5a1c; border-color: #ffc75a; color: #fff6e0; }
 .puzzle .say > button { width: 100%; min-height: 42px; margin-top: 8px; background: #2f6a3f; border-color: #7dd08f; }
 .top .merge, .top { text-shadow: 0 1px 3px #000c, 0 0 2px #000c; }
+.ring8 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; min-width: 0; }
+.ring8 button { min-width: 0; background: #2b3a5c; color: #eef4ff; border: 1px solid #4a5f8c; border-radius: 5px; min-height: 54px; padding: 5px 6px; text-align: center; }
+.ring8 button b { display: block; font-size: 13px; }
+.ring8 button span { font-size: 10.5px; opacity: 0.85; line-height: 1.1; display: block; }
+.ring8 button.main { background: #2f6a3f; border-color: #7dd08f; }
+.ring8 button:nth-child(1) { grid-area: 1 / 1; } .ring8 button:nth-child(2) { grid-area: 1 / 2; } .ring8 button:nth-child(3) { grid-area: 1 / 3; }
+.ring8 button:nth-child(4) { grid-area: 2 / 3; } .ring8 button:nth-child(5) { grid-area: 3 / 3; } .ring8 button:nth-child(6) { grid-area: 3 / 2; }
+.ring8 button:nth-child(7) { grid-area: 3 / 1; } .ring8 button:nth-child(8) { grid-area: 2 / 1; }
+.puzzle:has(.ring8) { grid-template-columns: 1fr 2.1fr; }

@@ -1,4 +1,5 @@
 /** Chapter 1: Brownout. The same night. A flooded market, a substation, a hospital and a very cold building. */
+import { E } from '../engine';
 import { L1 as L } from './ch1.lines';
 import { radios, tuner, wards, wires } from './panels';
 import type { PartDef, Tale } from './tale';
@@ -383,6 +384,75 @@ const hosp: PartDef = {
   },
 };
 
+/* The Flats. r Rosa, P the soup machine, p q n the elevator's counterweights, X the cold door in the basement. */
+const flats: PartDef = {
+  id: 'c1flats', end: 'X', chapter: 1, where: 'The Flats', theme: 'tunnel', music: 'market', lively: 0,
+  map: {
+    rows: [
+      '############################',
+      '#.....#...........#........#',
+      '#.r.c.#..P.....K..#..K..K..#',
+      '#.....#...........#........#',
+      '#..R................x....y.#',
+      '#.....#...........#........#',
+      '#######...........##########',
+      '#.................#........#',
+      '#..p..q....O......#....L...#',
+      '#.................G........#',
+      '#....n............#........#',
+      '#...........h.....#.b......#',
+      '#..T..............#........#',
+      '#.......S....M....#....X...#',
+      '#.................#........#',
+      '############################',
+    ],
+    solid: 'rcPKRTMLb', gates: 'G', blocks: [{ id: 'O' }],
+  },
+  props: { c: 'chair', P: ['cabinet', { paint: '#e8ecef', text: 'DINNER' }], K: 'crate', R: 'phone', T: 'table', M: ['board', { text: 'TENANTS' }], L: ['cabinet', { paint: '#8a8f99', text: 'ELEVATOR' }], X: ['exit', { text: 'BASEMENT' }] },
+  people: { r: ['ROSA', { face: 0.5 }] },
+  try: { lvl: 8, xp: 100, kits: 3, text: 'A stuck elevator, free soup, and a phone that still works' },
+  help: (t) => (t.has('gate:c1flats:G') ? 'The basement door is on the right, at the bottom.' : t.has('rosa') ? 'Three pads: the crate of soup holds one, and each of you takes one.' : 'There is a light on in the room at the top left.'),
+  async play(t) {
+    await t.open('S', Math.PI);
+    t.gate('pqn', 'G');
+    t.box('O', 'h');
+    await t.first(L.flat0);
+    t.look('M', 'Read', [['', "A list of tenants, in brass letters. Somebody has kept it up to date with a label maker. The newest label says: ELEVEN. BASEMENT. PLEASE KNOCK."]]);
+    t.spot('P', 'Look', async () => {
+      if (!t.has('pantry')) { await t.say(L.flatPantry); t.set('pantry'); }
+      if (t.has('soupfed') || t.cells < 3) return void (await t.say([['', t.has('soupfed') ? 'The hatch opens. A paper cup of soup comes out. It smells like carrots.' : 'Eight percent. The little light blinks.']]));
+      if ((await t.choose('soupcells', 'The soup machine will be flat in an hour. Three of your batteries would last it until morning.', ['Give it three batteries', 'Keep them'])) === 0) { t.pay(-3); await t.say(L.flatGive); t.set('soupfed'); } else { await t.say(L.flatKeep); t.set('soupfed'); }
+    });
+    t.spot('r', 'Talk', async () => {
+      if (!t.has('rosa')) {
+        await t.say(L.rosa1, { at: 'r' });
+        E.app.snd.glint(t.s.now + 0.05, true);
+        await t.say(L.rosaCall, { at: 'r' });
+        await t.say(L.rosaAfter, { at: 'r' });
+        await t.say(L.flatLift);
+        t.set('rosa');
+        t.goal('Free the elevator: something heavy on all three pads', 'O');
+        return;
+      }
+      await t.say(t.has('flatout') ? L.rosaBye : L.rosaWait, { at: 'r' });
+    });
+    t.prowl('flatA', 'xy', ['tagger', 'hound'], { name: 'Collections', who: 'TEO', text: 'They were putting stickers on her mailbox.', music: 'brownout' });
+    // the brake lets go as soon as all three pads are down
+    t.zone('liftfree', () => t.has('gate:c1flats:G') && t.has('rosa') && !t.has('flatout'), async () => { t.goal('Pull the elevator doors open', 'L'); });
+    t.spot('L', 'Pull the doors open', async () => {
+      t.person('b', 'BOOK', { face: -0.6 });
+      await t.say(L.flatOut, { at: 'b' });
+      await t.fight('flatB', { name: 'Pantry recovery', foes: ['badge', 'tagger', 'tagger'], who: 'MAGS', text: "Nobody touches the soup.", music: 'brownout', before: L.flatCrew });
+      t.set('flatout'); t.pay(4);
+      t.goal('Go down to the basement door', 'X');
+    }, { when: () => !t.has('flatout') });
+    t.spot('X', 'Go through', async () => { await t.say(L.flatDoor); t.set('flatdone'); }, { when: () => t.has('flatout'), reach: 2.4 });
+    if (t.has('flatout')) t.person('b', 'BOOK', { face: -0.6 });
+    t.goal(...(t.has('flatout') ? ['Go down to the basement door', 'X'] : t.has('gate:c1flats:G') ? ['Pull the elevator doors open', 'L'] : t.has('rosa') ? ['Free the elevator: something heavy on all three pads', 'O'] : ['Somebody has a candle lit, top left', 'r']) as [string, string]);
+    await t.until(() => t.has('flatdone'));
+  },
+};
+
 /* The Cold Row. Racks on rails (1 2 3 are blocks), badge officers, and the terminal at the top. */
 const cold: PartDef = {
   id: 'c1cold', end: 'T', chapter: 1, where: 'The Cold Row', theme: 'hall', music: 'sable',
@@ -466,4 +536,4 @@ const dock: PartDef = {
     await t.say(L.van0, { at: 'I' });
   },
 };
-export const CH1: PartDef[] = [market, low, plan, lot, sub, hosp, cold, dock];
+export const CH1: PartDef[] = [market, low, plan, lot, sub, hosp, flats, cold, dock];

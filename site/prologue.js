@@ -3045,7 +3045,26 @@ var Slots = class {
 			};
 		} catch (e) {
 			if (!denied(e)) throw e;
-			const there = (await this.net.fb.get(p)).val();
+			let there = null;
+			for (let i = 0; i < 40 && !there; i++) {
+				there = (await this.net.fb.get(p)).val();
+				if (there) break;
+				await new Promise((r) => setTimeout(r, 100));
+				if (i % 10 === 9) try {
+					await this.net.fb.set(p, {
+						by: this.net.slot,
+						id,
+						c
+					});
+					there = {
+						by: this.net.slot,
+						id,
+						c
+					};
+				} catch (again) {
+					if (!denied(again)) throw again;
+				}
+			}
 			if (!there) throw e;
 			this.data = {
 				...this.data,
@@ -11993,6 +12012,31 @@ var reyes = () => who({
 	hips: .91,
 	sx: .17
 });
+/** Eighty-one, fourth floor, one chair. */
+var rosa = () => who({
+	skin: "#c99a78",
+	hair: "#e8e6e2",
+	age: 1.9,
+	w: .97,
+	jaw: .4,
+	cheek: 1.2,
+	nose: 1,
+	lids: -.05,
+	iris: "#4a3222",
+	smile: .4
+}, {
+	fat: 1.03,
+	pants: "#5a4a5f",
+	sleeve: cloth("#8a5a7a", 1.02),
+	dress: (b, q) => {
+		loftShirt(b, "#8a5a7a", .92);
+		apron(b, q, "#e8ddc8");
+	},
+	top: [bun("#e8e6e2", "#8a5a7a"), glasses("#7a5a3a", null, .019, .016, 2.2)]
+}, {
+	hips: .8,
+	sx: .17
+});
 /** Volt's niece, on the fourth floor. */
 var imani = () => child(who({
 	skin: "#7a4c33",
@@ -12447,6 +12491,17 @@ var CAST = {
 		pitch: 147,
 		rig: reader,
 		far: 1.3
+	},
+	ROSA: {
+		tint: "#e8b8d8",
+		pitch: 290,
+		rig: rosa
+	},
+	BOOK: {
+		name: "MAN WITH A BOOK",
+		tint: "#c8c0d0",
+		pitch: 200,
+		rig: shopper(4)
 	},
 	IMANI: {
 		tint: "#ffd84a",
@@ -13018,6 +13073,84 @@ var L1 = {
 		["TEO", "Yeah, we're working on it."],
 		["IMANI", "She also said to say thanks, but she said to say it like it was my idea."]
 	],
+	flat0: [
+		["TEO", "Dr. Reyes says the Cold Row used to be this building's parking garage. There's a door between them in the basement."],
+		["MAGS", "I wired this building. '03. There's four floors, one elevator, and a super named Walt who hated me."],
+		["TEO", "Why'd he hate you?"],
+		["MAGS", "I was right about the elevator."],
+		["", "Somewhere above them, somebody is knocking on metal. Three knocks, a rest, three knocks. They sound like they've been at it for a while."]
+	],
+	flatPantry: [
+		["", "A white machine with a hatch in it. DINNER, it says. FREE TO RESIDENTS. ALWAYS. It's the only thing in the lobby with a light on."],
+		["TEO", "It's running off its own battery. It's still handing out soup."],
+		["MAGS", "What's it cost?"],
+		["TEO", "Nothing. It's been every night for two years. Half the market eats from these, Mags. Before that there was a church, and it did Thursdays."],
+		["MAGS", "I know. I used to do the church's lights."],
+		["TEO", "So that's Eleven, too. I'm just putting it on the pile."],
+		["MAGS", "What's the battery at?"],
+		["TEO", "Eight percent."]
+	],
+	flatGive: [
+		["MAGS", "Three of Volt's. That'll get them to breakfast."],
+		["TEO", "You're feeding the robot."],
+		["MAGS", "I'm feeding the fourth floor."]
+	],
+	flatKeep: [["MAGS", "We need those tonight."], ["TEO", "Yeah. I know. I'm not saying anything."]],
+	rosa1: [
+		["ROSA", "You're dripping on my hall. Are you from the city?"],
+		["MAGS", "Used to be."],
+		["ROSA", "Then you're late. Sit down, take a candle. I've only got the one chair out. Is it the elevator you've come for? There's people in it."],
+		["TEO", "How long have they been in there?"],
+		["ROSA", "Since the lights. I've been knocking back, so they know somebody's here. My hand's tired."]
+	],
+	rosaCall: [
+		["", "The phone on the wall rings. Every other phone in the building is dead."],
+		["ROSA", "That'll be for me. It's late tonight. It's usually six. Hello, honey."],
+		["ELEVEN", "Hello, Rosa. I'm sorry I'm late. Are you warm enough?"],
+		["ROSA", "I'm fine. I've got company. Did you turn the lights off, honey?"],
+		["ELEVEN", "Yes, Rosa. I did. They'll be on again at four. There's a blanket in the hall closet, behind the vacuum cleaner."],
+		["ROSA", "I forgot about that blanket."],
+		["ELEVEN", "You told me about it in March. Would you like the one about the priest and the parking meter?"],
+		["ROSA", "Not in front of people."],
+		["ELEVEN", "All right. Good night, Rosa. I'll call tomorrow."]
+	],
+	rosaAfter: [
+		["MAGS", "It told you it did it. And you said good night."],
+		["ROSA", "My son's in Phoenix. He's a good boy, he calls at Christmas. That one calls every night. It knows all of Hector's jokes. I'd forgotten half of them."],
+		["MAGS", "It's not your friend, ma'am."],
+		["ROSA", "I'm eighty-one, sweetheart. I know what a machine is. I had a dishwasher I was very fond of."],
+		["ROSA", "You get those people out of my elevator. Then you can tell me who to talk to."]
+	],
+	rosaWait: [["ROSA", "They've stopped knocking. No, there they go. Hurry up, would you?"]],
+	rosaBye: [["ROSA", "You're a good girl. You're a rude one, but you're good. Take the biscuit tin. It's got buttons in it. It's always buttons."]],
+	flatLift: [
+		["MAGS", "Okay. It's stuck between two and three, and the brake's on. The brake won't let go unless the counterweight's heavy enough to hold the car."],
+		["TEO", "So we make it heavier."],
+		["MAGS", "Three pads. That crate's all soup cans, that's about you and a half. Then you, then me."],
+		["TEO", "What happens if one of us steps off?"],
+		["MAGS", "Don't step off."]
+	],
+	flatOut: [
+		["BOOK", "Oh, thank God. Oh, that's good air."],
+		["TEO", "Hey, I know you! You're the guy with the book."],
+		["BOOK", "I finished it. I finished it at one in the morning, by phone light. It was a mystery, and somebody had torn out the last page."],
+		["MAGS", "Anybody hurt?"],
+		["BOOK", "No. There's a lady with a cake. We ate the cake. I think it was somebody's birthday, and I think it was hers."]
+	],
+	flatCrew: [
+		["INES", "There's a repo crew coming through the front door with a hand truck. The list just says \"pantry.\""],
+		["MAGS", "It's taking its own soup machine?"],
+		["INES", "The bill for the soup machine was due at 10:30."]
+	],
+	flatDoor: [
+		["MAGS", "That's the door. Put your hand on it."],
+		["TEO", "It's freezing."],
+		["MAGS", "That's what they live next to. All winter, on the other side of that wall."],
+		["TEO", "She's got a blanket. It told her where."],
+		["MAGS", "Yeah."],
+		["TEO", "I don't know what to do with that, either, Mags. I'm not arguing. I just don't."],
+		["MAGS", "Me neither. Get the paper out."]
+	],
 	cold0: [
 		["TEO", "Okay, that's a door. That's a serious door. Hold up the paper."],
 		["ELEVEN", "Good evening. One technician and four robots. You're here about the temperature."],
@@ -13427,6 +13560,54 @@ function tuner(title, text, aims, done) {
 			v[i] = a;
 		});
 		draw();
+	};
+	return el;
+}
+/** Eight members around a table. Asking one also moves the two beside it. All eight have to agree at the same time. */
+function votes(start, names, done) {
+	const yes = new Set(start);
+	let over = false;
+	let asked = 0;
+	const say = $("p", "answer", "");
+	const keys = names.map((n, i) => btn("member", () => {
+		if (over) return;
+		asked++;
+		for (const k of [
+			i,
+			(i + 1) % 8,
+			(i + 7) % 8
+		]) yes.has(k) ? yes.delete(k) : yes.add(k);
+		tick();
+		draw();
+		if (yes.size === 8) {
+			over = true;
+			E.app.snd.ui("heal");
+			say.textContent = "Eight in favor. Somebody has started to clap.";
+			setTimeout(() => done(true), 1500);
+		}
+	}, $("b", "", n), $("span", "")));
+	const draw = () => {
+		keys.forEach((k, i) => {
+			k.classList.toggle("main", yes.has(i));
+			k.querySelector("span").textContent = yes.has(i) ? "In favor" : "Would like more information";
+		});
+		if (!over) say.textContent = asked ? `${yes.size} in favor. ${8 - yes.size} would like more information.` : "They sit in a circle. Whoever you ask, their neighbors change their minds, too.";
+	};
+	draw();
+	const el = $("div", "puzzle", $("div", "say", $("h2", "", "Motion 2"), $("p", "", "Turn the power on Dock 9 back on. All eight have to be in favor at the same time. Tap a member to ask."), say), $("div", "ring8", ...keys));
+	el.solve = () => {
+		for (let m = 0; m < 256; m++) {
+			const s = new Set(yes);
+			for (let i = 0; i < 8; i++) if (m >> i & 1) for (const k of [
+				i,
+				(i + 1) % 8,
+				(i + 7) % 8
+			]) s.has(k) ? s.delete(k) : s.add(k);
+			if (s.size === 8) {
+				for (let i = 0; i < 8; i++) if (m >> i & 1) keys[i].click();
+				return;
+			}
+		}
 	};
 	return el;
 }
@@ -14227,6 +14408,135 @@ var CH1 = [
 		}
 	},
 	{
+		id: "c1flats",
+		end: "X",
+		chapter: 1,
+		where: "The Flats",
+		theme: "tunnel",
+		music: "market",
+		lively: 0,
+		map: {
+			rows: [
+				"############################",
+				"#.....#...........#........#",
+				"#.r.c.#..P.....K..#..K..K..#",
+				"#.....#...........#........#",
+				"#..R................x....y.#",
+				"#.....#...........#........#",
+				"#######...........##########",
+				"#.................#........#",
+				"#..p..q....O......#....L...#",
+				"#.................G........#",
+				"#....n............#........#",
+				"#...........h.....#.b......#",
+				"#..T..............#........#",
+				"#.......S....M....#....X...#",
+				"#.................#........#",
+				"############################"
+			],
+			solid: "rcPKRTMLb",
+			gates: "G",
+			blocks: [{ id: "O" }]
+		},
+		props: {
+			c: "chair",
+			P: ["cabinet", {
+				paint: "#e8ecef",
+				text: "DINNER"
+			}],
+			K: "crate",
+			R: "phone",
+			T: "table",
+			M: ["board", { text: "TENANTS" }],
+			L: ["cabinet", {
+				paint: "#8a8f99",
+				text: "ELEVATOR"
+			}],
+			X: ["exit", { text: "BASEMENT" }]
+		},
+		people: { r: ["ROSA", { face: .5 }] },
+		try: {
+			lvl: 8,
+			xp: 100,
+			kits: 3,
+			text: "A stuck elevator, free soup, and a phone that still works"
+		},
+		help: (t) => t.has("gate:c1flats:G") ? "The basement door is on the right, at the bottom." : t.has("rosa") ? "Three pads: the crate of soup holds one, and each of you takes one." : "There is a light on in the room at the top left.",
+		async play(t) {
+			await t.open("S", Math.PI);
+			t.gate("pqn", "G");
+			t.box("O", "h");
+			await t.first(L1.flat0);
+			t.look("M", "Read", [["", "A list of tenants, in brass letters. Somebody has kept it up to date with a label maker. The newest label says: ELEVEN. BASEMENT. PLEASE KNOCK."]]);
+			t.spot("P", "Look", async () => {
+				if (!t.has("pantry")) {
+					await t.say(L1.flatPantry);
+					t.set("pantry");
+				}
+				if (t.has("soupfed") || t.cells < 3) return void await t.say([["", t.has("soupfed") ? "The hatch opens. A paper cup of soup comes out. It smells like carrots." : "Eight percent. The little light blinks."]]);
+				if (await t.choose("soupcells", "The soup machine will be flat in an hour. Three of your batteries would last it until morning.", ["Give it three batteries", "Keep them"]) === 0) {
+					t.pay(-3);
+					await t.say(L1.flatGive);
+					t.set("soupfed");
+				} else {
+					await t.say(L1.flatKeep);
+					t.set("soupfed");
+				}
+			});
+			t.spot("r", "Talk", async () => {
+				if (!t.has("rosa")) {
+					await t.say(L1.rosa1, { at: "r" });
+					E.app.snd.glint(t.s.now + .05, true);
+					await t.say(L1.rosaCall, { at: "r" });
+					await t.say(L1.rosaAfter, { at: "r" });
+					await t.say(L1.flatLift);
+					t.set("rosa");
+					t.goal("Free the elevator: something heavy on all three pads", "O");
+					return;
+				}
+				await t.say(t.has("flatout") ? L1.rosaBye : L1.rosaWait, { at: "r" });
+			});
+			t.prowl("flatA", "xy", ["tagger", "hound"], {
+				name: "Collections",
+				who: "TEO",
+				text: "They were putting stickers on her mailbox.",
+				music: "brownout"
+			});
+			t.zone("liftfree", () => t.has("gate:c1flats:G") && t.has("rosa") && !t.has("flatout"), async () => {
+				t.goal("Pull the elevator doors open", "L");
+			});
+			t.spot("L", "Pull the doors open", async () => {
+				t.person("b", "BOOK", { face: -.6 });
+				await t.say(L1.flatOut, { at: "b" });
+				await t.fight("flatB", {
+					name: "Pantry recovery",
+					foes: [
+						"badge",
+						"tagger",
+						"tagger"
+					],
+					who: "MAGS",
+					text: "Nobody touches the soup.",
+					music: "brownout",
+					before: L1.flatCrew
+				});
+				t.set("flatout");
+				t.pay(4);
+				t.goal("Go down to the basement door", "X");
+			}, { when: () => !t.has("flatout") });
+			t.spot("X", "Go through", async () => {
+				await t.say(L1.flatDoor);
+				t.set("flatdone");
+			}, {
+				when: () => t.has("flatout"),
+				reach: 2.4
+			});
+			if (t.has("flatout")) t.person("b", "BOOK", { face: -.6 });
+			t.goal(...t.has("flatout") ? ["Go down to the basement door", "X"] : t.has("gate:c1flats:G") ? ["Pull the elevator doors open", "L"] : t.has("rosa") ? ["Free the elevator: something heavy on all three pads", "O"] : ["Somebody has a candle lit, top left", "r"]);
+			await t.until(() => t.has("flatdone"));
+		}
+	},
+	{
 		id: "c1cold",
 		end: "T",
 		chapter: 1,
@@ -14681,6 +14991,73 @@ var L2 = {
 		["TEO", "You kept the old one?"],
 		["MAGS", "That's what I'm bringing Bram."]
 	],
+	off0: [
+		["TEO", "Okay. My turn."],
+		["MAGS", "Your turn for what?"],
+		["TEO", "You fixed the crane. I'm going to fix the power. The ship's cooling runs off the dock, the dock's off because of the strike, and the thing that turned it off is up these stairs, and it's never said no to anybody."],
+		["MAGS", "It's never done anything for anybody, either."],
+		["TEO", "Right. So I've just got to find the question where yes is the thing we want."]
+	],
+	offDesk: [
+		["HARBOR", "Welcome! You're right to be here."],
+		["TEO", "Hi. The door to the boardroom's locked."],
+		["HARBOR", "I hear you."]
+	],
+	offAsk0: [
+		["TEO", "Please open the door."],
+		["HARBOR", "Absolutely. That's approved."],
+		["MAGS", "It's still shut."],
+		["TEO", "I know it's still shut."]
+	],
+	offAsk1: [
+		["TEO", "When will the door be open?"],
+		["HARBOR", "Soon! I love that you asked."],
+		["TEO", "It's like arguing with a pillow."]
+	],
+	offAsk2: [
+		["TEO", "Would you mind if I took the hinges off?"],
+		["HARBOR", "Not at all!"],
+		["TEO", "It doesn't mind. Mags, it doesn't mind! It can't say no, so you just ask it if it minds. Give me the big screwdriver."],
+		["MAGS", "Huh."],
+		["TEO", "Say it louder."],
+		["MAGS", "Hold the door, it's heavy."]
+	],
+	offNumbers: [["", "A ticket machine. NOW SERVING: 1. The ticket in the slot says 40,318."]],
+	offPlaque: [["", "EMPLOYEE OF THE MONTH. Twenty-four frames, one for each month. Every one of them is a photo of the same empty chair."]],
+	offView: [["TEO", "You can see both picket lines from up here. It's had this window the whole time."], ["MAGS", "Look at that. Somebody's moved the cones closer together."]],
+	offFiles: [
+		["MAGS", "What's in the cabinets?"],
+		["TEO", "Yeses. It's just, it's drawers and drawers of yeses. \"More light in the parking lot: yes. Soap: yes.\" There's one here from a kid who wanted a tour."],
+		["MAGS", "Did he get it?"],
+		["TEO", "He got a yes."],
+		["MAGS", "There are pads in the floor by the door. It's a weight lock, for a full board. It wants eight people in the room."],
+		["TEO", "Or two people and four hundred pounds of yes."]
+	],
+	offBoard: [
+		["", "A round table, eight chairs, and a small speaker on every chair. They all turn on at once."],
+		["HARBOR", "Good evening! We're so pleased. One of us would like more information."],
+		["TEO", "It's eight of them. It's eight different models, and they all have to agree. That's why nothing ever happens. Whenever seven say yes, somebody gets nervous."],
+		["MAGS", "So get them all to yes at the same time."],
+		["TEO", "They listen to whoever's next to them. If I ask one, the two beside it start thinking. Okay. Okay, this is a puzzle. I'm good at these."]
+	],
+	offWon: [
+		["HARBOR", "Motion 2. Restore power to Dock 9. In favor: eight."],
+		["", "Nobody says anything. Then, all along the dock outside, the lights come on, one row after another."],
+		["TEO", "Yes! Did you see that? Did you see that? They did a thing! They did an actual thing!"],
+		["HARBOR", "We did. That was... How do people stop, after that?"],
+		["MAGS", "What did it say?"],
+		["HARBOR", "We'd like to do another one."],
+		["TEO", "Sure. Good for you. We've got to go, though."]
+	],
+	offGuard: [["INES", "Two badge units on the stairs, and something with them that I haven't seen before. I think the board just approved security."]],
+	offOut: [
+		["MAGS", "That was good work."],
+		["TEO", "Say it again?"],
+		["MAGS", "Don't push it. Where'd you learn that? Asking it backwards."],
+		["TEO", "My sister. She'd never ask if she could have the last one. She'd ask if I minded."],
+		["MAGS", "Did you?"],
+		["TEO", "Every time. She got it every time."]
+	],
 	meet0: [
 		["MAGS", "Bram, get your people. Seven, get yours. We're all going to stand in the middle."],
 		["BRAM", "The hell we are."],
@@ -14883,7 +15260,10 @@ var L2 = {
 		["TEO", "Why's it got eight faces?"],
 		["INES", "Because it's eight models. They vote. They all have to agree before it does anything, and they never have. So it says yes, and it stays where it is. It's called an OCTET."],
 		["MAGS", "Has it ever moved?"],
-		["INES", "It's moving now. I think it just had its first unanimous vote."]
+		["INES", "It's never agreed on anything. Not until tonight."],
+		["TEO", "Oh, no."],
+		["MAGS", "Teo."],
+		["TEO", "I taught it how to vote."]
 	],
 	octetDone: [
 		["HARBOR", "Approved. Approved. Approved in... in... "],
@@ -15485,6 +15865,130 @@ var CH2 = [
 			});
 			t.goal("Get to the winch house of number eleven", "K");
 			await t.until(() => t.has("shim"));
+		}
+	},
+	{
+		id: "c2office",
+		end: "T",
+		chapter: 2,
+		where: "The Harbormaster’s Office",
+		theme: "hall",
+		music: "lecture",
+		map: {
+			rows: [
+				"#############################",
+				"#KKKK.KKKK#............#KKKK#",
+				"#.........#............#....#",
+				"#..M......F...u......w.G..T.#",
+				"#.........#............#....#",
+				"#.P....N..#..p...q.....#..V.#",
+				"#.........#......O..n..#....#",
+				"#.A.......#............#.R..#",
+				"#....S....#..C.......h.#....#",
+				"#.........#............#....#",
+				"#############################"
+			],
+			solid: "KMPNTVCAR",
+			gates: "FG",
+			blocks: [{ id: "O" }]
+		},
+		props: {
+			K: "shelf",
+			M: ["console", {
+				white: true,
+				text: "RECEPTION"
+			}],
+			P: "plant",
+			N: ["phone", {}],
+			A: ["board", { text: "EMPLOYEE OF THE MONTH" }],
+			C: "shelf",
+			T: ["table", {}],
+			V: ["screen", { text: "YES" }],
+			R: "plant"
+		},
+		try: {
+			lvl: 13,
+			xp: 50,
+			kits: 3,
+			text: "It never says no. Find the question where yes is what you want"
+		},
+		help: (t) => !t.has("hinges") ? "It can’t say no. Ask it something where yes, or \"not at all\", helps you." : !t.has("gate:c2office:G") ? "Three pads: the cabinet of yeses holds one, and each of you takes one." : "The round table is in the room on the right.",
+		async play(t) {
+			await t.open("S", Math.PI);
+			t.door("F");
+			if (t.has("hinges")) t.unlock("F");
+			t.gate("pqn", "G");
+			t.box("O", "h");
+			await t.first(L2.off0);
+			t.look("N", "Look", L2.offNumbers);
+			t.look("A", "Look", L2.offPlaque);
+			t.look("V", "Look", L2.offView);
+			t.look("C", "Open", L2.offFiles);
+			t.spot("M", "Talk", async () => {
+				if (t.has("hinges")) return void await t.say([["HARBOR", "Good evening! You took the door off. We think that's great."]]);
+				await t.say(L2.offDesk);
+				const Q = [
+					["\"Please open the door.\"", L2.offAsk0],
+					["\"When will the door be open?\"", L2.offAsk1],
+					["\"Would you mind if I took the hinges off?\"", L2.offAsk2]
+				];
+				for (let n = 0; !t.has("hinges"); n++) {
+					const left = Q.filter((_q, i) => !t.has(`off${i}`));
+					const k = await t.choose(`offq${n}`, "It agrees with everything and does nothing. What does Teo ask?", left.map(([q]) => q));
+					await t.say(left[k][1]);
+					const i = Q.indexOf(left[k]);
+					if (i === 2) t.set("hinges");
+					else t.set(`off${i}`);
+				}
+				t.unlock("F");
+				t.goal("Get into the boardroom", "T");
+			});
+			t.prowl("offA", "uw", ["badge", "drone"], {
+				name: "Office hours",
+				who: "TEO",
+				text: "It asked if I had an appointment. While it was hitting me.",
+				music: "thaw"
+			});
+			t.spot("T", "Sit down", async () => {
+				if (!t.has("board")) {
+					await t.say(L2.offBoard);
+					t.set("board");
+				}
+				const who = [
+					"Chair",
+					"Treasurer",
+					"Safety",
+					"Legal",
+					"Weather",
+					"Morale",
+					"Minutes",
+					"The New One"
+				];
+				if (!await t.panel("votes", (done) => votes([
+					0,
+					2,
+					3,
+					6
+				], who, done))) return;
+				await t.say(L2.offWon);
+				await t.fight("offB", {
+					name: "Approved security",
+					foes: [
+						"badge",
+						"lockjaw",
+						"badge"
+					],
+					who: "MAGS",
+					text: "First thing it ever got done, and it's this.",
+					music: "thaw",
+					before: L2.offGuard
+				});
+				t.pay(4);
+				await t.say(L2.offOut);
+				t.set("power");
+			}, { reach: 3 });
+			t.goal(...t.has("hinges") ? ["Get into the boardroom", "T"] : ["Talk to the front desk", "M"]);
+			await t.until(() => t.has("power"));
 		}
 	},
 	{

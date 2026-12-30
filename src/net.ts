@@ -294,7 +294,15 @@ export class Slots {
       return { by: this.net.slot, v, won: true };
     } catch (e) {
       if (!denied(e)) throw e;
-      const there = (await this.net.fb.get(p)).val() as Raw | null;
+      // the other phone was first. Its entry can get here a moment after the refusal, so look more than once
+      let there: Raw | null = null;
+      for (let i = 0; i < 40 && !there; i++) {
+        there = (await this.net.fb.get(p)).val() as Raw | null;
+        if (there) break;
+        await new Promise((r) => setTimeout(r, 100));
+        // refused, and nobody is there: ask again
+        if (i % 10 === 9) try { await this.net.fb.set(p, { by: this.net.slot, id, c }); there = { by: this.net.slot, id, c }; } catch (again) { if (!denied(again)) throw again; }
+      }
       if (!there) throw e;
       this.data = { ...this.data, [no(n)]: there };
       return { by: there.by, v: JSON.parse(there.c), won: there.id === id };

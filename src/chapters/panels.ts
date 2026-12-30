@@ -147,3 +147,28 @@ export function tuner(title: string, text: string, aims: number[], done: (ok: bo
   (el as any).solve = (): void => { aims.forEach((a, i) => { v[i] = a; }); draw(); };
   return el;
 }
+
+/** Eight members around a table. Asking one also moves the two beside it. All eight have to agree at the same time. */
+export function votes(start: number[], names: string[], done: (ok: boolean) => void): HTMLElement {
+  const yes = new Set(start);
+  let over = false;
+  let asked = 0;
+  const say = $('p', 'answer', '');
+  const keys = names.map((n, i) => btn('member', () => {
+    if (over) return;
+    asked++;
+    for (const k of [i, (i + 1) % 8, (i + 7) % 8]) yes.has(k) ? yes.delete(k) : yes.add(k);
+    tick();
+    draw();
+    if (yes.size === 8) { over = true; E.app.snd.ui('heal'); say.textContent = 'Eight in favor. Somebody has started to clap.'; setTimeout(() => done(true), 1500); }
+  }, $('b', '', n), $('span', '')));
+  const draw = (): void => {
+    keys.forEach((k, i) => { k.classList.toggle('main', yes.has(i)); k.querySelector('span')!.textContent = yes.has(i) ? 'In favor' : 'Would like more information'; });
+    if (!over) say.textContent = asked ? `${yes.size} in favor. ${8 - yes.size} would like more information.` : 'They sit in a circle. Whoever you ask, their neighbors change their minds, too.';
+  };
+  draw();
+  const el = $('div', 'puzzle', $('div', 'say', $('h2', '', 'Motion 2'), $('p', '', 'Turn the power on Dock 9 back on. All eight have to be in favor at the same time. Tap a member to ask.'), say), $('div', 'ring8', ...keys));
+  // for the tests: work out who to ask
+  (el as any).solve = (): void => { for (let m = 0; m < 256; m++) { const s = new Set(yes); for (let i = 0; i < 8; i++) if (m >> i & 1) for (const k of [i, (i + 1) % 8, (i + 7) % 8]) s.has(k) ? s.delete(k) : s.add(k); if (s.size === 8) { for (let i = 0; i < 8; i++) if (m >> i & 1) keys[i].click(); return; } } };
+  return el;
+}

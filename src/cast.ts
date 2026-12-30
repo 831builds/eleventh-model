@@ -43,6 +43,11 @@ const reyes = (): Rig => who({ skin: '#7d4f35', hair: '#17110e', age: 0.8, w: 0.
   dress: (b, q) => { loftShirt(b, '#2f6f78', 0.84); jacket(b, q, '#c9ced6', '#aeb5bf'); b.put('torso', H.strap([[-0.06, 0.3, 0.15], [-0.075, 0.42, 0.11], [0, 0.5, -0.07], [0.075, 0.42, 0.11], [0.05, 0.2, 0.158], [0.02, 0.12, 0.158]], 0.005, 0.005, 40, 0.42), '#23262c', H.LEATHER).put('torso', H.cyl(0.018, 0.018, 0.01, 18, 0.003), '#cfd6de', H.BARE, { x: 0.02, y: 0.11, z: 0.162, rx: Math.PI / 2 }); },
   top: [bun('#17110e', '#7dffb0'), mask('#cfe6ee', true)],
 }, { hips: 0.91, sx: 0.17 });
+/** Eighty-one, fourth floor, one chair. */
+const rosa = (): Rig => who({ skin: '#c99a78', hair: '#e8e6e2', age: 1.9, w: 0.97, jaw: 0.4, cheek: 1.2, nose: 1, lids: -0.05, iris: '#4a3222', smile: 0.4 }, {
+  fat: 1.03, pants: '#5a4a5f', sleeve: cloth('#8a5a7a', 1.02),
+  dress: (b, q) => { loftShirt(b, '#8a5a7a', 0.92); apron(b, q, '#e8ddc8'); }, top: [bun('#e8e6e2', '#8a5a7a'), glasses('#7a5a3a', null, 0.019, 0.016, 2.2)],
+}, { hips: 0.8, sx: 0.17 });
 /** Volt's niece, on the fourth floor. */
 const imani = (): Rig => child(who({ skin: '#7a4c33', hair: '#17110e', age: 0, w: 1, jaw: 0.3, chin: 0.3, nose: 0.62, noseW: 1.2, cheek: 0.4, lids: -0.38, lip: 1.1, brow: 0.6, smile: 0.4, iris: '#2a1a10' }, {
   fat: 1, pants: '#cfe3ea', boots: ['#e8e2d0', '#c9c2b0', '#8a8272', 0.1], sleeve: { color: '#cfe3ea', stuff: H.SHELL, fat: 1.1 },
@@ -90,6 +95,7 @@ export const CAST: Record<string, Person> = {
   MAGS: { tint: '#ffb03a', pitch: 220, rig: H.mags }, TEO: { tint: '#49e2d0', pitch: 330, rig: H.teo }, INES: { tint: '#ff7fae', pitch: 392, rig: H.ines }, SAL: { tint: '#d8d6d0', pitch: 165, rig: H.sal, far: 1.25 },
   BOLTZ: { tint: '#9dffc4', pitch: 523, rig: boltz, far: 3.1 }, ELEVEN: { tint: '#dff6ff', pitch: 440 }, '': { tint: '#9fb0cc', pitch: 0 },
   VOLT: { tint: '#ffd84a', pitch: 247, rig: volt }, LINH: { tint: '#ff8f7a', pitch: 349, rig: linh }, DOV: { tint: '#7fe0b0', pitch: 185, rig: dov, far: 1.25 }, PETE: { tint: '#b6ff8a', pitch: 277, rig: pete }, READER: { tint: '#cbb9f0', pitch: 147, rig: reader, far: 1.3 },
+  ROSA: { tint: '#e8b8d8', pitch: 290, rig: rosa }, BOOK: { name: 'MAN WITH A BOOK', tint: '#c8c0d0', pitch: 200, rig: shopper(4) },
   IMANI: { tint: '#ffd84a', pitch: 470, rig: imani, far: 1 }, OTIS: { tint: '#c8c0d0', pitch: 170, rig: shopper(3) }, GATE: { name: 'THE GATE', tint: '#9fe0ff', pitch: 420 },
   REYES: { tint: '#8fe6ff', pitch: 311, rig: reyes }, NADIA: { tint: '#ffe08a', pitch: 494, rig: nadia, far: 1 }, HUANG: { tint: '#9be07a', pitch: 196 }, AMODEI: { tint: '#e8d0b8', pitch: 208 }, HINTON: { tint: '#c9d8e8', pitch: 175 },
   ODUYA: { tint: '#e8c98a', pitch: 131, rig: oduya, far: 1.3 }, BRAM: { tint: '#ff9a5a', pitch: 123, rig: bram, far: 1.4 }, QUILL: { tint: '#a8d0b0', pitch: 233, rig: quill }, XIAOMENG: { tint: '#7fc8ff', pitch: 370, rig: xiaomeng }, UNIT7: { name: 'UNIT 7', tint: '#ffd98a', pitch: 110, rig: loader('#d9a02c', '#4a5a6a', '#ffe9b0'), far: 2.1 }, HOOK: { tint: '#ff9f7a', pitch: 98, rig: loader('#b5482f', '#3a4048', '#ffd0a0', '#e8e2d0'), far: 2.1 }, LINE: { tint: '#8ab8ff', pitch: 92, rig: loader('#3f6f9a', '#2f3a44', '#b0dcff', '#d96a1f'), far: 2.1 }, HARBOR: { name: 'THE HARBORMASTER', tint: '#ffb0a0', pitch: 300 }, TAG: { name: 'TAGGER', tint: '#ffe08a', pitch: 500 }, LIANG: { tint: '#f0b0a0', pitch: 262 },

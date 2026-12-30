@@ -7,6 +7,7 @@ import { DRAIN, YARD } from './maps';
 import { closeUp, mags, sal as salRig, teo } from './heroes';
 import { boltz } from './people';
 import { CAST } from './cast';
+import { hideArenas } from './arenas';
 import { PARTS, partOf } from './chapters';
 import { Tale } from './chapters/tale';
 import { Coop } from './coop';
@@ -350,7 +351,8 @@ export class Story {
       const n = goOn ? this.saves.on : this.saves.all().find((k) => this.saves.load(k).duo === duo) ?? this.saves.free();
       if (n) { if (!this.saves.used(n)) this.saves.clear(n); this.pickSlot(n); this.noSlot = false; } else room.toast('All save slots are full, so this game is only kept in the shared room.', 7);
     }
-    this.save = fresh({ done: this.save.done, started: true, who: net.slot === 'a' ? run.a : run.a === 'mags' ? 'teo' : 'mags', at, kits: run.kits, duo });
+    const seen = goOn && net.slot === 'a' ? this.save.seen : [];
+    this.save = fresh({ seen, done: this.save.done, started: true, who: net.slot === 'a' ? run.a : run.a === 'mags' ? 'teo' : 'mags', at, kits: run.kits, duo });
     const has = await this.hold<At[]>((ok) => { void Promise.all(ORDER.map(async (k) => ((await net.fb.get(net.room(`fight/t${run.n}${k}/start`))).exists() ? k : null))).then((l) => ok(l.filter((k): k is At => !!k)), () => room.gone()); });
     await this.advance(has.length ? has[has.length - 1] : at, true);
     await this.acts();
@@ -389,6 +391,8 @@ export class Story {
     if (!first) this.keep({ at });
     this.log.close();
     const log = new RoomLog(this.room.net!, `t${this.run}${at}`);
+    // the first phone knows what has happened so far, so the second one lets it write that down
+    if (first && this.room.net!.slot === 'b') for (let i = 0; i < 16 && !(await this.hold<boolean>((ok) => { void this.room.net!.fb.get(this.room.net!.room(`fight/${log.id}/start`)).then((s: any) => ok(s.exists()), () => ok(false)); })); i++) await this.hold<void>((ok) => { setTimeout(() => ok(), 500); });
     const s = await this.hold<any>((ok) => { void log.begin(() => ({ kits: this.save.kits, seen: this.save.seen })).then(ok, () => this.room.gone()); });
     this.log = log;
     this.line = this.bout = 0;
@@ -700,6 +704,7 @@ export class Story {
     if (e.k === 'read') return this.reads.get(e.id)?.(e);
     if (e.k === 'push') return this.pushed(e);
     if (e.k === 'water') return this.turnWater();
+    if (e.k === 'gate' && !this.area!.grid.opened.has(e.id)) { this.area!.grid.opened.add(e.id); this.count(`gate:${this.save.at}:${e.id}`); this.sent = null; E.app.snd.impact(this.now, 0.9, 'jack'); return; }
     if (e.k === 'reset') { this.letGo(); this.area!.grid.resetBlock(e.b); this.nudgeOut(); E.app.snd.impact(this.now, 0.6); void this.flashHint(L.reset[0][1]); }
   }
   reads = new Map<string, (e: Ev) => Promise<void>>();
@@ -713,7 +718,7 @@ export class Story {
       this.about = null;
       then?.();
     });
-    return () => this.log.send({ k: 'read', id, w: this.human && this.me.pos.distanceTo(this.pal.pos) < 8 ? 1 : 0 });
+    return () => this.log.send({ k: 'read', id, w: this.human && this.me.pos.distanceTo(this.pal.pos) < (this.tale ? 4.4 : 8) ? 1 : 0 });
   }
   about: Spot | null = null;
   /** Before a scene, the one who is far off comes along. */
@@ -795,6 +800,17 @@ export class Story {
     this.show();
     const near = this.about ?? this.near;
     if (shot && this.area) {
+      // your partner comes and stands next to you, not between you and the camera
+      if (this.tale && !this.human && !solo && near && this.me.pos.distanceTo(this.pal.pos) < 9) {
+        const g = this.area.grid;
+        const c = this.cell(this.me);
+        const p = this.cell(this.pal);
+        if (p.r > c.r || same(p, c) || Math.abs(p.c - c.c) + Math.abs(p.r - c.r) > 2) {
+          const free = [[1, 0], [-1, 0], [1, -1], [-1, -1], [0, 1]].map(([a, d]) => ({ c: c.c + a, r: c.r + d })).filter((q) => g.passable(q.c, q.r) && Math.hypot(q.c * TILE - near.x, q.r * TILE - near.z) > 1.2);
+          const to = free.sort((a, b) => Math.hypot(a.c * TILE - this.pal.pos.x, a.r * TILE - this.pal.pos.z) - Math.hypot(b.c * TILE - this.pal.pos.x, b.r * TILE - this.pal.pos.z))[0];
+          if (to) this.put(this.pal, to.c, to.r, this.pal.heading);
+        }
+      }
       const a = this.about && this.pal.pos.distanceTo(new THREE.Vector3(this.about.x, 0, this.about.z)) < this.distTo(this.about) ? this.pal.pos : this.me.pos;
       const b = a === this.me.pos ? this.pal.pos : this.me.pos;
       const o = near && lines.some(([w]) => w && !['MAGS', 'TEO', 'INES', 'ELEVEN'].includes(w)) ? near : a.distanceTo(b) < 5 ? b : a;
@@ -818,7 +834,7 @@ export class Story {
       if (face) { im.src = face; im.alt = ''; }
       this.chat.style.setProperty('--c', CAST[who]?.tint ?? '#9fb0cc');
       this.chat.className = `chat${face ? '' : ' plain'}`;
-      this.chat.replaceChildren(...(face ? [im] : []), $('div', '', ...(who ? [$('b', '', who)] : []), text));
+      this.chat.replaceChildren(...(face ? [im] : []), $('div', '', ...(who ? [$('b', '', CAST[who]?.name ?? who)] : []), text));
       const w = this.whose(who);
       w?.gesture(this.now);
       this.blip(who, text.length);
@@ -894,6 +910,7 @@ export class Story {
     FIGHTS[def.id] = def;
     if (before.length) await this.talk(before);
     await this.fight(def.id, who, text);
+    hideArenas();
     place(this.area!.look.open ? 'street' : 'tunnel');
   }
   async fight(id: string, who: string, text: string, before: readonly Line[] = []): Promise<void> {
@@ -1437,6 +1454,9 @@ export class Story {
       this.ground(pal, dt);
       return;
     }
+    // never inside a box somebody just pushed
+    const in_ = this.cell(pal);
+    if (g.blockAt(in_.c, in_.r) && !g.passable(in_.c, in_.r)) { this.sent = null; return this.beside(); }
     let to: THREE.Vector3 | null = null;
     if (this.sent) {
       const c = this.sent.cells[0];

@@ -57,6 +57,39 @@ const tagger = (): Rig => {
   });
   return q.mark('tipL', 'foreL', 0, -0.34, 0.36).mark('tipR', 'foreR', 0, -0.34, 0.36).mark('core', 'torso', 0, 0.3, 0.2).mark('top', 'head', 0, 0.5, 0).build('#ffe08a', 0.5);
 };
+/** A small refrigerator with legs and a job. They come in a crowd. */
+const reefer = (): Rig => {
+  const r = new Rig();
+  r.joint('hips', null, 0, 0.5, 0).joint('torso', 'hips', 0, 0, 0).joint('head', 'torso', 0, 0.86, 0.04);
+  r.add('torso', rbox(0.62, 0.86, 0.56, 0.09), '#dfe8ec', PAINT, { y: 0.44 }).add('torso', rbox(0.54, 0.5, 0.04, 0.02), '#c9d6de', CERAMIC, { y: 0.34, z: 0.28 }).add('torso', cyl(0.018, 0.018, 0.3, 8), '#8a8f99', CHROME, { x: 0.22, y: 0.36, z: 0.32 }).add('torso', rbox(0.56, 0.05, 0.05, 0.02), '#8fe6ff', glow(2), { y: 0.66, z: 0.27 });
+  r.add('head', rbox(0.4, 0.2, 0.34, 0.06), '#2a3038', STEEL, { y: 0.1 }).add('head', cyl(0.05, 0.05, 0.04, 12), '#8fe6ff', glow(3), { x: -0.09, y: 0.11, z: 0.17, rx: Math.PI / 2 }).add('head', cyl(0.05, 0.05, 0.04, 12), '#8fe6ff', glow(3), { x: 0.09, y: 0.11, z: 0.17, rx: Math.PI / 2 });
+  r.both((s, n) => {
+    r.joint(`arm${n}`, 'torso', s * 0.36, 0.62, 0).joint(`fore${n}`, `arm${n}`, 0, -0.24, 0).joint(`leg${n}`, 'hips', s * 0.18, 0, 0).joint(`foot${n}`, `leg${n}`, 0, -0.24, 0);
+    r.add(`arm${n}`, cyl(0.045, 0.045, 0.24, 10), '#8a8f99', CHROME, { y: -0.12 }).add(`fore${n}`, rbox(0.13, 0.26, 0.15, 0.04), '#5aa0c0', PAINT, { y: -0.14 }).add(`fore${n}`, cyl(0.05, 0.03, 0.14, 10), '#cfeeff', glow(1.2), { y: -0.32 });
+    r.add(`leg${n}`, cyl(0.05, 0.05, 0.24, 10), '#8a8f99', CHROME, { y: -0.12 }).add(`foot${n}`, rbox(0.17, 0.12, 0.28, 0.04), '#2a3038', RUBBER, { y: -0.18, z: 0.04 });
+  });
+  return r.mark('tipL', 'foreL', 0, -0.4, 0).mark('tipR', 'foreR', 0, -0.4, 0).mark('core', 'torso', 0, 0.44, 0.2).mark('top', 'head', 0, 0.4, 0).build('#bfeaff', 0.5);
+};
+/** The dock robots. Not enemies: they lift things, and they'd like to go on knowing how. */
+export const loader = (paint: string, trim: string, eye: string, mark = '') => (): Rig => {
+  const r = new Rig();
+  r.joint('hips', null, 0, 0.72, 0).joint('torso', 'hips', 0, 0.16, 0).joint('head', 'torso', 0, 0.86, 0.12);
+  r.add('hips', rbox(0.62, 0.24, 0.46, 0.08), '#2a3038', STEEL).add('torso', rbox(0.95, 0.8, 0.62, 0.12), paint, PAINT, { y: 0.4 }).add('torso', rbox(0.97, 0.13, 0.64, 0.04), trim, PAINT, { y: 0.14 }).add('torso', rbox(0.5, 0.52, 0.05, 0.03), '#e8e2d0', CERAMIC, { x: 0, y: 0.46, z: 0.32 });
+  // the door, with a week of handwriting on it
+  for (let i = 0; i < 6; i++) r.add('torso', rbox(0.3 + ((i * 7) % 4) * 0.035, 0.018, 0.01, 0.002), '#4a4640', RUBBER, { x: -0.03, y: 0.66 - i * 0.075, z: 0.35 });
+  r.add('torso', cyl(0.05, 0.06, 0.5, 12), '#23262c', STEEL, { x: -0.36, y: 0.98, z: -0.18 });
+  r.add('head', rbox(0.5, 0.28, 0.38, 0.08), trim, PAINT, { y: 0.12 }).add('head', rbox(0.4, 0.12, 0.03, 0.02), '#0e1a24', STEEL, { y: 0.13, z: 0.2 });
+  for (const s of [-1, 1]) r.add('head', ball(0.045, 12), eye, glow(2.6), { x: s * 0.1, y: 0.13, z: 0.21 }).add('head', rbox(0.03, 0.2, 0.03, 0.01), '#2a3038', STEEL, { x: s * 0.27, y: 0.24, z: -0.05 });
+  r.add('head', cyl(0.24, 0.27, 0.1, 18), mark || '#f2c230', PAINT, { y: 0.3 }).add('head', cyl(0.32, 0.32, 0.025, 18), mark || '#f2c230', PAINT, { y: 0.26, z: 0.03 });
+  r.both((s, n) => {
+    r.joint(`arm${n}`, 'torso', s * 0.6, 0.62, 0).joint(`fore${n}`, `arm${n}`, s * 0.03, -0.38, 0).joint(`leg${n}`, 'hips', s * 0.24, -0.06, 0).joint(`foot${n}`, `leg${n}`, 0, -0.3, 0);
+    r.add(`arm${n}`, ball(0.15, 14), trim, PAINT).add(`arm${n}`, cyl(0.08, 0.08, 0.36, 12), '#8a8f99', CHROME, { y: -0.19 }).add(`fore${n}`, rbox(0.2, 0.4, 0.22, 0.06), paint, PAINT, { y: -0.19 });
+    for (const k of [-1, 1]) r.add(`fore${n}`, rbox(0.05, 0.05, 0.42, 0.015), '#c9ced6', CHROME, { x: k * 0.06, y: -0.42, z: 0.14 });
+    r.add(`leg${n}`, cyl(0.1, 0.09, 0.3, 12), '#2a3038', STEEL, { y: -0.14 }).add(`foot${n}`, rbox(0.28, 0.26, 0.5, 0.06), paint, PAINT, { y: -0.2, z: 0.06 });
+  });
+  r.add('foreL', rbox(0.05, 0.12, 0.08, 0.02), '#c98a5a', RUBBER, { x: -0.13, y: -0.1 });
+  return r.mark('tipL', 'foreL', 0, -0.4, 0.3).mark('tipR', 'foreR', 0, -0.4, 0.3).mark('core', 'torso', 0, 0.4, 0.2).mark('top', 'head', 0, 0.6, 0).mark('face', 'head', 0, 0.13, 0.2).build('#ffd9a0', 0.4);
+};
 /** OCTET: eight mismatched voices in one frame. Only two of them ever play at once. */
 const octet = (): Rig => {
   const r = new Rig();
@@ -72,17 +105,18 @@ const octet = (): Rig => {
   });
   return r.mark('tipL', 'foreL', 0, -0.95, 0.1).mark('tipR', 'foreR', 0, -0.95, 0.1).mark('core', 'torso', 0, 0.7, 0.7).mark('top', 'head', 0, 0.8, 0).build('#ff9a7a', 0.6);
 };
-Object.assign(T.robots, { drone, badge, icebreaker, tagger, octet });
+Object.assign(T.robots, { drone, badge, icebreaker, tagger, octet, reefer });
 Object.assign(T.foes, {
   drone: { kind: 'drone', name: 'Spotter Drone', hull: 200, output: 42, guard: 2, reach: 4.4 },
   badge: { kind: 'badge', name: 'Badge Officer', hull: 380, output: 50, guard: 10, reach: 2.3, shield: 1 },
   icebreaker: { kind: 'icebreaker', name: 'Icebreaker', hull: 620, output: 62, guard: 26, reach: 2.4 },
   tagger: { kind: 'tagger', name: 'Tagger', hull: 300, output: 44, guard: 5, reach: 2.8 },
+  reefer: { kind: 'reefer', name: 'Maintenance Unit', hull: 190, output: 36, guard: 6, reach: 1.9 },
   octet: { kind: 'octet', name: 'OCTET', hull: 3100, output: 66, guard: 14, boss: true, reach: 2.9 },
 });
-Object.assign(T.body, { drone: { r: 0.7, h: 2.2, w: 1.1, t: 2.4 }, badge: { r: 0.6, h: 2.3, w: 1.1, t: 2.6 }, icebreaker: { r: 0.95, h: 2.1, w: 1.4, t: 2.4 }, tagger: { r: 0.55, h: 1.9, w: 0.9, t: 2.1 }, octet: { r: 1, h: 3.5, w: 1.5, t: 4.2 } });
-Object.assign(T.lead, { drone: 0.32, badge: 0.32, icebreaker: 0.36, tagger: 0.28, octet: 0.29 });
-Object.assign(T.tough, { drone: 1.1, badge: 0.8, icebreaker: 0.6, tagger: 1, octet: 0.4 });
+Object.assign(T.body, { reefer: { r: 0.5, h: 1.6, w: 0.8, t: 1.9 }, drone: { r: 0.7, h: 2.2, w: 1.1, t: 2.4 }, badge: { r: 0.6, h: 2.3, w: 1.1, t: 2.6 }, icebreaker: { r: 0.95, h: 2.1, w: 1.4, t: 2.4 }, tagger: { r: 0.55, h: 1.9, w: 0.9, t: 2.1 }, octet: { r: 1, h: 3.5, w: 1.5, t: 4.2 } });
+Object.assign(T.lead, { reefer: 0.28, drone: 0.32, badge: 0.32, icebreaker: 0.36, tagger: 0.28, octet: 0.29 });
+Object.assign(T.tough, { reefer: 1, drone: 1.1, badge: 0.8, icebreaker: 0.6, tagger: 1, octet: 0.4 });
 T.moves.drone = [
   { id: 'scan', name: 'Routine Inspection', far: true, make: () => [{ g: 4.5, k: 'beam', beep: 1 }], power: 1 },
   { id: 'dart', name: 'Friendly Reminder', far: true, make: () => [{ g: 3, k: 'shot', fly: 0.8 }, { g: 1.5, k: 'shot', fly: 0.8 }], power: 0.7 },
@@ -103,6 +137,11 @@ T.moves.tagger = [
   { id: 'price', name: 'Price Check', far: true, make: () => [{ g: 3, k: 'shot', fly: 0.7 }, { g: 1.5, k: 'shot', fly: 0.7 }, { g: 1.5, k: 'shot', fly: 0.7 }], power: 0.52 },
   { id: 'clear', name: 'Clearance', make: () => [{ g: 3 }, { g: 1.5 }, { g: 1.5 }], power: 0.6 },
   { id: 'recall', name: 'Product Recall', arrive: 1.2, make: () => [{ g: 5, fake: 1.05, p: 1.3 }], power: 0.9 },
+];
+T.moves.reefer = [
+  { id: 'door', name: 'Close the Door', make: () => [{ g: 3 }, { g: 1.5 }], power: 0.7 },
+  { id: 'four', name: 'Four Degrees', far: true, make: () => [{ g: 3.5, k: 'shot', fly: 0.9 }], power: 0.9 },
+  { id: 'defrost', name: 'Defrost', arrive: 1.1, make: () => [{ g: 5, hold: 0.9 }], power: 1.05 },
 ];
 T.moves.octet = [
   { id: 'duet', name: 'Duet', ph: [1, 2, 3], make: () => [{ g: 3 }, { g: 1.5 }], power: 0.8 },

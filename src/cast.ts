@@ -2,9 +2,10 @@
 import { glow, type Rig } from './engine';
 import * as H from './heroes';
 import { ballcap, beard, bandana, breather, build, bun, child, crop, eyeshade, glasses, headset, hood, human, jacket, lens, loftShirt, long, longCoat, mask, moustache, peaked, plait, puffs, wideHat, vest, apron, type Face, type Frame, type Human, type Metal } from './heroes';
+import { loader } from './foes';
 import { boltz } from './people';
 
-export interface Person { tint: string; pitch: number; rig?: () => Rig; far?: number }
+export interface Person { /** What it says over their words, when that isn't the name in the script. */ name?: string; tint: string; pitch: number; rig?: () => Rig; far?: number }
 
 const FACE: Face = { ...H.TEO, w: 1, jaw: 0.7, chin: 0.6, nose: 1, noseW: 1.05, cheek: 1, age: 0.6, lip: 0.95, lids: -0.24, brow: 0.9, stubble: 0, arch: 0.2, smile: 0, smirk: 0.15 };
 const FRAME: Frame = { hips: 0.92, arm: 0.275, fore: 0.255, sx: 0.178, thigh: 0.43, lx: 0.086, neck: 0.505 };
@@ -42,6 +43,11 @@ const reyes = (): Rig => who({ skin: '#7d4f35', hair: '#17110e', age: 0.8, w: 0.
   dress: (b, q) => { loftShirt(b, '#2f6f78', 0.84); jacket(b, q, '#c9ced6', '#aeb5bf'); b.put('torso', H.strap([[-0.06, 0.3, 0.15], [-0.075, 0.42, 0.11], [0, 0.5, -0.07], [0.075, 0.42, 0.11], [0.05, 0.2, 0.158], [0.02, 0.12, 0.158]], 0.005, 0.005, 40, 0.42), '#23262c', H.LEATHER).put('torso', H.cyl(0.018, 0.018, 0.01, 18, 0.003), '#cfd6de', H.BARE, { x: 0.02, y: 0.11, z: 0.162, rx: Math.PI / 2 }); },
   top: [bun('#17110e', '#7dffb0'), mask('#cfe6ee', true)],
 }, { hips: 0.91, sx: 0.17 });
+/** Volt's niece, on the fourth floor. */
+const imani = (): Rig => child(who({ skin: '#7a4c33', hair: '#17110e', age: 0, w: 1, jaw: 0.3, chin: 0.3, nose: 0.62, noseW: 1.2, cheek: 0.4, lids: -0.38, lip: 1.1, brow: 0.6, smile: 0.4, iris: '#2a1a10' }, {
+  fat: 1, pants: '#cfe3ea', boots: ['#e8e2d0', '#c9c2b0', '#8a8272', 0.1], sleeve: { color: '#cfe3ea', stuff: H.SHELL, fat: 1.1 },
+  dress: (b) => { loftShirt(b, '#cfe3ea', 0.95); }, top: [puffs('#17110e', '#ffd84a'), mask('#e8f4f8')],
+}));
 const nadia = (): Rig => child(who({ skin: '#9a6544', hair: '#1a1210', age: 0, w: 1, jaw: 0.3, chin: 0.3, nose: 0.62, noseW: 1.1, cheek: 0.4, lids: -0.42, lip: 1, brow: 0.6, smile: 0.5, iris: '#3a2214' }, {
   fat: 1.02, pants: '#4a5a78', boots: ['#c43f55', '#7a1f30', '#c43f55', 0.2], sleeve: { color: '#e0b428', stuff: H.SHELL, fat: 1.15 },
   dress: (b, q) => { loftShirt(b, '#c96a4a', 0.9); jacket(b, q, '#e0b428', '#c49a1c', H.SHELL, 0.2); b.put('torso', H.rbox(0.09, 0.08, 0.07, 0.02), '#8fd0ff', H.PLASTIC, { x: 0.17, y: 0.53, z: 0 }).put('torso', H.rbox(0.06, 0.05, 0.05, 0.015), '#d8dde4', H.PLASTIC, { x: 0.17, y: 0.6, z: 0.005 }); for (const s of [-1, 1]) b.put('torso', H.ball(0.009, 8), '#5dffe6', glow(2), { x: 0.17 + s * 0.014, y: 0.605, z: 0.032 }); },
@@ -84,8 +90,9 @@ export const CAST: Record<string, Person> = {
   MAGS: { tint: '#ffb03a', pitch: 220, rig: H.mags }, TEO: { tint: '#49e2d0', pitch: 330, rig: H.teo }, INES: { tint: '#ff7fae', pitch: 392, rig: H.ines }, SAL: { tint: '#d8d6d0', pitch: 165, rig: H.sal, far: 1.25 },
   BOLTZ: { tint: '#9dffc4', pitch: 523, rig: boltz, far: 3.1 }, ELEVEN: { tint: '#dff6ff', pitch: 440 }, '': { tint: '#9fb0cc', pitch: 0 },
   VOLT: { tint: '#ffd84a', pitch: 247, rig: volt }, LINH: { tint: '#ff8f7a', pitch: 349, rig: linh }, DOV: { tint: '#7fe0b0', pitch: 185, rig: dov, far: 1.25 }, PETE: { tint: '#b6ff8a', pitch: 277, rig: pete }, READER: { tint: '#cbb9f0', pitch: 147, rig: reader, far: 1.3 },
+  IMANI: { tint: '#ffd84a', pitch: 470, rig: imani, far: 1 }, OTIS: { tint: '#c8c0d0', pitch: 170, rig: shopper(3) }, GATE: { name: 'THE GATE', tint: '#9fe0ff', pitch: 420 },
   REYES: { tint: '#8fe6ff', pitch: 311, rig: reyes }, NADIA: { tint: '#ffe08a', pitch: 494, rig: nadia, far: 1 }, HUANG: { tint: '#9be07a', pitch: 196 }, AMODEI: { tint: '#e8d0b8', pitch: 208 }, HINTON: { tint: '#c9d8e8', pitch: 175 },
-  ODUYA: { tint: '#e8c98a', pitch: 131, rig: oduya, far: 1.3 }, BRAM: { tint: '#ff9a5a', pitch: 123, rig: bram, far: 1.4 }, QUILL: { tint: '#a8d0b0', pitch: 233, rig: quill }, XIAOMENG: { tint: '#7fc8ff', pitch: 370, rig: xiaomeng }, UNIT7: { tint: '#c9d2de', pitch: 110 }, HOOK: { tint: '#ffcf8a', pitch: 98 }, LINE: { tint: '#8ab8ff', pitch: 92 }, LIANG: { tint: '#f0b0a0', pitch: 262 },
-  ...Object.fromEntries([0, 1, 2, 3].map((n) => [`DOCKER${n}`, { tint: '#d8c0a0', pitch: 160 + n * 24, rig: docker(n) }])),
-  ...Object.fromEntries([0, 1, 2, 3, 4].map((n) => [`TOWN${n}`, { tint: '#c8c0d0', pitch: 180 + n * 30, rig: shopper(n) }])),
+  ODUYA: { tint: '#e8c98a', pitch: 131, rig: oduya, far: 1.3 }, BRAM: { tint: '#ff9a5a', pitch: 123, rig: bram, far: 1.4 }, QUILL: { tint: '#a8d0b0', pitch: 233, rig: quill }, XIAOMENG: { tint: '#7fc8ff', pitch: 370, rig: xiaomeng }, UNIT7: { name: 'UNIT 7', tint: '#ffd98a', pitch: 110, rig: loader('#d9a02c', '#4a5a6a', '#ffe9b0'), far: 2.1 }, HOOK: { tint: '#ff9f7a', pitch: 98, rig: loader('#b5482f', '#3a4048', '#ffd0a0', '#e8e2d0'), far: 2.1 }, LINE: { tint: '#8ab8ff', pitch: 92, rig: loader('#3f6f9a', '#2f3a44', '#b0dcff', '#d96a1f'), far: 2.1 }, HARBOR: { name: 'THE HARBORMASTER', tint: '#ffb0a0', pitch: 300 }, TAG: { name: 'TAGGER', tint: '#ffe08a', pitch: 500 }, LIANG: { tint: '#f0b0a0', pitch: 262 },
+  ...Object.fromEntries([0, 1, 2, 3].map((n) => [`DOCKER${n}`, { name: ['DOCK WORKER', 'WINCH OPERATOR', 'RIGGER', 'NIGHT SHIFT'][n], tint: '#d8c0a0', pitch: 160 + n * 24, rig: docker(n) }])),
+  ...Object.fromEntries([0, 1, 2, 3, 4].map((n) => [`TOWN${n}`, { name: ['OLD NEIGHBOR', 'SOCK LADY', 'PATIENT', 'FISH MAN', 'MAN WITH A BOOK'][n], tint: '#c8c0d0', pitch: 180 + n * 30, rig: shopper(n) }])),
 };

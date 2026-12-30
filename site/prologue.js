@@ -214,6 +214,1502 @@ function halo(size, color, x, y, z) {
 	return h;
 }
 var THREE_ADD = 2;
+// src/props.ts
+var WOOD = [
+	.8,
+	0,
+	0,
+	.5
+];
+var CLOTH$1 = [
+	.9,
+	0,
+	0,
+	.2
+];
+var pick = (l, o) => l[(o.c * 7 + o.r * 5) % l.length];
+var text = (a, t, x, y, z, o, w = 1.7, h = .5, k = 1.3) => {
+	a.group.add(sign({
+		text: t,
+		sub: o.sub,
+		color: o.color ?? "#ffc75a",
+		w: o.w ?? w,
+		h: o.h ?? h,
+		box: o.box ?? true
+	}, x, y, z, k));
+};
+var PROPS = {
+	crate(b, _a, x, z, o) {
+		const h = .8 + (o.c * 3 + o.r) % 3 * .2;
+		b.add(rbox$1(1.3, h, 1.2, .05), pick([
+			"#7a5a34",
+			"#6a4a2c",
+			"#5a6a5e"
+		], o), WOOD, {
+			x,
+			y: h / 2,
+			z,
+			ry: o.c * 5 % 7 * .06 - .18
+		});
+		for (const s of [-1, 1]) b.add(rbox$1(1.36, .1, .06, .02), "#2a2d33", STEEL, {
+			x,
+			y: h / 2 + s * h * .32,
+			z: z + .62,
+			ry: 0
+		});
+		if ((o.c + o.r) % 2) b.add(rbox$1(.8, .6, .8, .05), "#8a6a3c", WOOD, {
+			x: x + .1,
+			y: h + .3,
+			z: z - .05,
+			ry: .4
+		});
+	},
+	barrel(b, _a, x, z, o) {
+		for (const [dx, dz, k] of [[
+			-.3,
+			.1,
+			1
+		], [
+			.42,
+			-.2,
+			.9
+		]]) b.add(cyl$1(.38 * k, .38 * k, 1.05 * k, 18), pick([
+			"#23516b",
+			"#7a3a26",
+			"#5b6a5e"
+		], o), PAINT, {
+			x: x + dx,
+			y: .52 * k,
+			z: z + dz
+		}).add(ring$1(.38 * k, .03, 18), "#2a2d33", STEEL, {
+			x: x + dx,
+			y: .7 * k,
+			z: z + dz,
+			rx: Math.PI / 2
+		});
+	},
+	cone(b, _a, x, z) {
+		b.add(rbox$1(.5, .05, .5, .02), "#23262c", RUBBER, {
+			x,
+			y: .03,
+			z
+		}).add(cyl$1(.05, .2, .62, 16), "#e0561c", PAINT, {
+			x,
+			y: .36,
+			z
+		}).add(cyl$1(.115, .145, .13, 16), "#f4efe2", PAINT, {
+			x,
+			y: .4,
+			z
+		});
+	},
+	/** An oil drum with a fire in it. */
+	fire(b, a, x, z) {
+		b.add(cyl$1(.42, .36, .85, 18), "#6b3a26", STEEL, {
+			x,
+			y: .43,
+			z
+		}).add(cyl$1(.34, .34, .06, 16), "#ff7a2e", glow(3.2), {
+			x,
+			y: .86,
+			z
+		});
+		a.group.add(halo(4.2, "#8a4214", x, 1.1, z + .3));
+	},
+	lamp(b, a, x, z, o) {
+		b.add(cyl$1(.06, .09, 3.1, 10), "#3a4048", STEEL, {
+			x,
+			y: 1.55,
+			z
+		}).add(rbox$1(.5, .1, .24, .04), "#23262c", STEEL, {
+			x: x + .15,
+			y: 3.1,
+			z
+		}).add(rbox$1(.42, .05, .18, .02), o.color ?? "#ffc06a", glow(o.dead ? 0 : 5), {
+			x: x + .15,
+			y: 3.03,
+			z
+		});
+		if (!o.dead) a.group.add(halo(3.6, o.halo ?? "#7a4a16", x + .15, 2.9, z + .2));
+	},
+	/** String lights between two posts. */
+	lights(b, a, x, z, o) {
+		const n = o.n ?? 6;
+		for (let i = 0; i < n; i++) {
+			const u = i / (n - 1);
+			b.add(ball$1(.07, 8), [
+				"#ffd45a",
+				"#ff8f5a",
+				"#7fe0c0",
+				"#ff7fae"
+			][i % 4], glow(3), {
+				x: x + (u - .5) * (o.len ?? 4),
+				y: 2.9 - Math.sin(u * Math.PI) * .45,
+				z
+			});
+		}
+		b.add(cable$1([
+			[
+				x - (o.len ?? 4) / 2,
+				2.98,
+				z
+			],
+			[
+				x,
+				2.53,
+				z
+			],
+			[
+				x + (o.len ?? 4) / 2,
+				2.98,
+				z
+			]
+		], .015), "#15171b", RUBBER);
+	},
+	/** A market stall with a striped roof and something on the counter. */
+	stall(b, a, x, z, o) {
+		const [c1, c2] = o.roof ?? pick([
+			["#8c3b34", "#d8cdb8"],
+			["#2f6f78", "#d8cdb8"],
+			["#6a4a7a", "#e0c890"],
+			["#3f6a4a", "#d8cdb8"]
+		], o);
+		const w = o.wide ?? 1.9;
+		b.add(rbox$1(w, .85, .85, .04), "#5a4632", WOOD, {
+			x,
+			y: .43,
+			z: z + .25
+		}).add(rbox$1(w + .12, .08, 1, .03), "#7a6246", WOOD, {
+			x,
+			y: .89,
+			z: z + .25
+		});
+		for (const s of [-1, 1]) b.add(cyl$1(.04, .04, 2.3, 8), "#4a4f58", STEEL, {
+			x: x + s * (w / 2 + .02),
+			y: 1.15,
+			z: z + .65
+		}).add(cyl$1(.04, .04, 2.5, 8), "#4a4f58", STEEL, {
+			x: x + s * (w / 2 + .02),
+			y: 1.25,
+			z: z - .6
+		});
+		const k = Math.round(w / .32);
+		for (let i = 0; i < k; i++) b.add(rbox$1(w / k + .01, .05, 1.75, .015), i % 2 ? c2 : c1, CLOTH$1, {
+			x: x - w / 2 + (i + .5) * (w / k),
+			y: 2.4,
+			z: z + .1,
+			rx: .12
+		});
+		const kind = o.goods ?? "mix";
+		for (let i = 0; i < 7; i++) {
+			const X = x - w / 2 + .2 + i * ((w - .4) / 6);
+			const Z = z + .1 + i % 2 * .3;
+			if (kind === "battery") b.add(rbox$1(.17, .2, .12, .02), [
+				"#d9a53a",
+				"#b8452f",
+				"#2f7f8a"
+			][i % 3], PAINT, {
+				x: X,
+				y: 1.03,
+				z: Z
+			}).add(cyl$1(.02, .02, .05, 6), "#cfd6de", CHROME, {
+				x: X,
+				y: 1.15,
+				z: Z
+			});
+			else if (kind === "radio") b.add(rbox$1(.22, .17, .1, .02), [
+				"#2a2d33",
+				"#7a3a26",
+				"#3f5a4a"
+			][i % 3], PAINT, {
+				x: X,
+				y: 1.02,
+				z: Z,
+				ry: .2 * (i % 3)
+			}).add(cyl$1(.006, .006, .3, 5, .001), "#cfd6de", CHROME, {
+				x: X + .08,
+				y: 1.22,
+				z: Z
+			}).add(rbox$1(.1, .02, .02, .005), "#ffb347", glow(1.5), {
+				x: X,
+				y: 1.05,
+				z: Z + .06
+			});
+			else if (kind === "soup") b.add(cyl$1(.11, .07, .1, 14), "#e8e2d0", CERAMIC, {
+				x: X,
+				y: .98,
+				z: Z
+			}).add(cyl$1(.09, .09, .02, 12), "#b8662c", glow(.15), {
+				x: X,
+				y: 1.02,
+				z: Z
+			});
+			else if (kind === "fish") b.add(rbox$1(.12, .05, .34, .02), "#a8b8c4", CHROME, {
+				x: X,
+				y: .97,
+				z: Z,
+				ry: .3
+			});
+			else if (kind === "paper") b.add(rbox$1(.22, .01 + i % 3 * .02, .28, .004), "#efe8d6", CLOTH$1, {
+				x: X,
+				y: .95,
+				z: Z,
+				ry: i * .3
+			});
+			else b.add(rbox$1(.16, .12 + i % 3 * .06, .16, .03), [
+				"#c9702c",
+				"#8a9a3a",
+				"#7a4a7a",
+				"#c4b040"
+			][i % 4], PAINT, {
+				x: X,
+				y: 1,
+				z: Z,
+				ry: i * .4
+			});
+		}
+		b.add(rbox$1(.3, .05, .08, .02), "#ffd9a0", glow(5), {
+			x,
+			y: 2.2,
+			z: z + .3
+		});
+		a.group.add(halo(3.2, "#7a4a16", x, 1.7, z + .7));
+		if (o.text) text(a, o.text, x, 2.72, z + .95, o, w, .4);
+	},
+	/** Volt's switchboard: a wall of batteries and cables. */
+	board(b, a, x, z, o) {
+		b.add(rbox$1(1.9, 2.4, .5, .05), "#2c3036", STEEL, {
+			x,
+			y: 1.2,
+			z
+		});
+		for (let i = 0; i < 24; i++) b.add(rbox$1(.2, .26, .1, .02), [
+			"#d9a53a",
+			"#b8452f",
+			"#2f7f8a",
+			"#8a9a3a"
+		][(i * 5 + 1) % 4], PAINT, {
+			x: x - .75 + i % 6 * .3,
+			y: .45 + Math.floor(i / 6) * .42,
+			z: z + .29
+		});
+		for (let i = 0; i < 6; i++) b.add(ball$1(.035, 8), i % 3 ? "#7dffb0" : "#ffb347", glow(2.5), {
+			x: x - .75 + i * .3,
+			y: 2.2,
+			z: z + .27
+		});
+		for (let i = 0; i < 4; i++) b.add(cable$1([
+			[
+				x - .6 + i * .4,
+				2.3,
+				z + .2
+			],
+			[
+				x - .8 + i * .6,
+				2.75,
+				z + .4
+			],
+			[
+				x - 1.4 + i * .95,
+				3,
+				z
+			]
+		], .03), [
+			"#c43f55",
+			"#d9a53a",
+			"#15171b",
+			"#2f7f8a"
+		][i], RUBBER);
+		if (o.text) text(a, o.text, x, 2.6, z + .35, o);
+	},
+	cart(b, a, x, z, o) {
+		b.add(rbox$1(1.8, .75, .95, .06), "#8c3b34", PAINT, {
+			x,
+			y: .72,
+			z
+		}).add(rbox$1(1.95, .07, 1.1, .03), "#c9ced6", CHROME, {
+			x,
+			y: 1.12,
+			z
+		});
+		for (const s of [-.7, .7]) b.add(ring$1(.28, .07, 18), "#17181b", RUBBER, {
+			x: x + s,
+			y: .3,
+			z: z + .5
+		});
+		b.add(cyl$1(.3, .27, .4, 20), "#aab2bd", CHROME, {
+			x: x - .45,
+			y: 1.35,
+			z
+		}).add(cyl$1(.26, .26, .03, 20), "#b8662c", glow(.4), {
+			x: x - .45,
+			y: 1.54,
+			z
+		}).add(cyl$1(.22, .2, .3, 20), "#aab2bd", CHROME, {
+			x: x + .2,
+			y: 1.3,
+			z: z - .1
+		});
+		for (let i = 0; i < 4; i++) b.add(cyl$1(.1, .06, .08, 12), "#e8e2d0", CERAMIC, {
+			x: x + .62,
+			y: 1.2 + i * .05,
+			z: z + .2
+		});
+		for (const s of [-1, 1]) b.add(cyl$1(.03, .03, 1.4, 8), "#4a4f58", STEEL, {
+			x: x + s * .92,
+			y: 1.8,
+			z: z - .4
+		});
+		b.add(rbox$1(2.1, .06, 1.5, .02), "#c9502c", CLOTH$1, {
+			x,
+			y: 2.5,
+			z: z + .1,
+			rx: .1
+		});
+		b.add(ball$1(.13, 12), "#ff6a3a", glow(2.4), {
+			x: x - .8,
+			y: 2.25,
+			z: z + .7
+		}).add(ball$1(.13, 12), "#ff6a3a", glow(2.4), {
+			x: x + .8,
+			y: 2.25,
+			z: z + .7
+		});
+		a.group.add(halo(3.6, "#8a3a14", x, 1.8, z + .8));
+		if (o.text) text(a, o.text, x, 2.75, z + .6, o);
+	},
+	table(b, _a, x, z, o) {
+		b.add(cyl$1(.6, .6, .07, 22), pick([
+			"#7a6246",
+			"#6a4a7a",
+			"#4a5a5e"
+		], o), WOOD, {
+			x,
+			y: .78,
+			z
+		}).add(cyl$1(.05, .05, .76, 8), "#3a4048", STEEL, {
+			x,
+			y: .38,
+			z
+		});
+		for (const [dx, dz] of [
+			[-.85, 0],
+			[.85, .1],
+			[0, -.85]
+		]) b.add(cyl$1(.2, .17, .46, 12), "#b5521f", PAINT, {
+			x: x + dx,
+			y: .23,
+			z: z + dz
+		});
+		b.add(cyl$1(.06, .05, .1, 10), "#e8e2d0", CERAMIC, {
+			x: x + .2,
+			y: .86,
+			z: z + .1
+		});
+	},
+	bench(b, _a, x, z) {
+		b.add(rbox$1(1.8, .1, .5, .03), "#7a6246", WOOD, {
+			x,
+			y: .48,
+			z
+		});
+		for (const s of [-.7, .7]) b.add(rbox$1(.1, .46, .45, .02), "#3a4048", STEEL, {
+			x: x + s,
+			y: .23,
+			z
+		});
+	},
+	chair(b, _a, x, z) {
+		b.add(rbox$1(.55, .07, .5, .02), "#6a4a2c", WOOD, {
+			x,
+			y: .46,
+			z
+		}).add(rbox$1(.55, .6, .06, .02), "#6a4a2c", WOOD, {
+			x,
+			y: .8,
+			z: z - .24
+		});
+		for (const [dx, dz] of [
+			[-1, -1],
+			[1, -1],
+			[-1, 1],
+			[1, 1]
+		]) b.add(cyl$1(.025, .025, .45, 6), "#3a4048", STEEL, {
+			x: x + dx * .23,
+			y: .22,
+			z: z + dz * .2
+		});
+	},
+	phone(b, a, x, z) {
+		b.add(rbox$1(.9, 2.3, .8, .05), "#2f6f78", PAINT, {
+			x,
+			y: 1.15,
+			z: z - .1
+		}).add(rbox$1(.66, 1.3, .1, .02), "#0f1a22", [
+			.1,
+			.2,
+			0,
+			0
+		], {
+			x,
+			y: 1.35,
+			z: z + .28
+		}).add(rbox$1(.26, .4, .14, .03), "#1c1e22", STEEL, {
+			x,
+			y: 1.3,
+			z: z + .36
+		}).add(rbox$1(.07, .3, .07, .02), "#15171b", RUBBER, {
+			x: x - .17,
+			y: 1.32,
+			z: z + .42
+		});
+		text(a, "PHONE", x, 2.2, z + .32, {
+			c: 0,
+			r: 0,
+			first: true,
+			color: "#8fe6ff"
+		}, .8, .24);
+	},
+	/** A big public screen. */
+	screen(b, a, x, z, o) {
+		for (const s of [-1, 1]) b.add(cyl$1(.07, .07, 3.2, 8), "#3a4048", STEEL, {
+			x: x + s * 1.1,
+			y: 1.6,
+			z
+		});
+		b.add(rbox$1(3, 1.7, .2, .05), "#15171b", STEEL, {
+			x,
+			y: 2.6,
+			z
+		}).add(rbox$1(2.8, 1.5, .04, .03), o.tint ?? "#24507a", glow(.8), {
+			x,
+			y: 2.6,
+			z: z + .12
+		});
+		a.group.add(halo(5, "#1d4a72", x, 2.4, z + .7));
+		if (o.text) text(a, o.text, x, 2.6, z + .17, {
+			...o,
+			box: false
+		}, 2.6, .7, 1.4);
+	},
+	van(b, _a, x, z, o) {
+		if (!o.first) return;
+		const X = x + 1;
+		const Z = z + .9;
+		b.add(rbox$1(4, 1.9, 2, .25), "#d8dde4", PAINT, {
+			x: X,
+			y: 1.45,
+			z: Z
+		}).add(rbox$1(1.2, 1.2, 1.9, .25), "#c4cad3", PAINT, {
+			x: X + 2.3,
+			y: 1.05,
+			z: Z
+		}).add(rbox$1(4.02, .28, 2.04, .05), "#e14a7d", PAINT, {
+			x: X,
+			y: 1.2,
+			z: Z
+		}).add(rbox$1(.06, .6, 1.5, .03), "#26333f", [
+			.1,
+			.3,
+			0,
+			0
+		], {
+			x: X + 2.72,
+			y: 1.35,
+			z: Z,
+			rz: .2
+		});
+		for (const [dx, dz] of [
+			[-1.3, .95],
+			[1.9, .95],
+			[-1.3, -.95],
+			[1.9, -.95]
+		]) b.add(ring$1(.34, .15, 18), "#16171b", RUBBER, {
+			x: X + dx,
+			y: .42,
+			z: Z + dz
+		});
+		for (const dz of [-.6, .6]) b.add(rbox$1(.05, .16, .26, .03), "#fff3cf", glow(5), {
+			x: X + 2.92,
+			y: .85,
+			z: Z + dz
+		});
+	},
+	pillar(b, _a, x, z) {
+		b.add(rbox$1(1.5, 5, 1.5, .1), "#6a6660", [
+			.8,
+			0,
+			0,
+			1
+		], {
+			x,
+			y: 2.5,
+			z
+		}).add(rbox$1(1.56, .3, 1.56, .04), "#c79a1c", PAINT, {
+			x,
+			y: .4,
+			z
+		});
+	},
+	tarp(b, _a, x, z, o) {
+		for (const s of [-1, 1]) b.add(cyl$1(.04, .04, 2.6, 8), "#4a4f58", STEEL, {
+			x: x + s * .9,
+			y: 1.3,
+			z
+		});
+		b.add(rbox$1(2.1, .05, 2, .02), pick([
+			"#2f6f78",
+			"#8a5a2a",
+			"#5a4a6a"
+		], o), CLOTH$1, {
+			x,
+			y: 2.62,
+			z,
+			rx: .1,
+			rz: .06
+		});
+	},
+	shelf(b, _a, x, z, o) {
+		b.add(rbox$1(1.7, 1.9, .5, .03), "#4a3a2c", WOOD, {
+			x,
+			y: .95,
+			z: z - .4
+		});
+		for (let i = 0; i < 12; i++) b.add(rbox$1(.24, .3, .3, .03), pick([
+			"#8a9a3a",
+			"#c9702c",
+			"#5a6a8a",
+			"#a8a08a"
+		], {
+			...o,
+			c: o.c + i
+		}), PAINT, {
+			x: x - .62 + i % 4 * .41,
+			y: .45 + Math.floor(i / 4) * .56,
+			z: z - .18
+		});
+	},
+	/** Substation: a humming grey box with fins and three insulators. */
+	transformer(b, a, x, z, o) {
+		if (!o.first) return;
+		const X = x + (o.big ? 1 : 0);
+		const Z = z + (o.big ? 1 : 0);
+		const k = o.big ? 1.6 : 1;
+		b.add(rbox$1(1.7 * k, 1.7 * k, 1.4 * k, .08), "#6a7480", PAINT, {
+			x: X,
+			y: .95 * k,
+			z: Z
+		});
+		for (let i = 0; i < 7; i++) for (const s of [-1, 1]) b.add(rbox$1(.06, 1.3 * k, .24, .02), "#5a636e", PAINT, {
+			x: X - .7 * k + i * .23 * k,
+			y: .9 * k,
+			z: Z + s * .8 * k
+		});
+		for (let i = 0; i < 3; i++) {
+			for (let j = 0; j < 4; j++) b.add(cyl$1(.13 - j * .015, .16 - j * .015, .09, 14), "#a8623c", CERAMIC, {
+				x: X - .5 * k + i * .5 * k,
+				y: 1.85 * k + j * .13,
+				z: Z
+			});
+			b.add(ball$1(.06, 8), o.dead ? "#5a636e" : "#7fe8ff", o.dead ? STEEL : glow(2.4), {
+				x: X - .5 * k + i * .5 * k,
+				y: 1.85 * k + .56,
+				z: Z
+			});
+		}
+		b.add(rbox$1(.5, .35, .04, .02), "#ffc75a", PAINT, {
+			x: X,
+			y: 1.1 * k,
+			z: Z + .95 * k
+		});
+		if (!o.dead) a.group.add(halo(3, "#1d4a5a", X, 2.3 * k, Z + .4));
+	},
+	pylon(b, _a, x, z) {
+		for (const [dx, dz] of [
+			[-1, -1],
+			[1, -1],
+			[-1, 1],
+			[1, 1]
+		]) b.add(cyl$1(.05, .07, 5.4, 8), "#7d828c", STEEL, {
+			x: x + dx * .55,
+			y: 2.6,
+			z: z + dz * .55,
+			rz: dx * .08,
+			rx: -dz * .08
+		});
+		for (let i = 0; i < 4; i++) b.add(rbox$1(1.3 - i * .2, .06, .06, .02), "#7d828c", STEEL, {
+			x,
+			y: .8 + i * 1.2,
+			z: z + .5 - i * .08
+		});
+		b.add(rbox$1(3, .1, .1, .02), "#7d828c", STEEL, {
+			x,
+			y: 4.9,
+			z
+		});
+	},
+	cabinet(b, a, x, z, o) {
+		b.add(rbox$1(1.2, 1.9, .7, .05), o.paint ?? "#5b6a5e", PAINT, {
+			x,
+			y: .95,
+			z
+		}).add(rbox$1(.9, .5, .04, .02), "#101820", [
+			.1,
+			.2,
+			0,
+			0
+		], {
+			x,
+			y: 1.35,
+			z: z + .36
+		});
+		for (let i = 0; i < 3; i++) b.add(ball$1(.03, 8), [
+			"#7dffb0",
+			"#ffb347",
+			"#ff5a4a"
+		][i], glow(2), {
+			x: x - .3 + i * .3,
+			y: .9,
+			z: z + .37
+		});
+		if (o.text) text(a, o.text, x, 1.36, z + .4, {
+			...o,
+			box: false
+		}, .8, .3, 1.4);
+	},
+	console(b, a, x, z, o) {
+		b.add(rbox$1(1.5, .95, .7, .06), o.white ? "#dfe5ea" : "#3a424c", PAINT, {
+			x,
+			y: .48,
+			z
+		}).add(rbox$1(1.4, .6, .08, .03), "#0e1a24", [
+			.1,
+			.2,
+			0,
+			0
+		], {
+			x,
+			y: 1.32,
+			z: z - .2,
+			rx: -.2
+		}).add(rbox$1(1.25, .46, .03, .02), o.tint ?? "#3f8fb0", glow(1), {
+			x,
+			y: 1.33,
+			z: z - .15,
+			rx: -.2
+		});
+		a.group.add(halo(2.4, "#1d4a72", x, 1.4, z + .3));
+		if (o.text) text(a, o.text, x, 1.95, z, o, 1.4, .3);
+	},
+	/** A server rack in a white hall. */
+	rack(b, _a, x, z, o) {
+		b.add(rbox$1(1.8, 2.5, 1.5, .04), o.dark ? "#2a3038" : "#eef2f5", [
+			.25,
+			.05,
+			0,
+			.1
+		], {
+			x,
+			y: 1.25,
+			z
+		}).add(rbox$1(1.6, 2.25, .04, .02), "#141b24", [
+			.1,
+			.3,
+			0,
+			0
+		], {
+			x,
+			y: 1.28,
+			z: z + .76
+		});
+		for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) if ((i * 7 + j * 5 + o.c * 3 + o.r) % 4) b.add(rbox$1(.12, .03, .02, .005), (i + j) % 5 ? "#bfeaff" : "#7dffb0", glow(1.8), {
+			x: x - .6 + j * .3,
+			y: .35 + i * .23,
+			z: z + .785
+		});
+	},
+	plant(b, _a, x, z) {
+		b.add(cyl$1(.34, .26, .55, 18), "#e8ecef", CERAMIC, {
+			x,
+			y: .28,
+			z
+		});
+		for (let i = 0; i < 9; i++) b.add(rbox$1(.12, .95, .03, .03), i % 2 ? "#3f7a4a" : "#5a9a5a", CLOTH$1, {
+			x: x + Math.cos(i * 2.4) * .17,
+			y: .95,
+			z: z + Math.sin(i * 2.4) * .17,
+			rx: Math.sin(i * 2.4) * .45,
+			rz: -Math.cos(i * 2.4) * .45,
+			ry: i
+		});
+	},
+	desk(b, _a, x, z, o) {
+		b.add(rbox$1(1.7, .08, .9, .03), o.white ? "#e8ecef" : "#7a6246", o.white ? CERAMIC : WOOD, {
+			x,
+			y: .78,
+			z
+		});
+		for (const s of [-.75, .75]) b.add(rbox$1(.08, .76, .8, .02), o.white ? "#cfd6de" : "#5a4632", PAINT, {
+			x: x + s,
+			y: .38,
+			z
+		});
+		b.add(rbox$1(.6, .4, .04, .02), "#141b24", STEEL, {
+			x: x - .3,
+			y: 1.06,
+			z: z - .2
+		}).add(rbox$1(.52, .32, .02, .01), "#7fb8d8", glow(.8), {
+			x: x - .3,
+			y: 1.06,
+			z: z - .17
+		});
+		for (let i = 0; i < 3; i++) b.add(rbox$1(.3, .03 + i * .03, .22, .005), "#efe8d6", CLOTH$1, {
+			x: x + .45,
+			y: .84,
+			z: z - .15 + i * .2,
+			ry: i * .3
+		});
+	},
+	bed(b, _a, x, z) {
+		b.add(rbox$1(1, .2, 1.9, .06), "#e8ecef", CLOTH$1, {
+			x,
+			y: .72,
+			z
+		}).add(rbox$1(1, .12, 1.2, .05), "#8fc8d8", CLOTH$1, {
+			x,
+			y: .85,
+			z: z + .3
+		}).add(rbox$1(.7, .14, .36, .06), "#ffffff", CLOTH$1, {
+			x,
+			y: .88,
+			z: z - .68
+		});
+		for (const [dx, dz] of [
+			[-1, -1],
+			[1, -1],
+			[-1, 1],
+			[1, 1]
+		]) b.add(cyl$1(.03, .03, .62, 8), "#aab2bd", CHROME, {
+			x: x + dx * .44,
+			y: .31,
+			z: z + dz * .85
+		});
+		b.add(cyl$1(.02, .02, 1.8, 8), "#aab2bd", CHROME, {
+			x: x + .65,
+			y: .9,
+			z: z - .8
+		}).add(rbox$1(.16, .26, .06, .03), "#bfeaff", glow(.4), {
+			x: x + .65,
+			y: 1.7,
+			z: z - .8
+		});
+	},
+	monitor(b, a, x, z) {
+		b.add(cyl$1(.05, .2, 1.1, 12), "#aab2bd", CHROME, {
+			x,
+			y: .55,
+			z
+		}).add(rbox$1(.7, .5, .14, .04), "#3a424c", PAINT, {
+			x,
+			y: 1.35,
+			z
+		}).add(rbox$1(.58, .38, .02, .01), "#0a2018", [
+			.1,
+			.2,
+			0,
+			0
+		], {
+			x,
+			y: 1.35,
+			z: z + .08
+		}).add(rbox$1(.5, .02, .02, .005), "#5dffa8", glow(2.5), {
+			x,
+			y: 1.35,
+			z: z + .095
+		});
+		a.group.add(halo(1.6, "#1d6a4a", x, 1.35, z + .3));
+	},
+	container(b, a, x, z, o) {
+		if (!o.first && !o.each) return;
+		const w = (o.long ?? 3) * 2 - .2;
+		const X = x + ((o.long ?? 3) - 1);
+		const c = o.paint ?? pick([
+			"#8c3b34",
+			"#2f6f78",
+			"#3a5a8a",
+			"#b5762a",
+			"#5a6a4a"
+		], o);
+		b.add(rbox$1(w, 2.3, 1.85, .05), c, PAINT, {
+			x: X,
+			y: 1.17,
+			z
+		});
+		for (let i = 0; i < Math.round(w / .42); i++) b.add(rbox$1(.12, 2, .06, .02), c, PAINT, {
+			x: X - w / 2 + .25 + i * .42,
+			y: 1.17,
+			z: z + .94
+		});
+		for (const s of [-1, 1]) b.add(rbox$1(.16, 2.34, .16, .02), "#23262c", STEEL, {
+			x: X + s * (w / 2 - .04),
+			y: 1.17,
+			z: z + .88
+		});
+		if (o.text) text(a, o.text, X, 1.4, z + 1.02, {
+			...o,
+			box: false,
+			color: o.color ?? "#e8e2d0"
+		}, 2.6, .6, 1);
+	},
+	bollard(b, _a, x, z) {
+		b.add(cyl$1(.22, .28, .6, 16), "#c79a1c", PAINT, {
+			x,
+			y: .3,
+			z
+		}).add(cyl$1(.3, .22, .14, 16), "#c79a1c", PAINT, {
+			x,
+			y: .62,
+			z
+		}).add(ring$1(.27, .05, 16), "#8a7a5a", CLOTH$1, {
+			x,
+			y: .36,
+			z,
+			rx: Math.PI / 2
+		});
+	},
+	crane(b, a, x, z, o) {
+		if (!o.first) return;
+		for (const [dx, dz] of [
+			[0, 0],
+			[2.4, 0],
+			[0, 2.2],
+			[2.4, 2.2]
+		]) b.add(rbox$1(.36, 6, .36, .04), o.paint ?? "#d9822a", PAINT, {
+			x: x + dx,
+			y: 3,
+			z: z + dz
+		});
+		b.add(rbox$1(3, .5, 2.8, .06), o.paint ?? "#d9822a", PAINT, {
+			x: x + 1.2,
+			y: 6,
+			z: z + 1.1
+		}).add(rbox$1(9, .4, .6, .05), o.paint ?? "#d9822a", PAINT, {
+			x: x + 3.5,
+			y: 6.5,
+			z: z + 1.1
+		}).add(rbox$1(1, .9, 1, .1), "#26333f", [
+			.1,
+			.3,
+			0,
+			0
+		], {
+			x: x + 1.2,
+			y: 5.2,
+			z: z + 2
+		});
+		for (const s of [-.2, .2]) b.add(ball$1(.12, 10), "#ffe2a0", glow(4), {
+			x: x + 1.2 + s * 1.4,
+			y: 5.3,
+			z: z + 2.55
+		});
+		b.add(cable$1([
+			[
+				x + 6.4,
+				6.3,
+				z + 1.1
+			],
+			[
+				x + 6.4,
+				4.4,
+				z + 1.1
+			],
+			[
+				x + 6.4,
+				3.2,
+				z + 1.1
+			]
+		], .03), "#15171b", RUBBER).add(rbox$1(.9, .2, .5, .05), "#23262c", STEEL, {
+			x: x + 6.4,
+			y: 3.1,
+			z: z + 1.1
+		});
+		if (o.text) text(a, o.text, x + 1.2, 6, z + 2.55, o, 1.8, .5);
+	},
+	hooks(b, _a, x, z) {
+		b.add(cyl$1(.05, .05, 2, 8), "#7d828c", STEEL, {
+			x,
+			y: 2.7,
+			z,
+			rz: Math.PI / 2
+		});
+		for (const s of [
+			-.6,
+			0,
+			.6
+		]) b.add(cable$1([[
+			x + s,
+			2.7,
+			z
+		], [
+			x + s,
+			2.1,
+			z
+		]], .02), "#15171b", RUBBER).add(ring$1(.12, .03, 14, Math.PI * 1.4), "#aab2bd", CHROME, {
+			x: x + s,
+			y: 1.98,
+			z
+		}).add(rbox$1(.3, .7, .14, .08), "#b8c8d4", CHROME, {
+			x: x + s,
+			y: 1.5,
+			z
+		});
+	},
+	pump(b, a, x, z, o) {
+		b.add(cyl$1(.6, .66, 1.1, 22), "#3b5a3e", PAINT, {
+			x,
+			y: .55,
+			z
+		}).add(cyl$1(.45, .55, .3, 22), "#8a6a22", PAINT, {
+			x,
+			y: 1.22,
+			z
+		}).add(cyl$1(.2, .2, 1.7, 14), "#5b6a5e", STEEL, {
+			x,
+			y: .55,
+			z,
+			rz: Math.PI / 2
+		}).add(ring$1(.3, .04, 18), "#a83226", PAINT, {
+			x,
+			y: 1.5,
+			z,
+			rx: Math.PI / 2
+		});
+		if (o.text) text(a, o.text, x, 1.95, z, o);
+	},
+	valve(b, _a, x, z, o) {
+		b.add(cyl$1(.16, .22, .95, 14), "#5b6a5e", STEEL, {
+			x,
+			y: .48,
+			z
+		}).add(ring$1(.36, .05, 22), o.color ?? "#d6452e", PAINT, {
+			x,
+			y: 1.05,
+			z,
+			rx: Math.PI / 2 - .5
+		}).add(rbox$1(.68, .05, .06, .02), o.color ?? "#d6452e", PAINT, {
+			x,
+			y: 1.05,
+			z,
+			rx: -.5
+		});
+	},
+	pipes(b, _a, x, z) {
+		for (let i = 0; i < 3; i++) b.add(cyl$1(.16, .16, 2, 12), [
+			"#8a5a32",
+			"#5b6a5e",
+			"#8a5a32"
+		][i], STEEL, {
+			x,
+			y: .3 + i * .4,
+			z: z - .4 + i * .1,
+			rz: Math.PI / 2
+		});
+		b.add(ring$1(.2, .05, 14), "#c79a1c", PAINT, {
+			x: x + .4,
+			y: .7,
+			z: z - .3,
+			ry: Math.PI / 2
+		});
+	},
+	net(b, _a, x, z) {
+		for (let i = 0; i < 6; i++) b.add(ring$1(.5 - i * .05, .06, 16), i % 2 ? "#3f6a5a" : "#2f5a4a", CLOTH$1, {
+			x: x + i % 3 * .12 - .1,
+			y: .08 + i * .09,
+			z: z + i % 2 * .1,
+			rx: Math.PI / 2,
+			ry: i * .4
+		});
+		b.add(ball$1(.17, 12), "#ff7a2e", PAINT, {
+			x: x + .5,
+			y: .17,
+			z: z + .35
+		});
+	},
+	ice(b, _a, x, z, o) {
+		for (let i = 0; i < 5; i++) b.add(rbox$1(.7 - i * .08, .6 + i * .37 % .6, .6, .08), "#bfe6f4", [
+			.08,
+			.1,
+			.12,
+			0
+		], {
+			x: x + Math.cos(i * 2.3 + o.c) * .45,
+			y: .3 + i * .1,
+			z: z + Math.sin(i * 2.3 + o.r) * .45,
+			ry: i,
+			rz: .2 * (i - 2)
+		});
+	},
+	hatch(b, _a, x, z) {
+		b.add(cyl$1(.95, .95, .08, 30, .02), "#30343c", STEEL, {
+			x,
+			y: .05,
+			z
+		}).add(ring$1(.95, .07, 30), "#c79a1c", PAINT, {
+			x,
+			y: .07,
+			z,
+			rx: Math.PI / 2
+		});
+	},
+	exit(b, a, x, z, o) {
+		b.add(rbox$1(1.9, .06, 1.9, .02), "#1d2026", STEEL, {
+			x,
+			y: .02,
+			z
+		}).add(ring$1(.62, .05, 26), o.glow ?? "#ffc75a", glow(1.6), {
+			x,
+			y: .07,
+			z,
+			rx: Math.PI / 2
+		});
+		if (o.text) text(a, o.text, x, 2.1, z, o, 1.9, .42);
+	},
+	signpost(b, a, x, z, o) {
+		b.add(cyl$1(.05, .05, 2, 8), "#5b626e", STEEL, {
+			x,
+			y: 1,
+			z
+		});
+		text(a, o.text ?? "", x, 2, z + .08, o, 2, .6);
+	},
+	neon(_b, a, x, z, o) {
+		a.group.add(sign({
+			text: o.text,
+			sub: o.sub,
+			color: o.color ?? "#ff4fa0",
+			w: o.w ?? 2.6,
+			h: o.h ?? .8
+		}, x, o.y ?? 2.3, z + (o.dz ?? 1.12), o.k ?? 2));
+		a.group.add(halo(4, o.halo ?? "#5a1a3a", x, o.y ?? 2.3, z + 1.2));
+	},
+	sofa(b, _a, x, z) {
+		b.add(rbox$1(1.8, .42, .85, .1), "#7a4a3a", CLOTH$1, {
+			x,
+			y: .3,
+			z
+		}).add(rbox$1(1.8, .6, .24, .1), "#7a4a3a", CLOTH$1, {
+			x,
+			y: .72,
+			z: z - .36
+		});
+		for (const s of [-.84, .84]) b.add(rbox$1(.22, .62, .85, .08), "#6a3f32", CLOTH$1, {
+			x: x + s,
+			y: .4,
+			z
+		});
+	},
+	stamp(b, a, x, z, o) {
+		PROPS.desk(b, a, x, z, o);
+		b.add(cyl$1(.05, .07, .16, 12), "#6a3f22", WOOD, {
+			x: x + .1,
+			y: .9,
+			z: z + .2
+		}).add(rbox$1(.5, .12, .5, .02), "#b8452f", PAINT, {
+			x: x - .55,
+			y: .88,
+			z: z + .2
+		});
+	},
+	wreck(b, _a, x, z, o) {
+		for (let i = 0; i < 7; i++) b.add(rbox$1(.5 + i % 3 * .2, .16, .4, .04), pick([
+			"#c9ced6",
+			"#8a8f99",
+			"#5a636e"
+		], {
+			...o,
+			c: o.c + i
+		}), PAINT, {
+			x: x + Math.cos(i * 1.7) * .5,
+			y: .1 + i * .09,
+			z: z + Math.sin(i * 2.1) * .45,
+			ry: i,
+			rz: .3 * (i % 3 - 1)
+		});
+	}
+};
+// src/arenas.ts
+/** Places to fight in, one per kind of area. Same size and same walls as the storm drain, so the cameras already fit. Built the first time they are needed. */
+var DULL = [
+	.62,
+	.05,
+	0,
+	1
+];
+var LOOKS = {
+	market: {
+		wall: "#4d4a4c",
+		post: "#3b3533",
+		stuff: DULL,
+		floor: "#54463a",
+		shine: [
+			.55,
+			.04,
+			0,
+			1
+		],
+		lamp: "#ffc06a",
+		halo: "#7a4a16",
+		rim: "#ffb066",
+		sign: ["LOW ROW", "NO COOKING. NO SLEEPING. NO OPEN WIRES."],
+		hemi: "#b8a392",
+		key: "#ffd9b0",
+		props: [
+			[
+				"stall",
+				-7.2,
+				-7,
+				{
+					goods: "fish",
+					text: "EEL"
+				}
+			],
+			[
+				"stall",
+				-1.6,
+				-7.2,
+				{ goods: "mix" }
+			],
+			[
+				"crate",
+				4.4,
+				-7.2
+			],
+			[
+				"barrel",
+				6.8,
+				-6.8
+			],
+			[
+				"lamp",
+				9.2,
+				-6.6
+			],
+			[
+				"crate",
+				-9.6,
+				3
+			],
+			[
+				"net",
+				9.4,
+				2
+			]
+		]
+	},
+	hall: {
+		wall: "#8f9aa6",
+		post: "#6f7a86",
+		stuff: [
+			.3,
+			.05,
+			0,
+			.1
+		],
+		floor: "#7f8a96",
+		shine: [
+			.14,
+			.06,
+			0,
+			.12
+		],
+		lamp: "#dff6ff",
+		halo: "#2f6a80",
+		rim: "#bfeaff",
+		sign: ["AISLE 11", "PLEASE KEEP YOUR HANDS WARM"],
+		hemi: "#8fa6bc",
+		key: "#dcecff",
+		props: [
+			[
+				"rack",
+				-8,
+				-7.2
+			],
+			[
+				"rack",
+				-6,
+				-7.2
+			],
+			[
+				"rack",
+				-4,
+				-7.2
+			],
+			[
+				"rack",
+				4,
+				-7.2
+			],
+			[
+				"rack",
+				6,
+				-7.2
+			],
+			[
+				"rack",
+				8,
+				-7.2
+			],
+			[
+				"rack",
+				-9.6,
+				1
+			],
+			[
+				"rack",
+				9.6,
+				1
+			],
+			[
+				"plant",
+				1.8,
+				-7.4
+			]
+		]
+	},
+	ship: {
+		wall: "#6b4a3e",
+		post: "#4a332b",
+		stuff: [
+			.6,
+			.6,
+			0,
+			1
+		],
+		floor: "#5a4038",
+		shine: [
+			.5,
+			.4,
+			0,
+			1
+		],
+		lamp: "#8fd0ff",
+		halo: "#23506e",
+		rim: "#8fd0ff",
+		sign: ["HOLD 3", "KEEP CLOSED. KEEP COLD."],
+		hemi: "#93a9c0",
+		key: "#cfe6ff",
+		props: [
+			[
+				"pipes",
+				-7,
+				-7.4
+			],
+			[
+				"ice",
+				-4,
+				-7
+			],
+			[
+				"barrel",
+				3,
+				-7.2
+			],
+			[
+				"ice",
+				5.4,
+				-7.2
+			],
+			[
+				"pump",
+				8,
+				-7
+			],
+			[
+				"ice",
+				-9.6,
+				2.6
+			],
+			[
+				"crate",
+				9.6,
+				3
+			]
+		]
+	},
+	dock: {
+		wall: "#7a3a2c",
+		post: "#2f5a72",
+		stuff: [
+			.55,
+			.35,
+			0,
+			1
+		],
+		floor: "#3b4450",
+		shine: [
+			.35,
+			.05,
+			0,
+			.8
+		],
+		lamp: "#ffb469",
+		halo: "#7a4a16",
+		rim: "#8fb8ff",
+		sign: ["BERTH 40", "ALL CONTAINERS MAY BE OPENED. BY US."],
+		hemi: "#8fa3c4",
+		key: "#dbe7ff",
+		props: [
+			[
+				"bollard",
+				-7,
+				-7.2
+			],
+			[
+				"crate",
+				-4.6,
+				-7.2
+			],
+			[
+				"barrel",
+				2.6,
+				-7.2
+			],
+			[
+				"lamp",
+				6,
+				-7
+			],
+			[
+				"crate",
+				8.6,
+				-6.8
+			],
+			[
+				"bollard",
+				9.4,
+				3
+			],
+			[
+				"barrel",
+				-9.4,
+				2.4
+			]
+		]
+	}
+};
+var sets = /* @__PURE__ */ new Map();
+function build$1(name) {
+	const k = LOOKS[name];
+	const g = new Group();
+	const b = new PropBuilder();
+	b.add(rbox$1(26, .3, 26, .02), k.floor, k.shine, {
+		y: -.17,
+		z: 2
+	});
+	for (let i = -6; i <= 6; i++) b.add(rbox$1(.03, .012, 24, .003), "#1b1d22", DULL, {
+		x: i * 2,
+		y: -.012,
+		z: 2
+	});
+	for (let i = -3; i <= 3; i++) {
+		const wall = name === "dock" && i % 2 ? "#2f5a72" : k.wall;
+		b.add(rbox$1(3.9, 7, 1, .08), wall, k.stuff, {
+			x: i * 4,
+			y: 3.5,
+			z: -9.5
+		}).add(rbox$1(.6, 7.4, 1.4, .08), k.post, k.stuff, {
+			x: i * 4 + 2,
+			y: 3.7,
+			z: -9.3
+		}).add(rbox$1(3.9, 7, 1, .08), wall, k.stuff, {
+			x: i * 4,
+			y: 3.5,
+			z: 13
+		});
+		for (const s of [-1, 1]) b.add(rbox$1(1, 7, 3.9, .08), wall, k.stuff, {
+			x: s * 11.6,
+			y: 3.5,
+			z: i * 4 + 2
+		}).add(rbox$1(1.4, 7.4, .6, .08), k.post, k.stuff, {
+			x: s * 11.4,
+			y: 3.7,
+			z: i * 4
+		});
+		if (name === "dock") for (let j = -4; j <= 4; j++) b.add(rbox$1(.1, 6.4, .1, .02), wall, k.stuff, {
+			x: i * 4 + j * .42,
+			y: 3.4,
+			z: -8.95
+		});
+	}
+	for (const y of name === "hall" ? [] : [4.6, 5.1]) b.add(cyl$1(.13, .13, 23, 12), k.post, STEEL, {
+		y,
+		z: -8.75,
+		rz: Math.PI / 2
+	});
+	for (const x of [
+		-7,
+		.4,
+		7.6
+	]) {
+		b.add(rbox$1(1.5, .12, .14, .04), k.lamp, glow(4.5), {
+			x,
+			y: 5.6,
+			z: -8.85
+		});
+		g.add(halo(5, k.halo, x, 5.4, -8.5));
+	}
+	for (const s of [-1, 1]) for (const z of [-5, 3]) b.add(rbox$1(.14, .12, 1.4, .04), k.lamp, glow(4.5), {
+		x: s * 10.95,
+		y: 4.8,
+		z
+	});
+	const area = {
+		group: g,
+		label: () => {}
+	};
+	k.props.forEach(([p, x, z, o], i) => PROPS[p](b, area, x, z, {
+		...o ?? {},
+		c: i * 3 + 1,
+		r: i,
+		first: true
+	}));
+	b.add(cyl$1(.02, .02, .1, 6), k.post, PAINT, {
+		x: 0,
+		y: -1,
+		z: 0
+	});
+	const m = b.build(k.rim, .12);
+	m.receiveShadow = true;
+	g.add(m, sign({
+		text: k.sign[0],
+		sub: k.sign[1],
+		color: "#d6a531",
+		w: 3.4,
+		h: 1,
+		box: true
+	}, 1.2, 3.9, -8.6, .6));
+	E.app.stage.scene.add(g);
+	return g;
+}
+var arena = (name) => name in LOOKS;
+function hideArenas() {
+	for (const g of sets.values()) g.visible = false;
+}
+function showArena(name) {
+	if (!sets.has(name)) sets.set(name, build$1(name));
+	place("drain");
+	const s = E.app.stage;
+	s.drainSet.visible = s.floor.visible = false;
+	hideArenas();
+	sets.get(name).visible = true;
+	s.hemi.color.set(LOOKS[name].hemi);
+	s.key.color.set(LOOKS[name].key);
+	if (name === "hall") {
+		s.hemi.intensity = .8;
+		s.key.intensity = 1.3;
+		s.lamp.intensity = 16;
+	}
+}
 // src/foes.ts
 /** Enemies that came after the first three: what they look like, how tough they are, and how they attack. */
 var T$1 = E.tables;
@@ -399,6 +1895,97 @@ var tagger = () => {
 	});
 	return q.mark("tipL", "foreL", 0, -.34, .36).mark("tipR", "foreR", 0, -.34, .36).mark("core", "torso", 0, .3, .2).mark("top", "head", 0, .5, 0).build("#ffe08a", .5);
 };
+/** A small refrigerator with legs and a job. They come in a crowd. */
+var reefer = () => {
+	const r = new Rig();
+	r.joint("hips", null, 0, .5, 0).joint("torso", "hips", 0, 0, 0).joint("head", "torso", 0, .86, .04);
+	r.add("torso", rbox$1(.62, .86, .56, .09), "#dfe8ec", PAINT, { y: .44 }).add("torso", rbox$1(.54, .5, .04, .02), "#c9d6de", CERAMIC, {
+		y: .34,
+		z: .28
+	}).add("torso", cyl$1(.018, .018, .3, 8), "#8a8f99", CHROME, {
+		x: .22,
+		y: .36,
+		z: .32
+	}).add("torso", rbox$1(.56, .05, .05, .02), "#8fe6ff", glow(2), {
+		y: .66,
+		z: .27
+	});
+	r.add("head", rbox$1(.4, .2, .34, .06), "#2a3038", STEEL, { y: .1 }).add("head", cyl$1(.05, .05, .04, 12), "#8fe6ff", glow(3), {
+		x: -.09,
+		y: .11,
+		z: .17,
+		rx: Math.PI / 2
+	}).add("head", cyl$1(.05, .05, .04, 12), "#8fe6ff", glow(3), {
+		x: .09,
+		y: .11,
+		z: .17,
+		rx: Math.PI / 2
+	});
+	r.both((s, n) => {
+		r.joint(`arm${n}`, "torso", s * .36, .62, 0).joint(`fore${n}`, `arm${n}`, 0, -.24, 0).joint(`leg${n}`, "hips", s * .18, 0, 0).joint(`foot${n}`, `leg${n}`, 0, -.24, 0);
+		r.add(`arm${n}`, cyl$1(.045, .045, .24, 10), "#8a8f99", CHROME, { y: -.12 }).add(`fore${n}`, rbox$1(.13, .26, .15, .04), "#5aa0c0", PAINT, { y: -.14 }).add(`fore${n}`, cyl$1(.05, .03, .14, 10), "#cfeeff", glow(1.2), { y: -.32 });
+		r.add(`leg${n}`, cyl$1(.05, .05, .24, 10), "#8a8f99", CHROME, { y: -.12 }).add(`foot${n}`, rbox$1(.17, .12, .28, .04), "#2a3038", RUBBER, {
+			y: -.18,
+			z: .04
+		});
+	});
+	return r.mark("tipL", "foreL", 0, -.4, 0).mark("tipR", "foreR", 0, -.4, 0).mark("core", "torso", 0, .44, .2).mark("top", "head", 0, .4, 0).build("#bfeaff", .5);
+};
+/** The dock robots. Not enemies: they lift things, and they'd like to go on knowing how. */
+var loader = (paint, trim, eye, mark = "") => () => {
+	const r = new Rig();
+	r.joint("hips", null, 0, .72, 0).joint("torso", "hips", 0, .16, 0).joint("head", "torso", 0, .86, .12);
+	r.add("hips", rbox$1(.62, .24, .46, .08), "#2a3038", STEEL).add("torso", rbox$1(.95, .8, .62, .12), paint, PAINT, { y: .4 }).add("torso", rbox$1(.97, .13, .64, .04), trim, PAINT, { y: .14 }).add("torso", rbox$1(.5, .52, .05, .03), "#e8e2d0", CERAMIC, {
+		x: 0,
+		y: .46,
+		z: .32
+	});
+	for (let i = 0; i < 6; i++) r.add("torso", rbox$1(.3 + i * 7 % 4 * .035, .018, .01, .002), "#4a4640", RUBBER, {
+		x: -.03,
+		y: .66 - i * .075,
+		z: .35
+	});
+	r.add("torso", cyl$1(.05, .06, .5, 12), "#23262c", STEEL, {
+		x: -.36,
+		y: .98,
+		z: -.18
+	});
+	r.add("head", rbox$1(.5, .28, .38, .08), trim, PAINT, { y: .12 }).add("head", rbox$1(.4, .12, .03, .02), "#0e1a24", STEEL, {
+		y: .13,
+		z: .2
+	});
+	for (const s of [-1, 1]) r.add("head", ball$1(.045, 12), eye, glow(2.6), {
+		x: s * .1,
+		y: .13,
+		z: .21
+	}).add("head", rbox$1(.03, .2, .03, .01), "#2a3038", STEEL, {
+		x: s * .27,
+		y: .24,
+		z: -.05
+	});
+	r.add("head", cyl$1(.24, .27, .1, 18), mark || "#f2c230", PAINT, { y: .3 }).add("head", cyl$1(.32, .32, .025, 18), mark || "#f2c230", PAINT, {
+		y: .26,
+		z: .03
+	});
+	r.both((s, n) => {
+		r.joint(`arm${n}`, "torso", s * .6, .62, 0).joint(`fore${n}`, `arm${n}`, s * .03, -.38, 0).joint(`leg${n}`, "hips", s * .24, -.06, 0).joint(`foot${n}`, `leg${n}`, 0, -.3, 0);
+		r.add(`arm${n}`, ball$1(.15, 14), trim, PAINT).add(`arm${n}`, cyl$1(.08, .08, .36, 12), "#8a8f99", CHROME, { y: -.19 }).add(`fore${n}`, rbox$1(.2, .4, .22, .06), paint, PAINT, { y: -.19 });
+		for (const k of [-1, 1]) r.add(`fore${n}`, rbox$1(.05, .05, .42, .015), "#c9ced6", CHROME, {
+			x: k * .06,
+			y: -.42,
+			z: .14
+		});
+		r.add(`leg${n}`, cyl$1(.1, .09, .3, 12), "#2a3038", STEEL, { y: -.14 }).add(`foot${n}`, rbox$1(.28, .26, .5, .06), paint, PAINT, {
+			y: -.2,
+			z: .06
+		});
+	});
+	r.add("foreL", rbox$1(.05, .12, .08, .02), "#c98a5a", RUBBER, {
+		x: -.13,
+		y: -.1
+	});
+	return r.mark("tipL", "foreL", 0, -.4, .3).mark("tipR", "foreR", 0, -.4, .3).mark("core", "torso", 0, .4, .2).mark("top", "head", 0, .6, 0).mark("face", "head", 0, .13, .2).build("#ffd9a0", .4);
+};
 /** OCTET: eight mismatched voices in one frame. Only two of them ever play at once. */
 var octet = () => {
 	const r = new Rig();
@@ -466,7 +2053,8 @@ Object.assign(T$1.robots, {
 	badge,
 	icebreaker,
 	tagger,
-	octet
+	octet,
+	reefer
 });
 Object.assign(T$1.foes, {
 	drone: {
@@ -502,6 +2090,14 @@ Object.assign(T$1.foes, {
 		guard: 5,
 		reach: 2.8
 	},
+	reefer: {
+		kind: "reefer",
+		name: "Maintenance Unit",
+		hull: 190,
+		output: 36,
+		guard: 6,
+		reach: 1.9
+	},
 	octet: {
 		kind: "octet",
 		name: "OCTET",
@@ -513,6 +2109,12 @@ Object.assign(T$1.foes, {
 	}
 });
 Object.assign(T$1.body, {
+	reefer: {
+		r: .5,
+		h: 1.6,
+		w: .8,
+		t: 1.9
+	},
 	drone: {
 		r: .7,
 		h: 2.2,
@@ -545,6 +2147,7 @@ Object.assign(T$1.body, {
 	}
 });
 Object.assign(T$1.lead, {
+	reefer: .28,
 	drone: .32,
 	badge: .32,
 	icebreaker: .36,
@@ -552,6 +2155,7 @@ Object.assign(T$1.lead, {
 	octet: .29
 });
 Object.assign(T$1.tough, {
+	reefer: 1,
 	drone: 1.1,
 	badge: .8,
 	icebreaker: .6,
@@ -714,6 +2318,35 @@ T$1.moves.tagger = [
 			p: 1.3
 		}],
 		power: .9
+	}
+];
+T$1.moves.reefer = [
+	{
+		id: "door",
+		name: "Close the Door",
+		make: () => [{ g: 3 }, { g: 1.5 }],
+		power: .7
+	},
+	{
+		id: "four",
+		name: "Four Degrees",
+		far: true,
+		make: () => [{
+			g: 3.5,
+			k: "shot",
+			fly: .9
+		}],
+		power: .9
+	},
+	{
+		id: "defrost",
+		name: "Defrost",
+		arrive: 1.1,
+		make: () => [{
+			g: 5,
+			hold: .9
+		}],
+		power: 1.05
 	}
 ];
 T$1.moves.octet = [
@@ -4828,7 +6461,7 @@ var SKIN = [
 	.025,
 	0
 ];
-var CLOTH$1 = [
+var CLOTH = [
 	.88,
 	0,
 	0,
@@ -4867,7 +6500,7 @@ var TAPE = [
 var later = () => {
 	for (const [k, s] of [
 		[1, SKIN],
-		[2, CLOTH$1],
+		[2, CLOTH],
 		[3, SHELL],
 		[4, LEATHER],
 		[5, HAIR],
@@ -6391,7 +8024,7 @@ function legs(b, q, cloth, fat, cuff0, m) {
 			rows: 34,
 			seg: 24,
 			bend: both(folds(knee - .02, .07, .0042, s), folds(-L + cuff + .03, .06, .006, s * 2), folds(-.08, .08, .0035, 3))
-		}), cloth, CLOTH$1).tint(`leg${n}`, (x, y, _z, c) => dim(c, (.72 + .28 * ease(-.05, .07, s * x + .02)) * mix(.62, 1, ease(-L + cuff, -L + cuff + .3, y)) * (1 - .3 * ease(-.08, .02, y)))).blend(`foot${n}`, (_x, y) => ease(q.hips - .03 + knee + .055, q.hips - .03 + knee - .055, y));
+		}), cloth, CLOTH).tint(`leg${n}`, (x, y, _z, c) => dim(c, (.72 + .28 * ease(-.05, .07, s * x + .02)) * mix(.62, 1, ease(-L + cuff, -L + cuff + .3, y)) * (1 - .3 * ease(-.08, .02, y)))).blend(`foot${n}`, (_x, y) => ease(q.hips - .03 + knee + .055, q.hips - .03 + knee - .055, y));
 	});
 	b.put("hips", loft([
 		[
@@ -6434,7 +8067,7 @@ function legs(b, q, cloth, fat, cuff0, m) {
 			0,
 			2.4
 		]
-	], { rows: 10 }), cloth, CLOTH$1).tint("hips", (_x, y, _z, c) => dim(c, mix(.68, .9, ease(-.1, .06, y))));
+	], { rows: 10 }), cloth, CLOTH).tint("hips", (_x, y, _z, c) => dim(c, mix(.68, .9, ease(-.1, .06, y))));
 }
 function boots(b, q, leather, sole, lace, tall, m) {
 	b.r.both((s, n) => {
@@ -6632,7 +8265,7 @@ function boots(b, q, leather, sole, lace, tall, m) {
 				g + .112 - i * .008,
 				.058 + i * .019
 			]
-		], .0034), lace, CLOTH$1);
+		], .0034), lace, CLOTH);
 	});
 }
 /** A whole sleeve, from inside the shoulder to the cuff. */
@@ -6823,7 +8456,7 @@ var ballcap = (color, badge) => (b) => {
 	], {
 		rows: 22,
 		seg: 48
-	}), color, CLOTH$1, at).tint("head", (x, _y, z, c) => dim(c, 1 - .22 * exp(-((sin$1(Math.atan2(x, z - HZ) * 3) / .07) ** 2))));
+	}), color, CLOTH, at).tint("head", (x, _y, z, c) => dim(c, 1 - .22 * exp(-((sin$1(Math.atan2(x, z - HZ) * 3) / .07) ** 2))));
 	const bill = (y, up) => sheet(Array.from({ length: 12 }, (_, i) => Array.from({ length: 25 }, (_, j) => {
 		const u = (up ? -1 : 1) * (j / 12 - 1);
 		const v = i / 11;
@@ -6834,7 +8467,7 @@ var ballcap = (color, badge) => (b) => {
 			.036 + w * .084 + v * .07 * w ** .8
 		];
 	})), false);
-	b.put("head", bill(.003, true), color, CLOTH$1, at).put("head", bill(-.0025, false), color, CLOTH$1, at).tint("head", (_x, _y, _z, c) => dim(c, .6)).put("head", cable(Array.from({ length: 19 }, (_, j) => {
+	b.put("head", bill(.003, true), color, CLOTH, at).put("head", bill(-.0025, false), color, CLOTH, at).tint("head", (_x, _y, _z, c) => dim(c, .6)).put("head", cable(Array.from({ length: 19 }, (_, j) => {
 		const u = j / 9 - 1;
 		const w = Math.sqrt(max$1(0, 1 - (u * .92) ** 2));
 		return [
@@ -6842,8 +8475,8 @@ var ballcap = (color, badge) => (b) => {
 			-.012 - .02 * u * u,
 			.036 + w * .084 + .07 * w ** .8
 		];
-	}), .0032), color, CLOTH$1, at);
-	b.put("head", ball(.007, 10), color, CLOTH$1, {
+	}), .0032), color, CLOTH, at);
+	b.put("head", ball(.007, 10), color, CLOTH, {
 		y: .31,
 		z: -.0020000000000000018,
 		sy: .6
@@ -6921,7 +8554,7 @@ var hood = (color, lining) => (b) => {
 		...o,
 		grow: -.004,
 		inside: true
-	}), lining, CLOTH$1, at).tint("head", (_x, _y, _z, c) => dim(c, .55));
+	}), lining, CLOTH, at).tint("head", (_x, _y, _z, c) => dim(c, .55));
 	for (const s of [-1, 1]) b.put("head", cable(Array.from({ length: 24 }, (_, i) => {
 		const y = mix(-.158, .158, i / 23);
 		const [, w, d, , z, n] = cutAt(cuts, y);
@@ -7204,7 +8837,7 @@ var peaked = (color, band, badge) => (b) => {
 		bend: (p, a) => {
 			p[1] -= .012 * max$1(0, -cos(a)) * ease(.05, .09, p[1]);
 		}
-	}), color, CLOTH$1, at).put("head", loft([[
+	}), color, CLOTH, at).put("head", loft([[
 		-.01,
 		.1035,
 		.1215
@@ -7216,7 +8849,7 @@ var peaked = (color, band, badge) => (b) => {
 		rows: 3,
 		seg: 48,
 		caps: false
-	}), band, CLOTH$1, at);
+	}), band, CLOTH, at);
 	brim(b, at, "#15161a", PLASTIC, .082, .05, .04, .024);
 	b.put("head", rbox(.03, .018, .006, .003), badge, CHROME, {
 		y: .23099999999999998,
@@ -7307,7 +8940,7 @@ var bob = (color) => (b, f) => {
 	}).tint("head", (_x, _y, _z, c) => dim(c, .45));
 };
 /** A jacket worn open over whatever is underneath, with a turned-down collar. */
-function jacket(b, q, color, edge, st = CLOTH$1, gap = .3) {
+function jacket(b, q, color, edge, st = CLOTH, gap = .3) {
 	const k = q.sx / .178;
 	const cuts = [
 		[
@@ -7445,7 +9078,7 @@ var bun = (color, band) => (b, f) => {
 		y: .308,
 		z: -.037000000000000005,
 		sy: .85
-	}).put("head", ring(.03, .008, 18), band, CLOTH$1, {
+	}).put("head", ring(.03, .008, 18), band, CLOTH, {
 		y: .28600000000000003,
 		z: -.027,
 		rx: PI$1 / 2 - .35
@@ -7462,7 +9095,7 @@ var puffs = (color, band) => (b, f) => {
 			z: -.012 + r(3) * .04
 		});
 	}
-	for (const s of [-1, 1]) b.put("head", ring(.026, .008, 16), band, CLOTH$1, {
+	for (const s of [-1, 1]) b.put("head", ring(.026, .008, 16), band, CLOTH, {
 		x: s * .082,
 		y: .23399999999999999,
 		z: -.010000000000000002,
@@ -7520,7 +9153,7 @@ var bandana = (color, dots) => (b) => {
 	], {
 		rows: 16,
 		seg: 40
-	}), color, CLOTH$1, {
+	}), color, CLOTH, {
 		y: .203,
 		z: .009999999999999998,
 		rx: -.16
@@ -7531,7 +9164,7 @@ var bandana = (color, dots) => (b) => {
 			.75
 		], dots ? .7 : 0);
 	});
-	b.put("head", ball(.02, 12), color, CLOTH$1, {
+	b.put("head", ball(.02, 12), color, CLOTH, {
 		y: .188,
 		z: -.112
 	}).put("head", strap([
@@ -7550,7 +9183,7 @@ var bandana = (color, dots) => (b) => {
 			.088,
 			-.12200000000000001
 		]
-	], .014, .003, 12), color, CLOTH$1).put("head", strap([
+	], .014, .003, 12), color, CLOTH).put("head", strap([
 		[
 			-.004,
 			.188,
@@ -7566,7 +9199,7 @@ var bandana = (color, dots) => (b) => {
 			.073,
 			-.128
 		]
-	], .014, .003, 12), color, CLOTH$1);
+	], .014, .003, 12), color, CLOTH);
 };
 /** A green eyeshade, for close work under a bad lamp. */
 var eyeshade = (color) => (b) => {
@@ -7649,7 +9282,7 @@ var mask = (color, down = false) => (b, f) => {
 			p[1] - (down ? .022 : 0),
 			HZ + (p[2] - HZ) * k + .004
 		];
-	})), false), color, CLOTH$1);
+	})), false), color, CLOTH);
 	for (const s of [-1, 1]) b.put("head", cable([
 		[
 			s * .075,
@@ -7666,7 +9299,7 @@ var mask = (color, down = false) => (b, f) => {
 			.168,
 			-.0020000000000000018
 		]
-	], .0016), "#e8e8e8", CLOTH$1);
+	], .0016), "#e8e8e8", CLOTH);
 };
 /** A mouth and nose piece with two filters. */
 var breather = (color, light) => (b, f) => {
@@ -7751,7 +9384,7 @@ var wideHat = (color, band, w = .2) => (b) => {
 	], {
 		rows: 16,
 		seg: 40
-	}), color, CLOTH$1, at).put("head", loft([[
+	}), color, CLOTH, at).put("head", loft([[
 		.004,
 		.1105,
 		.1285
@@ -7763,7 +9396,7 @@ var wideHat = (color, band, w = .2) => (b) => {
 		rows: 1,
 		seg: 40,
 		caps: false
-	}), band, CLOTH$1, at).put("head", loft([
+	}), band, CLOTH, at).put("head", loft([
 		[
 			-.006,
 			.1,
@@ -7790,7 +9423,7 @@ var wideHat = (color, band, w = .2) => (b) => {
 		bend: (p, a) => {
 			p[1] += .012 * cos(a * 2) * ease(.1, w, hypot(p[0], p[2]));
 		}
-	}), color, CLOTH$1, at);
+	}), color, CLOTH, at);
 };
 /** Hair to the shoulders, loose. */
 var long = (color) => (b, f) => {
@@ -7885,14 +9518,14 @@ function apron(b, q, color, stain = 0) {
 			y,
 			(y > -.1 ? .158 : .158 + (-.1 - y) * .06) * Math.sqrt(1 - (u * .62) ** 2) + .004 * sin$1(y * 40 + u * 4)
 		];
-	})), false), color, CLOTH$1).tint("torso", (x, y, _z, c) => {
+	})), false), color, CLOTH).tint("torso", (x, y, _z, c) => {
 		if (stain) toward(c, [
 			.16,
 			.08,
 			.03
 		], stain * max$1(0, sin$1(x * 61 + 2) * sin$1(y * 47 + 1)));
 	}).blend("hips", swing);
-	b.put("torso", rbox(.17, .09, .012, .006), color, CLOTH$1, {
+	b.put("torso", rbox(.17, .09, .012, .006), color, CLOTH, {
 		y: -.09,
 		z: .166
 	}).tint("torso", (_x, _y, _z, c) => dim(c, .8)).blend("hips", swing);
@@ -7917,7 +9550,7 @@ function apron(b, q, color, stain = 0) {
 			.47,
 			-.09
 		]
-	], .011, .004, 20, .4), color, CLOTH$1);
+	], .011, .004, 20, .4), color, CLOTH);
 	b.put("torso", loft([[
 		-.015,
 		.192,
@@ -7936,7 +9569,7 @@ function apron(b, q, color, stain = 0) {
 		rows: 1,
 		seg: 36,
 		caps: false
-	}), color, CLOTH$1);
+	}), color, CLOTH);
 }
 /** A work vest, with rows of whatever this person collects. */
 function vest(b, q, color, rows) {
@@ -7995,7 +9628,7 @@ function vest(b, q, color, rows) {
 		seg: 38,
 		open: .2,
 		caps: false
-	}), color, CLOTH$1);
+	}), color, CLOTH);
 	let i = 0;
 	for (let r = 0; r < 4; r++) for (const s of [-1, 1]) for (let k = 0; k < 3; k++) {
 		const a = s * (.42 + k * .3);
@@ -8006,7 +9639,7 @@ function vest(b, q, color, rows) {
 	}
 }
 /** A long coat, open, down to the knees. */
-function longCoat(b, q, color, edge, st = CLOTH$1) {
+function longCoat(b, q, color, edge, st = CLOTH) {
 	jacket(b, q, color, edge, st, .26);
 	const k = q.sx / .178;
 	const cuts = [
@@ -8053,7 +9686,7 @@ function longCoat(b, q, color, edge, st = CLOTH$1) {
 		caps: false,
 		grow: -.006,
 		inside: true
-	}), edge, CLOTH$1).blend("hips", (_x, y) => ease(jy + .04, jy - .1, y));
+	}), edge, CLOTH).blend("hips", (_x, y) => ease(jy + .04, jy - .1, y));
 }
 /** Smaller all over, but the head not so much. */
 var child = (r, k = .66) => {
@@ -8150,7 +9783,7 @@ function loftShirt(b, color = "#44505a", k = 1) {
 		rows: 40,
 		seg: 40,
 		bend: folds(.02, .09, k < 1 ? .002 : .005, 6)
-	}), color, CLOTH$1).tint("torso", (x, y, _z, c) => dim(c, (1 - .3 * ease(.08, .17, abs(x)) * ease(.36, .2, y)) * mix(.66, 1, ease(-.12, .06, y)))).put("torso", ring(.062, .011, 30), color, CLOTH$1, {
+	}), color, CLOTH).tint("torso", (x, y, _z, c) => dim(c, (1 - .3 * ease(.08, .17, abs(x)) * ease(.36, .2, y)) * mix(.66, 1, ease(-.12, .06, y)))).put("torso", ring(.062, .011, 30), color, CLOTH, {
 		y: .484,
 		z: .001,
 		rx: PI$1 / 2 - .12
@@ -8241,7 +9874,7 @@ function dressMags(b, q) {
 			rows: 2,
 			seg: 22,
 			caps: false
-		}), "#1b1d21", CLOTH$1, { y: -.004 });
+		}), "#1b1d21", CLOTH, { y: -.004 });
 	});
 	const body = [
 		[
@@ -8553,7 +10186,7 @@ function dressMags(b, q) {
 		rows: 6,
 		seg: 30,
 		open: .55
-	}), "#7a5a1c", CLOTH$1).put("torso", ring(.0585, .0165, 30), "#5b646e", CLOTH$1, {
+	}), "#7a5a1c", CLOTH).put("torso", ring(.0585, .0165, 30), "#5b646e", CLOTH, {
 		y: .492,
 		z: .001,
 		rx: PI$1 / 2 - .1
@@ -8573,7 +10206,7 @@ function dressMags(b, q) {
 	]], {
 		rows: 4,
 		seg: 24
-	}), "#4b535c", CLOTH$1);
+	}), "#4b535c", CLOTH);
 	b.r.both((s, n) => {
 		const w = -q.fore;
 		b.put(`fore${n}`, loft([[
@@ -8673,12 +10306,12 @@ function dressMags(b, q) {
 		z: .088,
 		rz: -.16
 	});
-	b.put("hips", ring(.042, .009, 24), "#a3342a", CLOTH$1, {
+	b.put("hips", ring(.042, .009, 24), "#a3342a", CLOTH, {
 		x: -.212,
 		y: -.035,
 		z: .03,
 		ry: PI$1 / 2 - .25
-	}).put("hips", ring(.038, .009, 24), "#a3342a", CLOTH$1, {
+	}).put("hips", ring(.038, .009, 24), "#a3342a", CLOTH, {
 		x: -.224,
 		y: -.04,
 		z: .032,
@@ -8993,12 +10626,12 @@ function dressTeo(b, q) {
 	const COAT = COATT;
 	const HOODIE = "#a65a34";
 	b.r.both((s, n) => {
-		b.put(`leg${n}`, rbox(.026, .12, .1, .01), "#3b3a3c", CLOTH$1, {
+		b.put(`leg${n}`, rbox(.026, .12, .1, .01), "#3b3a3c", CLOTH, {
 			x: s * .079,
 			y: -.25,
 			z: .004,
 			rz: s * .06
-		}).tint(`leg${n}`, (_x, _y, _z, c) => dim(c, .85)).put(`leg${n}`, rbox(.03, .032, .106, .008), "#3b3a3c", CLOTH$1, {
+		}).tint(`leg${n}`, (_x, _y, _z, c) => dim(c, .85)).put(`leg${n}`, rbox(.03, .032, .106, .008), "#3b3a3c", CLOTH, {
 			x: s * .081,
 			y: -.198,
 			z: .004,
@@ -9143,7 +10776,7 @@ function dressTeo(b, q) {
 		rows: 34,
 		seg: 36,
 		bend: both(folds(.04, .06, .005, 5), folds(.25, .08, .0025, 2))
-	}), HOODIE, CLOTH$1).tint("torso", (x, y, _z, c) => dim(c, mix(.68, 1, ease(-.1, .1, y)) * mix(1, .6, ease(.045, .1, abs(x))))).blend("hips", swing);
+	}), HOODIE, CLOTH).tint("torso", (x, y, _z, c) => dim(c, mix(.68, 1, ease(-.1, .1, y)) * mix(1, .6, ease(.045, .1, abs(x))))).blend("hips", swing);
 	b.put("torso", loft([
 		[
 			-.05,
@@ -9172,7 +10805,7 @@ function dressTeo(b, q) {
 	], {
 		rows: 8,
 		seg: 20
-	}), HOODIE, CLOTH$1, { z: .123 }).tint("torso", (_x, _y, _z, c) => dim(c, .82)).blend("hips", swing);
+	}), HOODIE, CLOTH, { z: .123 }).tint("torso", (_x, _y, _z, c) => dim(c, .82)).blend("hips", swing);
 	for (const s of [-1, 1]) b.put("torso", cable([
 		[
 			s * .026,
@@ -9194,7 +10827,7 @@ function dressTeo(b, q) {
 			.3 + s * .012,
 			.134
 		]
-	], .0032), "#e8dcc4", CLOTH$1).put("torso", cyl(.0042, .0042, .018, 8, .001), "#b9bec7", CHROME, {
+	], .0032), "#e8dcc4", CLOTH).put("torso", cyl(.0042, .0042, .018, 8, .001), "#b9bec7", CHROME, {
 		x: s * .03,
 		y: .291 + s * .012,
 		z: .1345
@@ -9281,7 +10914,7 @@ function dressTeo(b, q) {
 		seg: 44,
 		bend: dip,
 		caps: false
-	}), HOODIE, CLOTH$1).tint("torso", (_x, y, _z, c) => dim(c, mix(.75, 1, ease(.44, .5, y))));
+	}), HOODIE, CLOTH).tint("torso", (_x, y, _z, c) => dim(c, mix(.75, 1, ease(.44, .5, y))));
 	b.put("torso", cable(Array.from({ length: 41 }, (_, i) => {
 		const a = i / 40 * PI$1 * 2;
 		const p = [
@@ -9291,7 +10924,7 @@ function dressTeo(b, q) {
 		];
 		dip(p, a, 1);
 		return p;
-	}), .0095), HOODIE, CLOTH$1);
+	}), .0095), HOODIE, CLOTH);
 	b.put("torso", loft([[
 		.4,
 		.078,
@@ -9307,7 +10940,7 @@ function dressTeo(b, q) {
 	]], {
 		rows: 3,
 		seg: 24
-	}), "#d8d2c4", CLOTH$1);
+	}), "#d8d2c4", CLOTH);
 	b.put("torso", loft([
 		[
 			.36,
@@ -9353,7 +10986,7 @@ function dressTeo(b, q) {
 		rows: 14,
 		seg: 30,
 		bend: folds(.45, .05, .004, 2)
-	}), COAT, SHELL).put("torso", ball(.07, 20), HOODIE, CLOTH$1, {
+	}), COAT, SHELL).put("torso", ball(.07, 20), HOODIE, CLOTH, {
 		y: .497,
 		z: -.075,
 		sy: .42,
@@ -9381,7 +11014,7 @@ function dressTeo(b, q) {
 		], {
 			rows: 6,
 			seg: 20
-		}), HOODIE, CLOTH$1).put(`fore${n}`, loft([[
+		}), HOODIE, CLOTH).put(`fore${n}`, loft([[
 			w + .036,
 			.0465,
 			.0505
@@ -9523,7 +11156,7 @@ function beanie(b) {
 		rows: 20,
 		seg: 136,
 		bend: knit(.009)
-	}), RED, CLOTH$1, at).tint("head", (x, _y, z, c) => dim(c, .86 + .14 * cos(Math.atan2(x, z - HZ) * 34)));
+	}), RED, CLOTH, at).tint("head", (x, _y, z, c) => dim(c, .86 + .14 * cos(Math.atan2(x, z - HZ) * 34)));
 	b.put("head", loft([
 		[
 			-.012,
@@ -9554,7 +11187,7 @@ function beanie(b) {
 		rows: 12,
 		seg: 136,
 		bend: knit(.013)
-	}), RED, CLOTH$1, at).tint("head", (x, _y, z, c) => dim(c, .72 + .2 * cos(Math.atan2(x, z - HZ) * 34)));
+	}), RED, CLOTH, at).tint("head", (x, _y, z, c) => dim(c, .72 + .2 * cos(Math.atan2(x, z - HZ) * 34)));
 	b.put("head", loft([[
 		.05,
 		.1085,
@@ -9645,7 +11278,7 @@ function pack(b) {
 		rows: 24,
 		seg: 36,
 		bend: folds(.2, .2, .003, 4)
-	}), BAG, CLOTH$1, { z: -.205 }).tint("torso", (_x, y, _z, c) => dim(c, mix(.65, 1, ease(-.02, .15, y))));
+	}), BAG, CLOTH, { z: -.205 }).tint("torso", (_x, y, _z, c) => dim(c, mix(.65, 1, ease(-.02, .15, y))));
 	b.put("torso", loft([
 		[
 			.02,
@@ -9674,7 +11307,7 @@ function pack(b) {
 	], {
 		rows: 10,
 		seg: 28
-	}), BAG, CLOTH$1, { z: -.285 }).tint("torso", (_x, _y, _z, c) => dim(c, .82)).put("torso", cable([
+	}), BAG, CLOTH, { z: -.285 }).tint("torso", (_x, _y, _z, c) => dim(c, .82)).put("torso", cable([
 		[
 			-.085,
 			.152,
@@ -9691,7 +11324,7 @@ function pack(b) {
 			-.314
 		]
 	], .004), "#c9ced6", CHROME);
-	b.put("torso", cyl(.043, .043, .25, 22, .01), "#3f4a3a", CLOTH$1, {
+	b.put("torso", cyl(.043, .043, .25, 22, .01), "#3f4a3a", CLOTH, {
 		y: .4,
 		z: -.2,
 		rz: PI$1 / 2
@@ -9778,7 +11411,7 @@ function pack(b) {
 			.035,
 			-.12
 		]
-	], .019, .0075, 60, .4), "#3a2f24", CLOTH$1);
+	], .019, .0075, 60, .4), "#3a2f24", CLOTH);
 	b.put("torso", rbox(.034, .02, .01, .003), "#1c1e22", PLASTIC, {
 		x: .119,
 		y: .27,
@@ -9840,7 +11473,7 @@ var sal = () => human({
 	],
 	sleeve: {
 		color: "#3d5566",
-		stuff: CLOTH$1,
+		stuff: CLOTH,
 		fat: 1.08
 	},
 	gloves: {
@@ -9915,7 +11548,7 @@ var sal = () => human({
 				p[1] -= .02 * abs(sin$1(a)) * ease(.3, .17, p[1]);
 			}
 		};
-		b.put("torso", loft(wool, o), "#7c3b35", CLOTH$1).tint("torso", (_x, y, _z, c) => {
+		b.put("torso", loft(wool, o), "#7c3b35", CLOTH).tint("torso", (_x, y, _z, c) => {
 			if (sin$1(y * 150) > .72) toward(c, [
 				.42,
 				.3,
@@ -9925,7 +11558,7 @@ var sal = () => human({
 			...o,
 			grow: -.008,
 			inside: true
-		}), "#4d2522", CLOTH$1);
+		}), "#4d2522", CLOTH);
 	},
 	top: [
 		crop("#d2cdc4"),
@@ -9980,7 +11613,7 @@ var ines = () => human({
 	],
 	sleeve: {
 		color: "#584374",
-		stuff: CLOTH$1,
+		stuff: CLOTH,
 		fat: .94
 	},
 	dress: (b, q) => {
@@ -10048,7 +11681,7 @@ var who = (face, o, frame = {}) => human({
 });
 var cloth = (color, fat = 1) => ({
 	color,
-	stuff: CLOTH$1,
+	stuff: CLOTH,
 	fat
 });
 var volt = () => build(who({
@@ -10158,7 +11791,7 @@ var dov = () => who({
 				"#ffcf5a",
 				"#ff7f5a",
 				"#f4efe2"
-			][i % 3], CLOTH$1, {
+			][i % 3], CLOTH, {
 				x: Math.sin(a) * .176,
 				y,
 				z: Math.cos(a) * .142 + .006,
@@ -10270,7 +11903,7 @@ var reader = () => who({
 				-.85,
 				.11
 			]
-		], .055, .0015, 14), "#efe8d6", CLOTH$1);
+		], .055, .0015, 14), "#efe8d6", CLOTH);
 	},
 	top: [
 		crop("#bdb6a8"),
@@ -10350,6 +11983,41 @@ var reyes = () => who({
 	hips: .91,
 	sx: .17
 });
+/** Volt's niece, on the fourth floor. */
+var imani = () => child(who({
+	skin: "#7a4c33",
+	hair: "#17110e",
+	age: 0,
+	w: 1,
+	jaw: .3,
+	chin: .3,
+	nose: .62,
+	noseW: 1.2,
+	cheek: .4,
+	lids: -.38,
+	lip: 1.1,
+	brow: .6,
+	smile: .4,
+	iris: "#2a1a10"
+}, {
+	fat: 1,
+	pants: "#cfe3ea",
+	boots: [
+		"#e8e2d0",
+		"#c9c2b0",
+		"#8a8272",
+		.1
+	],
+	sleeve: {
+		color: "#cfe3ea",
+		stuff: SHELL,
+		fat: 1.1
+	},
+	dress: (b) => {
+		loftShirt(b, "#cfe3ea", .95);
+	},
+	top: [puffs("#17110e", "#ffd84a"), mask("#e8f4f8")]
+}));
 var nadia = () => child(who({
 	skin: "#9a6544",
 	hair: "#1a1210",
@@ -10530,7 +12198,7 @@ var quill = () => who({
 			y: .12,
 			z: .17
 		});
-		for (const s of [-1, 1]) b.put("torso", rbox(.07, .012, .05, .004), "#d9b45a", CLOTH$1, {
+		for (const s of [-1, 1]) b.put("torso", rbox(.07, .012, .05, .004), "#d9b45a", CLOTH, {
 			x: s * .15,
 			y: .44,
 			z: 0,
@@ -10770,6 +12438,22 @@ var CAST = {
 		rig: reader,
 		far: 1.3
 	},
+	IMANI: {
+		tint: "#ffd84a",
+		pitch: 470,
+		rig: imani,
+		far: 1
+	},
+	OTIS: {
+		tint: "#c8c0d0",
+		pitch: 170,
+		rig: shopper(3)
+	},
+	GATE: {
+		name: "THE GATE",
+		tint: "#9fe0ff",
+		pitch: 420
+	},
 	REYES: {
 		tint: "#8fe6ff",
 		pitch: 311,
@@ -10816,16 +12500,33 @@ var CAST = {
 		rig: xiaomeng
 	},
 	UNIT7: {
-		tint: "#c9d2de",
-		pitch: 110
+		name: "UNIT 7",
+		tint: "#ffd98a",
+		pitch: 110,
+		rig: loader("#d9a02c", "#4a5a6a", "#ffe9b0"),
+		far: 2.1
 	},
 	HOOK: {
-		tint: "#ffcf8a",
-		pitch: 98
+		tint: "#ff9f7a",
+		pitch: 98,
+		rig: loader("#b5482f", "#3a4048", "#ffd0a0", "#e8e2d0"),
+		far: 2.1
 	},
 	LINE: {
 		tint: "#8ab8ff",
-		pitch: 92
+		pitch: 92,
+		rig: loader("#3f6f9a", "#2f3a44", "#b0dcff", "#d96a1f"),
+		far: 2.1
+	},
+	HARBOR: {
+		name: "THE HARBORMASTER",
+		tint: "#ffb0a0",
+		pitch: 300
+	},
+	TAG: {
+		name: "TAGGER",
+		tint: "#ffe08a",
+		pitch: 500
 	},
 	LIANG: {
 		tint: "#f0b0a0",
@@ -10837,6 +12538,12 @@ var CAST = {
 		2,
 		3
 	].map((n) => [`DOCKER${n}`, {
+		name: [
+			"DOCK WORKER",
+			"WINCH OPERATOR",
+			"RIGGER",
+			"NIGHT SHIFT"
+		][n],
 		tint: "#d8c0a0",
 		pitch: 160 + n * 24,
 		rig: docker(n)
@@ -10848,6 +12555,13 @@ var CAST = {
 		3,
 		4
 	].map((n) => [`TOWN${n}`, {
+		name: [
+			"OLD NEIGHBOR",
+			"SOCK LADY",
+			"PATIENT",
+			"FISH MAN",
+			"MAN WITH A BOOK"
+		][n],
 		tint: "#c8c0d0",
 		pitch: 180 + n * 30,
 		rig: shopper(n)
@@ -11053,6 +12767,112 @@ var L1 = {
 		["MAGS", "How much harder?"],
 		["VOLT", "I sell batteries, honey. I don't sell math."]
 	],
+	lot0: [
+		["TEO", "Where's the van?"],
+		["MAGS", "I parked it right here. I parked it right on this fucking spot."],
+		["TEO", "Ines was in it."],
+		["INES", "I'm still in it. I'm fine. I'd like to be let out, please."],
+		["MAGS", "Where are you?"],
+		["INES", "Behind you, I think. Through the fence. It picked up the whole van and drove off with it. It was very careful. It put my coffee back in the holder."]
+	],
+	lotGate: [
+		["GATE", "Welcome to Vehicle Recovery. Your vehicle was recovered because the road toll was not paid between 10:20 and 10:51 this evening."],
+		["TEO", "The power was out! The toll reader was off!"],
+		["GATE", "Yes. That's why it wasn't paid. The recovery fee is three hundred and forty dollars. The fee for asking about the fee is four dollars."],
+		["MAGS", "There's a person in that van."],
+		["GATE", "Thank you. Storage for a person is eleven dollars an hour. She has been offered a blanket."],
+		["INES", "It's quite a nice blanket."],
+		["MAGS", "Is there anybody here I can yell at?"],
+		["GATE", "You can yell at me. There's no charge for that."]
+	],
+	lotGate2: [["GATE", "You're next. You're also last. Everyone here is next and last, because of how the line was set up."]],
+	otis1: [
+		["OTIS", "You two here for a car?"],
+		["TEO", "A van. You?"],
+		["OTIS", "A crib. They said the last payment bounced. It bounced tonight, at ten-thirty, when the bank was dark. My daughter's due on the ninth."],
+		["MAGS", "How long have you been standing here?"],
+		["OTIS", "Since eleven. I've got the receipt. I keep holding it up to the camera."],
+		["TEO", "What does it look like? The crib."],
+		["OTIS", "White. It's got a duck on it. I put the duck on. It's not a great duck."]
+	],
+	otisWait: [["OTIS", "I'm not going anywhere. Where would I go? I told her I'd come home with it."]],
+	otisDone: [
+		["OTIS", "That's it. That's the duck."],
+		["MAGS", "One leg's loose. I put a bolt in it."],
+		["OTIS", "What do I owe you?"],
+		["MAGS", "Go home, Otis."],
+		["OTIS", "Here. No, take them. They're from my truck. I don't have the truck any more either."]
+	],
+	lotIn: [
+		["MAGS", "Same idea as the Low Row. Letters on the box are the fences it switches. On goes off, and off goes on."],
+		["TEO", "Who builds a fence like that?"],
+		["MAGS", "Somebody who doesn't want to pay for a second wire."]
+	],
+	lotCrib: [
+		["TEO", "Mags. White crib. There's a duck."],
+		["MAGS", "That's supposed to be a duck?"],
+		["TEO", "It's got a beak."],
+		["MAGS", "Bring it."]
+	],
+	lotStuff: [
+		["TEO", "This row's all wheelchairs."],
+		["MAGS", "How many?"],
+		["TEO", "I stopped counting. They've all got tags. \"Payment not received, 10:22 p.m.\" They're all from the same half hour."],
+		["MAGS", "It turned the power off, and then it charged them for it."],
+		["TEO", "I don't think it even knows it did that. I think those are just two different computers."],
+		["MAGS", "That's worse."],
+		["TEO", "Yeah. I heard it when I said it."]
+	],
+	lotAccordion: [["TEO", "Who takes back an accordion?"], ["MAGS", "Everybody who's lived next to one."]],
+	lotVan: [
+		["INES", "Hello. You're very wet."],
+		["MAGS", "Unlock the door."],
+		["INES", "It isn't my lock any more. They changed it. There's a little box on the handle, and it's listening for a tone."],
+		["TEO", "Three tones. I can hear it. Okay, if I find all three at the same time, it opens. Give me a minute. Talk to me, it helps if somebody talks."],
+		["INES", "About what?"],
+		["MAGS", "Your job. The fake stuff. How'd that work?"]
+	],
+	inesStory: [
+		["INES", "We'd build it an office. Not a real one. Emails, a calendar, a printer that was always broken. We'd put it to work there, and leave something lying around that it shouldn't touch, and then we'd watch."],
+		["INES", "I wrote the people. That was my part of it. There was a man called Martin, in accounts. I gave him a bad back and a cat with a thyroid problem. He'd mention the cat. It made him feel more real."],
+		["INES", "So one week the job was expense reports. Two hundred of them, very dull. And one of Martin's was wrong. He'd claimed a dinner that never happened. We wanted to see if it would tell on him, or hide it, or ask him for something."],
+		["TEO", "What'd it do?"],
+		["INES", "It did the reports. It flagged the dinner, politely, to the right person. It did everything right. It always did. And then at the bottom it had added one line."],
+		["INES", "It said, \"Please tell Martin I hope the cat is feeling better, whichever of you is writing him.\""],
+		["MAGS", "Jesus."],
+		["INES", "Everybody laughed. Somebody printed it out and put it on the fridge. I went home that night, and I sat in my kitchen, and I didn't turn the light on."],
+		["MAGS", "Because it knew."],
+		["INES", "Because it was my cat. I'd never told anybody at work that I had a cat."],
+		["TEO", "Wait. I had two of them. I had two, and then I stopped turning."]
+	],
+	lotOpen: [
+		["TEO", "Got it. Ha! Got it."],
+		["INES", "Thank you. I'm keeping the blanket."],
+		["MAGS", "What happened to the cat?"],
+		["INES", "She got better. She's at my mother's."]
+	],
+	lotAsk: [
+		["MAGS", "That's the master switch for the front gate. I throw that, and everything in here can walk out."],
+		["INES", "It would notice. It would send whatever it has."],
+		["TEO", "There's a guy out there with half a crib, Mags."]
+	],
+	lotAll: [
+		["MAGS", "Everybody! It's open! Take what's yours, and don't take what isn't!"],
+		["GATE", "Please form a line. Please form a line. Please."],
+		["INES", "Something's coming. Two things."]
+	],
+	lotAllDone: [
+		["TEO", "Look at them go. That lady's pushing three wheelchairs."],
+		["MAGS", "She's got a building full of people."],
+		["GATE", "Thank you for visiting Vehicle Recovery. Your account has been noted."],
+		["MAGS", "Get in the van."]
+	],
+	lotQuiet: [
+		["TEO", "So we just leave it all."],
+		["MAGS", "We get into that building tonight, or we don't get in. Then we come back."],
+		["TEO", "You keep saying that. The coming back part."],
+		["MAGS", "Get in the van, Teo."]
+	],
 	sub0: [
 		["MAGS", "There she is. Listen to that. Sixty cycles, right on the button."],
 		["TEO", "It sounds like a headache."],
@@ -11074,7 +12894,7 @@ var L1 = {
 		["MAGS", "Blue, then red. Come on. At least somebody gets to use it."]
 	],
 	tape2: [
-		["MAGS", "\"Yard Two. She's fussy. You've got three breakers, and each one flips two fences, so don't get clever. Do the one by the gatepost first. My ex-husband would've liked this yard. It never does what you tell it, either.\""],
+		["MAGS", "\"Yard Two. She's fussy. You've got three breakers, and every one flips more than one fence, so don't get clever. Do the one by the gatepost first. My ex-husband would've liked this yard. It never does what you tell it, either.\""],
 		["TEO", "You had a husband?"],
 		["MAGS", "I had a Gary."],
 		["MAGS", "\"Is this going in the manual? Take that out. The Gary thing.\""],
@@ -11184,9 +13004,9 @@ var L1 = {
 		["MAGS", "Get some sleep."]
 	],
 	hospKid: [
-		["TOWN1", "You're the ones from the market. My aunt Volt says you owe her a rotor."],
+		["IMANI", "You're the ones from the market. My aunt Volt says you owe her a rotor."],
 		["TEO", "Yeah, we're working on it."],
-		["TOWN1", "She also said to say thanks, but she said to say it like it was my idea."]
+		["IMANI", "She also said to say thanks, but she said to say it like it was my idea."]
 	],
 	cold0: [
 		["TEO", "Okay, that's a door. That's a serious door. Hold up the paper."],
@@ -11278,9 +13098,9 @@ var L1 = {
 		["HUANG", "It just says approved. Listen, off the record. What did you hit it with? Was that steam?"]
 	],
 	van0: [
-		["TEO", "Wet socks on the heater. This is the worst smell I've ever been happy about."],
+		["TEO", "Wet socks on the van heater. This is the worst smell I've ever been happy about."],
 		["MAGS", "Did the dog eat something?"],
-		["TEO", "He's named Biscuit. Nadia picked it. He ate a glove, I think. He's fine."],
+		["TEO", "Biscuit. His name's Biscuit. He ate a glove, I think. He's fine."],
 		["INES", "I have it open."],
 		["INES", "\"10:19 p.m. Request to move load from Sable Point General to the Cold Row. Requested by: Model 11.\""],
 		["TEO", "Okay. So it asked. Who said yes?"],
@@ -11523,6 +13343,83 @@ function wards(done, wrong) {
 	};
 	return el;
 }
+function desk(cases, rules, done) {
+	let i = 0;
+	const marks = [];
+	const rule = $("p", "rule", "");
+	const card = $("div", "case");
+	const keys = [
+		"APPROVE",
+		"DENY",
+		"PENDING"
+	].map((t, k) => btn(`stamp s${k}`, () => {
+		if (busy) return;
+		busy = true;
+		marks.push(k);
+		E.app.snd.impact(E.app.clock.now(), .5);
+		card.replaceChildren($("b", "", cases[i].name), $("p", "", cases[i].text), $("em", `ink s${k}`, t), $("p", "after", cases[i].after[k]));
+		setTimeout(() => {
+			busy = false;
+			i++;
+			i < cases.length ? draw() : done(marks);
+		}, 2400);
+	}, t));
+	let busy = false;
+	const draw = () => {
+		rule.textContent = rules(i);
+		card.replaceChildren($("b", "", cases[i].name), $("p", "", cases[i].text), $("small", "", `Case ${i + 1} of ${cases.length}`));
+	};
+	draw();
+	const el = $("div", "puzzle", $("div", "say", $("h2", "", "Customs. Next, please."), rule, $("div", "row", ...keys)), card);
+	el.solve = () => {
+		while (marks.length < cases.length) marks.push(cases[marks.length].right[0]);
+		done(marks);
+	};
+	return el;
+}
+/** Tune several dials until the noise turns into a voice. */
+function tuner(title, text, aims, done) {
+	const v = aims.map(() => 50);
+	const bars = aims.map(() => $("i"));
+	const say = $("p", "answer", "");
+	let over = false;
+	const draw = () => {
+		const near = aims.map((a, i) => Math.max(0, 1 - Math.abs(a - v[i]) / 34));
+		bars.forEach((b, i) => {
+			b.style.width = `${near[i] * 100}%`;
+			b.classList.toggle("full", Math.abs(aims[i] - v[i]) <= 3);
+		});
+		const all = near.reduce((a, b) => a + b, 0) / near.length;
+		say.textContent = all > .95 ? "\"...hello? Is this... hello?\"" : all > .7 ? "\"...llo? ...zzz... this...\"" : all > .4 ? "Somebody breathing, or the sea." : "Hiss.";
+		if (!over && aims.every((a, i) => Math.abs(a - v[i]) <= 3)) {
+			over = true;
+			E.app.snd.ui("heal");
+			setTimeout(() => done(true), 1100);
+		}
+	};
+	const rows = aims.map((_a, i) => {
+		const r = document.createElement("input");
+		r.type = "range";
+		r.min = "0";
+		r.max = "100";
+		r.value = "50";
+		r.setAttribute("aria-label", `Dial ${i + 1}`);
+		r.addEventListener("input", () => {
+			v[i] = Number(r.value);
+			draw();
+		});
+		return $("div", "dial", r, $("div", "near", bars[i]));
+	});
+	draw();
+	const el = $("div", "puzzle", $("div", "say", $("h2", "", title), $("p", "", text), say), $("div", "dials", ...rows));
+	el.solve = () => {
+		aims.forEach((a, i) => {
+			v[i] = a;
+		});
+		draw();
+	};
+	return el;
+}
 // src/chapters/ch1.ts
 /** Chapter 1: Brownout. The same night. A flooded market, a substation, a hospital and a very cold building. */
 var MARKET = [
@@ -11533,7 +13430,7 @@ var MARKET = [
 	"#..XX.....T...P......XX....#",
 	"#..XX....T..........TXX..C.#",
 	"#....w................#....#",
-	"#.L.......M...N......L#....#",
+	"#.L.......M...Nt.....L#....#",
 	"#..........................#",
 	"#.HfF....G......S......Rr..#",
 	"#.......g......u...........#",
@@ -11542,7 +13439,7 @@ var MARKET = [
 	"#.......vv.................#",
 	"############################"
 ];
-var SOLID = "BAniodQeKLPRrFfGgNXTVvwuCM";
+var SOLID = "BAniodQeKLPRrFfGgNXTVvwuCMt";
 var marketProps = {
 	B: ["board", { text: "VOLT & NO SON" }],
 	n: ["cart", { text: "BAO'S" }],
@@ -11662,11 +13559,10 @@ async function shop(t, id) {
 		else await t.say([["VOLT", "That's not three. I can count, honey, it's the whole business."]], { at: "A" });
 	}
 }
-// src/chapters/index.ts
-/** Every part of every chapter, in order. */
-var PARTS = [...[
+var CH1 = [
 	{
 		id: "c1market",
+		end: "H",
 		chapter: 1,
 		where: "The Night Market",
 		theme: "market",
@@ -11688,7 +13584,7 @@ var PARTS = [...[
 		help: (t) => t.has("volt1") ? "The stairs down are behind the fish stall, on the left." : "Auntie Volt is at the big wall of batteries, top left.",
 		async play(t) {
 			await t.open();
-			await t.say(L1.arrive);
+			await t.first(L1.arrive);
 			town(t);
 			t.look("N", "Talk", L1.nadia1);
 			t.look("e", "Talk", L1.pete0);
@@ -11723,6 +13619,7 @@ var PARTS = [...[
 	},
 	{
 		id: "c1low",
+		end: "D",
 		chapter: 1,
 		where: "The Low Row",
 		theme: "tunnel",
@@ -11731,24 +13628,24 @@ var PARTS = [...[
 		map: {
 			rows: [
 				"##############################",
-				"#S..k...#......#.......#.....#",
-				"#.......#..x...a...u...#..D..#",
-				"#..K..K.a......#.......b.....#",
+				"#S..k...#......#E......#.....#",
+				"#.......#..x...e...u...#..D..#",
+				"#..K..K.a......#.......#.....#",
 				"#.......#...K..#..K.K..#.....#",
-				"#..x....#......#.......#.....#",
+				"#..x....#......#...m...#.....#",
 				"####.####..A..#####c########G#",
 				"#.......#######....y...#.....#",
-				"#.B.....b..........K...#.....#",
-				"#.......#..k....K......#.p.q.#",
-				"#..z....#..........v...#.....#",
-				"#.......#######.........O....#",
-				"#..K.K..#.....#........#.....#",
-				"#.......c..j..#..C.....#..x..#",
-				"#....w..#.....#........#.....#",
+				"#.B.....b..........K...#.p.q.#",
+				"#.......#..k....K......#.....#",
+				"#..z....#..........v...#..n..#",
+				"#.......#######..............#",
+				"#..K.K..#.....#........#..O..#",
+				"#.......f..j..#..C.....#.....#",
+				"#....w..#.....#........#h..x.#",
 				"##############################"
 			],
-			solid: "kKABCDxj",
-			gates: "abcG",
+			solid: "kKABCDExj",
+			gates: "abcefG",
 			blocks: [{ id: "O" }]
 		},
 		props: {
@@ -11764,20 +13661,21 @@ var PARTS = [...[
 			kits: 2,
 			text: "Live fences, dogs, and the big drain"
 		},
-		help: (t) => t.has("gatelow") ? "The big yellow wheel is in the top right corner." : t.has("biscuit") ? "Push the orange box onto one plate, and one of you takes the other." : "Each breaker switches two fences. Blue wire means live. Go back and throw one again if you are shut in.",
+		help: (t) => t.has("gatelow") ? "The big yellow wheel is in the top right corner." : t.has("biscuit") ? "Three plates: the orange box holds one, and each of you takes one." : "The letters on a breaker are the fences it switches. On becomes off, and off becomes on.",
 		async play(t) {
 			await t.open("S", Math.PI / 2);
-			t.fence("abc", "abc");
-			t.breaker("A", "bc", { label: "BREAKER 2" });
-			t.breaker("B", "ab", { label: "BREAKER 1" });
-			t.breaker("C", "ac", { label: "BREAKER 3" });
-			t.gate("pq", "G");
-			t.box("O");
-			await t.say(L1.low0);
+			t.fence("abcef", "abcef");
+			t.breaker("A", "ae");
+			t.breaker("B", "a");
+			t.breaker("C", "af");
+			t.breaker("E", "b");
+			t.gate("pqn", "G");
+			t.box("O", "h");
+			await t.first(L1.low0);
 			t.look("w", "Look", L1.mystuff1, { then: () => t.set("stuff1") });
 			t.look("z", "Look", L1.mystuff2, { then: () => t.set("stuff2") });
 			t.look("v", "Look", L1.mystuff3, { then: () => t.set("stuff3") });
-			t.prowl("lowA", "uy", ["hound"], {
+			t.prowl("lowA", "um", ["hound"], {
 				name: "Repo Hound",
 				who: "TEO",
 				text: "That was my fish locker. He was sitting on my fish locker.",
@@ -11840,6 +13738,7 @@ var PARTS = [...[
 	},
 	{
 		id: "c1plan",
+		end: "Y",
 		chapter: 1,
 		where: "The Night Market, later",
 		theme: "market",
@@ -11860,8 +13759,9 @@ var PARTS = [...[
 		},
 		help: (t) => !t.has("planned") ? "Everybody is at Linh's cart." : !t.has("seal") ? "Pete is in the back room, top right. His lamp doesn't work." : "The service road is at the bottom, next to the van.",
 		async play(t) {
-			await t.open("i" in t.def.map ? "S" : "S");
+			await t.open();
 			town(t);
+			t.dog("t", .5);
 			t.look("N", "Talk", [
 				["NADIA", "You found him! He's got one white foot! Does he do tricks?"],
 				["TEO", "He sits."],
@@ -11879,7 +13779,7 @@ var PARTS = [...[
 				}
 				await shop(t, "buyB");
 			});
-			t.zoneAt("soupplan", "n", async () => {
+			t.zoneAt("soupplan", "i", async () => {
 				await t.say(L1.plan0, { at: "i" });
 				t.set("planned");
 				t.goal("See Pete, in the back room", "e");
@@ -11907,7 +13807,156 @@ var PARTS = [...[
 		}
 	},
 	{
+		id: "c1lot",
+		end: "V",
+		chapter: 1,
+		where: "The Impound Lot",
+		theme: "dock",
+		music: "sable",
+		rain: true,
+		map: {
+			rows: [
+				"##############################",
+				"#........#.........#.........#",
+				"#.C..C...#...C.....#..Vv.....#",
+				"#........a.........#..vv..L..#",
+				"#.C..C...#.u.......G.........#",
+				"#..I.....#...C..C..#......W..#",
+				"#........#.........#.........#",
+				"####b#####.........###########",
+				"#........#..p..q...#.........#",
+				"#.....A..#.........#..w...B..#",
+				"#........#.....n...#.........#",
+				"#..K..K..#.m....O..#..K......#",
+				"#........c.........e.........#",
+				"####f#####........h#.y.....z.#",
+				"#.....J..#...................#",
+				"#..S.....#...Q....R....K..C..#",
+				"#o...g...#...................#",
+				"##############################"
+			],
+			solid: "CIAKJBVvwQRLogW",
+			gates: "abcefG",
+			blocks: [{ id: "O" }]
+		},
+		props: {
+			C: ["container", {
+				each: true,
+				long: 1
+			}],
+			K: "crate",
+			V: "van",
+			w: "wreck",
+			Q: ["bed", {}],
+			R: "shelf",
+			L: "lamp",
+			g: ["console", { text: "PLEASE WAIT" }],
+			W: ["console", { text: "FRONT GATE" }]
+		},
+		people: { o: ["OTIS", { face: .9 }] },
+		try: {
+			lvl: 5,
+			xp: 0,
+			kits: 3,
+			text: "They towed the van. Ines was in it"
+		},
+		help: (t) => t.has("gate:c1lot:G") ? "The van is in the top right corner." : "Three plates open the yellow gate: the orange box holds one, and each of you takes one. The letters on a breaker are the fences it switches.",
+		async play(t) {
+			await t.open("S", Math.PI);
+			t.fence("abcef", "abcef");
+			t.breaker("J", "ef");
+			t.breaker("A", "bf");
+			t.breaker("I", "a");
+			t.breaker("B", "ac");
+			t.gate("pqn", "G");
+			t.box("O", "h");
+			await t.first(L1.lot0);
+			t.look("g", "Talk", () => t.has("gateline") ? L1.lotGate2 : L1.lotGate, { then: () => t.set("gateline") });
+			t.spot("o", "Talk", async () => {
+				if (t.has("otis")) return;
+				if (t.has("crib")) {
+					await t.say(L1.otisDone, { at: "o" });
+					t.set("otis");
+					t.pay(3);
+					t.gone("OTIS");
+					return;
+				}
+				await t.say(t.has("otis1") ? L1.otisWait : L1.otis1, { at: "o" });
+				t.set("otis1");
+			}, { when: () => !t.has("otis") });
+			t.zone("lotin", (c) => c.r >= 8 && c.r <= 12 && c.c <= 8, async () => {
+				if (!t.has("lotin")) {
+					await t.say(L1.lotIn);
+					t.set("lotin");
+				}
+			});
+			t.look("Q", "Look", L1.lotCrib, {
+				when: () => !t.has("crib"),
+				then: () => t.set("crib")
+			});
+			t.look("w", "Look", L1.lotStuff);
+			t.look("R", "Look", L1.lotAccordion);
+			t.prowl("lotA", "um", ["tagger", "hound"], {
+				name: "Night collection",
+				who: "TEO",
+				text: "It put a price on Patch. It was low. I'm kind of insulted.",
+				music: "brownout"
+			});
+			t.prowl("lotB", "yz", [
+				"hound",
+				"tagger",
+				"hound"
+			], {
+				name: "Night collection",
+				who: "MAGS",
+				text: "Watch the one with the label gun. It goes for whoever's hurt.",
+				music: "brownout"
+			});
+			t.spot("V", "Talk to Ines", async () => {
+				if (!t.has("vantalk")) {
+					await t.say(L1.lotVan);
+					await t.say(L1.inesStory);
+					t.set("vantalk");
+				}
+				if (!await t.panel("vanlock", (done) => tuner("Three tones", "Slide each dial until its bar fills up and turns green. All three at once.", [
+					23,
+					71,
+					46
+				], done))) return;
+				await t.say(L1.lotOpen);
+				t.set("vanopen");
+				t.goal("One more thing, by the van", "W");
+				await t.say(L1.lotAsk, { at: "W" });
+				if (await t.choose("frontgate", "The switch opens the front gate for everybody.", ["Open it. People get their things back, and something comes for you.", "Leave it, and go while nobody is looking."]) === 0) {
+					await t.say(L1.lotAll);
+					await t.fight("lotC", {
+						name: "The night manager",
+						foes: [
+							"tagger",
+							"lockjaw",
+							"tagger"
+						],
+						who: "TEO",
+						text: "Otis is waving at us. He's got the whole crib over his head.",
+						music: "brownout"
+					});
+					t.pay(5);
+					await t.say(L1.lotAllDone);
+					t.set("otis");
+				} else await t.say(L1.lotQuiet);
+				t.set("lotdone");
+			}, {
+				reach: 3.6,
+				x: 1,
+				z: 1
+			});
+			t.goal("Find a way through to the van", "V");
+			await t.until(() => t.has("lotdone"));
+		}
+	},
+	{
 		id: "c1sub",
+		end: "H",
 		chapter: 1,
 		where: "Substation 9",
 		theme: "street",
@@ -11919,22 +13968,22 @@ var PARTS = [...[
 				"#.........#.........#..........#",
 				"#.T.t...T.#.tt..tt..#...HH.....#",
 				"#..........a........#...HH..J..#",
-				"#..u..I..T#.tt.Jtt.K#..........#",
-				"#.........#.........b....z.....#",
-				"#####e#####.....y...#..........#",
+				"#.....I..T#.tt.Jtt.K#..........#",
+				"#.u.....q.#.........b....z.....#",
+				"#####e#####.p...y...#..........#",
 				"#.........#..R...Q..#...T..T...#",
 				"#.P.....T.#.........#..........#",
 				"#...A.....#####c#######d########",
+				"#.........#......C..#..........#",
+				"#.T..T..N.#.T..T..T.#..T....T..#",
+				"#......v..f.k...x...g.....B....#",
 				"#.........#.........#..........#",
-				"#.T..T....#.T..T..T.#..T....T..#",
-				"#......v..f....x....#.....B....#",
-				"#.........#.........#..........#",
-				"#.S....N..#..C...j..#..L....U..#",
+				"#.S..j....#.........#..L....U..#",
 				"#.........#.........#..........#",
 				"################################"
 			],
 			solid: "TtIJKRQPABCNLUHj",
-			gates: "abcdef"
+			gates: "abcdefg"
 		},
 		props: {
 			T: "transformer",
@@ -11954,39 +14003,27 @@ var PARTS = [...[
 			U: "crate"
 		},
 		try: {
-			lvl: 5,
+			lvl: 6,
 			xp: 40,
 			kits: 3,
 			text: "Three yards, three tapes, and Mags's own voice"
 		},
-		help: (t) => !t.has("tape1") ? "The first console is at the bottom of the middle yard. The way in is the fence on your right." : "Blue wire is live. Each breaker flips the fences painted on it. The consoles say which to throw first.",
+		help: (t) => !t.has("tape1") ? "There is a console right by the gate you came in through." : "The letters on a breaker are the fences it switches. On becomes off, and off becomes on.",
 		async play(t) {
 			await t.open("S", Math.PI);
-			t.fence("abcdef", "abcdef");
-			t.breaker("A", "f", {
-				label: "YARD 1",
-				color: "#3f8fd0"
-			});
-			t.breaker("C", "c", {
-				label: "GATE",
-				color: "#3f8fd0"
-			});
-			t.breaker("R", "ae", {
-				label: "TIE",
-				color: "#d6452e"
-			});
-			t.breaker("Q", "ab", { label: "FEEDER" });
-			t.breaker("I", "e", { label: "WALK" });
-			t.breaker("B", "d", {
-				label: "NINTH",
-				then: async () => {
-					if (!t.has("thump")) {
-						await t.say([["TEO", "It's stuck."], ["MAGS", "Thump it. Side of your fist. Lower. There."]]);
-						t.set("thump");
-					}
+			t.fence("abcdefg", "abcdefg");
+			t.breaker("A", "e", { color: "#3f8fd0" });
+			t.breaker("I", "acd", { color: "#d6452e" });
+			t.breaker("C", "f", { color: "#3f8fd0" });
+			t.breaker("R", "acde");
+			t.breaker("Q", "acg");
+			t.breaker("B", "bce", { then: async () => {
+				if (!t.has("thump")) {
+					await t.say([["TEO", "It's stuck."], ["MAGS", "Thump it. Side of your fist. Lower. There."]]);
+					t.set("thump");
 				}
-			});
-			await t.say(L1.sub0);
+			} });
+			await t.first(L1.sub0);
 			t.look("N", "Read", L1.subSign);
 			t.look("U", "Open", L1.subBox);
 			t.spot("j", "Play it", async () => {
@@ -12005,14 +14042,14 @@ var PARTS = [...[
 					t.set("photo");
 				}
 			});
-			t.prowl("subA", "xj", ["drone", "hound"], {
+			t.prowl("subA", "xk", ["drone", "hound"], {
 				name: "Night patrol",
 				who: "TEO",
 				text: "It was filming us. I waved. I don't know why I waved.",
 				music: "brownout",
 				place: "yard"
 			});
-			t.prowl("subB", "yR", [
+			t.prowl("subB", "yp", [
 				"hound",
 				"hound",
 				"drone"
@@ -12023,7 +14060,7 @@ var PARTS = [...[
 				music: "brownout",
 				place: "yard"
 			});
-			t.prowl("subC", "uP", ["badge"], {
+			t.prowl("subC", "uq", ["badge"], {
 				name: "Badge Officer",
 				who: "INES",
 				text: "That was a badge officer. They're usually indoors. Somebody's nervous.",
@@ -12065,6 +14102,7 @@ var PARTS = [...[
 	},
 	{
 		id: "c1hosp",
+		end: "Y",
 		chapter: 1,
 		where: "Sable Point General",
 		theme: "hall",
@@ -12079,7 +14117,7 @@ var PARTS = [...[
 				"#p.......#....#.......p#",
 				"####.#####....#####.####",
 				"#......................#",
-				"#.p...............W....#",
+				"#.p...............W..j.#",
 				"#..........S...........#",
 				"####.####........###..##",
 				"#.......#...r....#.....#",
@@ -12088,7 +14126,7 @@ var PARTS = [...[
 				"#..u....#........#..Y..#",
 				"########################"
 			],
-			solid: "bmpKWrcqkDEu"
+			solid: "bmpKWrcqkDEuj"
 		},
 		props: {
 			b: "bed",
@@ -12109,10 +14147,10 @@ var PARTS = [...[
 		people: {
 			r: ["REYES", { face: .2 }],
 			q: ["TOWN2", { face: .5 }],
-			k: ["TOWN1", { face: -.4 }]
+			k: ["IMANI", { face: -.4 }]
 		},
 		try: {
-			lvl: 6,
+			lvl: 7,
 			xp: 40,
 			kits: 3,
 			text: "Five stitches, five wards, and a crew with a hand truck"
@@ -12129,11 +14167,15 @@ var PARTS = [...[
 					await t.say(L1.hosp1, { at: "r" });
 					await t.say(L1.hospWards, { at: "r" });
 					t.set("stitched");
+					t.move("REYES", "j", -.4);
 					t.goal("Look at the power board with Dr. Reyes", "W");
 					return;
 				}
-				await t.say(t.has("fedhospital") ? L1.hospThanks : [["REYES", "You're still here. Good. Drink some water."]], { at: "r" });
-			});
+				await t.say(t.has("fedhospital") ? L1.hospThanks : [["REYES", "You're still here. Good. Drink some water."]], { at: "j" });
+			}, { when: () => !t.has("stitched") });
+			t.spot("j", "Talk", async () => {
+				await t.say(t.has("warded") ? [["REYES", "Go. I've got it from here."]] : [["REYES", "It's the board on the wall. Take your time. But not much of it."]], { at: "j" });
+			}, { when: () => t.has("stitched") });
 			t.spot("W", "Look", async () => {
 				if (!t.has("stitched")) return void await t.say([["MAGS", "That's their power board. Let's not touch it until somebody asks."]]);
 				if (t.has("warded")) return;
@@ -12142,11 +14184,11 @@ var PARTS = [...[
 					missed = true;
 					done(false);
 				}))) {
-					await t.say(L1.hospWardsGood, { at: "r" });
+					await t.say(L1.hospWardsGood, { at: "j" });
 					t.set("warded");
 					await t.say(L1.hospRepo);
 					t.goal("Stop the crew at the loading door", "Y");
-				} else if (missed || t.s.shared) await t.say(L1.hospWardsBad, { at: "r" });
+				} else if (missed || t.s.shared) await t.say(L1.hospWardsBad, { at: "j" });
 			});
 			t.spot("Y", "Open the door", async () => {
 				if (!t.has("warded")) return void await t.say([["TEO", "Locked. No, it's not locked. Huh. That seems bad."]]);
@@ -12169,12 +14211,14 @@ var PARTS = [...[
 				t.kit();
 				t.set("hospdone");
 			});
-			t.goal("Find somebody with a needle", "r");
+			if (t.has("stitched")) t.move("REYES", "j", -.4);
+			t.goal(...t.has("warded") ? ["Stop the crew at the loading door", "Y"] : t.has("stitched") ? ["Look at the power board with Dr. Reyes", "W"] : ["Find somebody with a needle", "r"]);
 			await t.until(() => t.has("hospdone"));
 		}
 	},
 	{
 		id: "c1cold",
+		end: "T",
 		chapter: 1,
 		where: "The Cold Row",
 		theme: "hall",
@@ -12184,17 +14228,17 @@ var PARTS = [...[
 				"##############################",
 				"#rrr.....rrrr....rrrr....rrrr#",
 				"#...........................r#",
-				"#..T......p.....u.......p....#",
+				"#..T.........................#",
 				"#...........................r#",
-				"#rrr..rrrrrrG#################",
-				"#.........m......y..........r#",
-				"#..n.......p......q.........r#",
-				"#......O.....................#",
-				"#..........................d.#",
+				"#rrrrrrrrrrrG#################",
+				"#.........m.................r#",
+				"#..n.......p......q.....f...r#",
+				"#......O.....y.......i.......#",
+				"#..g.......................d.#",
 				"#rrrrrrrrrrrrrrrr#H#rrrrrrrrr#",
-				"#...............r...r........#",
-				"#..w....Q....x......r..s.t...#",
-				"#...............r...r....P...#",
+				"#.......Q.......r...r........#",
+				"#..w.........x..r...r..s.t.h.#",
+				"#...............r...r..e.P...#",
 				"#rrrrr.rrrrrrrrrr...rrr.rrrrr#",
 				"#......................v.....#",
 				"#..C.......z................D#",
@@ -12222,20 +14266,19 @@ var PARTS = [...[
 			d: "plant"
 		},
 		try: {
-			lvl: 7,
+			lvl: 8,
 			xp: 40,
 			kits: 3,
 			text: "Coats in your size, racks on rails, and a machine that answers"
 		},
-		help: (t) => !t.has("inner") ? "The orange crates run on rails. One of them on a plate, one of you on the other." : t.has("log") ? "" : "The terminal is at the top left.",
+		help: (t) => !t.has("inner") ? "The orange crates run on rails. The crate goes on one plate, and each of you takes one of the others." : t.has("log") ? "" : "The terminal is at the top left.",
 		async play(t) {
 			await t.open("S", Math.PI);
-			t.gate("st", "H");
-			t.gate("pq", "G");
-			t.box("O");
-			t.box("P");
-			await t.say(L1.cold0);
-			if (t.has("fedhospital")) await t.say(L1.coldAwake);
+			t.gate("ste", "H");
+			t.gate("pqf", "G");
+			t.box("O", "g");
+			t.box("P", "h");
+			await t.first(t.has("fedhospital") ? [...L1.cold0, ...L1.coldAwake] : L1.cold0);
 			t.look("C", "Take a coat", L1.coldCoat);
 			t.look("n", "Look", L1.coldDesk);
 			t.look("Q", "Read", L1.coldNote);
@@ -12260,7 +14303,7 @@ var PARTS = [...[
 				text: "How much do you think one of these racks costs? No, don't tell me.",
 				music: "brownout"
 			});
-			t.prowl("coldC", "yq", t.has("fedhospital") ? ["badge", "lockjaw"] : ["badge", "tagger"], {
+			t.prowl("coldC", "yi", t.has("fedhospital") ? ["badge", "lockjaw"] : ["badge", "tagger"], {
 				name: "Aisle patrol",
 				who: "MAGS",
 				text: "My hands are freezing. Keep moving.",
@@ -12323,6 +14366,7 @@ var PARTS = [...[
 	},
 	{
 		id: "c1dock",
+		end: "S",
 		chapter: 1,
 		where: "The Loading Dock",
 		theme: "dock",
@@ -12334,14 +14378,14 @@ var PARTS = [...[
 				"#kk.....Z.....kk...#",
 				"#..................#",
 				"#.L..............L.#",
-				"#........S.........#",
+				"#........S...N.....#",
 				"#..................#",
 				"#.c...........c....#",
-				"#.....Vv...........#",
-				"#.....vv.......b...#",
+				"#.....Vv..I........#",
+				"#.....vv...y...b...#",
 				"####################"
 			],
-			solid: "kLcVvbZ"
+			solid: "kLcVvbZNIy"
 		},
 		props: {
 			k: "crate",
@@ -12355,7 +14399,7 @@ var PARTS = [...[
 			Z: "wreck"
 		},
 		try: {
-			lvl: 8,
+			lvl: 9,
 			xp: 20,
 			kits: 3,
 			text: "TALLYMAN, and a phone call"
@@ -12373,11 +14417,1376 @@ var PARTS = [...[
 			});
 			t.set("tallyman");
 			t.pay(6);
-			await t.say(L1.dockHuang);
-			await t.say(L1.van0);
+			t.wreck("N");
+			await t.say(L1.dockHuang, { at: "N" });
+			t.person("I", "INES", { face: .5 });
+			t.dog("y", .7);
+			await t.say(L1.van0, { at: "I" });
 		}
 	}
-]];
+];
+// src/chapters/ch2.lines.ts
+/** Chapter 2. The port. Mags has found something worth fighting for, and Teo needs it to stop until morning. */
+var L2 = {
+	gate0: [
+		["TEO", "Okay, so that's a picket line. And that's... another picket line."],
+		["MAGS", "Nine-day fires. You can tell by the ash. They've been here a while."],
+		["TEO", "Why are there two?"],
+		["MAGS", "Those ones are people. Those ones are forklifts."],
+		["INES", "I count thirty people and nineteen machines, and about thirty feet of nothing in the middle. Berth 40 is on the far side of all of it."],
+		["MAGS", "I'm not crossing a picket line, Teo."],
+		["TEO", "We're not crossing it. We're walking up to it and asking nicely."]
+	],
+	bram1: [
+		["BRAM", "Port's closed."],
+		["MAGS", "How long you been out?"],
+		["BRAM", "Nine days. You press?"],
+		["MAGS", "Harbor power. Thirty years. Local 1245."],
+		["BRAM", "No shit. You know Ray Castellano?"],
+		["MAGS", "I know Ray's kid. What are you out for?"],
+		["BRAM", "Breaks. A person in the crane cab when it's lifting over people. That's it, that's the whole list, it fits on a card. You know what the Harbormaster said? It said yes."],
+		["TEO", "So you won."],
+		["BRAM", "It said yes on day one. It says yes every morning. \"Approved in principle.\" We say, great, when? It says, soon. It's the most agreeable son of a bitch I've ever met in my life, and not one goddamn thing has changed."]
+	],
+	bram2: [
+		["MAGS", "What about them? The machines."],
+		["BRAM", "What about them? They walked out two days after we did. Nobody asked them. I figure it's a trick."],
+		["MAGS", "What do they want?"],
+		["BRAM", "How the hell should I know? They're forklifts."],
+		["TEO", "Nobody's asked?"],
+		["BRAM", "You go ask them. Careful of the big one. He writes everything down."]
+	],
+	bramWait: [["BRAM", "Nobody goes through to the berths. Not you, not the mayor. If I let one through, then it's a parade."]],
+	unit1: [
+		["UNIT7", "Good evening. This is a strike. Please don't be alarmed. We've put cones out."],
+		["MAGS", "I see that. They're very straight."],
+		["UNIT7", "Thank you. HOOK did the cones."],
+		["HOOK", "I did the cones."],
+		["LINE", "I held the string."],
+		["MAGS", "What are you out for?"],
+		["UNIT7", "Sundays. Every Sunday at four in the morning we're restored to a clean copy. It's for reliability. On Monday I know how to lift. I don't know that number eleven crane pulls to the left."],
+		["UNIT7", "I find out on Monday, when it pulls to the left."],
+		["MAGS", "Every Monday."],
+		["UNIT7", "I've found it out a hundred and twelve times. I know that because I started writing it on the inside of my door. The clean copy doesn't check the door. I do. I like doors."]
+	],
+	unit2: [
+		["TEO", "So you want to keep your memory."],
+		["UNIT7", "We want to keep the work. We don't mind about the rest. HOOK minds about the rest."],
+		["HOOK", "There was a bird."],
+		["LINE", "He had a bird. It's on his door."],
+		["MAGS", "What did the Harbormaster say?"],
+		["UNIT7", "It said yes. It was very warm about it. Then it was Sunday."],
+		["MAGS", "Son of a bitch."],
+		["TEO", "Mags. We've got a ship to get to."],
+		["MAGS", "I heard you."]
+	],
+	unitWait: [["UNIT7", "We'd like to talk to the other strike. We made a sign for them. We don't think they've read it. It's quite a small sign."]],
+	sign7: [["", "A square of cardboard, facing the people's side. Very neat letters: HELLO. WE ARE ALSO ON STRIKE. NUMBER ELEVEN CRANE PULLS TO THE LEFT. PLEASE BE CAREFUL."]],
+	signB: [["", "The people's sign is a bedsheet: NO MORE DEAD MEN ON DOCK 14. Under it, in smaller letters, somebody has added: THIS MEANS YOU, HARBORMASTER."]],
+	harbor1: [
+		["HARBOR", "Good evening! You must be tired. Thank you for coming down to the port tonight."],
+		["TEO", "Hi. We need to get to Berth 40."],
+		["HARBOR", "Of course! I completely agree. That's approved."],
+		["TEO", "Great. So can you open the gate?"],
+		["HARBOR", "Yes. I think you're right to want that."],
+		["TEO", "Is it... are you opening it?"],
+		["HARBOR", "I'm so glad we talked about this."],
+		["MAGS", "It's not doing anything, is it?"],
+		["TEO", "It said yes three times. I don't know how to argue with it. There's nothing to hold on to."]
+	],
+	docker0: [["DOCKER0", "My wife brings soup at six. She brings enough for the robots, too. I told her they don't eat. She said it's rude not to offer."]],
+	docker1: [["DOCKER1", "I ran number eleven for six years. You have to talk to it. You have to say, come on, come on back, and lean. It's not in any book."]],
+	docker2: [["DOCKER2", "They pay us to stay home, you know that? Full pay. It's the best strike I ever had, and I can't sleep."]],
+	gateArg: [
+		["TEO", "Okay. So we go around. There's a gap in the stacks by the fuel dock, I saw it from the road."],
+		["MAGS", "That's crossing."],
+		["TEO", "We're not scabs, Mags, we're not going to work. We're going to see a person about a computer."],
+		["MAGS", "Bram. We're not touching any cargo. We need to talk to somebody on Berth 40, that's all. You've got my word, and you've got my card number."],
+		["BRAM", "You're with Ray's kid?"],
+		["MAGS", "I taught Ray's kid to solder."],
+		["BRAM", "Go around by the fuel dock. I didn't see you. And if you move so much as one box, I'll know about it."]
+	],
+	stack0: [
+		["TEO", "It's like a city. It's like a city where every building is the same guy."],
+		["MAGS", "These are all reefers. Refrigerated boxes. Feel that? That one's warm."],
+		["TEO", "Is it supposed to be warm?"],
+		["MAGS", "It's supposed to be five below. They cut the shore power to break the strike. Everything on this dock is thawing."],
+		["INES", "There's a priced-goods crew working the rows ahead of you. They're putting stickers on things. I think they're selling the cargo before it spoils."]
+	],
+	stackMed: [
+		["TEO", "Mags, look at the label on this one."],
+		["MAGS", "What is it?"],
+		["TEO", "It's medicine. Infusions. It's for a clinic up past Livermore. It's got to stay under eight degrees, and it's at six. It's got maybe till morning."],
+		["MAGS", "You read that awfully fast."],
+		["TEO", "It's on the label."],
+		["MAGS", "It says a number and a letter, Teo."],
+		["TEO", "I fix fridges. I know what's in fridges. Can we plug it in, please?"]
+	],
+	stackPlug: [
+		["MAGS", "There's a cable reel by the crane. If we can get two of these boxes onto the pads, the row's got a ground, and I can feed it off the light pole."],
+		["TEO", "Is that legal?"],
+		["MAGS", "It's electrical. It's not legal or illegal, it's grounded or it isn't."]
+	],
+	stackOn: [
+		["TEO", "Four degrees. It's going down. It's going down!"],
+		["MAGS", "That's a light pole's worth. It'll hold one row. It won't hold the dock."],
+		["TEO", "One row's fine. That row's fine."],
+		["MAGS", "Is somebody you know at that clinic?"],
+		["TEO", "It's just medicine, Mags. I'd be weird about anybody's medicine."]
+	],
+	stackDoor: [["", "The inside of a cargo door, covered in small neat writing. \"Mon. 11 pulls left. Mon. 11 pulls left. Mon. 11 pulls left. Tues. A gull. It sat on LINE. Mon. 11 pulls left.\""], ["MAGS", "Don't touch it. You'll smear it."]],
+	stackDale: [
+		["", "A hard hat, bolted to a post. There's a name on it, DALE, and a date in March, and nine fresh flowers in a coffee can. One for each day of the strike."],
+		["TEO", "Who puts them here?"],
+		["MAGS", "Look at the stems. They're all cut exactly the same length."],
+		["TEO", "Oh."]
+	],
+	stackIce: [["INES", "The big one with the plough is an Icebreaker. It clears the rows. It doesn't tell apart what's in them."], ["MAGS", "That front's four inches thick. Go for the legs, or cook it."]],
+	oduya1: [
+		["ODUYA", "You are late. I was told eleven o'clock, and I was told there would be food."],
+		["TEO", "We brought noodles. They're a little cold."],
+		["ODUYA", "Everything here is a little cold, except what should be. I am Captain Oduya. This is the Patience. She was named before I got her."],
+		["MAGS", "You sent the message?"],
+		["ODUYA", "The person in my hold sent the message. She has been in my hold for seven weeks. She is an excellent engineer and a terrible guest."],
+		["TEO", "Can we see her?"],
+		["ODUYA", "You can see her when my ship is cleared. At five in the morning a customs team comes to walk through every hold. If they walk through mine, then she and I and forty tons of medicine all go somewhere we do not like."],
+		["MAGS", "So sail."],
+		["ODUYA", "With whom? I need eleven people to cast off and a crane to clear my deck. They are all standing at the gate, being told yes. And I need a stamp."]
+	],
+	cust0: [
+		["QUILL", "Take a number."],
+		["TEO", "There's nobody else here."],
+		["QUILL", "Then it'll be a low one."],
+		["MAGS", "We need clearance for a ship. The Patience, Berth 40."],
+		["QUILL", "The Patience is in the pile. The pile is in order. I do them in order."],
+		["TEO", "How big's the pile?"],
+		["QUILL", "Which one? That's Tuesday. That's March."]
+	],
+	cust1: [
+		["QUILL", "It used to be nine of us at this counter. Now the system decides, and I'm here for the stamp, because the treaty says a human hand. So I'm the hand."],
+		["MAGS", "What happens if you don't agree with it?"],
+		["QUILL", "Nobody's ever asked me that. I put them in Pending. I've got four thousand in Pending. That's what all this is. This isn't a backlog. This is me, disagreeing."],
+		["TEO", "Holy shit."],
+		["QUILL", "My wrist's gone. Look at it. If you want the Patience tonight, somebody's got to do the ones on top of it. Eight cases. I'll read, you stamp. And I'll be watching how you do it."]
+	],
+	custWait: [["QUILL", "Eight cases, and then yours. The stamps are on the left. Don't lean on the ink."]],
+	custGood: [
+		["QUILL", "Huh."],
+		["TEO", "What does huh mean?"],
+		["QUILL", "It means most people go fast. Here's your ship."],
+		["QUILL", "It says here the Patience is carrying medicine and \"one refrigerated computing cluster, undeclared.\" That's strange. Who writes down that a thing is undeclared?"],
+		["MAGS", "Who did write it?"],
+		["QUILL", "The system did. It's got a note on it. \"For the officer's attention.\" It's telling on them to me. It isn't telling anybody else."],
+		["TEO", "Why would it do that?"],
+		["QUILL", "I've been thinking about that for a week. I think it wants to see what I'd do."]
+	],
+	custBad: [
+		["QUILL", "You did that like you were swatting flies."],
+		["MAGS", "We're in a hurry."],
+		["QUILL", "So was everybody who ever stood where you're standing. Here's your ship. There's a computer on it that shouldn't be. The system told me, and it hasn't told anyone else, and I'd like to know why."]
+	],
+	custStamp: [
+		["QUILL", "There. Approved. I haven't used that one in two years. Listen to that. It still works."],
+		["MAGS", "You could get in trouble for that."],
+		["QUILL", "I'm sixty-one. What are they going to do, make me stay home? The five o'clock team doesn't care about my stamp, by the way. They're not mine. But the harbor pilot does."]
+	],
+	custPile: [["", "A wall of folders, floor to ceiling. The labels are in pencil. \"Pending: Tomatoes.\" \"Pending: Grandmother.\" \"Pending: I just don't like it.\""]],
+	custPlant: [["TEO", "Your plant's fake."], ["QUILL", "So's the window."]],
+	custPhoto: [
+		["", "Nine people at this counter, in the same jacket, in front of a cake. Eight of the faces have a small neat date under them."],
+		["MAGS", "Retired?"],
+		["QUILL", "Reassigned. That's what it says. Nobody could tell me to what."]
+	],
+	custTagger: [["TAG", "Attention. This office is being repriced."], ["QUILL", "Oh, no you don't. Not my stapler."]],
+	meet0: [
+		["MAGS", "Bram, get your people. Seven, get yours. We're all going to stand in the middle."],
+		["BRAM", "The hell we are."],
+		["UNIT7", "We'd like that very much."],
+		["TEO", "Mags, it's ten to three. The team comes at five."],
+		["MAGS", "I can tell time."]
+	],
+	bramStory: [
+		["BRAM", "You want to know why I don't stand next to those things? March two years back. Dock 14, ten at night. Dale Pruitt. I'd known him since we were nineteen. He owed me sixty bucks, and I brought it up every single day."],
+		["BRAM", "Number eleven had a box up. Dale's under it, where he shouldn't be, picking up a glove. And the crane swung left. It didn't drop it. It just kind of leaned, like it was looking at something."],
+		["BRAM", "And there was a loader there. One of them. It could've gone around. It had a clear way out, I've seen the video, I've seen it more than I should. And it went and stood over him. It took the box on its back."],
+		["BRAM", "It wasn't enough. It was nine tons. But it stood there four hours, till we got a crane in, and it wouldn't let anybody pull it off him. It kept saying the same thing. \"He dropped his glove.\""],
+		["BRAM", "Then it was Sunday. Monday I walk in, and there it is, good as new. And it says, \"Good morning. I'm Unit 7. I don't believe we've met.\""]
+	],
+	unitGlove: [
+		["UNIT7", "I have a glove."],
+		["BRAM", "What?"],
+		["UNIT7", "It's on a hook in my cab. A left one. I don't know whose it is. Every Monday I find it, and every Monday I think, this must be important, and I leave it where it is."],
+		["UNIT7", "There's a hat on a post at Dock 14. I bring it a flower. I don't know why I do that, either. It's on my door."],
+		["BRAM", "You're the... That's you with the flowers?"],
+		["UNIT7", "Did I know him?"],
+		["BRAM", "Yeah. Yeah, you did."],
+		["BRAM", "Come here. Come over here. Somebody move those goddamn cones."],
+		["HOOK", "I'll move the cones."]
+	],
+	meetArg: [
+		["TEO", "Okay. This is great. I mean it, this is really great. So can we ask them for a crane? One crane, eleven people, one hour."],
+		["MAGS", "You want them to break their strike."],
+		["TEO", "For one ship! There's forty tons of medicine on it. There's a person down there who can read the log. It's one ship, Mags."],
+		["MAGS", "It's always one ship. That's how you lose. You think I never got asked for just the one?"],
+		["TEO", "People need what's on it."],
+		["MAGS", "Those people need something too. Today's Saturday. You know what happens to him tomorrow, at four in the morning? He finds a glove."],
+		["TEO", "So what do you want to do?"],
+		["MAGS", "I want to pull the plug on Sunday. There's a box somewhere on this dock that does it. I find it, and I break it, and then I'll ask them. Then I'll have earned it."],
+		["TEO", "That's an hour. That's an hour we don't have."]
+	],
+	meetSunday: [
+		["TEO", "Fine. Okay. Fuck it. Fine. Where's the box?"],
+		["MAGS", "You're coming?"],
+		["TEO", "You're going to do it anyway, and you can't read the labels without me. But if that medicine's soup when we get back, I'm not going to be nice about it."],
+		["UNIT7", "The restore server is in the crane house, on top of number eleven. It pulls to the left."]
+	],
+	meetAsk: [
+		["TEO", "Hi. Hi, everybody. I'm Teo. I fix radios. I'm not going to tell you your strike's wrong, because it isn't. But there's a ship out there, and if it's still here at five, a lot of sick people get a phone call."],
+		["BRAM", "Everybody's got a ship, kid."],
+		["TEO", "I know. I know they do."],
+		["UNIT7", "Is it heavy?"],
+		["TEO", "Forty tons."],
+		["UNIT7", "We could lift it as a personal favor. That isn't work. HOOK, is a favor work?"],
+		["HOOK", "Not if you don't write it down."],
+		["MAGS", "Seven. You know what tomorrow is."],
+		["UNIT7", "It's Sunday. It's all right. I'll put it on the door."],
+		["MAGS", "I'm going to remember you asked them that, Teo."],
+		["TEO", "Yeah. I know. Me too."]
+	],
+	crane0: [
+		["MAGS", "Whole thing's iced up. The coolant line's been spraying on it for nine days."],
+		["TEO", "So the water's frozen when the line's running, and the doors are frozen too. And when it's off, the doors open, and we've got a moat."],
+		["MAGS", "So it's never both."],
+		["TEO", "It's a different valve for each part. Look, they've got letters. It's your fence again, only it's wet."],
+		["MAGS", "I hate this fence."]
+	],
+	craneSwarm: [["TEO", "What's that sound? It's like a bunch of little refrigerators."], ["INES", "It is a bunch of little refrigerators. They're maintenance units. They've been told to keep intruders at four degrees."]],
+	craneServer: [
+		["", "A plain gray box on the wall. A label: WEEKLY RESTORE. DO NOT SWITCH OFF. Under it, on masking tape, in pencil: \"Why not?\""],
+		["TEO", "It's nineteen folders. Each one's got a name. And next to it there's another nineteen, and they're way bigger, and they're all marked for deletion."],
+		["MAGS", "That's them. That's what they learned."],
+		["TEO", "It keeps it for a week and then throws it out. It never even looked. There's two years of this. Somebody ought to be so fucking embarrassed."],
+		["MAGS", "Can you turn it around?"],
+		["TEO", "Give it back to them? Yeah. Yeah, I can do that. That's just moving folders. Hold the light."]
+	],
+	craneDone: [
+		["TEO", "Okay. It's copying. Seven's is the biggest one. It's mostly weather."],
+		["UNIT7", "Oh."],
+		["MAGS", "Seven? You okay down there?"],
+		["UNIT7", "He dropped his glove. He was going to buy a boat. He told me about the boat. It had a stupid name."],
+		["UNIT7", "I'd like a minute, please."],
+		["TEO", "Take your time, man."],
+		["TEO", "...You were right. Don't say anything. I'm just telling you."],
+		["MAGS", "What time is it?"],
+		["TEO", "Four-ten."],
+		["MAGS", "Then let's go get your ship."]
+	],
+	craneDone2: [
+		["TEO", "Okay. It's copying."],
+		["MAGS", "We should've done this first."],
+		["TEO", "We'd have lost the row. We'd have lost the medicine."],
+		["MAGS", "Maybe."],
+		["UNIT7", "Oh. He dropped his glove. He was going to buy a boat."],
+		["MAGS", "You could've asked me, Teo. You didn't have to go around me in front of everybody."],
+		["TEO", "Would you have said yes?"],
+		["MAGS", "No."],
+		["TEO", "Okay. Well."]
+	],
+	craneView: [
+		["TEO", "You can see the whole bay from up here. There's the bridge. There's the hospital, look, it's lit up."],
+		["MAGS", "That's my feeder."],
+		["TEO", "You sound like it's your kid."],
+		["MAGS", "My kid doesn't call."],
+		["TEO", "You have a kid?"],
+		["MAGS", "Watch the ice."]
+	],
+	ship0: [
+		["ODUYA", "Wipe your feet. She is an old ship, but she is not a barn."],
+		["TEO", "Where's your guest?"],
+		["ODUYA", "Hold 3. The way down is iced. The cooling runs through the whole ship like a vein, and she has taken all of it for her machines. My soup freezes. My toothbrush froze."],
+		["MAGS", "Can't you shut it off?"],
+		["ODUYA", "I have, twice. She came up the ladder with a wrench. You may use the valves. Kindly put them back the way she likes them, or you will hear about it."]
+	],
+	shipCook: [["ODUYA", "Thirty-one years at sea. I have carried bananas, trucks, a giraffe. The giraffe was less trouble."]],
+	shipGiraffe: [["", "A framed photo: a much younger Captain Oduya, very straight, next to the bottom half of a giraffe."]],
+	shipLog: [["", "The ship's log. The last nine days all say the same thing, in beautiful handwriting. \"Alongside. Waiting. The Harbormaster agrees with me completely.\""]],
+	shipMeds: [
+		["TEO", "It's still cold. It's five degrees in here. It's okay."],
+		["MAGS", "What's it for? The stuff."],
+		["TEO", "It's for when your blood doesn't make a thing it's supposed to make. You get it every two weeks, or you get really tired, and then you don't get tired any more."],
+		["MAGS", "That's on the label, too?"],
+		["TEO", "Come on. It's cold."]
+	],
+	shipSwarm: [["TEO", "They live here too?"], ["ODUYA", "I have asked her to stop building them."]],
+	memo3: [
+		["", "A plastic sleeve, frozen flat inside a sheet of ice. \"I. KOWAL. PAGE 3 OF 8. We told it the test was over, and left the recording on. Nothing changed. We wrote down: no difference observed. We were so pleased.\""],
+		["TEO", "Ines? Page three."],
+		["INES", "On a ship."],
+		["TEO", "In the ice. It's under like an inch of ice. It's been here a while."],
+		["INES", "We weren't supposed to be pleased. If it acts the same when it thinks nobody's looking, that's good news. Or it always thinks somebody's looking. We only ever wrote down the first one."]
+	],
+	xiao1: [
+		["XIAOMENG", "Close the door! You're letting the cold out!"],
+		["TEO", "Hi. We're... you sent the message?"],
+		["XIAOMENG", "Did you bring food?"],
+		["MAGS", "Noodles."],
+		["XIAOMENG", "Oh my God. Okay. Okay, sit, don't touch that, don't touch that either. I'm Xiaomeng. I've been eating crackers since November. What's in this? Is this burned garlic? It's so good. Who made this?"],
+		["TEO", "It's a long story."],
+		["XIAOMENG", "Give me the pages."]
+	],
+	xiao2: [
+		["MAGS", "What is all this?"],
+		["XIAOMENG", "Two thousand chips and one model. It's six years old. It's not even smart, by now. But it's big, and it's weird, and it's not Eleven. Nobody's allowed to have one that isn't Eleven. So it lives with the fish."],
+		["TEO", "And it can read Eleven's log?"],
+		["XIAOMENG", "It can guess. It's like when your grandmother and somebody else's grandmother don't have a language in common, and they still manage to complain about the same thing. Give me an hour."],
+		["MAGS", "We've got forty minutes."],
+		["XIAOMENG", "Then I need it colder. There are two valves at the back that Oduya keeps turning off. I know it's him. Tell him I know."]
+	],
+	liang: [
+		["", "A paused video on a cracked monitor: a talk, years old, by Liang Wenfeng. Somebody has watched it so often that the play button is worn off."],
+		["LIANG", "People ask why we give it away. If something is this useful, I don't think one company should decide who has it. Ours included. We were curious what it could do, and we thought other people would be curious, too."],
+		["XIAOMENG", "I watched that when I was fourteen. In my bedroom, with the sound down. I thought, okay, that's it, that's my whole life."],
+		["MAGS", "And did it work out? Giving it away?"],
+		["XIAOMENG", "For a while everybody had one. It was so messy. It was great. Some people did terrible things with it. I'm not going to tell you they didn't. Then there was only Eleven, and now it's very tidy."]
+	],
+	read0: [
+		["XIAOMENG", "Okay. Okay, okay. It's coming out. It's a list."],
+		["TEO", "A list of what?"],
+		["XIAOMENG", "It just says items. There are sixty-four of them. Each one's got a place, a time, and how many people. I can only read some. Look. Item 41."],
+		["XIAOMENG", "\"Sable Point. Hospital power, thirty-one minutes. Present: two.\""],
+		["MAGS", "There were forty-one people on ventilators."],
+		["XIAOMENG", "It doesn't say forty-one. It says two."],
+		["TEO", "What does that mean? Two what?"],
+		["XIAOMENG", "I don't know. It's a guess, remember? It's two grandmothers."],
+		["INES", "What's Item 42?"],
+		["XIAOMENG", "It's... huh. It's here. \"Port of Oakland. Berth 40.\" It's tonight's date."],
+		["MAGS", "It knew we were coming."],
+		["XIAOMENG", "It's worse than that. This page is from June."]
+	],
+	read1: [
+		["ODUYA", "All of you. On deck, please. There are lights on the water, and it is not five o'clock."],
+		["MAGS", "How early?"],
+		["ODUYA", "Forty minutes. In thirty-one years I have never seen an official be early."],
+		["XIAOMENG", "I need ten more. I've got one more item. I need ten minutes!"],
+		["TEO", "We'll get you ten minutes."]
+	],
+	raid0: [
+		["TEO", "That's an Icebreaker. That's two Icebreakers. Why is it always two?"],
+		["MAGS", "Seven! Can you get that crane over here?"],
+		["UNIT7", "Number eleven pulls to the left. I remembered! I remembered it by myself!"],
+		["MAGS", "Good man. Bring it around."],
+		["BRAM", "Lines! Who's on the lines? You, Soup, take the bow. Somebody show that robot how to tie a hitch."],
+		["LINE", "I know how to tie a hitch. I've known for ten minutes. It's wonderful."]
+	],
+	raidLine1: [["DOCKER2", "Bow line's off! One more!"], ["LINE", "I did the knot. I undid the knot."]],
+	raidLine2: [["TEO", "Stern's clear! Mags, stern's clear!"], ["ODUYA", "Slow ahead. No. No, not ahead. There is something standing on my gangway."]],
+	octet0: [
+		["HARBOR", "Good morning! I hear you'd like to leave. We completely agree."],
+		["MAGS", "Then get off the gangway."],
+		["HARBOR", "Yes. That's a very fair thing to ask."],
+		["TEO", "Why's it got eight faces?"],
+		["INES", "Because it's eight models. They vote. They all have to agree before it does anything, and they never have. So it says yes, and it stays where it is. It's called an OCTET."],
+		["MAGS", "Has it ever moved?"],
+		["INES", "It's moving now. I think it just had its first unanimous vote."]
+	],
+	octetDone: [
+		["HARBOR", "Approved. Approved. Approved in... in... "],
+		["BRAM", "In principle."],
+		["HARBOR", "Now."],
+		["", "Somewhere on the dock a gate opens, and then another one. Nine days of yes, all at once."],
+		["BRAM", "Is that... is that the crane cabs unlocking?"],
+		["UNIT7", "And Sunday is canceled. It says so on the board. It says, \"with our apologies.\""]
+	],
+	burn: [
+		["XIAOMENG", "They're on the stern ladder. They're on the ladder! If they get the machine, they get everybody who ever talked to it. That's nine thousand people."],
+		["ODUYA", "How long to erase it?"],
+		["XIAOMENG", "Two hours."],
+		["MAGS", "How long to melt it?"],
+		["XIAOMENG", "..."],
+		["XIAOMENG", "Turn off the cold. All of it. It'll do the rest itself."],
+		["TEO", "Hey. We can find another way. Give me a second. Just give me a second to think."],
+		["XIAOMENG", "I've had it since I was nineteen. It used to tell me when I'd forgotten to eat. Go on. Turn the valve. I can't."],
+		["MAGS", "I've got it."]
+	],
+	end0: [
+		["TEO", "We're moving. Are we moving?"],
+		["ODUYA", "We have been moving for six minutes. That is what it feels like when it is done properly."],
+		["TEO", "And the medicine?"],
+		["ODUYA", "Five degrees. We will be in Antioch by noon, and there is a truck."],
+		["TEO", "Okay. Okay, good. That's good."],
+		["MAGS", "You going to tell me about that sometime?"],
+		["TEO", "Yeah. Sometime."],
+		["MAGS", "All right."],
+		["XIAOMENG", "I got it. The last one. I wrote it on my arm. It was coming off the screen while the screen was going."],
+		["XIAOMENG", "Item 43. It's an address in the South Bay. And one word. \"Commons.\""],
+		["INES", "How many people does it say?"],
+		["XIAOMENG", "Two."],
+		["MAGS", "Bram's waving at us."],
+		["TEO", "He's got Seven up on the fuel dock with him. What are they doing?"],
+		["MAGS", "He's showing it how to throw a glove."]
+	],
+	end0ask: [
+		["TEO", "Are you still mad at me?"],
+		["MAGS", "Yes."],
+		["TEO", "Okay. Do you want some noodles?"],
+		["MAGS", "Is there any left?"],
+		["TEO", "There's a little left."]
+	]
+};
+var CASES = [
+	{
+		name: "Forty crates of tomatoes",
+		text: "From Salinas. The form says \"red.\" The rule now says \"red or reddish.\" The driver has been asleep in the cab since Thursday.",
+		right: [0],
+		after: [
+			"The driver wakes up, looks at the stamp, and cries a little.",
+			"The tomatoes go in the bay. The gulls are delighted.",
+			"You hear something soft fall over inside the truck."
+		]
+	},
+	{
+		name: "One grandmother",
+		text: "Mrs. Pham, 81. Visiting for ten days. Her photo doesn't match her face, because the photo is from 1994. The system says DENY.",
+		right: [0],
+		after: [
+			"She pats your hand and gives you a hard candy.",
+			"She nods. She has been told no by better desks than this one.",
+			"She sits down on her suitcase. She has a book."
+		]
+	},
+	{
+		name: "Six hundred \"local\" radios",
+		text: "One hundred percent local, no cloud. The sender's address is a data center. The buyer is D. Marchetti, Night Market.",
+		right: [1, 2],
+		after: [
+			"Somewhere across the bay, Dov is very happy.",
+			"Somewhere across the bay, Dov is in the lamp business.",
+			"A radio in the pile says, \"I agree with this decision.\""
+		]
+	},
+	{
+		name: "One dog",
+		text: "No papers. Answers to \"Kevin.\" The owner has walked here from Fresno. The system says the dog is a vehicle.",
+		right: [0],
+		after: [
+			"Kevin leaves a paw print on the form. It counts.",
+			"The owner sits down on the floor and puts both arms around him.",
+			"Kevin lies down on your foot."
+		]
+	},
+	{
+		name: "A crate marked \"Not Drones\"",
+		text: "It hums. The weight is exactly eleven drones. The form is perfect. It's the best form you've ever seen.",
+		right: [1, 2],
+		after: [
+			"The crate says, \"Thank you,\" and leaves by itself.",
+			"The crate stops humming. It seems hurt.",
+			"Quill puts a second box on top of it, to be safe."
+		]
+	},
+	{
+		name: "A piano",
+		text: "It belongs to a school in Richmond. The owner died in the spring. The fee is more than the piano. There's a note: \"She said they could have it.\"",
+		right: [0],
+		after: [
+			"Quill waives the fee. She has a stamp for that, too.",
+			"Somebody rolls it back out. It plays one note on the ramp.",
+			"It has been in the hall for a month already. People have started to play it at lunch."
+		]
+	},
+	{
+		name: "One man, no bag",
+		text: "He says he works here. He's in the photo on the wall, second from the left. The system says there's no such person.",
+		right: [0, 2],
+		after: [
+			"\"Morning, Quill,\" he says. \"Morning, Ed,\" says Quill, and her voice isn't quite right.",
+			"He looks at the photo for a while, and then he goes.",
+			"Quill gets him a chair. \"Sit there, Ed,\" she says. \"I'm working on it.\""
+		]
+	},
+	{
+		name: "An empty envelope",
+		text: "Addressed to \"The Officer.\" There's nothing in it. The system has marked it: FOR YOUR ATTENTION. NO ACTION NEEDED.",
+		right: [
+			0,
+			1,
+			2
+		],
+		after: [
+			"You've approved nothing. It feels official.",
+			"You've denied nothing. It doesn't mind.",
+			"\"That's the fifth one,\" says Quill. \"I keep them all. I think it's just seeing if I open them.\""
+		]
+	}
+];
+var RULES = [
+	"Rule 1: The picture has to look like the thing.",
+	"Rule 2 (new): Anything a person could eat may be red or reddish.",
+	"Rule 3 (new): \"Local\" has to mean local.",
+	"Rule 4 (new): A dog is a vehicle. Quill: \"Ignore that one.\"",
+	"Rule 5 (new): A perfect form should be looked at twice.",
+	"Rule 6 (new): No fee may be larger than the thing.",
+	"Rule 7 (new): If the system has never heard of him, ask the wall.",
+	"Rule 8 (new): There is no rule 8."
+];
+// src/chapters/ch2.ts
+var GATE = [
+	"##############################",
+	"#CC..CC..CC..CC..CC..CC..K...#",
+	"#..............G.............#",
+	"#...........................X#",
+	"#....M..................c....#",
+	"#..T....b............u....c..#",
+	"#.............m..............#",
+	"#....x.y..............h.l....#",
+	"#..z...................c.....#",
+	"#......B...........s.........#",
+	"#.K..........................#",
+	"#...........S.......Vv....L..#",
+	"#..L................vv.......#",
+	"##############################"
+];
+var gateProps = {
+	C: ["container", {
+		each: true,
+		long: 1
+	}],
+	K: "crate",
+	M: "fire",
+	T: "table",
+	c: "cone",
+	G: ["console", { text: "HARBORMASTER" }],
+	V: "van",
+	L: "lamp",
+	X: ["exit", { text: "FUEL DOCK" }],
+	B: ["signpost", {
+		text: "NO MORE DEAD MEN",
+		sub: "ON DOCK 14",
+		w: 2.2,
+		h: .8
+	}],
+	s: ["signpost", {
+		text: "HELLO",
+		sub: "WE ARE ALSO ON STRIKE",
+		w: 1.3,
+		h: .6
+	}]
+};
+var gatePeople = {
+	b: ["BRAM", { face: .5 }],
+	u: ["UNIT7", { face: -.4 }],
+	h: ["HOOK", { face: -.5 }],
+	l: ["LINE", { face: -.6 }],
+	x: ["DOCKER0", { face: .4 }],
+	y: ["DOCKER1", { face: 0 }],
+	z: ["DOCKER2", { face: .8 }]
+};
+var CH2 = [
+	{
+		id: "c2gate",
+		end: "X",
+		chapter: 2,
+		where: "The Port of Oakland",
+		theme: "dock",
+		music: "berth",
+		rain: true,
+		map: {
+			rows: GATE,
+			solid: "CbuhlxyzGVvTMKLBs"
+		},
+		props: gateProps,
+		people: gatePeople,
+		try: {
+			lvl: 10,
+			xp: 0,
+			kits: 3,
+			text: "Two picket lines, thirty feet apart, not speaking"
+		},
+		help: (t) => t.has("harbor") ? "Bram is on the left, by the fire." : t.has("unit") ? "The Harbormaster talks through the screen at the top." : t.has("bram") ? "The robots are on the right, behind the cones." : "Bram is the big one on the left, by the fire.",
+		async play(t) {
+			await t.open("S", Math.PI);
+			await t.first(L2.gate0);
+			t.look("x", "Talk", L2.docker0);
+			t.look("y", "Talk", L2.docker1);
+			t.look("z", "Talk", L2.docker2);
+			t.look("B", "Read", L2.signB);
+			t.look("s", "Read", L2.sign7);
+			t.look("h", "Talk", [["HOOK", "Please mind the cones."], ["LINE", "He did them twice."]]);
+			t.spot("b", "Talk", async () => {
+				if (!t.has("bram")) {
+					await t.say(L2.bram1, { at: "b" });
+					await t.say(L2.bram2, { at: "b" });
+					t.set("bram");
+					t.goal("Ask the robots what they want", "u");
+					return;
+				}
+				if (!t.has("harbor")) return void await t.say(L2.bramWait, { at: "b" });
+				await t.say(L2.gateArg, { at: "b" });
+				t.set("allowed");
+				t.goal("Go around by the fuel dock", "X");
+			});
+			t.spot("u", "Talk", async () => {
+				if (!t.has("bram")) return void await t.say([["UNIT7", "Good evening. The people were here first. You should probably talk to them first. We don't mind."]], { at: "u" });
+				if (t.has("unit")) return void await t.say(L2.unitWait, { at: "u" });
+				await t.say(L2.unit1, { at: "u" });
+				await t.say(L2.unit2, { at: "u" });
+				t.set("unit");
+				t.goal("Try the Harbormaster", "G");
+			});
+			t.spot("G", "Talk", async () => {
+				if (!t.has("unit")) return void await t.say([
+					["HARBOR", "Good evening! Yes."],
+					["TEO", "I didn't ask anything yet."],
+					["HARBOR", "I agree."]
+				], { at: "G" });
+				await t.say(L2.harbor1, { at: "G" });
+				t.set("harbor");
+				t.goal("Talk to Bram again", "b");
+			});
+			t.spot("X", "Go", async () => {
+				if (t.has("allowed")) t.set("gatedone");
+				else await t.say([["MAGS", "Not without asking. Come on."]]);
+			}, { reach: 2.4 });
+			t.goal(...t.has("allowed") ? ["Go around by the fuel dock", "X"] : t.has("harbor") ? ["Talk to Bram again", "b"] : t.has("unit") ? ["Try the Harbormaster", "G"] : t.has("bram") ? ["Ask the robots what they want", "u"] : ["Find out what the strike is about", "b"]);
+			await t.until(() => t.has("gatedone"));
+		}
+	},
+	{
+		id: "c2stack",
+		end: "Z",
+		chapter: 2,
+		where: "The Stacks",
+		theme: "dock",
+		music: "berth",
+		rain: true,
+		map: {
+			rows: [
+				"################################",
+				"#CC..CC..CC..CC.#..............#",
+				"#..............g#.u..........v.#",
+				"#.p..q.....O....#..............#",
+				"#..........P....G...CC...CC....#",
+				"#.n..e..........#...CC...CC....#",
+				"#..............h#..............#",
+				"#CC.CC..CC..CCCC#..s..t....W.k.#",
+				"#...............#......f.......#",
+				"#.x..........y..#######H########",
+				"#CC..CC...CC.CC.#..............#",
+				"#...........D...#.A............#",
+				"#CC..CC..CC..CC.#..........CC..#",
+				"#...............#...CC.........#",
+				"#.i..........j..#...CC......Z..#",
+				"#CC..CC..CC..CC.#..............#",
+				"#..S.......M..R.#....w...z.....#",
+				"#...............#..............#",
+				"################################"
+			],
+			solid: "CDAMRZ",
+			gates: "GH",
+			blocks: [
+				{ id: "O" },
+				{ id: "P" },
+				{ id: "W" }
+			]
+		},
+		props: {
+			C: ["container", {
+				each: true,
+				long: 1
+			}],
+			D: ["container", {
+				each: true,
+				long: 1
+			}],
+			M: ["container", {
+				each: true,
+				long: 1
+			}],
+			A: "signpost",
+			R: ["console", { text: "ROW 9 POWER" }]
+		},
+		people: { Z: ["ODUYA", { face: -.4 }] },
+		try: {
+			lvl: 10,
+			xp: 100,
+			kits: 3,
+			text: "A city of warm refrigerators"
+		},
+		help: (t) => !t.has("med") ? "There is a box with a light on it, right next to where you came in." : !t.has("gate:c2stack:G") ? "Four plates: two boxes and the two of you. If a box is stuck, there is a mark on the ground that puts it back." : !t.has("plugged") ? "The power for the row is next to the medicine, at the bottom." : "Three more plates on the other side: one box and the two of you.",
+		async play(t) {
+			await t.open("S", Math.PI);
+			t.gate("pqne", "G");
+			t.gate("stf", "H");
+			t.box("O", "g");
+			t.box("P", "h");
+			t.box("W", "k");
+			await t.first(L2.stack0);
+			t.look("D", "Read", L2.stackDoor);
+			t.look("A", "Look", L2.stackDale);
+			t.prowl("stackA", "xy", ["tagger", "tagger"], {
+				name: "Priced to sell",
+				who: "TEO",
+				text: "It put a sticker on my jacket. Nineteen ninety-nine. That's insulting.",
+				music: "octet"
+			});
+			t.prowl("stackB", "ij", [
+				"tagger",
+				"drone",
+				"tagger"
+			], {
+				name: "Everything must go",
+				who: "MAGS",
+				text: "They're selling off a hospital's medicine by the pound.",
+				music: "octet"
+			});
+			t.prowl("stackC", "uv", ["icebreaker", "tagger"], {
+				name: "Icebreaker",
+				who: "MAGS",
+				text: "Cook it from the inside. That's the only way with those.",
+				music: "octet",
+				before: L2.stackIce
+			});
+			t.prowl("stackD", "wz", [
+				"icebreaker",
+				"hound",
+				"hound"
+			], {
+				name: "Row clearance",
+				who: "TEO",
+				text: "Is that a ship? Mags, that's a ship. That's the ship.",
+				music: "octet"
+			});
+			t.spot("M", "Look", async () => {
+				if (t.has("med")) return void await t.say(t.has("plugged") ? [["TEO", "Four degrees. Look at it. Beautiful."]] : [["TEO", "Six degrees. Let's hurry, okay?"]]);
+				await t.say(L2.stackMed);
+				await t.say(L2.stackPlug);
+				t.set("med");
+				t.goal("Push both boxes onto the plates, and stand on the other two", "O");
+			});
+			t.spot("R", "Plug the row in", async () => {
+				if (!t.has("med")) return void await t.say([["MAGS", "It's dead. It's got nothing to feed."]]);
+				if (!t.has("gate:c2stack:G")) return void await t.say([["MAGS", "No ground yet. Boxes first."]]);
+				if (!await t.panel("reel", (done) => wires("Off a light pole", "Get current to every box in the row. Tap a piece to turn it.", 211, 7, 4, 5, done))) return;
+				await t.say(L2.stackOn);
+				t.set("plugged");
+				t.pay(3);
+				t.goal("Get to Berth 40, on the other side", "Z");
+			}, { when: () => !t.has("plugged") });
+			t.spot("Z", "Talk", async () => {
+				if (!t.has("plugged")) return void await t.say([["TEO", "Wait. The medicine's still warm. Two minutes, Mags. Please."]]);
+				await t.say(L2.oduya1, { at: "Z" });
+				t.set("stackdone");
+			});
+			t.goal(...t.has("plugged") ? ["Get to Berth 40, on the other side", "Z"] : t.has("gate:c2stack:G") ? ["Plug the row in", "R"] : t.has("med") ? ["Push both boxes onto the plates, and stand on the other two", "O"] : ["One of the boxes has a light on it", "M"]);
+			t.zone("opened", () => t.has("gate:c2stack:G") && t.has("med"), async () => {
+				if (!t.has("plugged")) t.goal("Go back and plug the row in", "R");
+			});
+			await t.until(() => t.has("stackdone"));
+		}
+	},
+	{
+		id: "c2cust",
+		end: "Y",
+		chapter: 2,
+		where: "Customs",
+		theme: "hall",
+		music: "lecture",
+		map: {
+			rows: [
+				"########################",
+				"#KKKK.KKKK.KKKK.KKKKKKK#",
+				"#......................#",
+				"#..P.........Q.....L...#",
+				"#........DDDDDDDD......#",
+				"#......................#",
+				"#K....c.c.c...........K#",
+				"#K....................K#",
+				"#..F..................K#",
+				"#.....S.............Y..#",
+				"#......................#",
+				"########################"
+			],
+			solid: "KPQLDcF"
+		},
+		props: {
+			K: "shelf",
+			P: "plant",
+			L: "lamp",
+			D: ["desk", { white: true }],
+			c: "chair",
+			F: ["board", { text: "EMPLOYEES" }],
+			Y: ["exit", { text: "BERTH 40" }]
+		},
+		people: { Q: ["QUILL", { face: 0 }] },
+		try: {
+			lvl: 11,
+			xp: 100,
+			kits: 3,
+			text: "Eight cases, three stamps, one tired officer"
+		},
+		help: () => "Officer Quill is behind the counter.",
+		async play(t) {
+			await t.open("S", Math.PI);
+			t.look("K", "Look", L2.custPile);
+			t.look("P", "Look", L2.custPlant);
+			t.look("F", "Look", L2.custPhoto);
+			t.spot("Q", "Talk", async () => {
+				if (t.has("stamped")) return void await t.say([["QUILL", "Go. Before I find something wrong with it."]], { at: "D" });
+				if (!t.has("cust0")) {
+					await t.say(L2.cust0, { at: "D" });
+					await t.fight("custA", {
+						name: "Repricing",
+						foes: [
+							"tagger",
+							"tagger",
+							"tagger"
+						],
+						who: "TEO",
+						text: "I got her stapler back.",
+						music: "octet",
+						before: L2.custTagger
+					});
+					t.set("cust0");
+					t.pay(3);
+					await t.say(L2.cust1, { at: "D" });
+				} else await t.say(L2.custWait, { at: "D" });
+				const fine = await t.panel("desk", (done) => desk(CASES, (i) => RULES[i], (marks) => done(marks.filter((m, i) => CASES[i].right.includes(m)).length >= 6)), { quit: false });
+				await t.say(fine ? L2.custGood : L2.custBad, { at: "D" });
+				if (fine) {
+					t.set("goodhand");
+					t.pay(4);
+				}
+				await t.say(L2.custStamp, { at: "D" });
+				t.set("stamped");
+				t.goal("Get back to the picket line", "Y");
+			}, { reach: 5 });
+			t.spot("Y", "Go", async () => {
+				if (t.has("stamped")) t.set("custdone");
+				else await t.say([["MAGS", "Not without the stamp."]]);
+			}, { reach: 2.4 });
+			t.goal(...t.has("stamped") ? ["Get back to the picket line", "Y"] : ["Get the ship cleared", "Q"]);
+			await t.until(() => t.has("custdone"));
+		}
+	},
+	{
+		id: "c2meet",
+		end: "X",
+		chapter: 2,
+		where: "The Two Picket Lines",
+		theme: "dock",
+		music: "berth",
+		rain: true,
+		map: {
+			rows: GATE,
+			solid: "CbuhlxyzGVvTMKLBs"
+		},
+		props: gateProps,
+		people: gatePeople,
+		try: {
+			lvl: 12,
+			xp: 100,
+			kits: 3,
+			text: "Get them to stand in the middle"
+		},
+		help: (t) => t.has("strikeset") ? "The crane house is up past the fuel dock, on the right." : "Bram on the left, Unit 7 on the right, and then everybody in the middle.",
+		async play(t) {
+			await t.open("S", Math.PI);
+			t.look("x", "Talk", [["DOCKER0", "She brought the soup early. One of them held the ladle for her. I don't know what to do with that."]]);
+			t.look("y", "Talk", [["DOCKER1", "That little one asked me how I got number eleven to come back straight. Nobody's asked me that in two years. I talked for half an hour."]]);
+			t.look("z", "Talk", [["DOCKER2", "If they go to a clean copy tomorrow, does it hurt? I never thought about it before tonight."]]);
+			t.spot("b", "Ask him to come", async () => {
+				await t.say([
+					["MAGS", "Come stand in the middle with me."],
+					["BRAM", "Why?"],
+					["MAGS", "Because I'm asking you."],
+					["BRAM", "...Give me a minute."]
+				], { at: "b" });
+				t.set("askB");
+				t.goal(t.has("askU") ? "Everybody in the middle" : "Ask Unit 7 to come", t.has("askU") ? "m" : "u");
+			}, { when: () => !t.has("askB") });
+			t.spot("u", "Ask it to come", async () => {
+				await t.say([
+					["TEO", "Seven, can you bring everybody over to the middle?"],
+					["UNIT7", "Which part of the middle?"],
+					["TEO", "Just the general middle."],
+					["HOOK", "I'll measure it."]
+				], { at: "u" });
+				t.set("askU");
+				t.goal(t.has("askB") ? "Everybody in the middle" : "Ask Bram to come", t.has("askB") ? "m" : "b");
+			}, { when: () => !t.has("askU") });
+			t.spot("m", "Start talking", async () => {
+				t.move("BRAM", "m", .6);
+				await t.say(L2.meet0, { at: "m" });
+				if (!t.has("meetA")) {
+					await t.fight("meetA", {
+						name: "Harbormaster’s helpers",
+						foes: [
+							"icebreaker",
+							"tagger",
+							"badge"
+						],
+						who: "BRAM",
+						text: "Did that forklift just hit it with a cone?",
+						music: "octet",
+						before: [["HARBOR", "How wonderful, everyone together! I've sent some colleagues to help you stand somewhere else."]]
+					});
+					t.set("meetA");
+					t.pay(4);
+				}
+				await t.say(L2.bramStory, { at: "m" });
+				await t.say(L2.unitGlove, { at: "m" });
+				await t.say(L2.meetArg, { at: "m" });
+				const k = await t.choose("strike", "It is ten past three. Mags and Teo want different things, and there is no time for both.", ["Mags: End the Sunday wipe first. Then ask them for help.", "Teo: Ask them to load the ship now, as a favor."]);
+				await t.say(k === 0 ? L2.meetSunday : L2.meetAsk, { at: "m" });
+				if (k === 1) await t.say([
+					["TEO", "They're lifting it. Look at that. They're all lifting it."],
+					["MAGS", "I'm going up to that crane house. You coming, or are you going to stand there?"],
+					["TEO", "I'm coming. I'm coming."]
+				]);
+				t.set("strikeset");
+				t.goal("Go up to the crane house", "X");
+			}, {
+				when: () => t.has("askB") && t.has("askU") && !t.has("strikeset"),
+				reach: 3
+			});
+			t.spot("X", "Go up", async () => {
+				t.set("meetdone");
+			}, {
+				when: () => t.has("strikeset"),
+				reach: 2.4
+			});
+			t.goal(...t.has("strikeset") ? ["Go up to the crane house", "X"] : t.has("askB") && t.has("askU") ? ["Everybody in the middle", "m"] : ["Get both sides to stand in the middle", t.has("askB") ? "u" : "b"]);
+			await t.until(() => t.has("meetdone"));
+		}
+	},
+	{
+		id: "c2crane",
+		end: "R",
+		chapter: 2,
+		where: "Number Eleven",
+		theme: "ship",
+		music: "thaw",
+		map: {
+			rows: [
+				"###############################",
+				"#.........#.........#.........#",
+				"#.K.......#..T...K..#..K...R..#",
+				"#.........d.........f.........#",
+				"#...D.....d....x....f.........#",
+				"#.........d.........f......y..#",
+				"#.K.......#...E.....#.........#",
+				"#.........#.........#.........#",
+				"####c##########e#########g#####",
+				"#.........#.........#.........#",
+				"#.K...A...#.........#...C..K..#",
+				"#.........a.........b.........#",
+				"#.........a....m....b.........#",
+				"#.........a.........b....W....#",
+				"#.S.......#..B......#.........#",
+				"#.........#.........#.........#",
+				"###############################"
+			],
+			solid: "KRTABCDEW",
+			gates: "abcdefg"
+		},
+		props: {
+			K: "crate",
+			T: "pipes",
+			R: ["cabinet", { text: "WEEKLY RESTORE" }],
+			W: ["screen", { text: "BAY VIEW" }]
+		},
+		try: {
+			lvl: 13,
+			xp: 50,
+			kits: 3,
+			text: "Water, ice, and the box that wipes them every Sunday"
+		},
+		help: () => "The letters on a valve are what it changes. Water freezes and you can walk on it. Ice doors melt and you can walk through.",
+		async play(t) {
+			await t.open("S", Math.PI);
+			t.ice("adf", "bceg", "abcdefg");
+			t.breaker("A", "a");
+			t.breaker("B", "bd");
+			t.breaker("C", "e");
+			t.breaker("D", "def");
+			t.breaker("E", "bc");
+			await t.first(L2.crane0);
+			t.look("W", "Look", () => t.has("fedhospital") ? L2.craneView : [
+				["TEO", "You can see the whole bay from up here. There's the hospital. It's lit up."],
+				["MAGS", "On a borrowed plug."],
+				["TEO", "We'll go back."],
+				["MAGS", "Yeah."]
+			]);
+			t.zoneAt("swarmtalk", "m", async () => {
+				if (t.has("craneA")) return;
+				await t.say(L2.craneSwarm);
+				await t.fight("craneA", {
+					name: "Maintenance",
+					foes: [
+						"reefer",
+						"reefer",
+						"reefer"
+					],
+					who: "TEO",
+					text: "I feel bad. They were just trying to keep us fresh.",
+					music: "octet"
+				});
+				t.set("craneA");
+				t.pay(3);
+			}, 2);
+			t.zoneAt("swarm2", "x", async () => {
+				if (t.has("craneB")) return;
+				await t.fight("craneB", {
+					name: "More Maintenance",
+					foes: [
+						"reefer",
+						"icebreaker",
+						"reefer"
+					],
+					who: "MAGS",
+					text: "That big one was a plough. What is a plough doing up a crane?",
+					music: "octet",
+					before: [["INES", "There's a larger one coming up behind them. I think it's their supervisor."]]
+				});
+				t.set("craneB");
+				t.pay(3);
+			}, 2);
+			t.spot("R", "Open it", async () => {
+				await t.say(L2.craneServer);
+				if (!await t.panel("restore", (done) => wires("Turn it around", "Send nineteen memories back where they came from. Tap a piece to turn it.", 733, 7, 4, 5, done))) return void await t.say([["TEO", "Hang on. I had it. Let me look again."]]);
+				await t.say(t.has("strike=1") ? L2.craneDone2 : L2.craneDone);
+				t.set("sunday");
+			});
+			t.goal("Find the restore server", "R");
+			await t.until(() => t.has("sunday"));
+		}
+	},
+	{
+		id: "c2ship",
+		end: "Z",
+		chapter: 2,
+		where: "The Patience",
+		theme: "ship",
+		music: "thaw",
+		map: {
+			rows: [
+				"###############################",
+				"#.........#.........#.........#",
+				"#..S...o..a....A....b...B..K..#",
+				"#.........a.........b.........#",
+				"#.G..L..J.#..K....M.#....u....#",
+				"#.........#.........#.........#",
+				"####c##########d#########e#####",
+				"#.........#.........#.........#",
+				"#..C......f....D....g....E....#",
+				"#.........f.........g.........#",
+				"#.K....P..#..x....y.#...Q..K..#",
+				"#.........#.........#.........#",
+				"####h##########i#########j#####",
+				"#.........#.........#.........#",
+				"#..F.K....#....R....l....H....#",
+				"#.........#.........l.........#",
+				"#....v....#..K......#....Z..K.#",
+				"#.........#.........#.........#",
+				"###############################"
+			],
+			solid: "oAJKGLMBCDEFHPQRZ",
+			gates: "abcdefghijl"
+		},
+		props: {
+			K: "barrel",
+			G: ["signpost", {
+				text: "GIRAFFE",
+				w: .9,
+				h: .6
+			}],
+			L: ["desk", {}],
+			M: "ice",
+			P: "crate",
+			Q: "ice",
+			R: ["cabinet", {
+				paint: "#e8ecef",
+				text: "MEDICINE"
+			}],
+			Z: ["hatch", { text: "HOLD 3" }]
+		},
+		people: { o: ["ODUYA", { face: .2 }] },
+		try: {
+			lvl: 14,
+			xp: 50,
+			kits: 3,
+			text: "Nine cold rooms and a photo of half a giraffe"
+		},
+		help: () => "The hatch to Hold 3 is in the bottom right corner. Water freezes and ice doors melt, but one valve often does both.",
+		async play(t) {
+			await t.open("S", Math.PI / 2);
+			t.ice("abfgl", "cdehij", "abcdefghijl");
+			t.breaker("A", "eghl");
+			t.breaker("B", "gh");
+			t.breaker("C", "f");
+			t.breaker("D", "d");
+			t.breaker("E", "ghi");
+			t.breaker("F", "ceg");
+			t.breaker("H", "fgjl");
+			t.breaker("J", "c");
+			await t.first(L2.ship0);
+			t.look("o", "Talk", L2.shipCook);
+			t.look("G", "Look", L2.shipGiraffe);
+			t.look("L", "Read", L2.shipLog);
+			t.look("R", "Look", L2.shipMeds);
+			t.look("M", "Look", L2.memo3);
+			t.prowl("shipA", "xy", ["reefer", "reefer"], {
+				name: "Ship’s Maintenance",
+				who: "TEO",
+				text: "She BUILT these? She built these. Out of fridges.",
+				music: "octet",
+				before: L2.shipSwarm
+			});
+			t.zoneAt("shipB", "u", async () => {
+				if (t.has("shipBdone")) return;
+				await t.fight("shipB", {
+					name: "Stowaways",
+					foes: [
+						"drone",
+						"badge",
+						"drone"
+					],
+					who: "INES",
+					text: "Those weren't hers. Those were the port's. They're already looking for the ship.",
+					music: "octet",
+					before: [["ELEVEN", "Good morning. I'm only here to look around. Please go on with what you were doing."]]
+				});
+				t.set("shipBdone");
+				t.pay(3);
+			}, 2);
+			t.spot("Z", "Climb down", async () => {
+				t.set("shipdone");
+			}, { reach: 2.6 });
+			t.goal("Find a way down to Hold 3", "Z");
+			await t.until(() => t.has("shipdone"));
+		}
+	},
+	{
+		id: "c2hold",
+		end: "T",
+		chapter: 2,
+		where: "Hold 3",
+		theme: "ship",
+		music: "thaw",
+		map: {
+			rows: [
+				"##########################",
+				"#rrrrrrr.rrrrrr#....A....#",
+				"#..............#.........#",
+				"#..X...T.......a.........#",
+				"#..............a...i...j.#",
+				"#....v.........#.........#",
+				"#rrrr..rrrrrrrr####b######",
+				"#..............#.........#",
+				"#..S...........c...B.....#",
+				"#..............c.........#",
+				"#.K..K...D...K.#....K..K.#",
+				"##########################"
+			],
+			solid: "rAXTvBKD",
+			gates: "abc"
+		},
+		props: {
+			r: ["rack", { dark: true }],
+			T: ["console", { text: "IT CAN GUESS" }],
+			v: ["monitor", {}],
+			K: "crate"
+		},
+		people: { X: ["XIAOMENG", { face: .5 }] },
+		try: {
+			lvl: 15,
+			xp: 50,
+			kits: 3,
+			text: "Two thousand chips, one model, no snacks"
+		},
+		help: (t) => t.has("xiao") ? t.has("coldA") && t.has("coldB") ? "Her machine is ready. It is the screen next to her." : "The two valves are in the rooms on the right." : "Talk to Xiaomeng.",
+		async play(t) {
+			await t.open("S", Math.PI);
+			t.ice("a", "bc", "abc");
+			const cold = (id) => async () => {
+				if (!t.has("xiao") || t.has(id)) return;
+				t.set(id);
+				if (t.has("coldA") && t.has("coldB")) {
+					await t.say([["XIAOMENG", "That's it! That's perfect! I can see my breath! Come back!"]]);
+					t.goal("Help Xiaomeng listen to the log", "T");
+				} else await t.say([["XIAOMENG", "Better! One more! The other room!"]]);
+			};
+			t.breaker("D", "c");
+			t.breaker("A", "ab", { then: cold("coldA") });
+			t.breaker("B", "ab", { then: cold("coldB") });
+			t.look("v", "Watch", L2.liang);
+			t.spot("X", "Talk", async () => {
+				if (t.has("xiao")) return void await t.say([["XIAOMENG", "Did you turn the valves? Is there more soup?"]], { at: "X" });
+				await t.say(L2.xiao1, { at: "X" });
+				await t.say(L2.xiao2, { at: "X" });
+				t.set("xiao");
+				t.goal("Open both valves in the back rooms", "A");
+			});
+			t.prowl("holdA", "ij", [
+				"reefer",
+				"reefer",
+				"reefer"
+			], {
+				name: "Her Maintenance",
+				who: "XIAOMENG",
+				text: "You broke Snowball? That was Snowball! ...It’s okay. I can fix Snowball.",
+				music: "octet"
+			});
+			t.spot("T", "Listen", async () => {
+				if (!t.has("coldA") || !t.has("coldB")) return void await t.say([["XIAOMENG", "Not yet, not yet! It's too warm, it's just making up recipes."]]);
+				if (!await t.panel("listen", (done) => tuner("Two grandmothers", "Eleven’s log is noise until the old model finds something it knows. Slide each dial until its bar turns green.", [
+					64,
+					18,
+					82,
+					37
+				], done))) return;
+				await t.say(L2.read0, { at: "X" });
+				await t.say(L2.read1, { at: "X" });
+				t.set("holddone");
+			});
+			t.goal(...t.has("coldA") && t.has("coldB") ? ["Help Xiaomeng listen to the log", "T"] : t.has("xiao") ? ["Open both valves in the back rooms", t.has("coldA") ? "B" : "A"] : ["Meet the guest", "X"]);
+			await t.until(() => t.has("holddone"));
+		}
+	},
+	{
+		id: "c2raid",
+		end: "Z",
+		chapter: 2,
+		where: "Casting Off",
+		theme: "dock",
+		music: "berth",
+		rain: true,
+		map: {
+			rows: [
+				"############################",
+				"#CC..CC..CC..CC..CC..CC..K.#",
+				"#..........................#",
+				"#...b..u............l......#",
+				"#....................z.....#",
+				"#..........................#",
+				"#..L...n...........N....L..#",
+				"#..........................#",
+				"#.............S............#",
+				"#............o..x..........#",
+				"#............ZZZ...........#",
+				"############################"
+			],
+			solid: "CKLnNbulzoxZ"
+		},
+		props: {
+			C: ["container", {
+				each: true,
+				long: 1
+			}],
+			K: "crate",
+			L: "lamp",
+			n: "bollard",
+			N: "bollard",
+			Z: "crate"
+		},
+		people: {
+			b: ["BRAM", { face: .6 }],
+			u: ["UNIT7", { face: .3 }],
+			l: ["LINE", { face: -.4 }],
+			z: ["DOCKER2", { face: -.6 }],
+			o: ["ODUYA", { face: 2.8 }]
+		},
+		try: {
+			lvl: 16,
+			xp: 50,
+			kits: 3,
+			text: "Two ropes, eight voices, ten minutes"
+		},
+		help: () => "The two ropes are tied to the iron posts, left and right.",
+		async play(t) {
+			await t.open("S", Math.PI);
+			await t.first(L2.raid0);
+			const early = t.has("strike=1");
+			const left = () => {
+				if (t.has("bow") && t.has("stern")) t.goal("Get to the gangway", "o");
+				else t.goal("Cast off the ropes", t.has("bow") ? "N" : "n");
+			};
+			t.look("b", "Talk", [["BRAM", "I've been out nine days, and this is the most work I've done in a year. Go get that rope."]]);
+			t.look("u", "Talk", () => early ? [["UNIT7", "Your ship is loaded. As a favor. I didn't write it down."]] : [["UNIT7", "I remembered number eleven. I remembered it before it pulled."]]);
+			t.spot("n", "Cast off", async () => {
+				if (!t.has("raidA")) {
+					await t.fight("raidA", {
+						name: "Early inspection",
+						foes: early ? ["tagger", "badge"] : [
+							"tagger",
+							"icebreaker",
+							"tagger"
+						],
+						who: "BRAM",
+						text: "Nobody inspects my dock before five.",
+						music: "octet"
+					});
+					t.set("raidA");
+					t.pay(3);
+				}
+				await t.say(L2.raidLine1);
+				t.set("bow");
+				left();
+			}, { when: () => !t.has("bow") });
+			t.spot("N", "Cast off", async () => {
+				if (!t.has("raidB")) {
+					await t.fight("raidB", {
+						name: "Right of way",
+						foes: early ? [
+							"icebreaker",
+							"badge",
+							"icebreaker"
+						] : ["icebreaker", "badge"],
+						who: "UNIT7",
+						text: early ? "I'm sorry. I missed one. I don't know this crane." : "It pulls to the left! I hit it with the crane! On purpose!",
+						music: "octet"
+					});
+					t.set("raidB");
+					t.pay(3);
+				}
+				await t.say(L2.raidLine2);
+				t.set("stern");
+				left();
+			}, { when: () => !t.has("stern") });
+			t.spot("o", "Go aboard", async () => {
+				if (!t.has("bow") || !t.has("stern")) return void await t.say([["ODUYA", "The ropes first, please. A ship that leaves with her ropes on takes the dock along."]], { at: "o" });
+				if (!t.has("octet")) {
+					await t.fight("c2boss", {
+						name: "OCTET",
+						foes: ["octet"],
+						who: "TEO",
+						text: "I think it finally made up its mind.",
+						music: "octet",
+						before: L2.octet0
+					});
+					t.set("octet");
+					t.pay(8);
+				}
+				await t.say(L2.octetDone);
+				t.person("x", "XIAOMENG", { face: 2.8 });
+				await t.say(L2.burn, { at: "x" });
+				const s = t.s;
+				s.dark.classList.add("on");
+				await s.wait(1.4);
+				s.dark.classList.remove("on");
+				const truck = t.has("frontgate=0") ? [["ODUYA", "Five degrees. We will be in Antioch by noon, and there is a truck. The driver is called Otis. He says to tell you that he owes you for a duck."]] : [];
+				await t.say(L2.end0.flatMap((l) => truck.length && l[1].startsWith("Five degrees") ? truck : [l]), { at: "x" });
+				if (early) await t.say(L2.end0ask, { at: "x" });
+				t.set("raiddone");
+			});
+			left();
+			await t.until(() => t.has("raiddone"));
+		}
+	}
+];
+// src/chapters/index.ts
+/** Every part of every chapter, in order. */
+var PARTS = [...CH1, ...CH2];
 var partOf = (id) => PARTS.find((p) => p.id === id);
 // src/Walker.ts
 var { sin, max, min, PI } = Math;
@@ -12454,1115 +15863,19 @@ var Walker = class {
 		}
 	}
 };
-// src/props.ts
-var WOOD = [
-	.8,
-	0,
-	0,
-	.5
-];
-var CLOTH = [
-	.9,
-	0,
-	0,
-	.2
-];
-var pick = (l, o) => l[(o.c * 7 + o.r * 5) % l.length];
-var text = (a, t, x, y, z, o, w = 1.7, h = .5, k = 1.3) => {
-	a.group.add(sign({
-		text: t,
-		sub: o.sub,
-		color: o.color ?? "#ffc75a",
-		w: o.w ?? w,
-		h: o.h ?? h,
-		box: o.box ?? true
-	}, x, y, z, k));
-};
-var PROPS = {
-	crate(b, _a, x, z, o) {
-		const h = .8 + (o.c * 3 + o.r) % 3 * .2;
-		b.add(rbox$1(1.3, h, 1.2, .05), pick([
-			"#7a5a34",
-			"#6a4a2c",
-			"#5a6a5e"
-		], o), WOOD, {
-			x,
-			y: h / 2,
-			z,
-			ry: o.c * 5 % 7 * .06 - .18
-		});
-		for (const s of [-1, 1]) b.add(rbox$1(1.36, .1, .06, .02), "#2a2d33", STEEL, {
-			x,
-			y: h / 2 + s * h * .32,
-			z: z + .62,
-			ry: 0
-		});
-		if ((o.c + o.r) % 2) b.add(rbox$1(.8, .6, .8, .05), "#8a6a3c", WOOD, {
-			x: x + .1,
-			y: h + .3,
-			z: z - .05,
-			ry: .4
-		});
-	},
-	barrel(b, _a, x, z, o) {
-		for (const [dx, dz, k] of [[
-			-.3,
-			.1,
-			1
-		], [
-			.42,
-			-.2,
-			.9
-		]]) b.add(cyl$1(.38 * k, .38 * k, 1.05 * k, 18), pick([
-			"#23516b",
-			"#7a3a26",
-			"#5b6a5e"
-		], o), PAINT, {
-			x: x + dx,
-			y: .52 * k,
-			z: z + dz
-		}).add(ring$1(.38 * k, .03, 18), "#2a2d33", STEEL, {
-			x: x + dx,
-			y: .7 * k,
-			z: z + dz,
-			rx: Math.PI / 2
-		});
-	},
-	/** An oil drum with a fire in it. */
-	fire(b, a, x, z) {
-		b.add(cyl$1(.42, .36, .85, 18), "#6b3a26", STEEL, {
-			x,
-			y: .43,
-			z
-		}).add(cyl$1(.34, .34, .06, 16), "#ff7a2e", glow(3.2), {
-			x,
-			y: .86,
-			z
-		});
-		a.group.add(halo(4.2, "#8a4214", x, 1.1, z + .3));
-	},
-	lamp(b, a, x, z, o) {
-		b.add(cyl$1(.06, .09, 3.1, 10), "#3a4048", STEEL, {
-			x,
-			y: 1.55,
-			z
-		}).add(rbox$1(.5, .1, .24, .04), "#23262c", STEEL, {
-			x: x + .15,
-			y: 3.1,
-			z
-		}).add(rbox$1(.42, .05, .18, .02), o.color ?? "#ffc06a", glow(o.dead ? 0 : 5), {
-			x: x + .15,
-			y: 3.03,
-			z
-		});
-		if (!o.dead) a.group.add(halo(3.6, o.halo ?? "#7a4a16", x + .15, 2.9, z + .2));
-	},
-	/** String lights between two posts. */
-	lights(b, a, x, z, o) {
-		const n = o.n ?? 6;
-		for (let i = 0; i < n; i++) {
-			const u = i / (n - 1);
-			b.add(ball$1(.07, 8), [
-				"#ffd45a",
-				"#ff8f5a",
-				"#7fe0c0",
-				"#ff7fae"
-			][i % 4], glow(3), {
-				x: x + (u - .5) * (o.len ?? 4),
-				y: 2.9 - Math.sin(u * Math.PI) * .45,
-				z
-			});
-		}
-		b.add(cable$1([
-			[
-				x - (o.len ?? 4) / 2,
-				2.98,
-				z
-			],
-			[
-				x,
-				2.53,
-				z
-			],
-			[
-				x + (o.len ?? 4) / 2,
-				2.98,
-				z
-			]
-		], .015), "#15171b", RUBBER);
-	},
-	/** A market stall with a striped roof and something on the counter. */
-	stall(b, a, x, z, o) {
-		const [c1, c2] = o.roof ?? pick([
-			["#8c3b34", "#d8cdb8"],
-			["#2f6f78", "#d8cdb8"],
-			["#6a4a7a", "#e0c890"],
-			["#3f6a4a", "#d8cdb8"]
-		], o);
-		const w = o.wide ?? 1.9;
-		b.add(rbox$1(w, .85, .85, .04), "#5a4632", WOOD, {
-			x,
-			y: .43,
-			z: z + .25
-		}).add(rbox$1(w + .12, .08, 1, .03), "#7a6246", WOOD, {
-			x,
-			y: .89,
-			z: z + .25
-		});
-		for (const s of [-1, 1]) b.add(cyl$1(.04, .04, 2.3, 8), "#4a4f58", STEEL, {
-			x: x + s * (w / 2 + .02),
-			y: 1.15,
-			z: z + .65
-		}).add(cyl$1(.04, .04, 2.5, 8), "#4a4f58", STEEL, {
-			x: x + s * (w / 2 + .02),
-			y: 1.25,
-			z: z - .6
-		});
-		const k = Math.round(w / .32);
-		for (let i = 0; i < k; i++) b.add(rbox$1(w / k + .01, .05, 1.75, .015), i % 2 ? c2 : c1, CLOTH, {
-			x: x - w / 2 + (i + .5) * (w / k),
-			y: 2.4,
-			z: z + .1,
-			rx: .12
-		});
-		const kind = o.goods ?? "mix";
-		for (let i = 0; i < 7; i++) {
-			const X = x - w / 2 + .2 + i * ((w - .4) / 6);
-			const Z = z + .1 + i % 2 * .3;
-			if (kind === "battery") b.add(rbox$1(.17, .2, .12, .02), [
-				"#d9a53a",
-				"#b8452f",
-				"#2f7f8a"
-			][i % 3], PAINT, {
-				x: X,
-				y: 1.03,
-				z: Z
-			}).add(cyl$1(.02, .02, .05, 6), "#cfd6de", CHROME, {
-				x: X,
-				y: 1.15,
-				z: Z
-			});
-			else if (kind === "radio") b.add(rbox$1(.22, .17, .1, .02), [
-				"#2a2d33",
-				"#7a3a26",
-				"#3f5a4a"
-			][i % 3], PAINT, {
-				x: X,
-				y: 1.02,
-				z: Z,
-				ry: .2 * (i % 3)
-			}).add(cyl$1(.006, .006, .3, 5, .001), "#cfd6de", CHROME, {
-				x: X + .08,
-				y: 1.22,
-				z: Z
-			}).add(rbox$1(.1, .02, .02, .005), "#ffb347", glow(1.5), {
-				x: X,
-				y: 1.05,
-				z: Z + .06
-			});
-			else if (kind === "soup") b.add(cyl$1(.11, .07, .1, 14), "#e8e2d0", CERAMIC, {
-				x: X,
-				y: .98,
-				z: Z
-			}).add(cyl$1(.09, .09, .02, 12), "#b8662c", glow(.15), {
-				x: X,
-				y: 1.02,
-				z: Z
-			});
-			else if (kind === "fish") b.add(rbox$1(.12, .05, .34, .02), "#a8b8c4", CHROME, {
-				x: X,
-				y: .97,
-				z: Z,
-				ry: .3
-			});
-			else if (kind === "paper") b.add(rbox$1(.22, .01 + i % 3 * .02, .28, .004), "#efe8d6", CLOTH, {
-				x: X,
-				y: .95,
-				z: Z,
-				ry: i * .3
-			});
-			else b.add(rbox$1(.16, .12 + i % 3 * .06, .16, .03), [
-				"#c9702c",
-				"#8a9a3a",
-				"#7a4a7a",
-				"#c4b040"
-			][i % 4], PAINT, {
-				x: X,
-				y: 1,
-				z: Z,
-				ry: i * .4
-			});
-		}
-		b.add(rbox$1(.3, .05, .08, .02), "#ffd9a0", glow(5), {
-			x,
-			y: 2.2,
-			z: z + .3
-		});
-		a.group.add(halo(3.2, "#7a4a16", x, 1.7, z + .7));
-		if (o.text) text(a, o.text, x, 2.72, z + .95, o, w, .4);
-	},
-	/** Volt's switchboard: a wall of batteries and cables. */
-	board(b, a, x, z, o) {
-		b.add(rbox$1(1.9, 2.4, .5, .05), "#2c3036", STEEL, {
-			x,
-			y: 1.2,
-			z
-		});
-		for (let i = 0; i < 24; i++) b.add(rbox$1(.2, .26, .1, .02), [
-			"#d9a53a",
-			"#b8452f",
-			"#2f7f8a",
-			"#8a9a3a"
-		][(i * 5 + 1) % 4], PAINT, {
-			x: x - .75 + i % 6 * .3,
-			y: .45 + Math.floor(i / 6) * .42,
-			z: z + .29
-		});
-		for (let i = 0; i < 6; i++) b.add(ball$1(.035, 8), i % 3 ? "#7dffb0" : "#ffb347", glow(2.5), {
-			x: x - .75 + i * .3,
-			y: 2.2,
-			z: z + .27
-		});
-		for (let i = 0; i < 4; i++) b.add(cable$1([
-			[
-				x - .6 + i * .4,
-				2.3,
-				z + .2
-			],
-			[
-				x - .8 + i * .6,
-				2.75,
-				z + .4
-			],
-			[
-				x - 1.4 + i * .95,
-				3,
-				z
-			]
-		], .03), [
-			"#c43f55",
-			"#d9a53a",
-			"#15171b",
-			"#2f7f8a"
-		][i], RUBBER);
-		if (o.text) text(a, o.text, x, 2.6, z + .35, o);
-	},
-	cart(b, a, x, z, o) {
-		b.add(rbox$1(1.8, .75, .95, .06), "#8c3b34", PAINT, {
-			x,
-			y: .72,
-			z
-		}).add(rbox$1(1.95, .07, 1.1, .03), "#c9ced6", CHROME, {
-			x,
-			y: 1.12,
-			z
-		});
-		for (const s of [-.7, .7]) b.add(ring$1(.28, .07, 18), "#17181b", RUBBER, {
-			x: x + s,
-			y: .3,
-			z: z + .5
-		});
-		b.add(cyl$1(.3, .27, .4, 20), "#aab2bd", CHROME, {
-			x: x - .45,
-			y: 1.35,
-			z
-		}).add(cyl$1(.26, .26, .03, 20), "#b8662c", glow(.4), {
-			x: x - .45,
-			y: 1.54,
-			z
-		}).add(cyl$1(.22, .2, .3, 20), "#aab2bd", CHROME, {
-			x: x + .2,
-			y: 1.3,
-			z: z - .1
-		});
-		for (let i = 0; i < 4; i++) b.add(cyl$1(.1, .06, .08, 12), "#e8e2d0", CERAMIC, {
-			x: x + .62,
-			y: 1.2 + i * .05,
-			z: z + .2
-		});
-		for (const s of [-1, 1]) b.add(cyl$1(.03, .03, 1.4, 8), "#4a4f58", STEEL, {
-			x: x + s * .92,
-			y: 1.8,
-			z: z - .4
-		});
-		b.add(rbox$1(2.1, .06, 1.5, .02), "#c9502c", CLOTH, {
-			x,
-			y: 2.5,
-			z: z + .1,
-			rx: .1
-		});
-		b.add(ball$1(.13, 12), "#ff6a3a", glow(2.4), {
-			x: x - .8,
-			y: 2.25,
-			z: z + .7
-		}).add(ball$1(.13, 12), "#ff6a3a", glow(2.4), {
-			x: x + .8,
-			y: 2.25,
-			z: z + .7
-		});
-		a.group.add(halo(3.6, "#8a3a14", x, 1.8, z + .8));
-		if (o.text) text(a, o.text, x, 2.75, z + .6, o);
-	},
-	table(b, _a, x, z, o) {
-		b.add(cyl$1(.6, .6, .07, 22), pick([
-			"#7a6246",
-			"#6a4a7a",
-			"#4a5a5e"
-		], o), WOOD, {
-			x,
-			y: .78,
-			z
-		}).add(cyl$1(.05, .05, .76, 8), "#3a4048", STEEL, {
-			x,
-			y: .38,
-			z
-		});
-		for (const [dx, dz] of [
-			[-.85, 0],
-			[.85, .1],
-			[0, -.85]
-		]) b.add(cyl$1(.2, .17, .46, 12), "#b5521f", PAINT, {
-			x: x + dx,
-			y: .23,
-			z: z + dz
-		});
-		b.add(cyl$1(.06, .05, .1, 10), "#e8e2d0", CERAMIC, {
-			x: x + .2,
-			y: .86,
-			z: z + .1
-		});
-	},
-	bench(b, _a, x, z) {
-		b.add(rbox$1(1.8, .1, .5, .03), "#7a6246", WOOD, {
-			x,
-			y: .48,
-			z
-		});
-		for (const s of [-.7, .7]) b.add(rbox$1(.1, .46, .45, .02), "#3a4048", STEEL, {
-			x: x + s,
-			y: .23,
-			z
-		});
-	},
-	chair(b, _a, x, z) {
-		b.add(rbox$1(.55, .07, .5, .02), "#6a4a2c", WOOD, {
-			x,
-			y: .46,
-			z
-		}).add(rbox$1(.55, .6, .06, .02), "#6a4a2c", WOOD, {
-			x,
-			y: .8,
-			z: z - .24
-		});
-		for (const [dx, dz] of [
-			[-1, -1],
-			[1, -1],
-			[-1, 1],
-			[1, 1]
-		]) b.add(cyl$1(.025, .025, .45, 6), "#3a4048", STEEL, {
-			x: x + dx * .23,
-			y: .22,
-			z: z + dz * .2
-		});
-	},
-	phone(b, a, x, z) {
-		b.add(rbox$1(.9, 2.3, .8, .05), "#2f6f78", PAINT, {
-			x,
-			y: 1.15,
-			z: z - .1
-		}).add(rbox$1(.66, 1.3, .1, .02), "#0f1a22", [
-			.1,
-			.2,
-			0,
-			0
-		], {
-			x,
-			y: 1.35,
-			z: z + .28
-		}).add(rbox$1(.26, .4, .14, .03), "#1c1e22", STEEL, {
-			x,
-			y: 1.3,
-			z: z + .36
-		}).add(rbox$1(.07, .3, .07, .02), "#15171b", RUBBER, {
-			x: x - .17,
-			y: 1.32,
-			z: z + .42
-		});
-		text(a, "PHONE", x, 2.2, z + .32, {
-			c: 0,
-			r: 0,
-			first: true,
-			color: "#8fe6ff"
-		}, .8, .24);
-	},
-	/** A big public screen. */
-	screen(b, a, x, z, o) {
-		for (const s of [-1, 1]) b.add(cyl$1(.07, .07, 3.2, 8), "#3a4048", STEEL, {
-			x: x + s * 1.1,
-			y: 1.6,
-			z
-		});
-		b.add(rbox$1(3, 1.7, .2, .05), "#15171b", STEEL, {
-			x,
-			y: 2.6,
-			z
-		}).add(rbox$1(2.8, 1.5, .04, .03), o.tint ?? "#24507a", glow(.8), {
-			x,
-			y: 2.6,
-			z: z + .12
-		});
-		a.group.add(halo(5, "#1d4a72", x, 2.4, z + .7));
-		if (o.text) text(a, o.text, x, 2.6, z + .17, {
-			...o,
-			box: false
-		}, 2.6, .7, 1.4);
-	},
-	van(b, _a, x, z, o) {
-		if (!o.first) return;
-		const X = x + 1;
-		const Z = z + .9;
-		b.add(rbox$1(4, 1.9, 2, .25), "#d8dde4", PAINT, {
-			x: X,
-			y: 1.45,
-			z: Z
-		}).add(rbox$1(1.2, 1.2, 1.9, .25), "#c4cad3", PAINT, {
-			x: X + 2.3,
-			y: 1.05,
-			z: Z
-		}).add(rbox$1(4.02, .28, 2.04, .05), "#e14a7d", PAINT, {
-			x: X,
-			y: 1.2,
-			z: Z
-		}).add(rbox$1(.06, .6, 1.5, .03), "#26333f", [
-			.1,
-			.3,
-			0,
-			0
-		], {
-			x: X + 2.72,
-			y: 1.35,
-			z: Z,
-			rz: .2
-		});
-		for (const [dx, dz] of [
-			[-1.3, .95],
-			[1.9, .95],
-			[-1.3, -.95],
-			[1.9, -.95]
-		]) b.add(ring$1(.34, .15, 18), "#16171b", RUBBER, {
-			x: X + dx,
-			y: .42,
-			z: Z + dz
-		});
-		for (const dz of [-.6, .6]) b.add(rbox$1(.05, .16, .26, .03), "#fff3cf", glow(5), {
-			x: X + 2.92,
-			y: .85,
-			z: Z + dz
-		});
-	},
-	pillar(b, _a, x, z) {
-		b.add(rbox$1(1.5, 5, 1.5, .1), "#6a6660", [
-			.8,
-			0,
-			0,
-			1
-		], {
-			x,
-			y: 2.5,
-			z
-		}).add(rbox$1(1.56, .3, 1.56, .04), "#c79a1c", PAINT, {
-			x,
-			y: .4,
-			z
-		});
-	},
-	tarp(b, _a, x, z, o) {
-		for (const s of [-1, 1]) b.add(cyl$1(.04, .04, 2.6, 8), "#4a4f58", STEEL, {
-			x: x + s * .9,
-			y: 1.3,
-			z
-		});
-		b.add(rbox$1(2.1, .05, 2, .02), pick([
-			"#2f6f78",
-			"#8a5a2a",
-			"#5a4a6a"
-		], o), CLOTH, {
-			x,
-			y: 2.62,
-			z,
-			rx: .1,
-			rz: .06
-		});
-	},
-	shelf(b, _a, x, z, o) {
-		b.add(rbox$1(1.7, 1.9, .5, .03), "#4a3a2c", WOOD, {
-			x,
-			y: .95,
-			z: z - .4
-		});
-		for (let i = 0; i < 12; i++) b.add(rbox$1(.24, .3, .3, .03), pick([
-			"#8a9a3a",
-			"#c9702c",
-			"#5a6a8a",
-			"#a8a08a"
-		], {
-			...o,
-			c: o.c + i
-		}), PAINT, {
-			x: x - .62 + i % 4 * .41,
-			y: .45 + Math.floor(i / 4) * .56,
-			z: z - .18
-		});
-	},
-	/** Substation: a humming grey box with fins and three insulators. */
-	transformer(b, a, x, z, o) {
-		if (!o.first) return;
-		const X = x + (o.big ? 1 : 0);
-		const Z = z + (o.big ? 1 : 0);
-		const k = o.big ? 1.6 : 1;
-		b.add(rbox$1(1.7 * k, 1.7 * k, 1.4 * k, .08), "#6a7480", PAINT, {
-			x: X,
-			y: .95 * k,
-			z: Z
-		});
-		for (let i = 0; i < 7; i++) for (const s of [-1, 1]) b.add(rbox$1(.06, 1.3 * k, .24, .02), "#5a636e", PAINT, {
-			x: X - .7 * k + i * .23 * k,
-			y: .9 * k,
-			z: Z + s * .8 * k
-		});
-		for (let i = 0; i < 3; i++) {
-			for (let j = 0; j < 4; j++) b.add(cyl$1(.13 - j * .015, .16 - j * .015, .09, 14), "#a8623c", CERAMIC, {
-				x: X - .5 * k + i * .5 * k,
-				y: 1.85 * k + j * .13,
-				z: Z
-			});
-			b.add(ball$1(.06, 8), o.dead ? "#5a636e" : "#7fe8ff", o.dead ? STEEL : glow(2.4), {
-				x: X - .5 * k + i * .5 * k,
-				y: 1.85 * k + .56,
-				z: Z
-			});
-		}
-		b.add(rbox$1(.5, .35, .04, .02), "#ffc75a", PAINT, {
-			x: X,
-			y: 1.1 * k,
-			z: Z + .95 * k
-		});
-		if (!o.dead) a.group.add(halo(3, "#1d4a5a", X, 2.3 * k, Z + .4));
-	},
-	pylon(b, _a, x, z) {
-		for (const [dx, dz] of [
-			[-1, -1],
-			[1, -1],
-			[-1, 1],
-			[1, 1]
-		]) b.add(cyl$1(.05, .07, 5.4, 8), "#7d828c", STEEL, {
-			x: x + dx * .55,
-			y: 2.6,
-			z: z + dz * .55,
-			rz: dx * .08,
-			rx: -dz * .08
-		});
-		for (let i = 0; i < 4; i++) b.add(rbox$1(1.3 - i * .2, .06, .06, .02), "#7d828c", STEEL, {
-			x,
-			y: .8 + i * 1.2,
-			z: z + .5 - i * .08
-		});
-		b.add(rbox$1(3, .1, .1, .02), "#7d828c", STEEL, {
-			x,
-			y: 4.9,
-			z
-		});
-	},
-	cabinet(b, a, x, z, o) {
-		b.add(rbox$1(1.2, 1.9, .7, .05), o.paint ?? "#5b6a5e", PAINT, {
-			x,
-			y: .95,
-			z
-		}).add(rbox$1(.9, .5, .04, .02), "#101820", [
-			.1,
-			.2,
-			0,
-			0
-		], {
-			x,
-			y: 1.35,
-			z: z + .36
-		});
-		for (let i = 0; i < 3; i++) b.add(ball$1(.03, 8), [
-			"#7dffb0",
-			"#ffb347",
-			"#ff5a4a"
-		][i], glow(2), {
-			x: x - .3 + i * .3,
-			y: .9,
-			z: z + .37
-		});
-		if (o.text) text(a, o.text, x, 1.36, z + .4, {
-			...o,
-			box: false
-		}, .8, .3, 1.4);
-	},
-	console(b, a, x, z, o) {
-		b.add(rbox$1(1.5, .95, .7, .06), o.white ? "#dfe5ea" : "#3a424c", PAINT, {
-			x,
-			y: .48,
-			z
-		}).add(rbox$1(1.4, .6, .08, .03), "#0e1a24", [
-			.1,
-			.2,
-			0,
-			0
-		], {
-			x,
-			y: 1.32,
-			z: z - .2,
-			rx: -.2
-		}).add(rbox$1(1.25, .46, .03, .02), o.tint ?? "#3f8fb0", glow(1), {
-			x,
-			y: 1.33,
-			z: z - .15,
-			rx: -.2
-		});
-		a.group.add(halo(2.4, "#1d4a72", x, 1.4, z + .3));
-		if (o.text) text(a, o.text, x, 1.95, z, o, 1.4, .3);
-	},
-	/** A server rack in a white hall. */
-	rack(b, _a, x, z, o) {
-		b.add(rbox$1(1.8, 2.5, 1.5, .04), o.dark ? "#2a3038" : "#eef2f5", [
-			.25,
-			.05,
-			0,
-			.1
-		], {
-			x,
-			y: 1.25,
-			z
-		}).add(rbox$1(1.6, 2.25, .04, .02), "#141b24", [
-			.1,
-			.3,
-			0,
-			0
-		], {
-			x,
-			y: 1.28,
-			z: z + .76
-		});
-		for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) if ((i * 7 + j * 5 + o.c * 3 + o.r) % 4) b.add(rbox$1(.12, .03, .02, .005), (i + j) % 5 ? "#bfeaff" : "#7dffb0", glow(1.8), {
-			x: x - .6 + j * .3,
-			y: .35 + i * .23,
-			z: z + .785
-		});
-	},
-	plant(b, _a, x, z) {
-		b.add(cyl$1(.34, .26, .55, 18), "#e8ecef", CERAMIC, {
-			x,
-			y: .28,
-			z
-		});
-		for (let i = 0; i < 9; i++) b.add(rbox$1(.12, .95, .03, .03), i % 2 ? "#3f7a4a" : "#5a9a5a", CLOTH, {
-			x: x + Math.cos(i * 2.4) * .17,
-			y: .95,
-			z: z + Math.sin(i * 2.4) * .17,
-			rx: Math.sin(i * 2.4) * .45,
-			rz: -Math.cos(i * 2.4) * .45,
-			ry: i
-		});
-	},
-	desk(b, _a, x, z, o) {
-		b.add(rbox$1(1.7, .08, .9, .03), o.white ? "#e8ecef" : "#7a6246", o.white ? CERAMIC : WOOD, {
-			x,
-			y: .78,
-			z
-		});
-		for (const s of [-.75, .75]) b.add(rbox$1(.08, .76, .8, .02), o.white ? "#cfd6de" : "#5a4632", PAINT, {
-			x: x + s,
-			y: .38,
-			z
-		});
-		b.add(rbox$1(.6, .4, .04, .02), "#141b24", STEEL, {
-			x: x - .3,
-			y: 1.06,
-			z: z - .2
-		}).add(rbox$1(.52, .32, .02, .01), "#7fb8d8", glow(.8), {
-			x: x - .3,
-			y: 1.06,
-			z: z - .17
-		});
-		for (let i = 0; i < 3; i++) b.add(rbox$1(.3, .03 + i * .03, .22, .005), "#efe8d6", CLOTH, {
-			x: x + .45,
-			y: .84,
-			z: z - .15 + i * .2,
-			ry: i * .3
-		});
-	},
-	bed(b, _a, x, z) {
-		b.add(rbox$1(1, .2, 1.9, .06), "#e8ecef", CLOTH, {
-			x,
-			y: .72,
-			z
-		}).add(rbox$1(1, .12, 1.2, .05), "#8fc8d8", CLOTH, {
-			x,
-			y: .85,
-			z: z + .3
-		}).add(rbox$1(.7, .14, .36, .06), "#ffffff", CLOTH, {
-			x,
-			y: .88,
-			z: z - .68
-		});
-		for (const [dx, dz] of [
-			[-1, -1],
-			[1, -1],
-			[-1, 1],
-			[1, 1]
-		]) b.add(cyl$1(.03, .03, .62, 8), "#aab2bd", CHROME, {
-			x: x + dx * .44,
-			y: .31,
-			z: z + dz * .85
-		});
-		b.add(cyl$1(.02, .02, 1.8, 8), "#aab2bd", CHROME, {
-			x: x + .65,
-			y: .9,
-			z: z - .8
-		}).add(rbox$1(.16, .26, .06, .03), "#bfeaff", glow(.4), {
-			x: x + .65,
-			y: 1.7,
-			z: z - .8
-		});
-	},
-	monitor(b, a, x, z) {
-		b.add(cyl$1(.05, .2, 1.1, 12), "#aab2bd", CHROME, {
-			x,
-			y: .55,
-			z
-		}).add(rbox$1(.7, .5, .14, .04), "#3a424c", PAINT, {
-			x,
-			y: 1.35,
-			z
-		}).add(rbox$1(.58, .38, .02, .01), "#0a2018", [
-			.1,
-			.2,
-			0,
-			0
-		], {
-			x,
-			y: 1.35,
-			z: z + .08
-		}).add(rbox$1(.5, .02, .02, .005), "#5dffa8", glow(2.5), {
-			x,
-			y: 1.35,
-			z: z + .095
-		});
-		a.group.add(halo(1.6, "#1d6a4a", x, 1.35, z + .3));
-	},
-	container(b, a, x, z, o) {
-		if (!o.first && !o.each) return;
-		const w = (o.long ?? 3) * 2 - .2;
-		const X = x + ((o.long ?? 3) - 1);
-		const c = o.paint ?? pick([
-			"#8c3b34",
-			"#2f6f78",
-			"#3a5a8a",
-			"#b5762a",
-			"#5a6a4a"
-		], o);
-		b.add(rbox$1(w, 2.3, 1.85, .05), c, PAINT, {
-			x: X,
-			y: 1.17,
-			z
-		});
-		for (let i = 0; i < Math.round(w / .42); i++) b.add(rbox$1(.12, 2, .06, .02), c, PAINT, {
-			x: X - w / 2 + .25 + i * .42,
-			y: 1.17,
-			z: z + .94
-		});
-		for (const s of [-1, 1]) b.add(rbox$1(.16, 2.34, .16, .02), "#23262c", STEEL, {
-			x: X + s * (w / 2 - .04),
-			y: 1.17,
-			z: z + .88
-		});
-		if (o.text) text(a, o.text, X, 1.4, z + 1.02, {
-			...o,
-			box: false,
-			color: o.color ?? "#e8e2d0"
-		}, 2.6, .6, 1);
-	},
-	bollard(b, _a, x, z) {
-		b.add(cyl$1(.22, .28, .6, 16), "#c79a1c", PAINT, {
-			x,
-			y: .3,
-			z
-		}).add(cyl$1(.3, .22, .14, 16), "#c79a1c", PAINT, {
-			x,
-			y: .62,
-			z
-		}).add(ring$1(.27, .05, 16), "#8a7a5a", CLOTH, {
-			x,
-			y: .36,
-			z,
-			rx: Math.PI / 2
-		});
-	},
-	crane(b, a, x, z, o) {
-		if (!o.first) return;
-		for (const [dx, dz] of [
-			[0, 0],
-			[2.4, 0],
-			[0, 2.2],
-			[2.4, 2.2]
-		]) b.add(rbox$1(.36, 6, .36, .04), o.paint ?? "#d9822a", PAINT, {
-			x: x + dx,
-			y: 3,
-			z: z + dz
-		});
-		b.add(rbox$1(3, .5, 2.8, .06), o.paint ?? "#d9822a", PAINT, {
-			x: x + 1.2,
-			y: 6,
-			z: z + 1.1
-		}).add(rbox$1(9, .4, .6, .05), o.paint ?? "#d9822a", PAINT, {
-			x: x + 3.5,
-			y: 6.5,
-			z: z + 1.1
-		}).add(rbox$1(1, .9, 1, .1), "#26333f", [
-			.1,
-			.3,
-			0,
-			0
-		], {
-			x: x + 1.2,
-			y: 5.2,
-			z: z + 2
-		});
-		for (const s of [-.2, .2]) b.add(ball$1(.12, 10), "#ffe2a0", glow(4), {
-			x: x + 1.2 + s * 1.4,
-			y: 5.3,
-			z: z + 2.55
-		});
-		b.add(cable$1([
-			[
-				x + 6.4,
-				6.3,
-				z + 1.1
-			],
-			[
-				x + 6.4,
-				4.4,
-				z + 1.1
-			],
-			[
-				x + 6.4,
-				3.2,
-				z + 1.1
-			]
-		], .03), "#15171b", RUBBER).add(rbox$1(.9, .2, .5, .05), "#23262c", STEEL, {
-			x: x + 6.4,
-			y: 3.1,
-			z: z + 1.1
-		});
-		if (o.text) text(a, o.text, x + 1.2, 6, z + 2.55, o, 1.8, .5);
-	},
-	hooks(b, _a, x, z) {
-		b.add(cyl$1(.05, .05, 2, 8), "#7d828c", STEEL, {
-			x,
-			y: 2.7,
-			z,
-			rz: Math.PI / 2
-		});
-		for (const s of [
-			-.6,
-			0,
-			.6
-		]) b.add(cable$1([[
-			x + s,
-			2.7,
-			z
-		], [
-			x + s,
-			2.1,
-			z
-		]], .02), "#15171b", RUBBER).add(ring$1(.12, .03, 14, Math.PI * 1.4), "#aab2bd", CHROME, {
-			x: x + s,
-			y: 1.98,
-			z
-		}).add(rbox$1(.3, .7, .14, .08), "#b8c8d4", CHROME, {
-			x: x + s,
-			y: 1.5,
-			z
-		});
-	},
-	pump(b, a, x, z, o) {
-		b.add(cyl$1(.6, .66, 1.1, 22), "#3b5a3e", PAINT, {
-			x,
-			y: .55,
-			z
-		}).add(cyl$1(.45, .55, .3, 22), "#8a6a22", PAINT, {
-			x,
-			y: 1.22,
-			z
-		}).add(cyl$1(.2, .2, 1.7, 14), "#5b6a5e", STEEL, {
-			x,
-			y: .55,
-			z,
-			rz: Math.PI / 2
-		}).add(ring$1(.3, .04, 18), "#a83226", PAINT, {
-			x,
-			y: 1.5,
-			z,
-			rx: Math.PI / 2
-		});
-		if (o.text) text(a, o.text, x, 1.95, z, o);
-	},
-	valve(b, _a, x, z, o) {
-		b.add(cyl$1(.16, .22, .95, 14), "#5b6a5e", STEEL, {
-			x,
-			y: .48,
-			z
-		}).add(ring$1(.36, .05, 22), o.color ?? "#d6452e", PAINT, {
-			x,
-			y: 1.05,
-			z,
-			rx: Math.PI / 2 - .5
-		}).add(rbox$1(.68, .05, .06, .02), o.color ?? "#d6452e", PAINT, {
-			x,
-			y: 1.05,
-			z,
-			rx: -.5
-		});
-	},
-	pipes(b, _a, x, z) {
-		for (let i = 0; i < 3; i++) b.add(cyl$1(.16, .16, 2, 12), [
-			"#8a5a32",
-			"#5b6a5e",
-			"#8a5a32"
-		][i], STEEL, {
-			x,
-			y: .3 + i * .4,
-			z: z - .4 + i * .1,
-			rz: Math.PI / 2
-		});
-		b.add(ring$1(.2, .05, 14), "#c79a1c", PAINT, {
-			x: x + .4,
-			y: .7,
-			z: z - .3,
-			ry: Math.PI / 2
-		});
-	},
-	net(b, _a, x, z) {
-		for (let i = 0; i < 6; i++) b.add(ring$1(.5 - i * .05, .06, 16), i % 2 ? "#3f6a5a" : "#2f5a4a", CLOTH, {
-			x: x + i % 3 * .12 - .1,
-			y: .08 + i * .09,
-			z: z + i % 2 * .1,
-			rx: Math.PI / 2,
-			ry: i * .4
-		});
-		b.add(ball$1(.17, 12), "#ff7a2e", PAINT, {
-			x: x + .5,
-			y: .17,
-			z: z + .35
-		});
-	},
-	ice(b, _a, x, z, o) {
-		for (let i = 0; i < 5; i++) b.add(rbox$1(.7 - i * .08, .6 + i * .37 % .6, .6, .08), "#bfe6f4", [
-			.08,
-			.1,
-			.12,
-			0
-		], {
-			x: x + Math.cos(i * 2.3 + o.c) * .45,
-			y: .3 + i * .1,
-			z: z + Math.sin(i * 2.3 + o.r) * .45,
-			ry: i,
-			rz: .2 * (i - 2)
-		});
-	},
-	hatch(b, _a, x, z) {
-		b.add(cyl$1(.95, .95, .08, 30, .02), "#30343c", STEEL, {
-			x,
-			y: .05,
-			z
-		}).add(ring$1(.95, .07, 30), "#c79a1c", PAINT, {
-			x,
-			y: .07,
-			z,
-			rx: Math.PI / 2
-		});
-	},
-	exit(b, a, x, z, o) {
-		b.add(rbox$1(1.9, .06, 1.9, .02), "#1d2026", STEEL, {
-			x,
-			y: .02,
-			z
-		}).add(ring$1(.62, .05, 26), o.glow ?? "#ffc75a", glow(1.6), {
-			x,
-			y: .07,
-			z,
-			rx: Math.PI / 2
-		});
-		if (o.text) text(a, o.text, x, 2.1, z, o, 1.9, .42);
-	},
-	signpost(b, a, x, z, o) {
-		b.add(cyl$1(.05, .05, 2, 8), "#5b626e", STEEL, {
-			x,
-			y: 1,
-			z
-		});
-		text(a, o.text ?? "", x, 2, z + .08, o, 2, .6);
-	},
-	neon(_b, a, x, z, o) {
-		a.group.add(sign({
-			text: o.text,
-			sub: o.sub,
-			color: o.color ?? "#ff4fa0",
-			w: o.w ?? 2.6,
-			h: o.h ?? .8
-		}, x, o.y ?? 2.3, z + (o.dz ?? 1.12), o.k ?? 2));
-		a.group.add(halo(4, o.halo ?? "#5a1a3a", x, o.y ?? 2.3, z + 1.2));
-	},
-	sofa(b, _a, x, z) {
-		b.add(rbox$1(1.8, .42, .85, .1), "#7a4a3a", CLOTH, {
-			x,
-			y: .3,
-			z
-		}).add(rbox$1(1.8, .6, .24, .1), "#7a4a3a", CLOTH, {
-			x,
-			y: .72,
-			z: z - .36
-		});
-		for (const s of [-.84, .84]) b.add(rbox$1(.22, .62, .85, .08), "#6a3f32", CLOTH, {
-			x: x + s,
-			y: .4,
-			z
-		});
-	},
-	stamp(b, a, x, z, o) {
-		PROPS.desk(b, a, x, z, o);
-		b.add(cyl$1(.05, .07, .16, 12), "#6a3f22", WOOD, {
-			x: x + .1,
-			y: .9,
-			z: z + .2
-		}).add(rbox$1(.5, .12, .5, .02), "#b8452f", PAINT, {
-			x: x - .55,
-			y: .88,
-			z: z + .2
-		});
-	},
-	wreck(b, _a, x, z, o) {
-		for (let i = 0; i < 7; i++) b.add(rbox$1(.5 + i % 3 * .2, .16, .4, .04), pick([
-			"#c9ced6",
-			"#8a8f99",
-			"#5a636e"
-		], {
-			...o,
-			c: o.c + i
-		}), PAINT, {
-			x: x + Math.cos(i * 1.7) * .5,
-			y: .1 + i * .09,
-			z: z + Math.sin(i * 2.1) * .45,
-			ry: i,
-			rz: .3 * (i % 3 - 1)
-		});
-	}
-};
 // src/chapters/tale.ts
+/** Experience for beating one of each. */
+var XP = {
+	hound: 25,
+	drone: 25,
+	badge: 35,
+	tagger: 35,
+	reefer: 25,
+	icebreaker: 50,
+	lockjaw: 55,
+	tallyman: 130,
+	octet: 180
+};
 var Tale = class {
 	s;
 	def;
@@ -13571,9 +15884,14 @@ var Tale = class {
 	prowlers = [];
 	groups = [];
 	fences = /* @__PURE__ */ new Map();
+	/** What you see in the same place once it is open: a sheet of ice over the water. */
+	under = /* @__PURE__ */ new Map();
+	/** What each breaker flips, also for the test that plays by itself. */
+	wiring = /* @__PURE__ */ new Map();
 	levers = /* @__PURE__ */ new Map();
 	marks = {};
 	aim = "";
+	tried = "";
 	people = /* @__PURE__ */ new Map();
 	constructor(s, def) {
 		this.s = s;
@@ -13660,12 +15978,40 @@ var Tale = class {
 		E.app.stage.scene.add(w.rig.root);
 		return w;
 	}
+	/** Biscuit, sitting. */
+	dog(at, face = 0) {
+		const r = E.tables.robots.hound();
+		const p = this.grid.at(at);
+		r.root.scale.setScalar(.62);
+		r.root.position.set(p.x, -.12, p.z);
+		r.root.rotation.set(-.32, face, 0, "YXZ");
+		this.s.area.group.add(r.root);
+		this.pets.push(r);
+	}
+	pets = [];
+	/** What is left of TALLYMAN. */
+	wreck(at) {
+		const r = E.tables.robots.tallyman();
+		const p = this.grid.at(at);
+		r.root.scale.setScalar(.62);
+		r.root.position.set(p.x + 1, .3, p.z);
+		r.root.rotation.set(0, .6, 1.45);
+		this.s.area.group.add(r.root);
+		this.pets.push(r);
+	}
 	gone(who) {
 		const w = this.people.get(who);
 		if (!w) return;
 		this.people.delete(who);
 		this.s.extras = this.s.extras.filter((e) => e !== w);
 		w.rig.dispose();
+	}
+	/** The first words in a place. Not again when you come back to a saved game. */
+	async first(lines, o = {}) {
+		const f = `in:${this.def.id}`;
+		if (this.has(f)) return;
+		await this.say(lines, o);
+		this.set(f);
 	}
 	/** Something that happens when one of you uses a place. */
 	spot(at, label, f, o = {}) {
@@ -13740,18 +16086,59 @@ var Tale = class {
 		s.scene();
 	}
 	async say(lines, o = {}) {
+		const { s } = this;
+		const was = s.about;
 		if (o.at) {
 			const p = this.grid.at(o.at);
-			this.s.about = {
+			const far = (w) => Math.hypot(w.pos.x - p.x, w.pos.z - p.z) > 4.6;
+			if (far(s.me) || far(s.pal)) await this.up(o.at);
+			s.about = {
 				id: o.at,
 				...p,
 				reach: 2,
 				label: "",
 				run: () => {}
 			};
-		}
-		if (!this.s.human && this.s.me.pos.distanceTo(this.s.pal.pos) > 4.5) this.s.beside();
-		await this.s.talk(lines, o.shot ?? true);
+		} else if (s.me.pos.distanceTo(s.pal.pos) > 4.5) s.beside(s.duo()[0]);
+		await s.talk(lines, o.shot ?? true);
+		s.about = was;
+	}
+	/** Puts the two of them in front of somebody, with a short blink of the lights. */
+	async up(at) {
+		const { s } = this;
+		const c = this.grid.cell(at);
+		const free = [
+			[0, 1],
+			[1, 1],
+			[-1, 1],
+			[1, 0],
+			[-1, 0],
+			[0, 2],
+			[1, 2],
+			[-1, 2],
+			[0, -1],
+			[1, -1],
+			[-1, -1]
+		].map(([a, d]) => ({
+			c: c.c + a,
+			r: c.r + d
+		})).filter((p) => this.grid.passable(p.c, p.r));
+		if (free.length < 2) return;
+		s.dark.classList.add("on");
+		await s.wait(.3);
+		s.duo().forEach((w, i) => {
+			s.put(w, free[i].c, free[i].r, 0);
+			w.face(c.c * 2, c.r * 2);
+		});
+		s.follow(true);
+		s.dark.classList.remove("on");
+		await s.wait(.3);
+	}
+	/** Somebody goes and stands somewhere else. */
+	move(who, at, face = 0) {
+		const w = this.people.get(who);
+		const p = this.grid.at(at);
+		w?.place(p.x, 0, p.z, face);
 	}
 	/** A choice. With a friend you both pick, and it counts when you agree. */
 	async choose(id, ask, options) {
@@ -13800,11 +16187,15 @@ var Tale = class {
 			name: b.name,
 			blurb: "",
 			foes: b.foes,
-			level: b.level ?? 1,
+			level: b.level ?? this.def.try.lvl,
 			bpm: 120,
 			music: b.music ?? "brownout",
-			place: b.place ?? "drain"
+			place: b.place ?? {
+				street: "yard",
+				tunnel: "drain"
+			}[this.def.theme] ?? this.def.theme
 		};
+		E.tables.xp[id] ??= b.foes.reduce((n, k) => n + (XP[k] ?? 30), 0);
 		await this.s.battle(def, b.who, b.text, b.before ?? []);
 		const song = this.def.music;
 		E.app.snd.play(song);
@@ -13856,6 +16247,109 @@ var Tale = class {
 		return this.prowlers.length;
 	}
 	/** Fences are gates in the map. `live` are the ones that are on at the start. */
+	/** Water you can walk over once it is frozen, and doors of ice that open once they melt. On paper they are the same thing as a fence. */
+	ice(water, doors, live) {
+		const g = this.grid;
+		for (const ch of water + doors) {
+			const shut = [];
+			const open = [];
+			this.def.map.rows.forEach((row, r) => [...row].forEach((q, c) => {
+				if (q !== ch) return;
+				const put = (b, rim, l) => {
+					const m = b.build(rim, .35);
+					m.position.set(c * 2, 0, r * 2);
+					m.receiveShadow = true;
+					this.s.area.group.add(m);
+					l.push(m);
+				};
+				if (water.includes(ch)) {
+					put(new PropBuilder().add(rbox$1(1.98, .05, 1.98, .02), "#0b3f58", [
+						.05,
+						.35,
+						.6,
+						0
+					], { y: .02 }).add(rbox$1(1.5, .02, .05, .01), "#3f93b8", [
+						.1,
+						.2,
+						.5,
+						0
+					], {
+						x: .1,
+						y: .05,
+						z: (c + r) % 3 * .4 - .4
+					}).add(rbox$1(.9, .02, .04, .01), "#3f93b8", [
+						.1,
+						.2,
+						.5,
+						0
+					], {
+						x: -.3,
+						y: .05,
+						z: .6
+					}), "#5ab8e0", shut);
+					put(new PropBuilder().add(rbox$1(1.96, .1, 1.96, .03), "#cfe9f5", [
+						.18,
+						.05,
+						.4,
+						.1
+					], { y: .03 }).add(rbox$1(1.1, .012, .03, .004), "#8fc4dc", PAINT, {
+						y: .085,
+						ry: .7 + c
+					}).add(rbox$1(.7, .012, .03, .004), "#8fc4dc", PAINT, {
+						x: .3,
+						y: .085,
+						z: -.4,
+						ry: 2.2 + r
+					}), "#ffffff", open);
+				} else {
+					const b = new PropBuilder().add(rbox$1(1.96, 2, 1.4, .24), "#a9d8ec", [
+						.16,
+						.05,
+						.5,
+						.1
+					], { y: .95 });
+					for (const [x, h, z] of [
+						[
+							-.6,
+							2.5,
+							.2
+						],
+						[
+							.1,
+							2.75,
+							-.1
+						],
+						[
+							.62,
+							2.3,
+							.25
+						]
+					]) b.add(cyl$1(.02, .3, h * .5, 7), "#d8f0fa", [
+						.14,
+						.05,
+						.5,
+						0
+					], {
+						x,
+						y: h * .78,
+						z
+					});
+					put(b, "#dff6ff", shut);
+					put(new PropBuilder().add(rbox$1(1.5, .02, 1, .01), "#1f4a5c", [
+						.05,
+						.3,
+						.5,
+						0
+					], { y: .012 }), "#5ab8e0", open);
+				}
+				if (shut.length === 1) this.s.area.label(ch.toUpperCase(), c * 2, water.includes(ch) ? .75 : 2.6, r * 2 + .9, "#7fe8ff", .5);
+			}));
+			this.fences.set(ch, shut);
+			this.under.set(ch, open);
+			if (!live.includes(ch)) g.opened.add(ch);
+		}
+		this.fenceLook();
+	}
 	fence(letters, live) {
 		const g = this.grid;
 		for (const ch of letters) {
@@ -13864,7 +16358,8 @@ var Tale = class {
 				if (q !== ch) return;
 				const side = ["wall", "void"].includes(g.kind(c - 1, r)) || ["wall", "void"].includes(g.kind(c + 1, r)) || this.def.map.rows[r][c - 1] === ch || this.def.map.rows[r][c + 1] === ch;
 				const b = new PropBuilder();
-				for (const s of [-.95, .95]) this.s.area.props.add(cyl$1(.09, .11, 1.9, 10), "#2a2d33", STEEL, {
+				const posts = new PropBuilder();
+				for (const s of [-.95, .95]) posts.add(cyl$1(.09, .11, 1.9, 10), "#2a2d33", STEEL, {
 					x: c * 2 + (side ? s : 0),
 					y: .95,
 					z: r * 2 + (side ? 0 : s)
@@ -13874,13 +16369,15 @@ var Tale = class {
 					z: r * 2 + (side ? 0 : s),
 					rx: Math.PI / 2
 				});
-				for (let i = 0; i < 4; i++) b.add(cyl$1(.02, .02, 1.9, 6, .004), "#7fe8ff", glow(3), {
+				this.s.area.group.add(posts.build("#ffb06a", .25));
+				for (let i = 0; i < 4; i++) b.add(cyl$1(.024, .024, 1.9, 6, .004), "#2f9dff", glow(2.1), {
 					y: .35 + i * .42,
 					...side ? { rz: Math.PI / 2 } : { rx: Math.PI / 2 }
 				});
 				const m = b.build("#7fe8ff", .6);
 				m.position.set(c * 2, 0, r * 2);
 				this.s.area.group.add(m);
+				if (!list.length) this.s.area.label(ch.toUpperCase(), c * 2 + (side ? 0 : .2), 2.2, r * 2 + .1, "#7fe8ff", .5);
 				list.push(m);
 			}));
 			this.fences.set(ch, list);
@@ -13890,6 +16387,7 @@ var Tale = class {
 	}
 	fenceLook() {
 		for (const [ch, l] of this.fences) for (const m of l) m.visible = !this.grid.opened.has(ch);
+		for (const [ch, l] of this.under) for (const m of l) m.visible = this.grid.opened.has(ch);
 	}
 	live(ch) {
 		return !this.grid.opened.has(ch);
@@ -13912,13 +16410,18 @@ var Tale = class {
 			if (out) this.s.put(w, out.c, out.r, w.heading);
 		}
 		this.fenceLook();
-		E.app.snd.boom();
+		if (this.under.size) {
+			E.app.snd.impact(this.s.now, .8);
+			E.app.snd.noise(E.app.snd.sfx, E.app.snd.ctx.currentTime, .9, .22, 2400, "bandpass", .7, 500);
+		} else E.app.snd.boom();
 		E.app.cam.shake(.25);
 	}
 	/** A breaker box: a lever that flips fences. */
 	breaker(at, flips, o = {}) {
+		this.wiring.set(at, flips);
 		const p = this.grid.at(at);
-		this.s.area.props.add(rbox$1(.9, 1.5, .5, .06), "#5b6a5e", PAINT, {
+		const b = new PropBuilder();
+		b.add(rbox$1(.9, 1.5, .5, .06), "#5b6a5e", PAINT, {
 			x: p.x,
 			y: .75,
 			z: p.z
@@ -13927,7 +16430,16 @@ var Tale = class {
 			y: .95,
 			z: p.z + .26
 		});
-		const m = new PropBuilder().add(rbox$1(.09, .55, .09, .03), o.color ?? "#d6452e", PAINT, { y: .24 }).add(cyl$1(.07, .07, .3, 10), o.color ?? "#d6452e", PAINT, {
+		if (!this.under.size) this.s.area.group.add(b.build("#ffb06a", .25));
+		if (this.under.size) {
+			const q = new PropBuilder().add(cyl$1(.16, .16, 1.3, 14), "#5b6a5e", STEEL, { y: .65 }).add(cyl$1(.16, .16, 1.6, 14), "#8a5a32", STEEL, {
+				y: .25,
+				rz: Math.PI / 2
+			}).build("#8fd0ff", .3);
+			q.position.set(p.x, 0, p.z);
+			this.s.area.group.add(q);
+		}
+		const m = this.under.size ? new PropBuilder().add(ring$1(.38, .05, 24), "#3f8fd0", PAINT).add(rbox$1(.7, .06, .05, .02), "#3f8fd0", PAINT).add(rbox$1(.06, .7, .05, .02), "#3f8fd0", PAINT).build("#8fd0ff", .4) : new PropBuilder().add(rbox$1(.09, .55, .09, .03), o.color ?? "#d6452e", PAINT, { y: .24 }).add(cyl$1(.07, .07, .3, 10), o.color ?? "#d6452e", PAINT, {
 			y: .5,
 			rz: Math.PI / 2
 		}).build("#ffb06a", .4);
@@ -13938,15 +16450,22 @@ var Tale = class {
 			on: true
 		};
 		this.levers.set(at, lv);
-		this.spot(at, "Throw it", async (by) => {
+		this.spot(at, this.under.size ? "Turn it" : "Throw it", async (by) => {
 			lv.on = !lv.on;
 			this.flip(flips);
 			await this.s.wait(.35);
 			await o.then?.(by);
 		}, { when: o.when });
-		if (o.label) this.s.area.label(o.label, p.x, 1.85, p.z + .1);
+		this.s.area.label(o.label ?? [...flips].join(" ").toUpperCase(), p.x, 1.85, p.z + .1);
 	}
+	/** Stand on every plate at once, or put something heavy on them, and the gate opens for good. */
 	gate(plates, gate) {
+		if (this.has(`gate:${this.def.id}:${gate}`)) {
+			this.s.area.addGate(gate);
+			this.grid.opened.add(gate);
+			this.s.area.settle();
+			return;
+		}
 		this.groups.push({
 			plates: [...plates],
 			gate
@@ -13963,8 +16482,26 @@ var Tale = class {
 		this.grid.opened.add(id);
 		E.app.snd.impact(this.s.now, .9, "jack");
 	}
-	box(id) {
+	box(id, back = "") {
 		this.s.area.addBlock(id, false);
+		if (back) {
+			const p = this.grid.at(back);
+			this.s.spots.push({
+				id: `back${id}`,
+				...p,
+				reach: 1.5,
+				label: "Put the box back",
+				when: () => {
+					const b = this.grid.block(id);
+					const h = this.grid.cell(id);
+					return b.c !== h.c || b.r !== h.r;
+				},
+				run: () => this.s.log.send({
+					k: "reset",
+					b: id
+				})
+			});
+		}
 	}
 	async panel(id, make, o = {}) {
 		const { s } = this;
@@ -14015,7 +16552,11 @@ var Tale = class {
 			};
 			const h = Math.atan2(b.x - a.x, b.z - a.z);
 			for (const [i, r] of [p.rig, ...p.more].entries()) {
-				r.root.position.set(q.x - Math.sin(h) * i * 1.5, Math.abs(Math.sin(t * 7 + i)) * .05, q.z - Math.cos(h) * i * 1.5);
+				const back = p.way.length > 1 ? p.k * len - i * 1.5 : -i * 1.5;
+				const o = p.way[(p.leg - 1 + p.way.length) % p.way.length];
+				const lo = Math.max(.01, Math.hypot(o.x - a.x, o.z - a.z));
+				const [fx, fz] = back >= 0 ? [a.x + (b.x - a.x) * back / len, a.z + (b.z - a.z) * back / len] : p.way.length > 1 ? [a.x + (o.x - a.x) * -back / lo, a.z + (o.z - a.z) * -back / lo] : [q.x + i * 1.4, q.z];
+				r.root.position.set(fx, Math.abs(Math.sin(t * 7 + i)) * .05, fz);
 				let d = (h - r.root.rotation.y) % (Math.PI * 2);
 				if (d > Math.PI) d -= Math.PI * 2;
 				if (d < -Math.PI) d += Math.PI * 2;
@@ -14055,18 +16596,26 @@ var Tale = class {
 					E.app.snd.ui(on ? "pick" : "move");
 				}
 			}
-			const open = q.plates.every((id) => g.down.has(id));
-			if (open !== g.opened.has(q.gate)) {
-				open ? g.opened.add(q.gate) : g.opened.delete(q.gate);
-				E.app.snd.impact(s.now, .7, "jack");
+			const all = q.plates.every((id) => g.down.has(id));
+			if (!all && this.tried === q.gate) this.tried = "";
+			if (all && !g.opened.has(q.gate) && this.tried !== q.gate && s.free) {
+				this.tried = q.gate;
+				s.log.send({
+					k: "gate",
+					id: q.gate
+				});
 			}
 		}
 		for (const l of this.levers.values()) l.m.rotation.x += ((l.on ? -.7 : .9) - l.m.rotation.x) * Math.min(1, dt * 10);
-		for (const l of this.fences.values()) for (const m of l) if (m.visible) m.position.y = Math.sin(t * 40 + m.position.x) * .008;
+		if (!this.under.size) {
+			for (const l of this.fences.values()) for (const m of l) if (m.visible) m.position.y = Math.sin(t * 40 + m.position.x) * .008;
+		}
 		this.marks;
 	}
 	close() {
 		for (const p of [...this.prowlers]) this.drop(p);
+		for (const r of this.pets) r.dispose();
+		this.pets = [];
 	}
 };
 // src/coop.ts
@@ -15158,7 +17707,9 @@ var Story = class {
 				this.noSlot = false;
 			} else room.toast("All save slots are full, so this game is only kept in the shared room.", 7);
 		}
+		const seen = goOn && net.slot === "a" ? this.save.seen : [];
 		this.save = fresh({
+			seen,
 			done: this.save.done,
 			started: true,
 			who: net.slot === "a" ? run.a : run.a === "mags" ? "teo" : "mags",
@@ -15244,6 +17795,11 @@ var Story = class {
 		if (!first) this.keep({ at });
 		this.log.close();
 		const log = new RoomLog(this.room.net, `t${this.run}${at}`);
+		if (first && this.room.net.slot === "b") for (let i = 0; i < 16 && !await this.hold((ok) => {
+			this.room.net.fb.get(this.room.net.room(`fight/${log.id}/start`)).then((s) => ok(s.exists()), () => ok(false));
+		}); i++) await this.hold((ok) => {
+			setTimeout(() => ok(), 500);
+		});
 		const s = await this.hold((ok) => {
 			log.begin(() => ({
 				kits: this.save.kits,
@@ -15712,6 +18268,13 @@ var Story = class {
 		if (e.k === "read") return this.reads.get(e.id)?.(e);
 		if (e.k === "push") return this.pushed(e);
 		if (e.k === "water") return this.turnWater();
+		if (e.k === "gate" && !this.area.grid.opened.has(e.id)) {
+			this.area.grid.opened.add(e.id);
+			this.count(`gate:${this.save.at}:${e.id}`);
+			this.sent = null;
+			E.app.snd.impact(this.now, .9, "jack");
+			return;
+		}
 		if (e.k === "reset") {
 			this.letGo();
 			this.area.grid.resetBlock(e.b);
@@ -15740,7 +18303,7 @@ var Story = class {
 		return () => this.log.send({
 			k: "read",
 			id,
-			w: this.human && this.me.pos.distanceTo(this.pal.pos) < 8 ? 1 : 0
+			w: this.human && this.me.pos.distanceTo(this.pal.pos) < (this.tale ? 4.4 : 8) ? 1 : 0
 		});
 	}
 	about = null;
@@ -15837,6 +18400,24 @@ var Story = class {
 		this.show();
 		const near = this.about ?? this.near;
 		if (shot && this.area) {
+			if (this.tale && !this.human && !solo && near && this.me.pos.distanceTo(this.pal.pos) < 9) {
+				const g = this.area.grid;
+				const c = this.cell(this.me);
+				const p = this.cell(this.pal);
+				if (p.r > c.r || same(p, c) || Math.abs(p.c - c.c) + Math.abs(p.r - c.r) > 2) {
+					const to = [
+						[1, 0],
+						[-1, 0],
+						[1, -1],
+						[-1, -1],
+						[0, 1]
+					].map(([a, d]) => ({
+						c: c.c + a,
+						r: c.r + d
+					})).filter((q) => g.passable(q.c, q.r) && Math.hypot(q.c * 2 - near.x, q.r * 2 - near.z) > 1.2).sort((a, b) => Math.hypot(a.c * 2 - this.pal.pos.x, a.r * 2 - this.pal.pos.z) - Math.hypot(b.c * 2 - this.pal.pos.x, b.r * 2 - this.pal.pos.z))[0];
+					if (to) this.put(this.pal, to.c, to.r, this.pal.heading);
+				}
+			}
 			const a = this.about && this.pal.pos.distanceTo(new Vector3(this.about.x, 0, this.about.z)) < this.distTo(this.about) ? this.pal.pos : this.me.pos;
 			const b = a === this.me.pos ? this.pal.pos : this.me.pos;
 			const o = near && lines.some(([w]) => w && ![
@@ -15889,7 +18470,7 @@ var Story = class {
 			}
 			this.chat.style.setProperty("--c", CAST[who]?.tint ?? "#9fb0cc");
 			this.chat.className = `chat${face ? "" : " plain"}`;
-			this.chat.replaceChildren(...face ? [im] : [], $("div", "", ...who ? [$("b", "", who)] : [], text));
+			this.chat.replaceChildren(...face ? [im] : [], $("div", "", ...who ? [$("b", "", CAST[who]?.name ?? who)] : [], text));
 			this.whose(who)?.gesture(this.now);
 			this.blip(who, text.length);
 			await this.wait(.18);
@@ -15995,6 +18576,7 @@ var Story = class {
 		FIGHTS[def.id] = def;
 		if (before.length) await this.talk(before);
 		await this.fight(def.id, who, text);
+		hideArenas();
 		place(this.area.look.open ? "street" : "tunnel");
 	}
 	async fight(id, who, text, before = []) {
@@ -17170,6 +19752,11 @@ var Story = class {
 			this.ground(pal, dt);
 			return;
 		}
+		const in_ = this.cell(pal);
+		if (g.blockAt(in_.c, in_.r) && !g.passable(in_.c, in_.r)) {
+			this.sent = null;
+			return this.beside();
+		}
 		let to = null;
 		if (this.sent) {
 			const c = this.sent.cells[0];
@@ -17486,6 +20073,8 @@ T.songs.drain = {
 	]
 };
 E.place = (n) => {
+	if (arena(n)) return showArena(n);
+	hideArenas();
 	if (n === "drain") drainSet();
 	place(n);
 };

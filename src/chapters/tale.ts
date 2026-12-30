@@ -13,6 +13,8 @@ import { PROPS } from '../props';
 export interface PartDef {
   id: string;
   chapter: number;
+  /** Where the part ends, for the tests. */
+  end: string;
   /** The name of the place, for saves and the corner of the screen. */
   where: string;
   theme: Theme;
@@ -32,6 +34,8 @@ export interface PartDef {
 }
 
 interface Prowler { id: string; rig: Rig; way: { x: number; z: number }[]; leg: number; k: number; speed: number; kinds: string[]; wait: number; more: Rig[] }
+/** Experience for beating one of each. */
+const XP: Record<string, number> = { hound: 25, drone: 25, badge: 35, tagger: 35, reefer: 25, icebreaker: 50, lockjaw: 55, tallyman: 130, octet: 180 };
 type Handler = (by: Walker) => Promise<void> | void;
 export interface Bout { name: string; foes: string[]; who: string; text: string; music?: string; place?: string; before?: readonly Line[]; level?: number }
 
@@ -41,9 +45,14 @@ export class Tale {
   private prowlers: Prowler[] = [];
   private groups: { plates: string[]; gate: string }[] = [];
   private fences = new Map<string, THREE.Object3D[]>();
+  /** What you see in the same place once it is open: a sheet of ice over the water. */
+  private under = new Map<string, THREE.Object3D[]>();
+  /** What each breaker flips, also for the test that plays by itself. */
+  readonly wiring = new Map<string, string>();
   private levers = new Map<string, { m: THREE.Object3D; on: boolean }>();
   private marks: Record<string, string> = {};
   private aim = '';
+  private tried = '';
   people = new Map<string, Walker>();
   constructor(readonly s: Story, readonly def: PartDef) {}
 
@@ -107,6 +116,11 @@ export class Tale {
     E.app.stage.scene.add(w.rig.root);
     return w;
   }
+  /** Biscuit, sitting. */
+  dog(at: string, face = 0): void { const r = E.tables.robots.hound() as Rig; const p = this.grid.at(at); r.root.scale.setScalar(0.62); r.root.position.set(p.x, -0.12, p.z); r.root.rotation.set(-0.32, face, 0, 'YXZ'); this.s.area!.group.add(r.root); this.pets.push(r); }
+  private pets: Rig[] = [];
+  /** What is left of TALLYMAN. */
+  wreck(at: string): void { const r = E.tables.robots.tallyman() as Rig; const p = this.grid.at(at); r.root.scale.setScalar(0.62); r.root.position.set(p.x + 1, 0.3, p.z); r.root.rotation.set(0, 0.6, 1.45); this.s.area!.group.add(r.root); this.pets.push(r); }
   gone(who: string): void {
     const w = this.people.get(who);
     if (!w) return;
@@ -114,6 +128,9 @@ export class Tale {
     this.s.extras = this.s.extras.filter((e) => e !== w);
     w.rig.dispose();
   }
+
+  /** The first words in a place. Not again when you come back to a saved game. */
+  async first(lines: readonly Line[], o: { at?: string } = {}): Promise<void> { const f = `in:${this.def.id}`; if (this.has(f)) return; await this.say(lines, o); this.set(f); }
 
   /* ---- things to do ---- */
   /** Something that happens when one of you uses a place. */
@@ -157,10 +174,33 @@ export class Tale {
 
   /* ---- people talking ---- */
   async say(lines: readonly Line[], o: { shot?: boolean; at?: string } = {}): Promise<void> {
-    if (o.at) { const p = this.grid.at(o.at); this.s.about = { id: o.at, ...p, reach: 2, label: '', run: () => {} }; }
-    if (!this.s.human && this.s.me.pos.distanceTo(this.s.pal.pos) > 4.5) this.s.beside();
-    await this.s.talk(lines, o.shot ?? true);
+    const { s } = this;
+    const was = s.about;
+    if (o.at) {
+      const p = this.grid.at(o.at);
+      const far = (w: Walker): boolean => Math.hypot(w.pos.x - p.x, w.pos.z - p.z) > 4.6;
+      // nobody shouts across a room: the two of them walk up first
+      if (far(s.me) || far(s.pal)) await this.up(o.at);
+      s.about = { id: o.at, ...p, reach: 2, label: '', run: () => {} };
+    } else if (s.me.pos.distanceTo(s.pal.pos) > 4.5) s.beside(s.duo()[0]);
+    await s.talk(lines, o.shot ?? true);
+    s.about = was;
   }
+  /** Puts the two of them in front of somebody, with a short blink of the lights. */
+  async up(at: string): Promise<void> {
+    const { s } = this;
+    const c = this.grid.cell(at);
+    const free = [[0, 1], [1, 1], [-1, 1], [1, 0], [-1, 0], [0, 2], [1, 2], [-1, 2], [0, -1], [1, -1], [-1, -1]].map(([a, d]) => ({ c: c.c + a, r: c.r + d })).filter((p) => this.grid.passable(p.c, p.r));
+    if (free.length < 2) return;
+    s.dark.classList.add('on');
+    await s.wait(0.3);
+    s.duo().forEach((w, i) => { s.put(w, free[i].c, free[i].r, 0); w.face(c.c * TILE, c.r * TILE); });
+    s.follow(true);
+    s.dark.classList.remove('on');
+    await s.wait(0.3);
+  }
+  /** Somebody goes and stands somewhere else. */
+  move(who: string, at: string, face = 0): void { const w = this.people.get(who); const p = this.grid.at(at); w?.place(p.x, 0, p.z, face); }
   /** A choice. With a friend you both pick, and it counts when you agree. */
   async choose(id: string, ask: string, options: string[]): Promise<number> {
     const { s } = this;
@@ -188,7 +228,8 @@ export class Tale {
 
   /* ---- fights ---- */
   async fight(id: string, b: Bout): Promise<void> {
-    const def: FightDef = { id, name: b.name, blurb: '', foes: b.foes, level: b.level ?? 1, bpm: 120, music: b.music ?? 'brownout', place: b.place ?? 'drain' };
+    const def: FightDef = { id, name: b.name, blurb: '', foes: b.foes, level: b.level ?? this.def.try.lvl, bpm: 120, music: b.music ?? 'brownout', place: b.place ?? { street: 'yard', tunnel: 'drain' }[this.def.theme as string] ?? this.def.theme };
+    E.tables.xp[id] ??= b.foes.reduce((n, k) => n + (XP[k] ?? 30), 0);
     await this.s.battle(def, b.who, b.text, b.before ?? []);
     const song = this.def.music;
     E.app.snd.play(song);
@@ -219,6 +260,32 @@ export class Tale {
 
   /* ---- live fences and the breakers that switch them ---- */
   /** Fences are gates in the map. `live` are the ones that are on at the start. */
+  /** Water you can walk over once it is frozen, and doors of ice that open once they melt. On paper they are the same thing as a fence. */
+  ice(water: string, doors: string, live: string): void {
+    const g = this.grid;
+    for (const ch of water + doors) {
+      const shut: THREE.Object3D[] = [];
+      const open: THREE.Object3D[] = [];
+      this.def.map.rows.forEach((row, r) => [...row].forEach((q, c) => {
+        if (q !== ch) return;
+        const put = (b: PropBuilder, rim: string, l: THREE.Object3D[]): void => { const m = b.build(rim, 0.35); m.position.set(c * TILE, 0, r * TILE); m.receiveShadow = true; this.s.area!.group.add(m); l.push(m); };
+        if (water.includes(ch)) {
+          put(new PropBuilder().add(rbox(1.98, 0.05, 1.98, 0.02), '#0b3f58', [0.05, 0.35, 0.6, 0], { y: 0.02 }).add(rbox(1.5, 0.02, 0.05, 0.01), '#3f93b8', [0.1, 0.2, 0.5, 0], { x: 0.1, y: 0.05, z: ((c + r) % 3) * 0.4 - 0.4 }).add(rbox(0.9, 0.02, 0.04, 0.01), '#3f93b8', [0.1, 0.2, 0.5, 0], { x: -0.3, y: 0.05, z: 0.6 }), '#5ab8e0', shut);
+          put(new PropBuilder().add(rbox(1.96, 0.1, 1.96, 0.03), '#cfe9f5', [0.18, 0.05, 0.4, 0.1], { y: 0.03 }).add(rbox(1.1, 0.012, 0.03, 0.004), '#8fc4dc', PAINT, { y: 0.085, ry: 0.7 + c }).add(rbox(0.7, 0.012, 0.03, 0.004), '#8fc4dc', PAINT, { x: 0.3, y: 0.085, z: -0.4, ry: 2.2 + r }), '#ffffff', open);
+        } else {
+          const b = new PropBuilder().add(rbox(1.96, 2, 1.4, 0.24), '#a9d8ec', [0.16, 0.05, 0.5, 0.1], { y: 0.95 });
+          for (const [x, h, z] of [[-0.6, 2.5, 0.2], [0.1, 2.75, -0.1], [0.62, 2.3, 0.25]]) b.add(cyl(0.02, 0.3, h * 0.5, 7), '#d8f0fa', [0.14, 0.05, 0.5, 0], { x, y: h * 0.78, z });
+          put(b, '#dff6ff', shut);
+          put(new PropBuilder().add(rbox(1.5, 0.02, 1, 0.01), '#1f4a5c', [0.05, 0.3, 0.5, 0], { y: 0.012 }), '#5ab8e0', open);
+        }
+        if (shut.length === 1) this.s.area!.label(ch.toUpperCase(), c * TILE, water.includes(ch) ? 0.75 : 2.6, r * TILE + 0.9, '#7fe8ff', 0.5);
+      }));
+      this.fences.set(ch, shut);
+      this.under.set(ch, open);
+      if (!live.includes(ch)) g.opened.add(ch);
+    }
+    this.fenceLook();
+  }
   fence(letters: string, live: string): void {
     const g = this.grid;
     for (const ch of letters) {
@@ -227,11 +294,14 @@ export class Tale {
         if (q !== ch) return;
         const side = ['wall', 'void'].includes(g.kind(c - 1, r)) || ['wall', 'void'].includes(g.kind(c + 1, r)) || this.def.map.rows[r][c - 1] === ch || this.def.map.rows[r][c + 1] === ch;
         const b = new PropBuilder();
-        for (const s of [-0.95, 0.95]) this.s.area!.props.add(cyl(0.09, 0.11, 1.9, 10), '#2a2d33', STEEL, { x: c * TILE + (side ? s : 0), y: 0.95, z: r * TILE + (side ? 0 : s) }).add(ring(0.13, 0.05, 12), '#d8c9a8', PAINT, { x: c * TILE + (side ? s : 0), y: 1.6, z: r * TILE + (side ? 0 : s), rx: Math.PI / 2 });
-        for (let i = 0; i < 4; i++) b.add(cyl(0.02, 0.02, 1.9, 6, 0.004), '#7fe8ff', glow(3), { y: 0.35 + i * 0.42, ...(side ? { rz: Math.PI / 2 } : { rx: Math.PI / 2 }) });
+        const posts = new PropBuilder();
+        for (const s of [-0.95, 0.95]) posts.add(cyl(0.09, 0.11, 1.9, 10), '#2a2d33', STEEL, { x: c * TILE + (side ? s : 0), y: 0.95, z: r * TILE + (side ? 0 : s) }).add(ring(0.13, 0.05, 12), '#d8c9a8', PAINT, { x: c * TILE + (side ? s : 0), y: 1.6, z: r * TILE + (side ? 0 : s), rx: Math.PI / 2 });
+        this.s.area!.group.add(posts.build('#ffb06a', 0.25));
+        for (let i = 0; i < 4; i++) b.add(cyl(0.024, 0.024, 1.9, 6, 0.004), '#2f9dff', glow(2.1), { y: 0.35 + i * 0.42, ...(side ? { rz: Math.PI / 2 } : { rx: Math.PI / 2 }) });
         const m = b.build('#7fe8ff', 0.6);
         m.position.set(c * TILE, 0, r * TILE);
         this.s.area!.group.add(m);
+        if (!list.length) this.s.area!.label(ch.toUpperCase(), c * TILE + (side ? 0 : 0.2), 2.2, r * TILE + 0.1, '#7fe8ff', 0.5);
         list.push(m);
       }));
       this.fences.set(ch, list);
@@ -239,7 +309,7 @@ export class Tale {
     }
     this.fenceLook();
   }
-  private fenceLook(): void { for (const [ch, l] of this.fences) for (const m of l) m.visible = !this.grid.opened.has(ch); }
+  private fenceLook(): void { for (const [ch, l] of this.fences) for (const m of l) m.visible = !this.grid.opened.has(ch); for (const [ch, l] of this.under) for (const m of l) m.visible = this.grid.opened.has(ch); }
   live(ch: string): boolean { return !this.grid.opened.has(ch); }
   flip(letters: string): void {
     const g = this.grid;
@@ -252,30 +322,39 @@ export class Tale {
       if (out) this.s.put(w, out.c, out.r, w.heading);
     }
     this.fenceLook();
-    E.app.snd.boom();
+    if (this.under.size) { E.app.snd.impact(this.s.now, 0.8); E.app.snd.noise(E.app.snd.sfx, E.app.snd.ctx.currentTime, 0.9, 0.22, 2400, 'bandpass', 0.7, 500); } else E.app.snd.boom();
     E.app.cam.shake(0.25);
   }
   /** A breaker box: a lever that flips fences. */
   breaker(at: string, flips: string, o: { label?: string; when?: () => boolean; then?: Handler; color?: string } = {}): void {
+    this.wiring.set(at, flips);
     const p = this.grid.at(at);
-    const b = this.s.area!.props;
+    const b = new PropBuilder();
     b.add(rbox(0.9, 1.5, 0.5, 0.06), '#5b6a5e', PAINT, { x: p.x, y: 0.75, z: p.z }).add(rbox(0.6, 0.7, 0.06, 0.03), '#1b2026', STEEL, { x: p.x, y: 0.95, z: p.z + 0.26 });
-    const m = new PropBuilder().add(rbox(0.09, 0.55, 0.09, 0.03), o.color ?? '#d6452e', PAINT, { y: 0.24 }).add(cyl(0.07, 0.07, 0.3, 10), o.color ?? '#d6452e', PAINT, { y: 0.5, rz: Math.PI / 2 }).build('#ffb06a', 0.4);
+    if (!this.under.size) this.s.area!.group.add(b.build('#ffb06a', 0.25));
+    if (this.under.size) { // a pipe with a wheel on it
+      const w = new PropBuilder().add(cyl(0.16, 0.16, 1.3, 14), '#5b6a5e', STEEL, { y: 0.65 }).add(cyl(0.16, 0.16, 1.6, 14), '#8a5a32', STEEL, { y: 0.25, rz: Math.PI / 2 });
+      const q = w.build('#8fd0ff', 0.3); q.position.set(p.x, 0, p.z); this.s.area!.group.add(q);
+    }
+    const m = this.under.size ? new PropBuilder().add(ring(0.38, 0.05, 24), '#3f8fd0', PAINT).add(rbox(0.7, 0.06, 0.05, 0.02), '#3f8fd0', PAINT).add(rbox(0.06, 0.7, 0.05, 0.02), '#3f8fd0', PAINT).build('#8fd0ff', 0.4) : new PropBuilder().add(rbox(0.09, 0.55, 0.09, 0.03), o.color ?? '#d6452e', PAINT, { y: 0.24 }).add(cyl(0.07, 0.07, 0.3, 10), o.color ?? '#d6452e', PAINT, { y: 0.5, rz: Math.PI / 2 }).build('#ffb06a', 0.4);
     m.position.set(p.x, 0.9, p.z + 0.32);
     this.s.area!.group.add(m);
     const lv = { m, on: true };
     this.levers.set(at, lv);
-    this.spot(at, 'Throw it', async (by) => {
+    this.spot(at, this.under.size ? 'Turn it' : 'Throw it', async (by) => {
       lv.on = !lv.on;
       this.flip(flips);
       await this.s.wait(0.35);
       await o.then?.(by);
     }, { when: o.when });
-    if (o.label) this.s.area!.label(o.label, p.x, 1.85, p.z + 0.1);
+    // the letters of the fences it switches, on a sign on the box itself
+    this.s.area!.label(o.label ?? [...flips].join(' ').toUpperCase(), p.x, 1.85, p.z + 0.1);
   }
 
   /* ---- plates, boxes and gates ---- */
+  /** Stand on every plate at once, or put something heavy on them, and the gate opens for good. */
   gate(plates: string, gate: string): void {
+    if (this.has(`gate:${this.def.id}:${gate}`)) { this.s.area!.addGate(gate); this.grid.opened.add(gate); this.s.area!.settle(); return; }
     this.groups.push({ plates: [...plates], gate });
     for (const p of plates) this.s.area!.addPlate(p);
     this.s.area!.addGate(gate);
@@ -284,7 +363,11 @@ export class Tale {
   /** A door that opens once and stays open. */
   door(id: string): void { this.s.area!.addGate(id); }
   unlock(id: string): void { this.grid.opened.add(id); E.app.snd.impact(this.s.now, 0.9, 'jack'); }
-  box(id: string): void { this.s.area!.addBlock(id, false); }
+  box(id: string, back = ''): void {
+    this.s.area!.addBlock(id, false);
+    // a box in a corner is nobody's fault
+    if (back) { const p = this.grid.at(back); this.s.spots.push({ id: `back${id}`, ...p, reach: 1.5, label: 'Put the box back', when: () => { const b = this.grid.block(id); const h = this.grid.cell(id); return b.c !== h.c || b.r !== h.r; }, run: () => this.s.log.send({ k: 'reset', b: id }) }); }
+  }
 
   /* ---- puzzles on a panel. Either of you can solve it; both see it happen. ---- */
   async panel(id: string, make: (done: (ok: boolean) => void) => HTMLElement, o: { quit?: boolean } = {}): Promise<boolean> {
@@ -310,7 +393,12 @@ export class Tale {
       const q = { x: a.x + (b.x - a.x) * p.k, z: a.z + (b.z - a.z) * p.k };
       const h = Math.atan2(b.x - a.x, b.z - a.z);
       for (const [i, r] of [p.rig, ...p.more].entries()) {
-        r.root.position.set(q.x - Math.sin(h) * i * 1.5, Math.abs(Math.sin(t * 7 + i)) * 0.05, q.z - Math.cos(h) * i * 1.5);
+        // the second one follows the same line, so it turns where the first one turned
+        const back = p.way.length > 1 ? p.k * len - i * 1.5 : -i * 1.5;
+        const o = p.way[(p.leg - 1 + p.way.length) % p.way.length];
+        const lo = Math.max(0.01, Math.hypot(o.x - a.x, o.z - a.z));
+        const [fx, fz] = back >= 0 ? [a.x + ((b.x - a.x) * back) / len, a.z + ((b.z - a.z) * back) / len] : p.way.length > 1 ? [a.x + ((o.x - a.x) * -back) / lo, a.z + ((o.z - a.z) * -back) / lo] : [q.x + i * 1.4, q.z];
+        r.root.position.set(fx, Math.abs(Math.sin(t * 7 + i)) * 0.05, fz);
         let d = (h - r.root.rotation.y) % (Math.PI * 2);
         if (d > Math.PI) d -= Math.PI * 2;
         if (d < -Math.PI) d += Math.PI * 2;
@@ -327,13 +415,14 @@ export class Tale {
         const on = [s.me, s.pal].some((w) => { const p = s.cell(w); return p.c === c.c && p.r === c.r; }) || g.blocks.some((b) => b.c === c.c && b.r === c.r);
         if (on !== g.down.has(id)) { on ? g.down.add(id) : g.down.delete(id); E.app.snd.ui(on ? 'pick' : 'move'); }
       }
-      const open = q.plates.every((id) => g.down.has(id));
-      if (open !== g.opened.has(q.gate)) { open ? g.opened.add(q.gate) : g.opened.delete(q.gate); E.app.snd.impact(s.now, 0.7, 'jack'); }
+      const all = q.plates.every((id) => g.down.has(id));
+      if (!all && this.tried === q.gate) this.tried = '';
+      if (all && !g.opened.has(q.gate) && this.tried !== q.gate && s.free) { this.tried = q.gate; s.log.send({ k: 'gate', id: q.gate }); }
     }
     for (const l of this.levers.values()) l.m.rotation.x += ((l.on ? -0.7 : 0.9) - l.m.rotation.x) * Math.min(1, dt * 10);
-    for (const l of this.fences.values()) for (const m of l) if (m.visible) m.position.y = Math.sin(t * 40 + m.position.x) * 0.008;
+    if (!this.under.size) for (const l of this.fences.values()) for (const m of l) if (m.visible) m.position.y = Math.sin(t * 40 + m.position.x) * 0.008;
     void this.marks;
   }
-  close(): void { for (const p of [...this.prowlers]) this.drop(p); }
+  close(): void { for (const p of [...this.prowlers]) this.drop(p); for (const r of this.pets) r.dispose(); this.pets = []; }
 }
 export { halo };

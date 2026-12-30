@@ -19,6 +19,7 @@ export const PROPS: Record<string, Prop> = {
   barrel(b, _a, x, z, o) {
     for (const [dx, dz, k] of [[-0.3, 0.1, 1], [0.42, -0.2, 0.9]] as const) b.add(cyl(0.38 * k, 0.38 * k, 1.05 * k, 18), pick(['#23516b', '#7a3a26', '#5b6a5e'], o), PAINT, { x: x + dx, y: 0.52 * k, z: z + dz }).add(ring(0.38 * k, 0.03, 18), '#2a2d33', STEEL, { x: x + dx, y: 0.7 * k, z: z + dz, rx: Math.PI / 2 });
   },
+  cone(b, _a, x, z) { b.add(rbox(0.5, 0.05, 0.5, 0.02), '#23262c', RUBBER, { x, y: 0.03, z }).add(cyl(0.05, 0.2, 0.62, 16), '#e0561c', PAINT, { x, y: 0.36, z }).add(cyl(0.115, 0.145, 0.13, 16), '#f4efe2', PAINT, { x, y: 0.4, z }); },
   /** An oil drum with a fire in it. */
   fire(b, a, x, z) {
     b.add(cyl(0.42, 0.36, 0.85, 18), '#6b3a26', STEEL, { x, y: 0.43, z }).add(cyl(0.34, 0.34, 0.06, 16), '#ff7a2e', glow(3.2), { x, y: 0.86, z });

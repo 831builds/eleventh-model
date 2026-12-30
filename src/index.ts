@@ -1,4 +1,5 @@
 import { E, drainSet, place } from './engine';
+import { arena, hideArenas, showArena } from './arenas';
 import './foes';
 import { boltz } from './people';
 import { Room } from './Room';
@@ -24,6 +25,8 @@ Object.assign(T.songs, SONGS);
 T.songs.drain = { bpm: 84, chords: [[45, 57, 60, 64], [41, 53, 60, 67], [38, 57, 62, 65], [40, 55, 59, 64]] };
 
 (E as any).place = (n: 'yard' | 'drain') => {
+  if (arena(n)) return showArena(n);
+  hideArenas();
   if (n === 'drain') drainSet();
   place(n);
 };

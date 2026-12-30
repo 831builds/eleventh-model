@@ -39,6 +39,11 @@ export function see() {
       const p = r.root.position, g = S.area.grid;
       hold(`beast${i}`, [[0, 0], [0.55, 0], [-0.55, 0], [0, 0.55], [0, -0.55]].some(([x, z]) => { const q = g.of(p.x + x, p.z + z); return ['wall', 'void'].includes(g.kind(q.c, q.r)); }), 0.15, `hound ${i + 1} is in a wall before the fight`);
     }
+    if (S.area.group.visible) for (const w of S.tale?.prowlers ?? []) for (const [i, r] of [w.rig, ...w.more].entries()) {
+      seen.foes++;
+      const p = r.root.position, g = S.area.grid;
+      hold(`${w.id}${i}`, [[0, 0], [0.55, 0], [-0.55, 0], [0, 0.55], [0, -0.55]].some(([x, z]) => { const q = g.of(p.x + x, p.z + z); return ['wall', 'void'].includes(g.kind(q.c, q.r)); }), 0.15, `patrol ${w.id} ${i + 1} is in a wall`);
+    }
     // in a fight: nobody inside the walls of the arena
     const f = window.game.fight;
     if (f && !S.area.group.visible && eleventh.walls) for (const u of f.s.units) {

@@ -1838,7 +1838,8 @@ h3.sect:not(:first-child) {
 .ten { display: grid; grid-template-columns: repeat(2, 104px); gap: 5px; }
 .ten button, .five button { padding: 6px 9px; min-height: 34px; text-align: left; }
 .ten .off { opacity: 0.35; }
-.five { display: grid; gap: 5px; width: min(330px, 46vw); }
+.five { display: grid; gap: 4px; min-width: 0; }
+.puzzle:has(.five) { grid-template-columns: 1fr 1.6fr; }
 .five b { display: block; font-size: 14.5px; }
 .five span { font-size: 12px; opacity: 0.85; }
 .case { width: min(320px, 44vw); min-height: 170px; background: #efe8d6; color: #1c1a16; border-radius: 4px; padding: 12px 14px; position: relative; font-size: 14px; }
@@ -1854,3 +1855,8 @@ h3.sect:not(:first-child) {
 .dial .near { height: 7px; background: #16233c; border-radius: 4px; overflow: hidden; }
 .dial .near i { display: block; height: 100%; background: #4b7fb0; }
 .dial .near i.full { background: var(--ok); }
+.picks button, .ten button, .five button, .puzzle .say > button { background: #2b3a5c; color: #eef4ff; border: 1px solid #4a5f8c; border-radius: 5px; font: 600 14.5px/1.2 inherit; font-family: inherit; }
+.picks button:active, .ten button:active, .five button:active { background: #3a4d78; }
+.picks button.main, .ten button.main, .five button.main { background: #8a5a1c; border-color: #ffc75a; color: #fff6e0; }
+.puzzle .say > button { width: 100%; min-height: 42px; margin-top: 8px; background: #2f6a3f; border-color: #7dd08f; }
+.top .merge, .top { text-shadow: 0 1px 3px #000c, 0 0 2px #000c; }

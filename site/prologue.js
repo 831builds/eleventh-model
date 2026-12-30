@@ -3043,7 +3043,7 @@ var HEAD = [
 		.034,
 		.091,
 		0,
-		0,
+		-.05,
 		2.1
 	],
 	[
@@ -3051,23 +3051,31 @@ var HEAD = [
 		.045,
 		.0965,
 		0,
-		.012,
+		-.03,
 		2.1
 	],
 	[
-		-.092,
-		.0625,
-		.0925,
+		-.1,
+		.0585,
+		.093,
 		0,
-		.036,
+		-.006,
 		2.15
 	],
 	[
+		-.082,
+		.0695,
+		.0935,
+		0,
+		.016,
+		2.2
+	],
+	[
 		-.062,
-		.0765,
+		.0775,
 		.0945,
 		0,
-		.066,
+		.048,
 		2.2
 	],
 	[
@@ -3075,7 +3083,7 @@ var HEAD = [
 		.0845,
 		.0985,
 		0,
-		.095,
+		.1,
 		2.25
 	],
 	[
@@ -3083,7 +3091,7 @@ var HEAD = [
 		.0885,
 		.1005,
 		0,
-		.11,
+		.1225,
 		2.25
 	],
 	[
@@ -3091,7 +3099,7 @@ var HEAD = [
 		.0915,
 		.103,
 		0,
-		.118,
+		.1265,
 		2.25
 	],
 	[
@@ -3099,7 +3107,7 @@ var HEAD = [
 		.0925,
 		.103,
 		0,
-		.12,
+		.126,
 		2.2
 	],
 	[
@@ -3107,7 +3115,7 @@ var HEAD = [
 		.0925,
 		.103,
 		0,
-		.12,
+		.126,
 		2.2
 	]
 ];
@@ -3200,11 +3208,60 @@ function skull(f, az, el) {
 		x *= k;
 		z *= k;
 	}
+	if (f.fit && z > 0) {
+		const mid = exp(-((x / .052) ** 4)) * ease(-0, .05, z);
+		z += mid * through(OUTLINE.map((p) => p[0]), f.fit, y);
+		z += f.fit[OUTLINE.length] * exp(-((x / .0125) ** 2) - ((y - TIP[0]) / .0135) ** 2);
+	}
 	return [
 		x,
 		y + HY,
 		z + HZ
 	];
+}
+/** The side view of an adult, from chin to hairline: height, and how far out. Averages of real heads (232 mm from crown to chin). */
+var OUTLINE = [
+	[-.115, .1045],
+	[-.0985, .1005],
+	[-.0885, .1075],
+	[-.08, .1055],
+	[-.0715, .1095],
+	[-.0545, .1095],
+	[.006, .0985],
+	[.026, .1045],
+	[.055, .102],
+	[.09, .09]
+];
+var TIP = [-.039, .1295];
+/** A smooth line through a few heights. */
+function through(ys, vs, y) {
+	if (y <= ys[0]) return vs[0] * ease(-.136, -.122, y);
+	for (let i = 0; i < ys.length - 1; i++) if (y <= ys[i + 1]) return mix(vs[i], vs[i + 1], ease(ys[i], ys[i + 1], y));
+	return vs[ys.length - 1] * ease(.137, .09, y);
+}
+/** How far this face is from the outline, height by height. Done once per person; the features keep their own shape on top. */
+function fitted(f) {
+	const raw = {
+		...f,
+		fit: void 0,
+		beard: 0
+	};
+	const depth = (g, y) => {
+		let el = y / .14;
+		for (let i = 0; i < 40; i++) el += (y + HY - skull(g, 0, el)[1]) * 5;
+		return skull(g, 0, el)[2] - HZ;
+	};
+	const fit = OUTLINE.map(([y, z]) => z + (f.age > 1 && y < -.075 && y > -.095 ? -.001 : 0) - depth(raw, y));
+	fit.push(0);
+	const g = {
+		...f,
+		fit
+	};
+	fit[OUTLINE.length] = TIP[1] + (f.nose - 1) * .008 - depth({
+		...g,
+		beard: 0
+	}, TIP[0]);
+	return g;
 }
 /** The skin above a spot on the face, so brows and creases can lie on it. */
 function onFace(f, x, y, lift = 0) {
@@ -3227,8 +3284,8 @@ function ear(b, f, s) {
 	const at = (rho, t, back) => {
 		const up = cos(t);
 		const u = sin$1(t);
-		const w = mix(.0125, .0205, ease(-1, .35, up)) * (u < 0 ? .72 : 1);
-		const v = up * rho * (up > 0 ? .031 : .0315);
+		const w = mix(.0138, .0225, ease(-1, .35, up)) * (u < 0 ? .72 : 1);
+		const v = up * rho * (up > 0 ? .0355 : .0365);
 		const z = -u * rho * w - v * .2;
 		const cheek = ease(.25, .85, -u) * ease(.75, .2, up);
 		const lobe = ease(-.5, -.85, up);
@@ -3242,8 +3299,8 @@ function ear(b, f, s) {
 		h -= cheek * .004 * rho + back;
 		return [
 			s * (.0815 * f.w + h),
-			.152 + v,
-			.005999999999999998 + z
+			.144 + v,
+			.003999999999999998 + z
 		];
 	};
 	const turn = (j) => j / 40 * PI$1 * 2;
@@ -3256,8 +3313,8 @@ function ear(b, f, s) {
 	]) rows.push(Array.from({ length: 40 }, (_, j) => at(rho, turn(j), back)));
 	if (s < 0) for (const r of rows) r.reverse();
 	b.put("head", sheet(rows, true), f.skin, SKIN).tint("head", (x, y, z, c) => {
-		const [v, q] = [(y - HY + .006) / .031, (z - HZ + .012 + (y - HY + .006) * .2) / .0205];
-		dim(c, clamp(.86 + (abs(x) - .0815 * f.w - .0075 - (.026 - z + HZ - .024) * .34) * 70, .4, 1.06) * (1 - .35 * exp(-((hypot(v, q) / .34) ** 2))));
+		const [v, q] = [(y - HY + .014) / .036, (z - HZ + .014 + (y - HY + .014) * .2) / .0225];
+		dim(c, clamp(.86 + (abs(x) - .0815 * f.w - .0075 - (.026 - z + HZ - .026) * .34) * 70, .4, 1.06) * (1 - .35 * exp(-((hypot(v, q) / .34) ** 2))));
 		toward(c, [
 			c[0] * 1.1,
 			c[1] * .8,
@@ -3346,38 +3403,38 @@ function head(b, f, m) {
 	b.put("head", loft([
 		[
 			-.09,
-			.066,
-			.064,
+			.07,
+			.068,
 			0,
-			-.012
+			-.02
 		],
 		[
 			-.03,
-			.054,
-			.056,
+			.0605,
+			.063,
+			0,
+			-.014
+		],
+		[
+			.03,
+			.0585,
+			.0615,
 			0,
 			-.006
 		],
 		[
-			.035,
-			.052,
-			.054,
+			.07,
+			.0575,
+			.0585,
 			0,
-			.002
-		],
-		[
-			.075,
-			.051,
-			.048,
-			0,
-			.01
+			0
 		],
 		[
 			.11,
-			.042,
-			.036,
+			.05,
+			.047,
 			0,
-			.012
+			.004
 		]
 	], {
 		rows: 8,
@@ -4179,7 +4236,8 @@ function implants(b, f, o) {
 function human(o) {
 	if (!KIND.size) later();
 	const b = new Body();
-	const { frame: q, face: f, mods: m = {} } = o;
+	const { frame: q, mods: m = {} } = o;
+	const f = fitted(o.face);
 	bones(b, q);
 	legs(b, q, o.pants, o.fat, o.cuff, m);
 	boots(b, q, ...o.boots, m);
@@ -4675,8 +4733,66 @@ var TEO = {
 	smile: .35,
 	smirk: .75
 };
+/** Mirrored glasses. `round` runs from 2, a circle, up to 4, almost a box. */
+var glasses = (frame, mirror, w = .0275, h = .0215, round = 2.6) => (b, f) => {
+	const face = max$1(onFace(f, EYE.x, .031)[2], onFace(f, EYE.x, -.02)[2]) + .0035;
+	const mid = .0345;
+	const at = (s, a, rho) => {
+		const e = 2 / round;
+		const x = s * mid + sgn(cos(a)) * abs(cos(a)) ** e * w * rho;
+		const y = .0065 + sgn(sin$1(a)) * abs(sin$1(a)) ** e * h * rho * (sin$1(a) < 0 ? 1.08 : 1);
+		return [
+			x,
+			HY + y,
+			face + .004 - x * x * 5.2 + .0028 * (1 - rho * rho) - (y - .0065) * .06
+		];
+	};
+	for (const s of [-1, 1]) {
+		b.put("head", sheet(Array.from({ length: 9 }, (_, i) => Array.from({ length: 40 }, (_, j) => at(s, -j / 40 * PI$1 * 2, max$1(.002, i / 8)))), true), mirror, [
+			.05,
+			.95,
+			.02,
+			0
+		]);
+		b.put("head", strap(Array.from({ length: 41 }, (_, j) => at(s, j / 40 * PI$1 * 2, 1.01)), .0017, .0017, 72), frame, BARE);
+		const hinge = at(s, s > 0 ? .35 : PI$1 - .35, 1.02);
+		b.put("head", cable([
+			hinge,
+			[
+				s * (abs(hinge[0]) + .012),
+				hinge[1] + .001,
+				hinge[2] - .016
+			],
+			[
+				s * .0935 * f.w,
+				.174,
+				.048
+			],
+			[
+				s * .0925 * f.w,
+				.17200000000000001,
+				.0019999999999999983
+			]
+		], .0018), frame, BARE);
+	}
+	const n = onFace(f, 0, .012);
+	b.put("head", cable([
+		at(-1, .45, 1),
+		[
+			-.004,
+			.1745,
+			n[2] + .0022
+		],
+		[
+			.004,
+			.1745,
+			n[2] + .0022
+		],
+		at(1, PI$1 - .45, 1)
+	], .0017), frame, BARE);
+};
 var COATM = "#a97a1f";
-var mags = (...more) => human({
+var mags = () => human({
 	face: MAGS,
 	frame: {
 		hips: .9,
@@ -4711,7 +4827,7 @@ var mags = (...more) => human({
 		light: "#ffb347"
 	} },
 	dress: dressMags,
-	top: [hardhat, ...more]
+	top: [hardhat, glasses("#3a3d42", "#c98a34", .0285, .019, 3.1)]
 });
 function dressMags(b, q) {
 	const COAT = COATM;
@@ -5212,32 +5328,39 @@ function dressMags(b, q) {
 	const G = MAGS.hair;
 	b.put("head", loft([
 		[
-			-.075,
-			.045,
-			.03,
+			-.078,
+			.05,
+			.034,
 			0,
 			-.056
 		],
 		[
 			-.03,
-			.082,
-			.062,
+			.084,
+			.067,
 			0,
-			-.042
+			-.05
+		],
+		[
+			0,
+			.094,
+			.087,
+			0,
+			-.0425
 		],
 		[
 			.03,
 			.0985,
-			.094,
+			.0985,
 			0,
-			-.026
+			-.034
 		],
 		[
 			.07,
 			.1,
-			.105,
+			.112,
 			0,
-			-.014
+			-.022
 		]
 	], {
 		rows: 14,
@@ -5258,8 +5381,8 @@ function dressMags(b, q) {
 		], (.5 + .5 * sin$1(Math.atan2(x, y - HY) * 31 + x * 260)) * .4);
 	});
 	b.put("head", ball(.043, 18), G, HAIR, {
-		y: .10600000000000001,
-		z: -.09999999999999999,
+		y: .108,
+		z: -.112,
 		sy: .9,
 		sz: .85
 	}).tint("head", (x, y, _z, c) => toward(c, [
@@ -5267,8 +5390,8 @@ function dressMags(b, q) {
 		.38,
 		.35
 	], .35 + .35 * sin$1(x * 300 + y * 180))).put("head", ring(.026, .007, 18), "#1d2024", RUBBER, {
-		y: .112,
-		z: -.074,
+		y: .113,
+		z: -.088,
 		rx: .2
 	});
 	for (const s of [-1, 1]) {
@@ -5291,17 +5414,17 @@ function dressMags(b, q) {
 			[
 				s * .0845,
 				.146 - i * .005,
-				-.038000000000000006
+				-.044
 			],
 			[
-				s * .05,
-				.122 - i * .004,
-				-.082
+				s * .052,
+				.124 - i * .004,
+				-.09
 			],
 			[
 				s * .012,
-				.112,
-				-.097
+				.113,
+				-.109
 			]
 		], .0088, .0034, 30), i % 2 ? "#c2b5a3" : G, HAIR);
 		b.put("head", cable([
@@ -5465,12 +5588,8 @@ function hardhat(b) {
 }
 /** Twenty-five, always a bit cold: a shell he found, open over the hoodie he sleeps in, and his whole shop on his back. */
 var COATT = "#1f6268";
-var teo = (beard = 0, ...more) => human({
-	face: {
-		...TEO,
-		beard,
-		stubble: beard ? 0 : TEO.stubble
-	},
+var teo = () => human({
+	face: TEO,
 	frame: {
 		hips: .945,
 		arm: .285,
@@ -5503,7 +5622,7 @@ var teo = (beard = 0, ...more) => human({
 		temple: "#5fffe6"
 	},
 	dress: dressTeo,
-	top: [beanie, ...more]
+	top: [beanie, glasses("#8a8f98", "#2f8f9a", .0262, .0245, 2.15)]
 });
 function dressTeo(b, q) {
 	const COAT = COATT;
@@ -5810,14 +5929,16 @@ function dressTeo(b, q) {
 	}), .0095), HOODIE, CLOTH);
 	b.put("torso", loft([[
 		.4,
-		.07,
-		.07
-	], [
-		.49,
-		.066,
-		.067,
+		.078,
+		.08,
 		0,
-		0
+		-.008
+	], [
+		.495,
+		.0735,
+		.077,
+		0,
+		-.01
 	]], {
 		rows: 3,
 		seg: 24
@@ -5913,32 +6034,39 @@ function dressTeo(b, q) {
 	const curl = TEO.hair;
 	b.put("head", loft([
 		[
-			-.055,
+			-.062,
 			.05,
-			.03,
+			.034,
 			0,
 			-.056
 		],
 		[
-			-.02,
+			-.025,
 			.084,
-			.064,
+			.069,
 			0,
-			-.04
+			-.049
+		],
+		[
+			0,
+			.0915,
+			.086,
+			0,
+			-.0425
 		],
 		[
 			.03,
-			.0935,
-			.09,
+			.0945,
+			.0975,
 			0,
-			-.026
+			-.0345
 		],
 		[
 			.07,
 			.096,
-			.1,
+			.108,
 			0,
-			-.016
+			-.0235
 		]
 	], {
 		rows: 12,
@@ -6293,6 +6421,7 @@ function pack(b) {
 		ry: .35
 	});
 }
+fitted(MAGS), fitted(TEO);
 // src/coop.ts
 var hash = (s) => {
 	let h = 7;

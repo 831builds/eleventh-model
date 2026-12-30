@@ -131,13 +131,13 @@ class Body {
 const dim = (c: V, k: number): void => { c[0] *= k; c[1] *= k; c[2] *= k; };
 const toward = (c: V, t: V, k: number): void => { for (let i = 0; i < 3; i++) c[i] = mix(c[i], t[i], k); };
 
-interface Face { w: number; jaw: number; chin: number; nose: number; noseW: number; cheek: number; age: number; lip: number; lids: number; brow: number; skin: string; hair: string; iris: string; lipTone: V; stubble: number; arch: number; smile: number; smirk: number; beard?: number }
+interface Face { w: number; jaw: number; chin: number; nose: number; noseW: number; cheek: number; age: number; lip: number; lids: number; brow: number; skin: string; hair: string; iris: string; lipTone: V; stubble: number; arch: number; smile: number; smirk: number; beard?: number; fit?: number[] }
 
 /** The middle of the head, above the head joint. Everything on a face is measured from here. */
 const HY = 0.158;
 const HZ = 0.018;
 /** height, half width, front, (unused), back, squareness */
-const HEAD: Cut[] = [[-0.134, 0.034, 0.091, 0, 0.0, 2.1], [-0.118, 0.045, 0.0965, 0, 0.012, 2.1], [-0.092, 0.0625, 0.0925, 0, 0.036, 2.15], [-0.062, 0.0765, 0.0945, 0, 0.066, 2.2], [-0.03, 0.0845, 0.0985, 0, 0.095, 2.25], [0.005, 0.0885, 0.1005, 0, 0.11, 2.25], [0.045, 0.0915, 0.103, 0, 0.118, 2.25], [0.09, 0.0925, 0.103, 0, 0.12, 2.2], [0.137, 0.0925, 0.103, 0, 0.12, 2.2]];
+const HEAD: Cut[] = [[-0.134, 0.034, 0.091, 0, -0.05, 2.1], [-0.118, 0.045, 0.0965, 0, -0.03, 2.1], [-0.1, 0.0585, 0.093, 0, -0.006, 2.15], [-0.082, 0.0695, 0.0935, 0, 0.016, 2.2], [-0.062, 0.0775, 0.0945, 0, 0.048, 2.2], [-0.03, 0.0845, 0.0985, 0, 0.1, 2.25], [0.005, 0.0885, 0.1005, 0, 0.1225, 2.25], [0.045, 0.0915, 0.103, 0, 0.1265, 2.25], [0.09, 0.0925, 0.103, 0, 0.126, 2.2], [0.137, 0.0925, 0.103, 0, 0.126, 2.2]];
 const EYE = { x: 0.0335, y: 0.009, r: 0.0172 };
 /** Where the lips are: how much of a point is lip, how far it stands out, and how close it is to the line between them. */
 function lips(f: Face, x: number, m: number): { mask: number; out: number; line: number } {
@@ -223,7 +223,32 @@ function skull(f: Face, az: number, el: number): V {
   x += sgn(x) * 0.0042 * f.jaw * exp(-(((y + 0.072) / 0.02) ** 2) - ((z - 0.012) / 0.028) ** 2);
   const g = growth(f, x, y < 0 ? y * 0.86 : y, z);
   if (g) { const k = 1 + (g * 0.0021) / max(0.03, hypot(x, z)); x *= k; z *= k; }
+  if (f.fit && z > 0) {
+    // pull the outline onto the measured one, fading out towards the cheeks
+    const mid = exp(-((x / 0.052) ** 4)) * ease(-0.0, 0.05, z);
+    z += mid * through(OUTLINE.map((p) => p[0]), f.fit, y);
+    z += f.fit[OUTLINE.length] * exp(-((x / 0.0125) ** 2) - ((y - TIP[0]) / 0.0135) ** 2);
+  }
   return [x, y + HY, z + HZ];
+}
+/** The side view of an adult, from chin to hairline: height, and how far out. Averages of real heads (232 mm from crown to chin). */
+const OUTLINE: [number, number][] = [[-0.115, 0.1045], [-0.0985, 0.1005], [-0.0885, 0.1075], [-0.08, 0.1055], [-0.0715, 0.1095], [-0.0545, 0.1095], [0.006, 0.0985], [0.026, 0.1045], [0.055, 0.102], [0.09, 0.09]];
+const TIP: [number, number] = [-0.039, 0.1295];
+/** A smooth line through a few heights. */
+function through(ys: number[], vs: number[], y: number): number {
+  if (y <= ys[0]) return vs[0] * ease(-0.136, -0.122, y);
+  for (let i = 0; i < ys.length - 1; i++) if (y <= ys[i + 1]) return mix(vs[i], vs[i + 1], ease(ys[i], ys[i + 1], y));
+  return vs[ys.length - 1] * ease(0.137, 0.09, y);
+}
+/** How far this face is from the outline, height by height. Done once per person; the features keep their own shape on top. */
+function fitted(f: Face): Face {
+  const raw = { ...f, fit: undefined, beard: 0 };
+  const depth = (g: Face, y: number): number => { let el = y / 0.14; for (let i = 0; i < 40; i++) el += (y + HY - skull(g, 0, el)[1]) * 5; return skull(g, 0, el)[2] - HZ; };
+  const fit = OUTLINE.map(([y, z]) => z + (f.age > 1 && y < -0.075 && y > -0.095 ? -0.001 : 0) - depth(raw, y));
+  fit.push(0);
+  const g = { ...f, fit };
+  fit[OUTLINE.length] = TIP[1] + (f.nose - 1) * 0.008 - depth({ ...g, beard: 0 }, TIP[0]);
+  return g;
 }
 /** The skin above a spot on the face, so brows and creases can lie on it. */
 function onFace(f: Face, x: number, y: number, lift = 0): V {
@@ -239,8 +264,8 @@ function ear(b: Body, f: Face, s: number): void {
   const at = (rho: number, t: number, back: number): V => {
     const up = cos(t);
     const u = sin(t); // 1 is the back of the ear, -1 the side by the cheek
-    const w = mix(0.0125, 0.0205, ease(-1, 0.35, up)) * (u < 0 ? 0.72 : 1);
-    const v = up * rho * (up > 0 ? 0.031 : 0.0315);
+    const w = mix(0.0138, 0.0225, ease(-1, 0.35, up)) * (u < 0 ? 0.72 : 1);
+    const v = up * rho * (up > 0 ? 0.0355 : 0.0365);
     const z = -u * rho * w - v * 0.2;
     const cheek = ease(0.25, 0.85, -u) * ease(0.75, 0.2, up);
     const lobe = ease(-0.5, -0.85, up);
@@ -252,7 +277,7 @@ function ear(b: Body, f: Face, s: number): void {
     h += 0.0042 * exp(-(((rho - 0.62) / 0.2) ** 2)) * ease(0.6, 0.95, -u);
     h += 0.0022 * lobe * exp(-(((rho - 0.7) / 0.25) ** 2));
     h -= cheek * 0.004 * rho + back;
-    return [s * (0.0815 * f.w + h), HY - 0.006 + v, HZ - 0.012 + z];
+    return [s * (0.0815 * f.w + h), HY - 0.014 + v, HZ - 0.014 + z];
   };
   const turn = (j: number): number => (j / 40) * PI * 2;
   const rows = Array.from({ length: 23 }, (_, i) => Array.from({ length: 40 }, (_, j) => at(max(0.002, i / 22), turn(j), 0)));
@@ -260,8 +285,8 @@ function ear(b: Body, f: Face, s: number): void {
   // the left ear is the right one seen in a mirror, so its rows run the other way round
   if (s < 0) for (const r of rows) r.reverse();
   b.put('head', sheet(rows, true), f.skin, SKIN).tint('head', (x, y, z, c) => {
-    const [v, q] = [(y - HY + 0.006) / 0.031, (z - HZ + 0.012 + (y - HY + 0.006) * 0.2) / 0.0205];
-    const depth = abs(x) - 0.0815 * f.w - 0.0075 - (0.026 - z + HZ - 0.024) * 0.34;
+    const [v, q] = [(y - HY + 0.014) / 0.036, (z - HZ + 0.014 + (y - HY + 0.014) * 0.2) / 0.0225];
+    const depth = abs(x) - 0.0815 * f.w - 0.0075 - (0.026 - z + HZ - 0.026) * 0.34;
     dim(c, clamp(0.86 + depth * 70, 0.4, 1.06) * (1 - 0.35 * exp(-((hypot(v, q) / 0.34) ** 2))));
     toward(c, [c[0] * 1.1, c[1] * 0.8, c[2] * 0.74], 0.4);
   });
@@ -315,7 +340,7 @@ function head(b: Body, f: Face, m: Mods): void {
     const g = growth(f, x, y, z);
     if (g) { const n = 0.5 + 0.5 * sin(x * 310 + y * 170) * sin(y * 260 - x * 140); toward(c, [0.012 + 0.016 * n, 0.008 + 0.011 * n, 0.006 + 0.008 * n], clamp(g * 1.05) * 0.86); }
   });
-  b.put('head', loft([[-0.09, 0.066, 0.064, 0, -0.012], [-0.03, 0.054, 0.056, 0, -0.006], [0.035, 0.052, 0.054, 0, 0.002], [0.075, 0.051, 0.048, 0, 0.01], [0.11, 0.042, 0.036, 0, 0.012]], { rows: 8, seg: 20, caps: false }), f.skin, SKIN).tint('head', (_x, y, _z, c) => dim(c, mix(0.5, 0.82, ease(0.07, -0.05, y))));
+  b.put('head', loft([[-0.09, 0.07, 0.068, 0, -0.02], [-0.03, 0.0605, 0.063, 0, -0.014], [0.03, 0.0585, 0.0615, 0, -0.006], [0.07, 0.0575, 0.0585, 0, 0.0], [0.11, 0.05, 0.047, 0, 0.004]], { rows: 8, seg: 20, caps: false }), f.skin, SKIN).tint('head', (_x, y, _z, c) => dim(c, mix(0.5, 0.82, ease(0.07, -0.05, y))));
   for (const s of [-1, 1]) {
     // ears
     ear(b, f, s);
@@ -482,7 +507,8 @@ export interface Human {
 export function human(o: Human): Rig {
   if (!KIND.size) later();
   const b = new Body();
-  const { frame: q, face: f, mods: m = {} } = o;
+  const { frame: q, mods: m = {} } = o;
+  const f = fitted(o.face);
   bones(b, q);
   legs(b, q, o.pants, o.fat, o.cuff, m);
   boots(b, q, ...o.boots, m);
@@ -647,11 +673,11 @@ export function loftShirt(b: Body, color = '#44505a'): void {
   b.put('torso', loft(cuts, { rows: 40, seg: 40, bend: folds(0.02, 0.09, 0.005, 6) }), color, CLOTH).tint('torso', (x, y, _z, c) => dim(c, (1 - 0.3 * ease(0.08, 0.17, abs(x)) * ease(0.36, 0.2, y)) * mix(0.66, 1, ease(-0.12, 0.06, y)))).put('torso', ring(0.062, 0.011, 30), color, CLOTH, { y: 0.484, z: 0.001, rx: PI / 2 - 0.12 });
 }
 const COATM = '#a97a1f';
-export const mags = (...more: Top[]): Rig => human({
+export const mags = (): Rig => human({
   face: MAGS, frame: { hips: 0.9, arm: 0.275, fore: 0.255, sx: 0.186, thigh: 0.42, lx: 0.088, neck: 0.51 }, fat: 1.08,
   pants: '#2f3a49', cuff: 0.1, boots: ['#7a5232', '#1d1a18', '#c9b48a', 0.19], sleeve: { color: COATM, stuff: SHELL, fat: 1.08 }, gloves: { color: '#a9824f', tips: false },
   // the utility paid for the hand, back when it paid for things
-  mods: { handL: { shell: '#b8772a', frame: '#6d747e', light: '#ffb347' } }, dress: dressMags, top: [hardhat, ...more],
+  mods: { handL: { shell: '#b8772a', frame: '#6d747e', light: '#ffb347' } }, dress: dressMags, top: [hardhat, glasses('#3a3d42', '#c98a34', 0.0285, 0.019, 3.1)],
 });
 function dressMags(b: Body, q: Frame): void {
   const COAT = COATM;
@@ -687,11 +713,11 @@ function dressMags(b: Body, q: Frame): void {
 
   // grey hair pulled back into a knot under the hat, with some that got away
   const G = MAGS.hair;
-  b.put('head', loft([[-0.075, 0.045, 0.03, 0, -0.056], [-0.03, 0.082, 0.062, 0, -0.042], [0.03, 0.0985, 0.094, 0, -0.026], [0.07, 0.1, 0.105, 0, -0.014]], { rows: 14, seg: 40, bend: (p, a) => { const w = 1 + 0.018 * sin(a * 17 + p[1] * 30); p[0] *= w; if (p[2] < 0) p[2] *= w; } }), G, HAIR, { y: HY, z: HZ }).tint('head', (x, y, _z, c) => { const k = 0.5 + 0.5 * sin(Math.atan2(x, y - HY) * 31 + x * 260); toward(c, [0.42, 0.4, 0.37], k * 0.4); });
-  b.put('head', ball(0.043, 18), G, HAIR, { y: HY - 0.052, z: HZ - 0.118, sy: 0.9, sz: 0.85 }).tint('head', (x, y, _z, c) => toward(c, [0.4, 0.38, 0.35], 0.35 + 0.35 * sin(x * 300 + y * 180))).put('head', ring(0.026, 0.007, 18), '#1d2024', RUBBER, { y: HY - 0.046, z: HZ - 0.092, rx: 0.2 });
+  b.put('head', loft([[-0.078, 0.05, 0.034, 0, -0.056], [-0.03, 0.084, 0.067, 0, -0.05], [0.0, 0.094, 0.087, 0, -0.0425], [0.03, 0.0985, 0.0985, 0, -0.034], [0.07, 0.1, 0.112, 0, -0.022]], { rows: 14, seg: 40, bend: (p, a) => { const w = 1 + 0.018 * sin(a * 17 + p[1] * 30); p[0] *= w; if (p[2] < 0) p[2] *= w; } }), G, HAIR, { y: HY, z: HZ }).tint('head', (x, y, _z, c) => { const k = 0.5 + 0.5 * sin(Math.atan2(x, y - HY) * 31 + x * 260); toward(c, [0.42, 0.4, 0.37], k * 0.4); });
+  b.put('head', ball(0.043, 18), G, HAIR, { y: HY - 0.05, z: HZ - 0.13, sy: 0.9, sz: 0.85 }).tint('head', (x, y, _z, c) => toward(c, [0.4, 0.38, 0.35], 0.35 + 0.35 * sin(x * 300 + y * 180))).put('head', ring(0.026, 0.007, 18), '#1d2024', RUBBER, { y: HY - 0.045, z: HZ - 0.106, rx: 0.2 });
   for (const s of [-1, 1]) {
     // swept back from the temple, over the ear, into the knot
-    for (let i = 0; i < 5; i++) b.put('head', strap([[s * (0.079 - i * 0.002), HY + 0.066, HZ + 0.052 - i * 0.012], [s * (0.0895 + i * 0.0012), HY + 0.036 - i * 0.004, HZ + 0.032 - i * 0.012], [s * (0.0925 + i * 0.001), HY + 0.013 - i * 0.002, HZ - 0.006 - i * 0.007], [s * 0.0845, HY - 0.012 - i * 0.005, HZ - 0.056], [s * 0.05, HY - 0.036 - i * 0.004, HZ - 0.1], [s * 0.012, HY - 0.046, HZ - 0.115]], 0.0088, 0.0034, 30), i % 2 ? '#c2b5a3' : G, HAIR);
+    for (let i = 0; i < 5; i++) b.put('head', strap([[s * (0.079 - i * 0.002), HY + 0.066, HZ + 0.052 - i * 0.012], [s * (0.0895 + i * 0.0012), HY + 0.036 - i * 0.004, HZ + 0.032 - i * 0.012], [s * (0.0925 + i * 0.001), HY + 0.013 - i * 0.002, HZ - 0.006 - i * 0.007], [s * 0.0845, HY - 0.012 - i * 0.005, HZ - 0.062], [s * 0.052, HY - 0.034 - i * 0.004, HZ - 0.108], [s * 0.012, HY - 0.045, HZ - 0.127]], 0.0088, 0.0034, 30), i % 2 ? '#c2b5a3' : G, HAIR);
     // the bit that always gets loose
     b.put('head', cable([[s * 0.082, HY + 0.052, HZ + 0.045], [s * 0.0885, HY + 0.022, HZ + 0.036], [s * 0.0875, HY - 0.012, HZ + 0.03], [s * 0.0835, HY - 0.03, HZ + 0.036]], 0.0016), G, HAIR);
   }
@@ -712,11 +738,11 @@ function hardhat(b: Body): void {
 
 /** Twenty-five, always a bit cold: a shell he found, open over the hoodie he sleeps in, and his whole shop on his back. */
 const COATT = '#1f6268';
-export const teo = (beard = 0, ...more: Top[]): Rig => human({
-  face: { ...TEO, beard, stubble: beard ? 0 : TEO.stubble }, frame: { hips: 0.945, arm: 0.285, fore: 0.265, sx: 0.178, thigh: 0.445, lx: 0.08, neck: 0.515 }, fat: 1,
+export const teo = (): Rig => human({
+  face: TEO, frame: { hips: 0.945, arm: 0.285, fore: 0.265, sx: 0.178, thigh: 0.445, lx: 0.08, neck: 0.515 }, fat: 1,
   pants: '#3b3a3c', cuff: 0.085, boots: ['#34373d', '#cfc8b8', '#e08a3c', 0.14], sleeve: { color: COATT, stuff: SHELL, fat: 0.98 }, gloves: { color: '#26282d', tips: true },
   // he fitted the eye himself, second-hand
-  mods: { eyeL: '#ffb347', temple: '#5fffe6' }, dress: dressTeo, top: [beanie, ...more],
+  mods: { eyeL: '#ffb347', temple: '#5fffe6' }, dress: dressTeo, top: [beanie, glasses('#8a8f98', '#2f8f9a', 0.0262, 0.0245, 2.15)],
 });
 function dressTeo(b: Body, q: Frame): void {
   const COAT = COATT;
@@ -742,7 +768,7 @@ function dressTeo(b: Body, q: Frame): void {
   const dip: Bend = (p, a, k) => { p[1] -= 0.05 * max(0, cos(a)) ** 5 * k; const w = sin(a * 5 + p[1] * 60) * 0.0025; p[0] += sin(a) * w; p[2] += cos(a) * w; };
   b.put('torso', loft([[0.45, 0.115, 0.104, 0, -0.006], [0.485, 0.102, 0.098, 0, -0.006], [0.515, 0.092, 0.094, 0, -0.008], [0.53, 0.082, 0.085, 0, -0.008], [0.528, 0.075, 0.078, 0, -0.008]].sort((x, y) => x[0] - y[0]) as Cut[], { rows: 16, seg: 44, bend: dip, caps: false }), HOODIE, CLOTH).tint('torso', (_x, y, _z, c) => dim(c, mix(0.75, 1, ease(0.44, 0.5, y))));
   b.put('torso', cable(Array.from({ length: 41 }, (_, i): V => { const a = (i / 40) * PI * 2; const p: V = [sin(a) * 0.08, 0.529, -0.008 + cos(a) * 0.083]; dip(p, a, 1); return p; }), 0.0095), HOODIE, CLOTH);
-  b.put('torso', loft([[0.4, 0.07, 0.07], [0.49, 0.066, 0.067, 0, 0]], { rows: 3, seg: 24 }), '#d8d2c4', CLOTH);
+  b.put('torso', loft([[0.4, 0.078, 0.08, 0, -0.008], [0.495, 0.0735, 0.077, 0, -0.01]], { rows: 3, seg: 24 }), '#d8d2c4', CLOTH);
   b.put('torso', loft([[0.36, 0.05, 0.028, 0, -0.128, 2.2], [0.41, 0.1, 0.045, 0, -0.118, 2.2], [0.465, 0.12, 0.056, 0, -0.09, 2.2], [0.505, 0.098, 0.044, 0, -0.07, 2.2], [0.52, 0.05, 0.02, 0, -0.066, 2.2]], { rows: 14, seg: 30, bend: folds(0.45, 0.05, 0.004, 2) }), COAT, SHELL).put('torso', ball(0.07, 20), HOODIE, CLOTH, { y: 0.497, z: -0.075, sy: 0.42, sz: 0.55, sx: 1.12 });
   b.r.both((_s, n) => {
     const w = -q.fore;
@@ -751,7 +777,7 @@ function dressTeo(b: Body, q: Frame): void {
   pack(b);
 
   const curl = TEO.hair;
-  b.put('head', loft([[-0.055, 0.05, 0.03, 0, -0.056], [-0.02, 0.084, 0.064, 0, -0.04], [0.03, 0.0935, 0.09, 0, -0.026], [0.07, 0.096, 0.1, 0, -0.016]], { rows: 12, seg: 36, bend: (p, a) => { const w = 1 + 0.02 * sin(a * 15) * sin(p[1] * 220); p[0] *= w; p[2] *= w; } }), curl, HAIR, { y: HY, z: HZ });
+  b.put('head', loft([[-0.062, 0.05, 0.034, 0, -0.056], [-0.025, 0.084, 0.069, 0, -0.049], [0.0, 0.0915, 0.086, 0, -0.0425], [0.03, 0.0945, 0.0975, 0, -0.0345], [0.07, 0.096, 0.108, 0, -0.0235]], { rows: 12, seg: 36, bend: (p, a) => { const w = 1 + 0.02 * sin(a * 15) * sin(p[1] * 220); p[0] *= w; p[2] *= w; } }), curl, HAIR, { y: HY, z: HZ });
   // curls pushed out from under the hat
   for (let i = 0; i < 46; i++) { const r = (k: number): number => abs(sin(i * 12.9898 * k + k) * 43758.5) % 1; const x = -0.07 + 0.14 * r(1); const y = 0.063 + 0.012 * r(2) - 0.012 * r(3) ** 2 - abs(x) * 0.03; const p = onFace(TEO, x, y); b.put('head', ring(0.0052 + 0.003 * r(4), 0.0032, 10), curl, HAIR, { x: p[0], y: p[1], z: p[2] + 0.001 + 0.004 * r(5), rx: r(6) * 2.4 - 1.2, ry: r(7) * 2 - 1 }); }
   for (const s of [-1, 1]) for (let i = 0; i < 16; i++) { const r = (k: number): number => abs(sin(i * 7.77 * k + s) * 9758.5) % 1; b.put('head', ring(0.0042 + 0.002 * r(1), 0.0028, 9), curl, HAIR, { x: s * (0.0885 + 0.003 * r(2)), y: HY + 0.058 - 0.045 * r(3), z: HZ + 0.012 + 0.03 * r(4), ry: PI / 2 + r(5), rx: r(6) * 2 }); }
@@ -780,3 +806,25 @@ function pack(b: Body): void {
   for (const s of [-1, 1]) b.put('torso', strap([[s * 0.09, 0.33, -0.2], [s * 0.1, 0.41, -0.135], [s * 0.108, 0.452, -0.075], [s * 0.112, 0.466, -0.015], [s * 0.112, 0.44, 0.062], [s * 0.115, 0.38, 0.116], [s * 0.12, 0.28, 0.137], [s * 0.132, 0.17, 0.129], [s * 0.158, 0.085, 0.092], [s * 0.18, 0.045, 0.01], [s * 0.155, 0.035, -0.12]], 0.019, 0.0075, 60, 0.4), '#3a2f24', CLOTH);
   b.put('torso', rbox(0.034, 0.02, 0.01, 0.003), '#1c1e22', PLASTIC, { x: 0.119, y: 0.27, z: 0.147, ry: 0.35 });
 }
+
+/** The outline of a face from the side, for checking against real people. Heights and depths are parts of the head's height, from crown to chin. */
+export function measure(f: Face): Record<string, number> {
+  const pts = Array.from({ length: 1600 }, (_, i): V => { const p = skull(f, 0, mix(-1.5, 1.5, i / 1599)); return [p[0], p[1] - HY, p[2] - HZ]; });
+  const all = Array.from({ length: 400 }, (_, i) => skull(f, PI, mix(-1.5, 1.5, i / 399))).map((p) => p[2] - HZ);
+  const top = max(...pts.map((p) => p[1]));
+  const low = min(...pts.map((p) => p[1]));
+  const H = top - low;
+  const inside = (a: number, b: number): V[] => pts.filter((p) => p[1] >= a && p[1] <= b);
+  const out = (a: number, b: number): V => inside(a, b).reduce((p, q) => (q[2] > p[2] ? q : p));
+  const inn = (a: number, b: number): V => inside(a, b).reduce((p, q) => (q[2] < p[2] ? q : p));
+  const [brow, root, tip] = [out(0.016, 0.042), inn(-0.006, 0.02), out(-0.052, -0.02)];
+  const base = inn(-0.066, -0.046);
+  const [upper, lower] = [out(-0.0785, -0.066), out(-0.095, -0.081)];
+  const fold = inn(-0.108, -0.092);
+  const chin = out(-0.13, -0.104);
+  const line = (y: number): number => tip[2] + ((chin[2] - tip[2]) * (y - tip[1])) / (chin[1] - tip[1]);
+  const down = (p: V): number => (top - p[1]) / H;
+  const r = (v: number): number => Math.round(v * 1000) / 1000;
+  return { eyes: r((top - EYE.y) / H), brow: r(down(brow)), noseBase: r(down(base)), mouth: r((top + 0.08) / H), headLength: r((max(brow[2], root[2]) - min(...all)) / H), noseOut: r((tip[2] - base[2]) / H), rootIn: r((brow[2] - root[2]) / H), upperLipBehindLine: r((line(upper[1]) - upper[2]) / H), lowerLipBehindLine: r((line(lower[1]) - lower[2]) / H), foldIn: r((min(lower[2], chin[2]) - fold[2]) / H), chinVsBrow: r((chin[2] - brow[2]) / H), baseVsBrow: r((base[2] - brow[2]) / H) };
+}
+export const FACES = { mags: fitted(MAGS), teo: fitted(TEO) };

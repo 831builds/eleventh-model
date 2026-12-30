@@ -5895,12 +5895,12 @@ var CBT = (() => {
           (u.wear = q.wear[u.robot].filter(knows)),
           (u.charge = 0),
           wears(u, `savings`) && s.compute++);
-      } else ((u.hp = u.max = Math.round(u.max * (1 + 0.35 * r) * (1 + GROW.hp * (u.boss ? 0.5 : 1) * ((set.fight?.tier ?? 1) - 1)))), (u.output *= (1 + 0.22 * r) * (1 + GROW.hit * (u.boss ? 0.55 : 1) * ((set.fight?.tier ?? 1) - 1))), (u.strain = 0));
+      } else ((u.hp = u.max = Math.round(u.max * (1 + 0.35 * r) * (1 + GROW.hp * (u.boss ? 0.5 : 1) * ((set.fight?.tier ?? 1) - 1)))), (u.output *= (1 + 0.22 * r) * (1 + GROW.hit * (u.boss ? 0.32 : 1) * ((set.fight?.tier ?? 1) - 1))), (u.strain = 0));
     tune(s, iT.hard);
   }
   const WORDS = {};
   const GROW = { hp: 0.045, hit: 0.1 };
-  const HARD = { easy: { name: `Easy`, us: 1.45, them: 0.68 }, medium: { name: `Medium`, us: 1, them: 1 }, hard: { name: `Hard`, us: 0.8, them: 1.35 } };
+  const HARD = { easy: { name: `Easy`, us: 1.65, them: 0.62 }, medium: { name: `Medium`, us: 1, them: 1 }, hard: { name: `Hard`, us: 0.63, them: 1.2 } };
   // sets everybody's health to a difficulty, in the middle of a fight too. Whoever was half broken stays half broken.
   function tune(s, to) {
     let d = HARD[to] ?? HARD.medium;
@@ -5939,6 +5939,7 @@ var CBT = (() => {
     for (let [e, t] of Object.entries(f.tally)) add(e, t);
     (f.best.show >= 3 && add(`show3`, 1), s.compute >= 5 && add(`rich`, 1), won && s.kits === 3 && add(`noKit`, 1), won && s.units.some((e) => e.side === `squad` && e.hp <= 0) && add(`downWin`, 1));
     let news = Object.keys(HABITS).filter((e) => knows(e) && !had.includes(e));
+    if (!won && iT.hard !== `easy`) lines.push(`Too tough? The pause menu has an Easy setting.`);
     for (let e of news) lines.push(`New habit: ${HABITS[e].name}. ${HABITS[e].text}`);
     if (won && fight.id === `tallyman` && r === q.top && q.top < 9) ((q.top = r + 1), lines.push(`Overtime ${q.top} is open: tougher enemies, more experience.`));
     save();

@@ -11,7 +11,7 @@ const GATE = [
   '#..............G.............#',
   '#...........................X#',
   '#....M....r.......p.q...c....#',
-  '#..T....b..n....w....u....c..#',
+  '#..T....b...n.w......u....c..#',
   '#.............m..............#',
   '#....x.y..............h.l....#',
   '#..z...................c.....#',
@@ -109,10 +109,10 @@ const stack: PartDef = {
     await t.first(L.stack0);
     t.look('D', 'Read', L.stackDoor);
     t.look('A', 'Look', L.stackDale);
-    t.prowl('stackA', 'xy', ['tagger', 'tagger'], { name: 'Priced to sell', who: 'TEO', text: "It put a sticker on my jacket. Nineteen ninety-nine. That's insulting.", music: 'octet' });
-    t.prowl('stackB', 'ij', ['tagger', 'drone', 'tagger'], { name: 'Everything must go', who: 'MAGS', text: "They're selling off a hospital's medicine by the pound.", music: 'octet' });
-    t.prowl('stackC', 'uv', ['icebreaker', 'tagger'], { name: 'Icebreaker', who: 'MAGS', text: "Cook it from the inside. That's the only way with those.", music: 'octet', before: L.stackIce });
-    t.prowl('stackD', 'wz', ['icebreaker', 'hound', 'hound'], { name: 'Row clearance', who: 'TEO', text: "Is that a ship? Mags, that's a ship. That's the ship.", music: 'octet' });
+    t.prowl('stackA', 'xy', ['tagger', 'tagger'], { name: 'Priced to sell', who: 'TEO', text: "It put a sticker on my jacket. Nineteen ninety-nine. That's insulting.", music: 'thaw' });
+    t.prowl('stackB', 'ij', ['tagger', 'drone', 'tagger'], { name: 'Everything must go', who: 'MAGS', text: "They're selling off a hospital's medicine by the pound.", music: 'thaw' });
+    t.prowl('stackC', 'uv', ['icebreaker', 'tagger'], { name: 'Icebreaker', who: 'MAGS', text: "Cook it from the inside. That's the only way with those.", music: 'thaw', before: L.stackIce });
+    t.prowl('stackD', 'wz', ['icebreaker', 'hound', 'hound'], { name: 'Row clearance', who: 'TEO', text: "Is that a ship? Mags, that's a ship. That's the ship.", music: 'thaw' });
     t.spot('M', 'Look', async () => {
       if (t.has('med')) return void (await t.say(t.has('plugged') ? [['TEO', "Four degrees. Look at it. Beautiful."]] : [['TEO', "Six degrees. Let's hurry, okay?"]]));
       await t.say(L.stackMed);
@@ -173,7 +173,7 @@ const cust: PartDef = {
       if (t.has('stamped')) return void (await t.say([['QUILL', "Go. Before I find something wrong with it."]], { at: 'Q' }));
       if (!t.has('cust0')) {
         await t.say(L.cust0, { at: 'Q' });
-        await t.fight('custA', { name: 'Repricing', foes: ['tagger', 'tagger', 'tagger'], who: 'TEO', text: "I got her stapler back.", music: 'octet', before: L.custTagger });
+        await t.fight('custA', { name: 'Repricing', foes: ['tagger', 'tagger', 'tagger'], who: 'TEO', text: "I got her stapler back.", music: 'thaw', before: L.custTagger });
         t.set('cust0'); t.pay(3);
         await t.say(L.cust1, { at: 'Q' });
       } else await t.say(L.custWait, { at: 'Q' });
@@ -237,11 +237,11 @@ const d14: PartDef = {
     t.spot('V', 'Read', async () => {
       await t.say(L.d14Vote);
       if (t.has('d14A')) return;
-      await t.fight('d14A', { name: 'Clearance crew', foes: ['lockjaw', 'drone', 'tagger'], who: 'TEO', text: "One member would like more information. Well, tough shit.", music: 'octet', before: L.d14Fight });
+      await t.fight('d14A', { name: 'Clearance crew', foes: ['lockjaw', 'drone', 'tagger'], who: 'TEO', text: "One member would like more information. Well, tough shit.", music: 'thaw', before: L.d14Fight });
       t.set('d14A'); t.pay(4);
     }, { reach: 3.2 });
-    t.prowl('d14B', 'xi', ['tagger', 'tagger'], { name: 'Night pricing', who: 'MAGS', text: "Nobody's pricing anything on this dock. Not here.", music: 'octet' });
-    t.prowl('d14C', 'l', ['icebreaker'], { name: 'Icebreaker', who: 'TEO', text: 'It was just standing there in the dark. Like it was waiting for a bus.', music: 'octet' });
+    t.prowl('d14B', 'xi', ['tagger', 'tagger'], { name: 'Night pricing', who: 'MAGS', text: "Nobody's pricing anything on this dock. Not here.", music: 'thaw' });
+    t.prowl('d14C', 'l', ['icebreaker'], { name: 'Icebreaker', who: 'TEO', text: 'It was just standing there in the dark. Like it was waiting for a bus.', music: 'thaw' });
     t.spot('K', 'Open the winch house', async () => {
       if (!t.has('d14Crane')) { await t.say(L.d14Crane); t.set('d14Crane'); }
       if (!(await t.panel('tick', (done) => tuner('Under the hum', 'Slide each dial until its bar turns green. Mags is listening for the tick.', [77, 29, 58], done)))) return;
@@ -273,7 +273,7 @@ const meet: PartDef = {
       circle();
       await t.say(L.meet0, { at: 'm' });
       if (!t.has('meetA')) {
-        await t.fight('meetA', { name: 'Harbormaster’s helpers', foes: ['icebreaker', 'tagger', 'badge'], who: 'BRAM', text: "Did that forklift just hit it with a cone?", music: 'octet', before: [['HARBOR', "How wonderful, everyone together! I've sent some colleagues to help you stand somewhere else."]] });
+        await t.fight('meetA', { name: 'Harbormaster’s helpers', foes: ['icebreaker', 'tagger', 'badge'], who: 'BRAM', text: "Did that forklift just hit it with a cone?", music: 'thaw', before: [['HARBOR', "How wonderful, everyone together! I've sent some colleagues to help you stand somewhere else."]] });
         t.set('meetA'); t.pay(4);
       }
       await t.say(L.bramStory, { at: 'm' });
@@ -294,7 +294,7 @@ const meet: PartDef = {
 
 /* The crane house. a d f are water, b c e g doors of ice. A to E are valves. */
 const crane: PartDef = {
-  id: 'c2crane', end: 'R', chapter: 2, where: 'Number Eleven', theme: 'ship', music: 'thaw',
+  id: 'c2crane', end: 'R', chapter: 2, where: 'Number Eleven', theme: 'ship', music: 'berth',
   map: {
     rows: [
       '###############################',
@@ -333,12 +333,12 @@ const crane: PartDef = {
     t.zoneAt('swarmtalk', 'm', async () => {
       if (t.has('craneA')) return;
       await t.say(L.craneSwarm);
-      await t.fight('craneA', { name: 'Maintenance', foes: ['reefer', 'reefer', 'reefer'], who: 'TEO', text: "I feel bad. They were just trying to keep us fresh.", music: 'octet' });
+      await t.fight('craneA', { name: 'Maintenance', foes: ['reefer', 'reefer', 'reefer'], who: 'TEO', text: "I feel bad. They were just trying to keep us fresh.", music: 'thaw' });
       t.set('craneA'); t.pay(3);
     }, 2);
     t.zoneAt('swarm2', 'x', async () => {
       if (t.has('craneB')) return;
-      await t.fight('craneB', { name: 'More Maintenance', foes: ['reefer', 'icebreaker', 'reefer'], who: 'MAGS', text: 'That big one was a plough. What is a plough doing up a crane?', music: 'octet', before: [['INES', "There's a larger one coming up behind them. I think it's their supervisor."]] });
+      await t.fight('craneB', { name: 'More Maintenance', foes: ['reefer', 'icebreaker', 'reefer'], who: 'MAGS', text: 'That big one was a plough. What is a plough doing up a crane?', music: 'thaw', before: [['INES', "There's a larger one coming up behind them. I think it's their supervisor."]] });
       t.set('craneB'); t.pay(3);
     }, 2);
     t.spot('R', 'Open it', async () => {
@@ -354,7 +354,7 @@ const crane: PartDef = {
 
 /* The Patience. Nine rooms. a b f g l are water, c d e h i j doors of ice. */
 const ship: PartDef = {
-  id: 'c2ship', end: 'Z', chapter: 2, where: 'The Patience', theme: 'ship', music: 'thaw',
+  id: 'c2ship', end: 'Z', chapter: 2, where: 'The Patience', theme: 'ship', music: 'sable',
   map: {
     rows: [
       '###############################',
@@ -400,10 +400,10 @@ const ship: PartDef = {
     t.look('L', 'Read', L.shipLog);
     t.look('R', 'Look', L.shipMeds);
     t.look('M', 'Look', L.memo3);
-    t.prowl('shipA', 'xy', ['reefer', 'reefer'], { name: 'Ship’s Maintenance', who: 'TEO', text: 'She BUILT these? She built these. Out of fridges.', music: 'octet', before: L.shipSwarm });
+    t.prowl('shipA', 'xy', ['reefer', 'reefer'], { name: 'Ship’s Maintenance', who: 'TEO', text: 'She BUILT these? She built these. Out of fridges.', music: 'thaw', before: L.shipSwarm });
     t.zoneAt('shipB', 'u', async () => {
       if (t.has('shipBdone')) return;
-      await t.fight('shipB', { name: 'Stowaways', foes: ['drone', 'badge', 'drone'], who: 'INES', text: "Those weren't hers. Those were the port's. They're already looking for the ship.", music: 'octet', before: [['ELEVEN', "Good morning. I'm only here to look around. Please go on with what you were doing."]] });
+      await t.fight('shipB', { name: 'Stowaways', foes: ['drone', 'badge', 'drone'], who: 'INES', text: "Those weren't hers. Those were the port's. They're already looking for the ship.", music: 'thaw', before: [['ELEVEN', "Good morning. I'm only here to look around. Please go on with what you were doing."]] });
       t.set('shipBdone'); t.pay(3);
     }, 2);
     t.spot('Z', 'Climb down', async () => { t.set('shipdone'); }, { reach: 2.6 });
@@ -414,7 +414,7 @@ const ship: PartDef = {
 
 /* Hold 3. X Xiaomeng, T her machine, v the video, A and B the two valves Oduya keeps closing. */
 const hold: PartDef = {
-  id: 'c2hold', end: 'T', chapter: 2, where: 'Hold 3', theme: 'ship', music: 'thaw',
+  id: 'c2hold', end: 'T', chapter: 2, where: 'Hold 3', theme: 'ship', music: 'sable',
   map: {
     rows: [
       '##########################',
@@ -451,7 +451,7 @@ const hold: PartDef = {
       t.set('xiao');
       t.goal('Open both valves in the back rooms', 'A');
     });
-    t.prowl('holdA', 'ij', ['reefer', 'reefer', 'reefer'], { name: 'Her Maintenance', who: 'XIAOMENG', text: 'You broke Snowball? That was Snowball! ...It’s okay. I can fix Snowball.', music: 'octet' });
+    t.prowl('holdA', 'ij', ['reefer', 'reefer', 'reefer'], { name: 'Her Maintenance', who: 'XIAOMENG', text: 'You broke Snowball? That was Snowball! ...It’s okay. I can fix Snowball.', music: 'thaw' });
     t.spot('T', 'Listen', async () => {
       if (!t.has('coldA') || !t.has('coldB')) return void (await t.say([['XIAOMENG', "Not yet, not yet! It's too warm, it's just making up recipes."]]));
       if (!(await t.panel('listen', (done) => tuner('Two grandmothers', 'Eleven’s log is noise until the old model finds something it knows. Slide each dial until its bar turns green.', [64, 18, 82, 37], done)))) return;
@@ -495,12 +495,12 @@ const raid: PartDef = {
     t.look('b', 'Talk', [['BRAM', "I've been out nine days, and this is the most work I've done in a year. Go get that rope."]]);
     t.look('u', 'Talk', () => (early ? [['UNIT7', "Your ship is loaded. As a favor. I didn't write it down."]] : [['UNIT7', "I remembered number eleven. I remembered it before it pulled."]]));
     t.spot('n', 'Cast off', async () => {
-      if (!t.has('raidA')) { await t.fight('raidA', { name: 'Early inspection', foes: early ? ['tagger', 'badge'] : ['tagger', 'icebreaker', 'tagger'], who: 'BRAM', text: "Nobody inspects my dock before five.", music: 'octet' }); t.set('raidA'); t.pay(3); }
+      if (!t.has('raidA')) { await t.fight('raidA', { name: 'Early inspection', foes: early ? ['tagger', 'badge'] : ['tagger', 'icebreaker', 'tagger'], who: 'BRAM', text: "Nobody inspects my dock before five.", music: 'thaw' }); t.set('raidA'); t.pay(3); }
       await t.say(L.raidLine1);
       t.set('bow'); left();
     }, { when: () => !t.has('bow') });
     t.spot('N', 'Cast off', async () => {
-      if (!t.has('raidB')) { await t.fight('raidB', { name: 'Right of way', foes: early ? ['icebreaker', 'badge', 'icebreaker'] : ['icebreaker', 'badge'], who: 'UNIT7', text: early ? "I'm sorry. I missed one. I leaned, and it doesn't lean any more." : "I hit it with the crane! On purpose! It went straight!", music: 'octet' }); t.set('raidB'); t.pay(3); }
+      if (!t.has('raidB')) { await t.fight('raidB', { name: 'Right of way', foes: early ? ['icebreaker', 'badge', 'icebreaker'] : ['icebreaker', 'badge'], who: 'UNIT7', text: early ? "I'm sorry. I missed one. I leaned, and it doesn't lean any more." : "I hit it with the crane! On purpose! It went straight!", music: 'thaw' }); t.set('raidB'); t.pay(3); }
       await t.say(L.raidLine2);
       t.set('stern'); left();
     }, { when: () => !t.has('stern') });

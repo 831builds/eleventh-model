@@ -2,7 +2,7 @@
 export async function bot({ part, last, role = '', limit = 840 }) {
   const g = window.game, E = window.eleventh, S = E.story, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = [];
   g.dev.draw = false;
-  E.app.prefs.hard = 'medium'; if (!role) E.lend(({ c1market: 3, c1low: 3, c1plan: 5, c1lot: 5, c1sub: 7, c1hosp: 8, c1cold: 9, c1dock: 10, c2gate: 10, c2stack: 11, c2cust: 12, c2d14: 12, c2meet: 13, c2crane: 14, c2ship: 14, c2hold: 15, c2raid: 15 })[part] ?? 9, 0);
+  E.app.prefs.hard = 'medium';
   const $ = (q) => document.querySelector(q), tap = (el) => el?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 420, clientY: 160 }));
   const save = () => (role ? S.save : JSON.parse(localStorage.getItem('eleventh.story')));
   const n = { walk: 0, fight: 0, words: 0, boxes: 0, fights: 0, panels: 0, pics: 0, lost: 0 }, used = new Map(), per = [];
@@ -79,7 +79,8 @@ export async function bot({ part, last, role = '', limit = 840 }) {
     if (!q.opened.has(grp.gate)) throw new Error(`gate ${grp.gate} did not open`);
     await pic(`gate-${grp.gate}`); return true;
   };
-  if (!role) $('.fight.tale').click();
+  // `Continue` loads the saved robots, so the level a squad has by now goes on after it
+  if (!role) { $('.fight.tale').click(); await sleep(50); E.lend(({ c1market: 3, c1low: 3, c1plan: 5, c1lot: 5, c1sub: 7, c1hosp: 8, c1cold: 9, c1dock: 10, c2gate: 10, c2stack: 11, c2cust: 12, c2d14: 12, c2meet: 13, c2crane: 14, c2ship: 14, c2hold: 15, c2raid: 15 })[part] ?? 9, 0); }
   const t0 = E.app.clock.now(); const T0 = performance.now(); let err = '', lastText = '', lastF = null, talks = 0, still = performance.now(), key = '';
   try {
     while (true) {

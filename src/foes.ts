@@ -112,7 +112,7 @@ Object.assign(T.foes, {
   icebreaker: { kind: 'icebreaker', name: 'Icebreaker', hull: 620, output: 62, guard: 26, reach: 2.4 },
   tagger: { kind: 'tagger', name: 'Tagger', hull: 300, output: 44, guard: 5, reach: 2.8 },
   reefer: { kind: 'reefer', name: 'Maintenance Unit', hull: 190, output: 36, guard: 6, reach: 1.9 },
-  octet: { kind: 'octet', name: 'OCTET', hull: 2500, output: 52, guard: 10, boss: true, reach: 2.9 },
+  octet: { kind: 'octet', name: 'OCTET', hull: 2500, output: 58, guard: 10, boss: true, reach: 2.9 },
 });
 Object.assign(T.body, { reefer: { r: 0.5, h: 1.6, w: 0.8, t: 1.9 }, drone: { r: 0.7, h: 2.2, w: 1.1, t: 2.4 }, badge: { r: 0.6, h: 2.3, w: 1.1, t: 2.6 }, icebreaker: { r: 0.95, h: 2.1, w: 1.4, t: 2.4 }, tagger: { r: 0.55, h: 1.9, w: 0.9, t: 2.1 }, octet: { r: 1, h: 3.5, w: 1.5, t: 4.2 } });
 Object.assign(T.lead, { reefer: 0.28, drone: 0.32, badge: 0.32, icebreaker: 0.36, tagger: 0.28, octet: 0.29 });

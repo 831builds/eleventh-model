@@ -31,6 +31,8 @@ const TRY: Record<string, { lvl: number; xp: number; kits: number; text: string 
   ...Object.fromEntries(PARTS.map((p) => [p.id, p.try])),
 };
 const CHAPTERS = ['Prologue: Lights Out', 'Chapter 1: Brownout', 'Chapter 2: Thaw'];
+/** How high props stand, so the camera only climbs over the ones that hide somebody. */
+const TOP: Record<string, number> = { '': 0.6, desk: 0.8, table: 0.8, chair: 0.8, bed: 0.7, cone: 0.4, bollard: 0.7, fire: 0.9, plant: 1, net: 0.8, lamp: 0.4, crate: 1.4, barrel: 1, ice: 1.2, monitor: 1.1, console: 1.4, bench: 0.7, hatch: 0.5, exit: 0.3, wreck: 1, container: 2.6, van: 2.4, shelf: 2.2, rack: 2.2, transformer: 2.4, crane: 2.6 };
 const chapterOf = (at: At): number => partOf(at)?.chapter ?? 0;
 const FIGHTS: Record<string, FightDef> = {
   first: { id: 'first', name: 'Repo Hound', blurb: '', foes: ['hound'], level: 1, bpm: 118, music: 'drip', place: 'drain' },
@@ -321,7 +323,7 @@ export class Story {
     this.plateIds = [];
     this.latched = this.pumped = false;
     this.makeFaces(Object.values(def.people ?? {}).map(([w]) => w));
-    const area = (this.area = new Area({ ...def.map }, open, def.theme, Object.fromEntries([...(def.map.solid ?? '')].map((c) => [c, 1.9]))));
+    const area = (this.area = new Area({ ...def.map }, open, def.theme, Object.fromEntries([...(def.map.solid ?? '')].map((c) => { const q = def.props?.[c]; return [c, def.people?.[c] ? 1.6 : TOP[typeof q === 'string' ? q : q?.[0] ?? ''] ?? 1.9]; }))));
     this.me = new Walker(this.save.who === 'mags' ? mags() : teo());
     this.pal = new Walker(this.save.who === 'mags' ? teo() : mags());
     if (open) { this.sky = new Skyline(area.grid.w, -26); area.group.add(this.sky.group); }

@@ -2102,7 +2102,7 @@ Object.assign(T$1.foes, {
 		kind: "octet",
 		name: "OCTET",
 		hull: 2500,
-		output: 52,
+		output: 58,
 		guard: 10,
 		boss: true,
 		reach: 2.9
@@ -15032,7 +15032,7 @@ var GATE = [
 	"#..............G.............#",
 	"#...........................X#",
 	"#....M....r.......p.q...c....#",
-	"#..T....b..n....w....u....c..#",
+	"#..T....b...n.w......u....c..#",
 	"#.............m..............#",
 	"#....x.y..............h.l....#",
 	"#..z...................c.....#",
@@ -15223,7 +15223,7 @@ var CH2 = [
 				name: "Priced to sell",
 				who: "TEO",
 				text: "It put a sticker on my jacket. Nineteen ninety-nine. That's insulting.",
-				music: "octet"
+				music: "thaw"
 			});
 			t.prowl("stackB", "ij", [
 				"tagger",
@@ -15233,13 +15233,13 @@ var CH2 = [
 				name: "Everything must go",
 				who: "MAGS",
 				text: "They're selling off a hospital's medicine by the pound.",
-				music: "octet"
+				music: "thaw"
 			});
 			t.prowl("stackC", "uv", ["icebreaker", "tagger"], {
 				name: "Icebreaker",
 				who: "MAGS",
 				text: "Cook it from the inside. That's the only way with those.",
-				music: "octet",
+				music: "thaw",
 				before: L2.stackIce
 			});
 			t.prowl("stackD", "wz", [
@@ -15250,7 +15250,7 @@ var CH2 = [
 				name: "Row clearance",
 				who: "TEO",
 				text: "Is that a ship? Mags, that's a ship. That's the ship.",
-				music: "octet"
+				music: "thaw"
 			});
 			t.spot("M", "Look", async () => {
 				if (t.has("med")) return void await t.say(t.has("plugged") ? [["TEO", "Four degrees. Look at it. Beautiful."]] : [["TEO", "Six degrees. Let's hurry, okay?"]]);
@@ -15340,7 +15340,7 @@ var CH2 = [
 						],
 						who: "TEO",
 						text: "I got her stapler back.",
-						music: "octet",
+						music: "thaw",
 						before: L2.custTagger
 					});
 					t.set("cust0");
@@ -15451,7 +15451,7 @@ var CH2 = [
 					],
 					who: "TEO",
 					text: "One member would like more information. Well, tough shit.",
-					music: "octet",
+					music: "thaw",
 					before: L2.d14Fight
 				});
 				t.set("d14A");
@@ -15461,13 +15461,13 @@ var CH2 = [
 				name: "Night pricing",
 				who: "MAGS",
 				text: "Nobody's pricing anything on this dock. Not here.",
-				music: "octet"
+				music: "thaw"
 			});
 			t.prowl("d14C", "l", ["icebreaker"], {
 				name: "Icebreaker",
 				who: "TEO",
 				text: "It was just standing there in the dark. Like it was waiting for a bus.",
-				music: "octet"
+				music: "thaw"
 			});
 			t.spot("K", "Open the winch house", async () => {
 				if (!t.has("d14Crane")) {
@@ -15554,7 +15554,7 @@ var CH2 = [
 						],
 						who: "BRAM",
 						text: "Did that forklift just hit it with a cone?",
-						music: "octet",
+						music: "thaw",
 						before: [["HARBOR", "How wonderful, everyone together! I've sent some colleagues to help you stand somewhere else."]]
 					});
 					t.set("meetA");
@@ -15593,7 +15593,7 @@ var CH2 = [
 		chapter: 2,
 		where: "Number Eleven",
 		theme: "ship",
-		music: "thaw",
+		music: "berth",
 		map: {
 			rows: [
 				"###############################",
@@ -15657,7 +15657,7 @@ var CH2 = [
 					],
 					who: "TEO",
 					text: "I feel bad. They were just trying to keep us fresh.",
-					music: "octet"
+					music: "thaw"
 				});
 				t.set("craneA");
 				t.pay(3);
@@ -15673,7 +15673,7 @@ var CH2 = [
 					],
 					who: "MAGS",
 					text: "That big one was a plough. What is a plough doing up a crane?",
-					music: "octet",
+					music: "thaw",
 					before: [["INES", "There's a larger one coming up behind them. I think it's their supervisor."]]
 				});
 				t.set("craneB");
@@ -15695,7 +15695,7 @@ var CH2 = [
 		chapter: 2,
 		where: "The Patience",
 		theme: "ship",
-		music: "thaw",
+		music: "sable",
 		map: {
 			rows: [
 				"###############################",
@@ -15767,7 +15767,7 @@ var CH2 = [
 				name: "Ship’s Maintenance",
 				who: "TEO",
 				text: "She BUILT these? She built these. Out of fridges.",
-				music: "octet",
+				music: "thaw",
 				before: L2.shipSwarm
 			});
 			t.zoneAt("shipB", "u", async () => {
@@ -15781,7 +15781,7 @@ var CH2 = [
 					],
 					who: "INES",
 					text: "Those weren't hers. Those were the port's. They're already looking for the ship.",
-					music: "octet",
+					music: "thaw",
 					before: [["ELEVEN", "Good morning. I'm only here to look around. Please go on with what you were doing."]]
 				});
 				t.set("shipBdone");
@@ -15800,7 +15800,7 @@ var CH2 = [
 		chapter: 2,
 		where: "Hold 3",
 		theme: "ship",
-		music: "thaw",
+		music: "sable",
 		map: {
 			rows: [
 				"##########################",
@@ -15863,7 +15863,7 @@ var CH2 = [
 				name: "Her Maintenance",
 				who: "XIAOMENG",
 				text: "You broke Snowball? That was Snowball! ...It’s okay. I can fix Snowball.",
-				music: "octet"
+				music: "thaw"
 			});
 			t.spot("T", "Listen", async () => {
 				if (!t.has("coldA") || !t.has("coldB")) return void await t.say([["XIAOMENG", "Not yet, not yet! It's too warm, it's just making up recipes."]]);
@@ -15952,7 +15952,7 @@ var CH2 = [
 						],
 						who: "BRAM",
 						text: "Nobody inspects my dock before five.",
-						music: "octet"
+						music: "thaw"
 					});
 					t.set("raidA");
 					t.pay(3);
@@ -15972,7 +15972,7 @@ var CH2 = [
 						] : ["icebreaker", "badge"],
 						who: "UNIT7",
 						text: early ? "I'm sorry. I missed one. I leaned, and it doesn't lean any more." : "I hit it with the crane! On purpose! It went straight!",
-						music: "octet"
+						music: "thaw"
 					});
 					t.set("raidB");
 					t.pay(3);
@@ -17475,6 +17475,35 @@ var CHAPTERS = [
 	"Chapter 1: Brownout",
 	"Chapter 2: Thaw"
 ];
+/** How high props stand, so the camera only climbs over the ones that hide somebody. */
+var TOP = {
+	"": .6,
+	desk: .8,
+	table: .8,
+	chair: .8,
+	bed: .7,
+	cone: .4,
+	bollard: .7,
+	fire: .9,
+	plant: 1,
+	net: .8,
+	lamp: .4,
+	crate: 1.4,
+	barrel: 1,
+	ice: 1.2,
+	monitor: 1.1,
+	console: 1.4,
+	bench: .7,
+	hatch: .5,
+	exit: .3,
+	wreck: 1,
+	container: 2.6,
+	van: 2.4,
+	shelf: 2.2,
+	rack: 2.2,
+	transformer: 2.4,
+	crane: 2.6
+};
 var chapterOf = (at) => partOf(at)?.chapter ?? 0;
 var FIGHTS = {
 	first: {
@@ -17896,7 +17925,10 @@ var Story = class {
 		this.plateIds = [];
 		this.latched = this.pumped = false;
 		this.makeFaces(Object.values(def.people ?? {}).map(([w]) => w));
-		const area = this.area = new Area({ ...def.map }, open, def.theme, Object.fromEntries([...def.map.solid ?? ""].map((c) => [c, 1.9])));
+		const area = this.area = new Area({ ...def.map }, open, def.theme, Object.fromEntries([...def.map.solid ?? ""].map((c) => {
+			const q = def.props?.[c];
+			return [c, def.people?.[c] ? 1.6 : TOP[typeof q === "string" ? q : q?.[0] ?? ""] ?? 1.9];
+		})));
 		this.me = new Walker(this.save.who === "mags" ? mags() : teo());
 		this.pal = new Walker(this.save.who === "mags" ? teo() : mags());
 		if (open) {

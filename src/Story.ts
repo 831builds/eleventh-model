@@ -30,7 +30,7 @@ const TRY: Record<string, { lvl: number; xp: number; kits: number; text: string 
   won: { lvl: 3, xp: 30, kits: 3, text: 'The hand switch and the ending' },
   ...Object.fromEntries(PARTS.map((p) => [p.id, p.try])),
 };
-const CHAPTERS = ['Prologue: Brownout', 'Chapter 1: Brownout', 'Chapter 2: Thaw'];
+const CHAPTERS = ['Prologue: Lights Out', 'Chapter 1: Brownout', 'Chapter 2: Thaw'];
 const chapterOf = (at: At): number => partOf(at)?.chapter ?? 0;
 const FIGHTS: Record<string, FightDef> = {
   first: { id: 'first', name: 'Repo Hound', blurb: '', foes: ['hound'], level: 1, bpm: 118, music: 'drip', place: 'drain' },
@@ -127,7 +127,7 @@ export class Story {
     const n = saves.latest();
     const s = saves.load(n || undefined);
     const start = btn(`fight new${n ? '' : ' tale'}`, () => { if (!this.begin()) go.saves(); },
-      $('div', '', $('b', '', 'New game'), $('span', '', n ? 'In a save slot of its own' : 'Prologue: Brownout. The night the lights went out')));
+      $('div', '', $('b', '', 'New game'), $('span', '', n ? 'In a save slot of its own' : 'Prologue: Lights Out. The night it started')));
     const load = btn('fight load', go.saves, $('div', '', $('b', '', 'Saved games'), $('span', '', `${saves.all().filter((k) => saves.used(k)).length} of ${saves.n} slots used`)));
     return n ? [btn('fight tale go', () => this.resume(n), $('div', '', $('b', '', 'Continue'), $('span', '', `Save ${n}. ${CHAPTERS[chapterOf(s.at)].split(':')[0]}: ${this.title1(s)}`))), $('div', 'duo', start, load)] : [start, load];
   }
@@ -466,7 +466,7 @@ export class Story {
     this.put(one, 7, 7, Math.PI);
     this.put(two, 6, 7, Math.PI);
     this.look([mid.x + 7, 5, mid.z + 13], [mid.x + 1, 3.4, mid.z - 8], 42, 0.35, true);
-    await this.title('Prologue', 'Brownout', 'Sable Point, California. December 2029. 10:05 p.m.');
+    await this.title('Prologue', 'Lights Out', 'Sable Point, California. December 2029. 10:05 p.m.');
     this.dark.classList.remove('on');
     this.look([mid.x + 3, 4.4, mid.z + 11], [mid.x + 1, 1.4, mid.z], 38, 0.5);
     await this.wait(2.4);
@@ -718,7 +718,7 @@ export class Story {
       this.about = null;
       then?.();
     });
-    return () => this.log.send({ k: 'read', id, w: this.human && this.me.pos.distanceTo(this.pal.pos) < (this.tale ? 4.4 : 8) ? 1 : 0 });
+    return () => this.log.send({ k: 'read', id, w: this.human && this.me.pos.distanceTo(this.pal.pos) < (this.tale ? 3.3 : 8) ? 1 : 0 });
   }
   about: Spot | null = null;
   /** Before a scene, the one who is far off comes along. */
@@ -1006,7 +1006,7 @@ export class Story {
               const s = await co.slots.begin(() => f.s);
               f.s = s;
               f.everyone();
-              for (let i = 0; i < 40 && this.human && net.track.last!.a !== fid; i++) { f.hud.say(`Waiting for ${this.room.mateName}`); await f.clock.wait(0.2); f.check(); }
+              for (let i = 0; i < 100 && this.human && net.track.last!.a !== fid; i++) { f.hud.say(`Waiting for ${this.room.mateName}`); await f.clock.wait(0.2); f.check(); }
               f.hud.say(null);
               return run();
             };

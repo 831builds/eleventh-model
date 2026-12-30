@@ -108,6 +108,16 @@ sub('                skill: r?.skill ?? t.skill,\n', '                skills: [.
 # some enemies carry a shield into the fight, and any boss can have three phases
 sub('                status: {},\n                immune: {},\n              });', '                status: {},\n                immune: {},\n                shield: n.shield ?? 0,\n                hot: 0,\n              });')
 sub('else if (n.kind === `tallyman`) {', 'else if (n.boss) {')
+# every boss has words of its own, and with two phones a line moves on by itself so neither waits for the other's thumb
+sub('await this.speak(iw[this.shown])', 'await this.speak((CBT.WORDS[e.kind] ?? iw)[this.shown])')
+sub('''        await new Promise((e) => {
+          this.skip = e;
+        }),
+        (this.skip = null),
+        this.hud.talk(null),''', '''        await (this.co ? Promise.race([new Promise((e) => (this.skip = e)), this.clock.wait(3.2)]) : new Promise((e) => (this.skip = e))),
+        (this.skip = null),
+        this.hud.talk(null),''')
+sub('  const GROW = {' if False else '  // end of a round\n  function round(f) {', '  const WORDS = {};\n  // end of a round\n  function round(f) {')
 sub('(this.big = e.fight.foes.includes(`tallyman`))', '(this.big = e.fight.foes.some((e) => iS[e].boss))')
 sub('units: a, compute: 4, merge: 0', 'units: a, compute: 5, merge: 0')
 sub('(e.round++, e.round > 1 && fS(e, 1, t));', '(e.round++, e.round > 1 && fS(e, 2, t));')
@@ -230,9 +240,9 @@ sub('  // end of a round\n  function round(f) {', '''  const HARD = { easy: { na
   function round(f) {''')
 sub('(u.output *= 1 + 0.22 * r), (u.strain = 0));\n', '(u.output *= 1 + 0.22 * r), (u.strain = 0));\n    tune(s, iT.hard);\n')
 # the story's enemies grow with the chapters. `tier` is the level a squad has by then; practice fights have none.
-sub('((u.hp = u.max = Math.round(u.max * (1 + 0.35 * r))), (u.output *= 1 + 0.22 * r)', '((u.hp = u.max = Math.round(u.max * (1 + 0.35 * r) * (1 + GROW.hp * (u.boss ? 0.5 : 1) * ((set.fight?.tier ?? 1) - 1)))), (u.output *= (1 + 0.22 * r) * (1 + GROW.hit * ((set.fight?.tier ?? 1) - 1)))')
-sub('  const HARD = { easy:', '  const GROW = { hp: 0.045, hit: 0.12 };\n  const HARD = { easy:')
-sub('    edge, guarded, cook, bot,\n', '    edge, guarded, cook, bot, tune, HARD, GROW,\n')
+sub('((u.hp = u.max = Math.round(u.max * (1 + 0.35 * r))), (u.output *= 1 + 0.22 * r)', '((u.hp = u.max = Math.round(u.max * (1 + 0.35 * r) * (1 + GROW.hp * (u.boss ? 0.5 : 1) * ((set.fight?.tier ?? 1) - 1)))), (u.output *= (1 + 0.22 * r) * (1 + GROW.hit * (u.boss ? 0.55 : 1) * ((set.fight?.tier ?? 1) - 1)))')
+sub('  const HARD = { easy:', '  const GROW = { hp: 0.045, hit: 0.1 };\n  const HARD = { easy:')
+sub('    edge, guarded, cook, bot,\n', '    edge, guarded, cook, bot, tune, HARD, GROW, WORDS,\n')
 sub('    cores: { jack: null, kettle: null, patch: null, dolly: null },', '    cores: { jack: null, kettle: null, patch: null, dolly: null },\n    hard: `medium`,')
 sub('          gw(``, h, `Settings`),\n', '''          hardKey(),
           gw(``, h, `Settings`),

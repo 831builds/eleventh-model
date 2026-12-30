@@ -157,7 +157,7 @@ const low: PartDef = {
 const plan: PartDef = {
   id: 'c1plan', end: 'Y', chapter: 1, where: 'The Night Market, later', theme: 'market', music: 'market', lively: 1, rain: true,
   map: { rows: MARKET, solid: SOLID }, props: marketProps, people: folk,
-  try: { lvl: 4, xp: 60, kits: 3, text: 'Soup, a forger, and something like a plan' },
+  try: { lvl: 5, xp: 60, kits: 3, text: 'Soup, a forger, and something like a plan' },
   help: (t) => (!t.has('planned') ? "Everybody is at Linh's cart." : !t.has('seal') ? "Pete is in the back room, top right. His lamp doesn't work." : 'The service road is at the bottom, next to the van.'),
   async play(t) {
     await t.open();
@@ -287,7 +287,7 @@ const sub: PartDef = {
     solid: 'TtIJKRQPABCNLUHj', gates: 'abcdefg',
   },
   props: { T: 'transformer', t: 'cabinet', P: 'pylon', J: 'pylon', N: ['signpost', { text: 'SUBSTATION 9', sub: 'THIS SITE HAS NO STAFF', w: 2.6, h: 0.8 }], H: ['cabinet', { paint: '#8a8f99' }], L: ['console', {}], j: ['console', {}], K: ['console', {}], U: 'crate' },
-  try: { lvl: 6, xp: 40, kits: 3, text: "Three yards, three tapes, and Mags's own voice" },
+  try: { lvl: 7, xp: 40, kits: 3, text: "Three yards, three tapes, and Mags's own voice" },
   help: (t) => (!t.has('tape1') ? 'There is a console right by the gate you came in through.' : 'The letters on a breaker are the fences it switches. On becomes off, and off becomes on.'),
   async play(t) {
     await t.open('S', Math.PI);
@@ -350,7 +350,7 @@ const hosp: PartDef = {
   },
   props: { b: 'bed', m: 'monitor', p: 'plant', K: 'shelf', W: ['console', { white: true, text: 'POWER' }], c: 'chair', x: 'exit', Y: ['exit', { text: 'LOADING DOOR' }], u: ['cabinet', { paint: '#e8ecef' }], D: ['cabinet', { paint: '#e8ecef' }], E: ['cabinet', { paint: '#e8ecef' }] },
   people: { r: ['REYES', { face: 0.2 }], q: ['TOWN2', { face: 0.5 }], k: ['IMANI', { face: -0.4 }] },
-  try: { lvl: 7, xp: 40, kits: 3, text: 'Five stitches, five wards, and a crew with a hand truck' },
+  try: { lvl: 8, xp: 40, kits: 3, text: 'Five stitches, five wards, and a crew with a hand truck' },
   help: (t) => (t.has('warded') ? 'The loading door is at the bottom right.' : t.has('stitched') ? 'The power board is on the right side of the hallway.' : 'Dr. Reyes is at the bottom, in the middle.'),
   async play(t) {
     await t.open('S', 0);
@@ -411,7 +411,7 @@ const cold: PartDef = {
     solid: 'rTnQCDmPd', gates: 'GH', blocks: [{ id: 'O' }, { id: 'P' }],
   },
   props: { r: 'rack', T: ['console', { white: true, text: 'ASK ME' }], n: ['desk', { white: true }], Q: ['desk', { white: true }], C: ['cabinet', { paint: '#e8ecef', text: 'COATS' }], D: 'plant', m: ['rack', { dark: true }], d: 'plant' },
-  try: { lvl: 8, xp: 40, kits: 3, text: 'Coats in your size, racks on rails, and a machine that answers' },
+  try: { lvl: 9, xp: 40, kits: 3, text: 'Coats in your size, racks on rails, and a machine that answers' },
   help: (t) => (!t.has('inner') ? 'The orange crates run on rails. The crate goes on one plate, and each of you takes one of the others.' : t.has('log') ? '' : 'The terminal is at the top left.'),
   async play(t) {
     await t.open('S', Math.PI);
@@ -454,7 +454,7 @@ const dock: PartDef = {
     solid: 'kLcVvbZNIy',
   },
   props: { k: 'crate', L: 'lamp', c: ['container', { each: true, long: 1 }], V: 'van', b: 'barrel', Z: 'wreck' },
-  try: { lvl: 9, xp: 20, kits: 3, text: 'TALLYMAN, and a phone call' },
+  try: { lvl: 10, xp: 20, kits: 3, text: 'TALLYMAN, and a phone call' },
   async play(t) {
     await t.open('S', Math.PI);
     await t.fight('c1boss', { name: 'TALLYMAN', foes: ['tallyman'], who: 'TEO', text: "It printed a receipt. It charged us for the receipt.", music: 'stamp', place: 'yard', before: L.dock0 });

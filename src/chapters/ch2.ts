@@ -10,8 +10,8 @@ const GATE = [
   '#CC..CC..CC..CC..CC..CC..K...#',
   '#..............G.............#',
   '#...........................X#',
-  '#....M..................c....#',
-  '#..T....b............u....c..#',
+  '#....M....r.......p.q...c....#',
+  '#..T....b..n....w....u....c..#',
   '#.............m..............#',
   '#....x.y..............h.l....#',
   '#..z...................c.....#',
@@ -97,7 +97,7 @@ const stack: PartDef = {
   },
   props: { C: ['container', { each: true, long: 1 }], D: ['container', { each: true, long: 1 }], M: ['container', { each: true, long: 1 }], A: 'signpost', R: ['console', { text: 'ROW 9 POWER' }] },
   people: { Z: ['ODUYA', { face: -0.4 }] },
-  try: { lvl: 10, xp: 100, kits: 3, text: 'A city of warm refrigerators' },
+  try: { lvl: 11, xp: 100, kits: 3, text: 'A city of warm refrigerators' },
   help: (t) => (!t.has('med') ? 'There is a box with a light on it, right next to where you came in.' : !t.has('gate:c2stack:G') ? 'Four plates: two boxes and the two of you. If a box is stuck, there is a mark on the ground that puts it back.' : !t.has('plugged') ? 'The power for the row is next to the medicine, at the bottom.' : 'Three more plates on the other side: one box and the two of you.'),
   async play(t) {
     await t.open('S', Math.PI);
@@ -159,9 +159,9 @@ const cust: PartDef = {
     ],
     solid: 'KPQLDcF',
   },
-  props: { K: 'shelf', P: 'plant', L: 'lamp', D: ['desk', { white: true }], c: 'chair', F: ['board', { text: 'EMPLOYEES' }], Y: ['exit', { text: 'BERTH 40' }] },
+  props: { K: 'shelf', P: 'plant', L: 'lamp', D: ['desk', { white: true }], c: 'chair', F: ['board', { text: 'EMPLOYEES' }], Y: ['exit', { text: 'DOCK 14' }] },
   people: { Q: ['QUILL', { face: 0 }] },
-  try: { lvl: 11, xp: 100, kits: 3, text: 'Eight cases, three stamps, one tired officer' },
+  try: { lvl: 12, xp: 100, kits: 3, text: 'Eight cases, three stamps, one tired officer' },
   help: () => 'Officer Quill is behind the counter.',
   async play(t) {
     await t.open('S', Math.PI);
@@ -169,6 +169,7 @@ const cust: PartDef = {
     t.look('P', 'Look', L.custPlant);
     t.look('F', 'Look', L.custPhoto);
     t.spot('Q', 'Talk', async () => {
+      await t.up('Q');
       if (t.has('stamped')) return void (await t.say([['QUILL', "Go. Before I find something wrong with it."]], { at: 'Q' }));
       if (!t.has('cust0')) {
         await t.say(L.cust0, { at: 'Q' });
@@ -182,28 +183,94 @@ const cust: PartDef = {
       if (fine) { t.set('goodhand'); t.pay(4); }
       await t.say(L.custStamp, { at: 'Q' });
       t.set('stamped');
-      t.goal('Get back to the picket line', 'Y');
+      t.goal('Go and look at Dock 14', 'Y');
     }, { reach: 5 });
     t.spot('Y', 'Go', async () => { if (t.has('stamped')) t.set('custdone'); else await t.say([['MAGS', "Not without the stamp."]]); }, { reach: 2.4 });
-    t.goal(...(t.has('stamped') ? ['Get back to the picket line', 'Y'] : ['Get the ship cleared', 'Q']) as [string, string]);
+    t.goal(...(t.has('stamped') ? ['Go and look at Dock 14', 'Y'] : ['Get the ship cleared', 'Q']) as [string, string]);
     await t.until(() => t.has('custdone'));
+  },
+};
+
+/* Dock 14. J M T E are breakers, O the box, V the committee's screen, K the winch house of number eleven. */
+const d14: PartDef = {
+  id: 'c2d14', end: 'K', chapter: 2, where: 'Dock 14', theme: 'dock', music: 'berth', rain: true,
+  map: {
+    rows: [
+      '##############################',
+      '#........#..........#........#',
+      '#..B.....#...V......#..K.....#',
+      '#........a.....v....G........#',
+      '#..CC....#..CC..p...#....CC..#',
+      '#........#......q..n#........#',
+      '#....E...#..O.......#..Q.....#',
+      '#........#.........h#........#',
+      '###c##########d###############',
+      '#........#..........#........#',
+      '#..CC....#....CC....#..CC....#',
+      '#........b..........f........#',
+      '#..J.....#..M.......#..T...l.#',
+      '#...y.z..#..........#........#',
+      '#..S.....#..A.......#..D.....#',
+      '#........#.i.....x..#........#',
+      '##############################',
+    ],
+    solid: 'BVKCEQJMTyzAD', gates: 'abcdfG', blocks: [{ id: 'O' }],
+  },
+  props: { C: ['container', { each: true, long: 1 }], B: 'bollard', V: ['screen', { text: 'MOTION 1' }], K: ['console', { text: 'NUMBER ELEVEN' }], Q: 'crane', A: 'bollard', D: 'table' },
+  people: { y: ['HOOK', { face: 0.4 }], z: ['LINE', { face: -0.4 }] },
+  try: { lvl: 12, xp: 100, kits: 3, text: 'Why number eleven pulls to the left' },
+  help: (t) => (t.has('gate:c2d14:G') ? 'The winch house is in the top right corner.' : 'The letters on a breaker are the fences it switches. After that, three plates: the box holds one, and each of you takes one.'),
+  async play(t) {
+    await t.open('S', Math.PI);
+    t.fence('abcdf', 'abcdf');
+    t.breaker('J', 'c');
+    t.breaker('M', 'bcf');
+    t.breaker('T', 'ad');
+    t.breaker('E', 'b');
+    t.gate('pqn', 'G');
+    t.box('O', 'h');
+    await t.first(L.d14);
+    t.look('y', 'Talk', [['HOOK', "We're still not here."]]);
+    t.look('A', 'Look', L.d14Bird);
+    t.look('D', 'Look', L.d14Cans);
+    t.zoneAt('doortalk', 'i', async () => { if (!t.has('doortalk')) { await t.say(L.d14Door); t.set('doortalk'); } }, 2);
+    t.spot('V', 'Read', async () => {
+      await t.say(L.d14Vote);
+      if (t.has('d14A')) return;
+      await t.fight('d14A', { name: 'Clearance crew', foes: ['lockjaw', 'drone', 'tagger'], who: 'TEO', text: "One member would like more information. Well, tough shit.", music: 'octet', before: L.d14Fight });
+      t.set('d14A'); t.pay(4);
+    }, { reach: 3.2 });
+    t.prowl('d14B', 'xi', ['tagger', 'tagger'], { name: 'Night pricing', who: 'MAGS', text: "Nobody's pricing anything on this dock. Not here.", music: 'octet' });
+    t.prowl('d14C', 'l', ['icebreaker'], { name: 'Icebreaker', who: 'TEO', text: 'It was just standing there in the dark. Like it was waiting for a bus.', music: 'octet' });
+    t.spot('K', 'Open the winch house', async () => {
+      if (!t.has('d14Crane')) { await t.say(L.d14Crane); t.set('d14Crane'); }
+      if (!(await t.panel('tick', (done) => tuner('Under the hum', 'Slide each dial until its bar turns green. Mags is listening for the tick.', [77, 29, 58], done)))) return;
+      await t.say(L.d14Shim);
+      await t.say(L.d14Done);
+      t.set('shim');
+    });
+    t.goal('Get to the winch house of number eleven', 'K');
+    await t.until(() => t.has('shim'));
   },
 };
 
 const meet: PartDef = {
   id: 'c2meet', end: 'X', chapter: 2, where: 'The Two Picket Lines', theme: 'dock', music: 'berth', rain: true,
   map: { rows: GATE, solid: 'CbuhlxyzGVvTMKLBs' }, props: gateProps, people: gatePeople,
-  try: { lvl: 12, xp: 100, kits: 3, text: 'Get them to stand in the middle' },
+  try: { lvl: 13, xp: 100, kits: 3, text: 'Get them to stand in the middle' },
   help: (t) => (t.has('strikeset') ? 'The crane house is up past the fuel dock, on the right.' : 'Bram on the left, Unit 7 on the right, and then everybody in the middle.'),
   async play(t) {
     await t.open('S', Math.PI);
+    // Bram on one side, Unit 7 and its two friends on the other, and the two of you in between
+    const circle = (): void => { t.move('BRAM', 'n', 0.5); t.move('UNIT7', 'w', -0.5); t.move('HOOK', 'p', -0.7); t.move('LINE', 'q', -0.7); t.move('DOCKER1', 'r', 0.7); };
+    if (t.has('strikeset')) circle();
     t.look('x', 'Talk', [['DOCKER0', "She brought the soup early. One of them held the ladle for her. I don't know what to do with that."]]);
     t.look('y', 'Talk', [['DOCKER1', "That little one asked me how I got number eleven to come back straight. Nobody's asked me that in two years. I talked for half an hour."]]);
     t.look('z', 'Talk', [['DOCKER2', "If they go to a clean copy tomorrow, does it hurt? I never thought about it before tonight."]]);
     t.spot('b', 'Ask him to come', async () => { await t.say([['MAGS', "Come stand in the middle with me."], ['BRAM', "Why?"], ['MAGS', "Because I'm asking you."], ['BRAM', "...Give me a minute."]], { at: 'b' }); t.set('askB'); t.goal(t.has('askU') ? 'Everybody in the middle' : 'Ask Unit 7 to come', t.has('askU') ? 'm' : 'u'); }, { when: () => !t.has('askB') });
     t.spot('u', 'Ask it to come', async () => { await t.say([['TEO', "Seven, can you bring everybody over to the middle?"], ['UNIT7', "Which part of the middle?"], ['TEO', "Just the general middle."], ['HOOK', "I'll measure it."]], { at: 'u' }); t.set('askU'); t.goal(t.has('askB') ? 'Everybody in the middle' : 'Ask Bram to come', t.has('askB') ? 'm' : 'b'); }, { when: () => !t.has('askU') });
     t.spot('m', 'Start talking', async () => {
-      t.move('BRAM', 'm', 0.6);
+      circle();
       await t.say(L.meet0, { at: 'm' });
       if (!t.has('meetA')) {
         await t.fight('meetA', { name: 'Harbormaster’s helpers', foes: ['icebreaker', 'tagger', 'badge'], who: 'BRAM', text: "Did that forklift just hit it with a cone?", music: 'octet', before: [['HARBOR', "How wonderful, everyone together! I've sent some colleagues to help you stand somewhere else."]] });
@@ -211,6 +278,7 @@ const meet: PartDef = {
       }
       await t.say(L.bramStory, { at: 'm' });
       await t.say(L.unitGlove, { at: 'm' });
+      await t.say(L.meetShim, { at: 'm' });
       await t.say(L.meetArg, { at: 'm' });
       const k = await t.choose('strike', 'It is ten past three. Mags and Teo want different things, and there is no time for both.', ['Mags: End the Sunday wipe first. Then ask them for help.', 'Teo: Ask them to load the ship now, as a favor.']);
       await t.say(k === 0 ? L.meetSunday : L.meetAsk, { at: 'm' });
@@ -250,7 +318,7 @@ const crane: PartDef = {
     solid: 'KRTABCDEW', gates: 'abcdefg',
   },
   props: { K: 'crate', T: 'pipes', R: ['cabinet', { text: 'WEEKLY RESTORE' }], W: ['screen', { text: 'BAY VIEW' }] },
-  try: { lvl: 13, xp: 50, kits: 3, text: 'Water, ice, and the box that wipes them every Sunday' },
+  try: { lvl: 14, xp: 50, kits: 3, text: 'Water, ice, and the box that wipes them every Sunday' },
   help: () => 'The letters on a valve are what it changes. Water freezes and you can walk on it. Ice doors melt and you can walk through.',
   async play(t) {
     await t.open('S', Math.PI);
@@ -417,7 +485,7 @@ const raid: PartDef = {
   },
   props: { C: ['container', { each: true, long: 1 }], K: 'crate', L: 'lamp', n: 'bollard', N: 'bollard', Z: 'crate' },
   people: { b: ['BRAM', { face: 0.6 }], u: ['UNIT7', { face: 0.3 }], l: ['LINE', { face: -0.4 }], z: ['DOCKER2', { face: -0.6 }], o: ['ODUYA', { face: 2.8 }] },
-  try: { lvl: 16, xp: 50, kits: 3, text: 'Two ropes, eight voices, ten minutes' },
+  try: { lvl: 15, xp: 50, kits: 3, text: 'Two ropes, eight voices, ten minutes' },
   help: () => 'The two ropes are tied to the iron posts, left and right.',
   async play(t) {
     await t.open('S', Math.PI);
@@ -432,7 +500,7 @@ const raid: PartDef = {
       t.set('bow'); left();
     }, { when: () => !t.has('bow') });
     t.spot('N', 'Cast off', async () => {
-      if (!t.has('raidB')) { await t.fight('raidB', { name: 'Right of way', foes: early ? ['icebreaker', 'badge', 'icebreaker'] : ['icebreaker', 'badge'], who: 'UNIT7', text: early ? "I'm sorry. I missed one. I don't know this crane." : "It pulls to the left! I hit it with the crane! On purpose!", music: 'octet' }); t.set('raidB'); t.pay(3); }
+      if (!t.has('raidB')) { await t.fight('raidB', { name: 'Right of way', foes: early ? ['icebreaker', 'badge', 'icebreaker'] : ['icebreaker', 'badge'], who: 'UNIT7', text: early ? "I'm sorry. I missed one. I leaned, and it doesn't lean any more." : "I hit it with the crane! On purpose! It went straight!", music: 'octet' }); t.set('raidB'); t.pay(3); }
       await t.say(L.raidLine2);
       t.set('stern'); left();
     }, { when: () => !t.has('stern') });
@@ -455,4 +523,4 @@ const raid: PartDef = {
     await t.until(() => t.has('raiddone'));
   },
 };
-export const CH2: PartDef[] = [gate, stack, cust, meet, crane, ship, hold, raid];
+export const CH2: PartDef[] = [gate, stack, cust, d14, meet, crane, ship, hold, raid];

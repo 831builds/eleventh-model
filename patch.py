@@ -148,7 +148,7 @@ sub('try {\n  cT();', f'''/* What prologue.js uses. It loads after this file and
 var EM = (window.eleventh = {{
   three: {obj(T)},
   kit: {obj(K)},
-  tables: {{ robots: s9, foes: iS, body: BODY, songs: m9, moves: CBT.MOVES, lead: CBT.LEAD, tough: CBT.TOUGH, xp: CBT.XP, before: rw }},
+  tables: {{ robots: s9, foes: iS, body: BODY, songs: m9, moves: CBT.MOVES, lead: CBT.LEAD, tough: CBT.TOUGH, xp: CBT.XP, before: rw, words: CBT.WORDS }},
   dom: $, btn: gw, lend: CBT.lend, keepSquad: CBT.keep, quit: i5, walls: null, sim: {{ unit: lS, alive: uS, bot: fC }},
 }});
 try {{

@@ -5895,10 +5895,11 @@ var CBT = (() => {
           (u.wear = q.wear[u.robot].filter(knows)),
           (u.charge = 0),
           wears(u, `savings`) && s.compute++);
-      } else ((u.hp = u.max = Math.round(u.max * (1 + 0.35 * r) * (1 + GROW.hp * (u.boss ? 0.5 : 1) * ((set.fight?.tier ?? 1) - 1)))), (u.output *= (1 + 0.22 * r) * (1 + GROW.hit * ((set.fight?.tier ?? 1) - 1))), (u.strain = 0));
+      } else ((u.hp = u.max = Math.round(u.max * (1 + 0.35 * r) * (1 + GROW.hp * (u.boss ? 0.5 : 1) * ((set.fight?.tier ?? 1) - 1)))), (u.output *= (1 + 0.22 * r) * (1 + GROW.hit * (u.boss ? 0.55 : 1) * ((set.fight?.tier ?? 1) - 1))), (u.strain = 0));
     tune(s, iT.hard);
   }
-  const GROW = { hp: 0.045, hit: 0.12 };
+  const WORDS = {};
+  const GROW = { hp: 0.045, hit: 0.1 };
   const HARD = { easy: { name: `Easy`, us: 1.45, them: 0.68 }, medium: { name: `Medium`, us: 1, them: 1 }, hard: { name: `Hard`, us: 0.8, them: 1.35 } };
   // sets everybody's health to a difficulty, in the middle of a fight too. Whoever was half broken stays half broken.
   function tune(s, to) {
@@ -6050,7 +6051,7 @@ var CBT = (() => {
     pain(n, hp, ev) {
       return hp <= 0 && wears(n, `wind`) && !n.windUsed ? ((n.windUsed = !0), ev.push({ e: `wind`, id: n.id }), 1) : Math.max(0, hp);
     },
-    edge, guarded, cook, bot, tune, HARD, GROW,
+    edge, guarded, cook, bot, tune, HARD, GROW, WORDS,
   };
 })();
 function p5(e) {
@@ -8105,9 +8106,7 @@ var rw = {
     async speak(e) {
       (this.hud.talk(e),
         await this.clock.wait(0.2),
-        await new Promise((e) => {
-          this.skip = e;
-        }),
+        await (this.co ? Promise.race([new Promise((e) => (this.skip = e)), this.clock.wait(3.2)]) : new Promise((e) => (this.skip = e))),
         (this.skip = null),
         this.hud.talk(null),
         this.check());
@@ -8470,7 +8469,7 @@ var rw = {
         this.fx.burst(t.spot(`core`), `#ff4a3a`, 70, 9, 0.16, 1.2),
         (this.snd.intensity = this.level()),
         this.hud.say(`Phase ${this.shown}`),
-        await this.speak(iw[this.shown]),
+        await this.speak((CBT.WORDS[e.kind] ?? iw)[this.shown]),
         this.hud.say(null),
         this.everyone());
     }
@@ -10308,7 +10307,7 @@ function cT() {
 var EM = (window.eleventh = {
   three: { Group: ao, Mesh: lf, Vector2: U, Vector3: W, Color: q, MeshBasicMaterial: cd, MeshStandardMaterial: a_, PlaneGeometry: lg, PointLight: s0, DirectionalLight: u0, PerspectiveCamera: a0, FogExp2: mo, Scene: ho },
   kit: { rbox: Z, cyl: Q, ball: f7, ring: p7, cable: m7, glow: d7, PAINT: a7, STEEL: X, CHROME: o7, RUBBER: s7, CERAMIC: c7, PropBuilder: _7, Rig: e9, texture: h5, glowDot: e7, signCanvas: t7, towerCanvas: n7 },
-  tables: { robots: s9, foes: iS, body: BODY, songs: m9, moves: CBT.MOVES, lead: CBT.LEAD, tough: CBT.TOUGH, xp: CBT.XP, before: rw },
+  tables: { robots: s9, foes: iS, body: BODY, songs: m9, moves: CBT.MOVES, lead: CBT.LEAD, tough: CBT.TOUGH, xp: CBT.XP, before: rw, words: CBT.WORDS },
   dom: $, btn: gw, lend: CBT.lend, keepSquad: CBT.keep, quit: i5, walls: null, sim: { unit: lS, alive: uS, bot: fC },
 });
 try {

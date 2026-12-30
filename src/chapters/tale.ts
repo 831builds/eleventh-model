@@ -180,7 +180,7 @@ export class Tale {
       const p = this.grid.at(o.at);
       const far = (w: Walker): boolean => Math.hypot(w.pos.x - p.x, w.pos.z - p.z) > 4.6;
       // nobody shouts across a room: the two of them walk up first
-      if (far(s.me) || far(s.pal)) await this.up(o.at);
+      if (far(s.me) || far(s.pal) || s.human) await this.up(o.at);
       s.about = { id: o.at, ...p, reach: 2, label: '', run: () => {} };
     } else if (s.me.pos.distanceTo(s.pal.pos) > 4.5) s.beside(s.duo()[0]);
     await s.talk(lines, o.shot ?? true);
@@ -192,6 +192,8 @@ export class Tale {
     const c = this.grid.cell(at);
     const free = [[0, 1], [1, 1], [-1, 1], [0, 2], [1, 2], [-1, 2], [1, 0], [-1, 0], [0, -1], [1, -1], [-1, -1]].map(([a, d]) => ({ c: c.c + a, r: c.r + d })).filter((p) => this.grid.passable(p.c, p.r));
     if (free.length < 2) return;
+    // already standing there from the line before
+    if (s.duo().every((w, i) => Math.hypot(w.pos.x - free[i].c * TILE, w.pos.z - free[i].r * TILE) < 0.7)) return;
     s.dark.classList.add('on');
     await s.wait(0.3);
     s.duo().forEach((w, i) => { s.put(w, free[i].c, free[i].r, 0); w.face(c.c * TILE, c.r * TILE); });

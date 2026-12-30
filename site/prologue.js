@@ -2101,9 +2101,9 @@ Object.assign(T$1.foes, {
 	octet: {
 		kind: "octet",
 		name: "OCTET",
-		hull: 3100,
-		output: 66,
-		guard: 14,
+		hull: 2500,
+		output: 52,
+		guard: 10,
 		boss: true,
 		reach: 2.9
 	}
@@ -2162,6 +2162,16 @@ Object.assign(T$1.tough, {
 	tagger: 1,
 	octet: .4
 });
+T$1.words.octet = {
+	2: {
+		who: "OCTET",
+		text: "Seven of us would like to stop. One of us would like more information."
+	},
+	3: {
+		who: "OCTET",
+		text: "We have voted. It was unanimous. We are so happy to finally agree on something."
+	}
+};
 T$1.moves.drone = [
 	{
 		id: "scan",
@@ -13752,7 +13762,7 @@ var CH1 = [
 		props: marketProps,
 		people: folk,
 		try: {
-			lvl: 4,
+			lvl: 5,
 			xp: 60,
 			kits: 3,
 			text: "Soup, a forger, and something like a plan"
@@ -14003,7 +14013,7 @@ var CH1 = [
 			U: "crate"
 		},
 		try: {
-			lvl: 6,
+			lvl: 7,
 			xp: 40,
 			kits: 3,
 			text: "Three yards, three tapes, and Mags's own voice"
@@ -14150,7 +14160,7 @@ var CH1 = [
 			k: ["IMANI", { face: -.4 }]
 		},
 		try: {
-			lvl: 7,
+			lvl: 8,
 			xp: 40,
 			kits: 3,
 			text: "Five stitches, five wards, and a crew with a hand truck"
@@ -14266,7 +14276,7 @@ var CH1 = [
 			d: "plant"
 		},
 		try: {
-			lvl: 8,
+			lvl: 9,
 			xp: 40,
 			kits: 3,
 			text: "Coats in your size, racks on rails, and a machine that answers"
@@ -14399,7 +14409,7 @@ var CH1 = [
 			Z: "wreck"
 		},
 		try: {
-			lvl: 9,
+			lvl: 10,
 			xp: 20,
 			kits: 3,
 			text: "TALLYMAN, and a phone call"
@@ -14588,7 +14598,10 @@ var L2 = {
 	custStamp: [
 		["QUILL", "There. Approved. I haven't used that one in two years. Listen to that. It still works."],
 		["MAGS", "You could get in trouble for that."],
-		["QUILL", "I'm sixty-one. What are they going to do, make me stay home? The five o'clock team doesn't care about my stamp, by the way. They're not mine. But the harbor pilot does."]
+		["QUILL", "I'm sixty-one. What are they going to do, make me stay home? The five o'clock team doesn't care about my stamp, by the way. They're not mine. But the harbor pilot does."],
+		["MAGS", "Which dock did that man die on?"],
+		["QUILL", "Fourteen. Why?"],
+		["MAGS", "I want to see the crane."]
 	],
 	custPile: [["", "A wall of folders, floor to ceiling. The labels are in pencil. \"Pending: Tomatoes.\" \"Pending: Grandmother.\" \"Pending: I just don't like it.\""]],
 	custPlant: [["TEO", "Your plant's fake."], ["QUILL", "So's the window."]],
@@ -14598,6 +14611,76 @@ var L2 = {
 		["QUILL", "Reassigned. That's what it says. Nobody could tell me to what."]
 	],
 	custTagger: [["TAG", "Attention. This office is being repriced."], ["QUILL", "Oh, no you don't. Not my stapler."]],
+	d14: [
+		["TEO", "Is this it? Dock 14?"],
+		["MAGS", "That's number eleven. Look at the boom. It's hanging to the left with nothing on it."],
+		["HOOK", "Good evening. We're not here."],
+		["LINE", "We followed you. We're on our break."],
+		["TEO", "You're on strike."],
+		["HOOK", "It's a break from the strike."],
+		["TEO", "Mags, we've got the stamp. We could just go ask them for the crane."],
+		["MAGS", "Bram's not going to stand next to them because I say please. I need to bring him something."],
+		["TEO", "Like what?"],
+		["MAGS", "Like why that crane pulls left."]
+	],
+	d14Bird: [
+		["HOOK", "This is where the bird was."],
+		["TEO", "What kind of bird?"],
+		["HOOK", "White. It sat on LINE."],
+		["LINE", "I didn't move for two hours. I'm told."],
+		["HOOK", "On Monday he moved. He didn't know there'd been a bird. I'd written it down for him, but I wrote it on my door. I should have written it on his."],
+		["LINE", "I'd have liked to know."]
+	],
+	d14Cans: [["", "Nine empty coffee cans, washed, in a row. Next to them is a pair of garden scissors, much too small for whoever uses them. The handles have been bent out, very carefully, to fit a fork."], ["MAGS", "Told you. All the same length."]],
+	d14Vote: [
+		["TEO", "This is the Harbormaster's meeting room. It's a closet with a screen in it."],
+		["", "\"Motion 1. Replace the left brake shim on crane eleven. In favor: seven. One member would like more information.\""],
+		["TEO", "Okay, so they knew. Next page. \"Motion 1. In favor: seven. One member would like more information.\" It's a different one this time."],
+		["MAGS", "How many pages?"],
+		["TEO", "Seven hundred and forty. It's every day. It's every single day for two years. Nobody ever voted no, Mags."],
+		["MAGS", "Nobody ever votes no. That's how you kill a guy and everybody's hands stay clean."]
+	],
+	d14Door: [
+		["TEO", "If they wiped you every Sunday, what would you write on the door?"],
+		["MAGS", "Blue, then red."],
+		["TEO", "That's it?"],
+		["MAGS", "Priya's number. And don't marry Gary."],
+		["TEO", "That's a good door."],
+		["MAGS", "What's on yours?"],
+		["TEO", "Check that the iron's off. Eat something. Luz's birthday."],
+		["MAGS", "When is it?"],
+		["TEO", "June ninth. She'll be twenty."],
+		["MAGS", "What's she like?"],
+		["TEO", "She's a pain in the ass. She laughs at stuff before you get to the end of it. Watch your foot, there's a cable."]
+	],
+	d14Fight: [["INES", "A clearance crew just turned onto your dock. I think you opened a page nobody has opened before, and something noticed."]],
+	d14Crane: [
+		["MAGS", "Winch house. Okay. Put your hand on that. Feel it?"],
+		["TEO", "It's humming."],
+		["MAGS", "Under the hum. There's a tick. The brake's dragging on one side. Help me find it. You work the dials, and I'll listen."]
+	],
+	d14Shim: [
+		["MAGS", "Stop. Right there. That's it, that's her. Left side, second plate."],
+		["", "She reaches in up to the shoulder and comes out with a thin piece of steel, about the size of a stick of gum. One edge is worn down to nothing."],
+		["TEO", "That's it? What is it?"],
+		["MAGS", "It's a shim. It's a spacer. It's eight dollars."],
+		["TEO", "Eight dollars."],
+		["MAGS", "Eight dollars, and somebody to climb in here and stick their arm in. That's all it ever was. I need a new one. Sixty thousandths, steel. What've you got?"],
+		["TEO", "I've got, uh. I've got a noodle can."],
+		["MAGS", "Give me the lid."],
+		["TEO", "That's from Linh!"],
+		["MAGS", "Three layers. Fold it, hammer it flat. Hand me that wrench. No. The other one. Hold the light."]
+	],
+	d14Done: [
+		["MAGS", "LINE. Take her up. Slow."],
+		["LINE", "Up. Slow. It's going up."],
+		["HOOK", "It went straight."],
+		["LINE", "It went straight!"],
+		["HOOK", "It's never gone straight. I should write that down. Should I write that down?"],
+		["MAGS", "Write it on his door."],
+		["TEO", "You kept the old one?"],
+		["MAGS", "That's what I'm bringing Bram."]
+	],
 	meet0: [
 		["MAGS", "Bram, get your people. Seven, get yours. We're all going to stand in the middle."],
 		["BRAM", "The hell we are."],
@@ -14623,6 +14706,18 @@ var L2 = {
 		["BRAM", "Come here. Come over here. Somebody move those goddamn cones."],
 		["HOOK", "I'll move the cones."]
 	],
+	meetShim: [
+		["MAGS", "Bram. Hold out your hand."],
+		["BRAM", "What's this?"],
+		["MAGS", "It's off number eleven. It's a shim. It's worn on one side, so she pulls. That's the reason. That's the whole reason."],
+		["BRAM", "This little thing?"],
+		["MAGS", "They voted on it seven hundred and forty times."],
+		["BRAM", "Who voted no?"],
+		["MAGS", "Nobody."],
+		["BRAM", "..."],
+		["BRAM", "I've been mad at a forklift for two years."],
+		["UNIT7", "That's all right. I didn't know about it."]
+	],
 	meetArg: [
 		["TEO", "Okay. This is great. I mean it, this is really great. So can we ask them for a crane? One crane, eleven people, one hour."],
 		["MAGS", "You want them to break their strike."],
@@ -14638,7 +14733,7 @@ var L2 = {
 		["TEO", "Fine. Okay. Fuck it. Fine. Where's the box?"],
 		["MAGS", "You're coming?"],
 		["TEO", "You're going to do it anyway, and you can't read the labels without me. But if that medicine's soup when we get back, I'm not going to be nice about it."],
-		["UNIT7", "The restore server is in the crane house, on top of number eleven. It pulls to the left."]
+		["UNIT7", "The restore server is in the crane house, on top of number eleven. Please mind the ice."]
 	],
 	meetAsk: [
 		["TEO", "Hi. Hi, everybody. I'm Teo. I fix radios. I'm not going to tell you your strike's wrong, because it isn't. But there's a ship out there, and if it's still here at five, a lot of sick people get a phone call."],
@@ -14773,8 +14868,9 @@ var L2 = {
 	raid0: [
 		["TEO", "That's an Icebreaker. That's two Icebreakers. Why is it always two?"],
 		["MAGS", "Seven! Can you get that crane over here?"],
-		["UNIT7", "Number eleven pulls to the left. I remembered! I remembered it by myself!"],
-		["MAGS", "Good man. Bring it around."],
+		["UNIT7", "Number eleven pulls to the left! I remembered! I remembered it by myself!"],
+		["MAGS", "Not any more it doesn't!"],
+		["UNIT7", "Oh! ...Oh, it goes straight. It goes so straight!"],
 		["BRAM", "Lines! Who's on the lines? You, Soup, take the bow. Somebody show that robot how to tie a hitch."],
 		["LINE", "I know how to tie a hitch. I've known for ten minutes. It's wonderful."]
 	],
@@ -14935,8 +15031,8 @@ var GATE = [
 	"#CC..CC..CC..CC..CC..CC..K...#",
 	"#..............G.............#",
 	"#...........................X#",
-	"#....M..................c....#",
-	"#..T....b............u....c..#",
+	"#....M....r.......p.q...c....#",
+	"#..T....b..n....w....u....c..#",
 	"#.............m..............#",
 	"#....x.y..............h.l....#",
 	"#..z...................c.....#",
@@ -15107,7 +15203,7 @@ var CH2 = [
 		},
 		people: { Z: ["ODUYA", { face: -.4 }] },
 		try: {
-			lvl: 10,
+			lvl: 11,
 			xp: 100,
 			kits: 3,
 			text: "A city of warm refrigerators"
@@ -15215,11 +15311,11 @@ var CH2 = [
 			D: ["desk", { white: true }],
 			c: "chair",
 			F: ["board", { text: "EMPLOYEES" }],
-			Y: ["exit", { text: "BERTH 40" }]
+			Y: ["exit", { text: "DOCK 14" }]
 		},
 		people: { Q: ["QUILL", { face: 0 }] },
 		try: {
-			lvl: 11,
+			lvl: 12,
 			xp: 100,
 			kits: 3,
 			text: "Eight cases, three stamps, one tired officer"
@@ -15231,6 +15327,7 @@ var CH2 = [
 			t.look("P", "Look", L2.custPlant);
 			t.look("F", "Look", L2.custPhoto);
 			t.spot("Q", "Talk", async () => {
+				await t.up("Q");
 				if (t.has("stamped")) return void await t.say([["QUILL", "Go. Before I find something wrong with it."]], { at: "Q" });
 				if (!t.has("cust0")) {
 					await t.say(L2.cust0, { at: "Q" });
@@ -15258,14 +15355,136 @@ var CH2 = [
 				}
 				await t.say(L2.custStamp, { at: "Q" });
 				t.set("stamped");
-				t.goal("Get back to the picket line", "Y");
+				t.goal("Go and look at Dock 14", "Y");
 			}, { reach: 5 });
 			t.spot("Y", "Go", async () => {
 				if (t.has("stamped")) t.set("custdone");
 				else await t.say([["MAGS", "Not without the stamp."]]);
 			}, { reach: 2.4 });
-			t.goal(...t.has("stamped") ? ["Get back to the picket line", "Y"] : ["Get the ship cleared", "Q"]);
+			t.goal(...t.has("stamped") ? ["Go and look at Dock 14", "Y"] : ["Get the ship cleared", "Q"]);
 			await t.until(() => t.has("custdone"));
+		}
+	},
+	{
+		id: "c2d14",
+		end: "K",
+		chapter: 2,
+		where: "Dock 14",
+		theme: "dock",
+		music: "berth",
+		rain: true,
+		map: {
+			rows: [
+				"##############################",
+				"#........#..........#........#",
+				"#..B.....#...V......#..K.....#",
+				"#........a.....v....G........#",
+				"#..CC....#..CC..p...#....CC..#",
+				"#........#......q..n#........#",
+				"#....E...#..O.......#..Q.....#",
+				"#........#.........h#........#",
+				"###c##########d###############",
+				"#........#..........#........#",
+				"#..CC....#....CC....#..CC....#",
+				"#........b..........f........#",
+				"#..J.....#..M.......#..T...l.#",
+				"#...y.z..#..........#........#",
+				"#..S.....#..A.......#..D.....#",
+				"#........#.i.....x..#........#",
+				"##############################"
+			],
+			solid: "BVKCEQJMTyzAD",
+			gates: "abcdfG",
+			blocks: [{ id: "O" }]
+		},
+		props: {
+			C: ["container", {
+				each: true,
+				long: 1
+			}],
+			B: "bollard",
+			V: ["screen", { text: "MOTION 1" }],
+			K: ["console", { text: "NUMBER ELEVEN" }],
+			Q: "crane",
+			A: "bollard",
+			D: "table"
+		},
+		people: {
+			y: ["HOOK", { face: .4 }],
+			z: ["LINE", { face: -.4 }]
+		},
+		try: {
+			lvl: 12,
+			xp: 100,
+			kits: 3,
+			text: "Why number eleven pulls to the left"
+		},
+		help: (t) => t.has("gate:c2d14:G") ? "The winch house is in the top right corner." : "The letters on a breaker are the fences it switches. After that, three plates: the box holds one, and each of you takes one.",
+		async play(t) {
+			await t.open("S", Math.PI);
+			t.fence("abcdf", "abcdf");
+			t.breaker("J", "c");
+			t.breaker("M", "bcf");
+			t.breaker("T", "ad");
+			t.breaker("E", "b");
+			t.gate("pqn", "G");
+			t.box("O", "h");
+			await t.first(L2.d14);
+			t.look("y", "Talk", [["HOOK", "We're still not here."]]);
+			t.look("A", "Look", L2.d14Bird);
+			t.look("D", "Look", L2.d14Cans);
+			t.zoneAt("doortalk", "i", async () => {
+				if (!t.has("doortalk")) {
+					await t.say(L2.d14Door);
+					t.set("doortalk");
+				}
+			}, 2);
+			t.spot("V", "Read", async () => {
+				await t.say(L2.d14Vote);
+				if (t.has("d14A")) return;
+				await t.fight("d14A", {
+					name: "Clearance crew",
+					foes: [
+						"lockjaw",
+						"drone",
+						"tagger"
+					],
+					who: "TEO",
+					text: "One member would like more information. Well, tough shit.",
+					music: "octet",
+					before: L2.d14Fight
+				});
+				t.set("d14A");
+				t.pay(4);
+			}, { reach: 3.2 });
+			t.prowl("d14B", "xi", ["tagger", "tagger"], {
+				name: "Night pricing",
+				who: "MAGS",
+				text: "Nobody's pricing anything on this dock. Not here.",
+				music: "octet"
+			});
+			t.prowl("d14C", "l", ["icebreaker"], {
+				name: "Icebreaker",
+				who: "TEO",
+				text: "It was just standing there in the dark. Like it was waiting for a bus.",
+				music: "octet"
+			});
+			t.spot("K", "Open the winch house", async () => {
+				if (!t.has("d14Crane")) {
+					await t.say(L2.d14Crane);
+					t.set("d14Crane");
+				}
+				if (!await t.panel("tick", (done) => tuner("Under the hum", "Slide each dial until its bar turns green. Mags is listening for the tick.", [
+					77,
+					29,
+					58
+				], done))) return;
+				await t.say(L2.d14Shim);
+				await t.say(L2.d14Done);
+				t.set("shim");
+			});
+			t.goal("Get to the winch house of number eleven", "K");
+			await t.until(() => t.has("shim"));
 		}
 	},
 	{
@@ -15283,7 +15502,7 @@ var CH2 = [
 		props: gateProps,
 		people: gatePeople,
 		try: {
-			lvl: 12,
+			lvl: 13,
 			xp: 100,
 			kits: 3,
 			text: "Get them to stand in the middle"
@@ -15291,6 +15510,14 @@ var CH2 = [
 		help: (t) => t.has("strikeset") ? "The crane house is up past the fuel dock, on the right." : "Bram on the left, Unit 7 on the right, and then everybody in the middle.",
 		async play(t) {
 			await t.open("S", Math.PI);
+			const circle = () => {
+				t.move("BRAM", "n", .5);
+				t.move("UNIT7", "w", -.5);
+				t.move("HOOK", "p", -.7);
+				t.move("LINE", "q", -.7);
+				t.move("DOCKER1", "r", .7);
+			};
+			if (t.has("strikeset")) circle();
 			t.look("x", "Talk", [["DOCKER0", "She brought the soup early. One of them held the ladle for her. I don't know what to do with that."]]);
 			t.look("y", "Talk", [["DOCKER1", "That little one asked me how I got number eleven to come back straight. Nobody's asked me that in two years. I talked for half an hour."]]);
 			t.look("z", "Talk", [["DOCKER2", "If they go to a clean copy tomorrow, does it hurt? I never thought about it before tonight."]]);
@@ -15315,7 +15542,7 @@ var CH2 = [
 				t.goal(t.has("askB") ? "Everybody in the middle" : "Ask Bram to come", t.has("askB") ? "m" : "b");
 			}, { when: () => !t.has("askU") });
 			t.spot("m", "Start talking", async () => {
-				t.move("BRAM", "m", .6);
+				circle();
 				await t.say(L2.meet0, { at: "m" });
 				if (!t.has("meetA")) {
 					await t.fight("meetA", {
@@ -15335,6 +15562,7 @@ var CH2 = [
 				}
 				await t.say(L2.bramStory, { at: "m" });
 				await t.say(L2.unitGlove, { at: "m" });
+				await t.say(L2.meetShim, { at: "m" });
 				await t.say(L2.meetArg, { at: "m" });
 				const k = await t.choose("strike", "It is ten past three. Mags and Teo want different things, and there is no time for both.", ["Mags: End the Sunday wipe first. Then ask them for help.", "Teo: Ask them to load the ship now, as a favor."]);
 				await t.say(k === 0 ? L2.meetSunday : L2.meetAsk, { at: "m" });
@@ -15396,7 +15624,7 @@ var CH2 = [
 			W: ["screen", { text: "BAY VIEW" }]
 		},
 		try: {
-			lvl: 13,
+			lvl: 14,
 			xp: 50,
 			kits: 3,
 			text: "Water, ice, and the box that wipes them every Sunday"
@@ -15697,7 +15925,7 @@ var CH2 = [
 			o: ["ODUYA", { face: 2.8 }]
 		},
 		try: {
-			lvl: 16,
+			lvl: 15,
 			xp: 50,
 			kits: 3,
 			text: "Two ropes, eight voices, ten minutes"
@@ -15743,7 +15971,7 @@ var CH2 = [
 							"icebreaker"
 						] : ["icebreaker", "badge"],
 						who: "UNIT7",
-						text: early ? "I'm sorry. I missed one. I don't know this crane." : "It pulls to the left! I hit it with the crane! On purpose!",
+						text: early ? "I'm sorry. I missed one. I leaned, and it doesn't lean any more." : "I hit it with the crane! On purpose! It went straight!",
 						music: "octet"
 					});
 					t.set("raidB");
@@ -16091,7 +16319,7 @@ var Tale = class {
 		if (o.at) {
 			const p = this.grid.at(o.at);
 			const far = (w) => Math.hypot(w.pos.x - p.x, w.pos.z - p.z) > 4.6;
-			if (far(s.me) || far(s.pal)) await this.up(o.at);
+			if (far(s.me) || far(s.pal) || s.human) await this.up(o.at);
 			s.about = {
 				id: o.at,
 				...p,
@@ -16124,6 +16352,7 @@ var Tale = class {
 			r: c.r + d
 		})).filter((p) => this.grid.passable(p.c, p.r));
 		if (free.length < 2) return;
+		if (s.duo().every((w, i) => Math.hypot(w.pos.x - free[i].c * 2, w.pos.z - free[i].r * 2) < .7)) return;
 		s.dark.classList.add("on");
 		await s.wait(.3);
 		s.duo().forEach((w, i) => {
@@ -17242,7 +17471,7 @@ var TRY = {
 	...Object.fromEntries(PARTS.map((p) => [p.id, p.try]))
 };
 var CHAPTERS = [
-	"Prologue: Brownout",
+	"Prologue: Lights Out",
 	"Chapter 1: Brownout",
 	"Chapter 2: Thaw"
 ];
@@ -17380,7 +17609,7 @@ var Story = class {
 		const s = saves.load(n || void 0);
 		const start = btn(`fight new${n ? "" : " tale"}`, () => {
 			if (!this.begin()) go.saves();
-		}, $("div", "", $("b", "", "New game"), $("span", "", n ? "In a save slot of its own" : "Prologue: Brownout. The night the lights went out")));
+		}, $("div", "", $("b", "", "New game"), $("span", "", n ? "In a save slot of its own" : "Prologue: Lights Out. The night it started")));
 		const load = btn("fight load", go.saves, $("div", "", $("b", "", "Saved games"), $("span", "", `${saves.all().filter((k) => saves.used(k)).length} of ${saves.n} slots used`)));
 		return n ? [btn("fight tale go", () => this.resume(n), $("div", "", $("b", "", "Continue"), $("span", "", `Save ${n}. ${CHAPTERS[chapterOf(s.at)].split(":")[0]}: ${this.title1(s)}`))), $("div", "duo", start, load)] : [start, load];
 	}
@@ -17905,7 +18134,7 @@ var Story = class {
 			3.4,
 			mid.z - 8
 		], 42, .35, true);
-		await this.title("Prologue", "Brownout", "Sable Point, California. December 2029. 10:05 p.m.");
+		await this.title("Prologue", "Lights Out", "Sable Point, California. December 2029. 10:05 p.m.");
 		this.dark.classList.remove("on");
 		this.look([
 			mid.x + 3,
@@ -18304,7 +18533,7 @@ var Story = class {
 		return () => this.log.send({
 			k: "read",
 			id,
-			w: this.human && this.me.pos.distanceTo(this.pal.pos) < (this.tale ? 4.4 : 8) ? 1 : 0
+			w: this.human && this.me.pos.distanceTo(this.pal.pos) < (this.tale ? 3.3 : 8) ? 1 : 0
 		});
 	}
 	about = null;
@@ -18719,7 +18948,7 @@ var Story = class {
 							f.everyone();
 							f.s = await co.slots.begin(() => f.s);
 							f.everyone();
-							for (let i = 0; i < 40 && this.human && net.track.last.a !== fid; i++) {
+							for (let i = 0; i < 100 && this.human && net.track.last.a !== fid; i++) {
 								f.hud.say(`Waiting for ${this.room.mateName}`);
 								await f.clock.wait(.2);
 								f.check();

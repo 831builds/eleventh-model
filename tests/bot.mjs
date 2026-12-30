@@ -2,7 +2,7 @@
 export async function bot({ part, last, role = '', limit = 840 }) {
   const g = window.game, E = window.eleventh, S = E.story, sleep = (ms) => new Promise((r) => setTimeout(r, ms)), log = [];
   g.dev.draw = false;
-  E.app.prefs.hard = 'medium'; if (!role) E.lend(({ c1market: 3, c1low: 3, c1plan: 4, c1lot: 5, c1sub: 6, c1hosp: 7, c1cold: 8, c1dock: 9, c2gate: 10, c2stack: 10, c2cust: 11, c2meet: 12, c2crane: 13, c2ship: 14, c2hold: 15, c2raid: 16 })[part] ?? 9, 0);
+  E.app.prefs.hard = 'medium'; if (!role) E.lend(({ c1market: 3, c1low: 3, c1plan: 5, c1lot: 5, c1sub: 7, c1hosp: 8, c1cold: 9, c1dock: 10, c2gate: 10, c2stack: 11, c2cust: 12, c2d14: 12, c2meet: 13, c2crane: 14, c2ship: 14, c2hold: 15, c2raid: 15 })[part] ?? 9, 0);
   const $ = (q) => document.querySelector(q), tap = (el) => el?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, clientX: 420, clientY: 160 }));
   const save = () => (role ? S.save : JSON.parse(localStorage.getItem('eleventh.story')));
   const n = { walk: 0, fight: 0, words: 0, boxes: 0, fights: 0, panels: 0, pics: 0, lost: 0 }, used = new Map(), per = [];

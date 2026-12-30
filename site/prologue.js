@@ -15049,7 +15049,7 @@ var L2 = {
 		["HARBOR", "We'd like to do another one."],
 		["TEO", "Sure. Good for you. We've got to go, though."]
 	],
-	offGuard: [["INES", "Two badge units on the stairs, and something with them that I haven't seen before. I think the board just approved security."]],
+	offGuard: [["INES", "A badge unit on the stairs, and a Lockjaw right behind it. I think the board just approved security."]],
 	offOut: [
 		["MAGS", "That was good work."],
 		["TEO", "Say it again?"],
@@ -15973,11 +15973,7 @@ var CH2 = [
 				await t.say(L2.offWon);
 				await t.fight("offB", {
 					name: "Approved security",
-					foes: [
-						"badge",
-						"lockjaw",
-						"badge"
-					],
+					foes: ["badge", "lockjaw"],
 					who: "MAGS",
 					text: "First thing it ever got done, and it's this.",
 					music: "thaw",

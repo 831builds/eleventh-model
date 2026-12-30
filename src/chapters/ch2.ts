@@ -307,7 +307,7 @@ const office: PartDef = {
       const who = ['Chair', 'Treasurer', 'Safety', 'Legal', 'Weather', 'Morale', 'Minutes', 'The New One'];
       if (!(await t.panel('votes', (done) => votes([0, 2, 3, 6], who, done)))) return;
       await t.say(L.offWon);
-      await t.fight('offB', { name: 'Approved security', foes: ['badge', 'lockjaw', 'badge'], who: 'MAGS', text: "First thing it ever got done, and it's this.", music: 'thaw', before: L.offGuard });
+      await t.fight('offB', { name: 'Approved security', foes: ['badge', 'lockjaw'], who: 'MAGS', text: "First thing it ever got done, and it's this.", music: 'thaw', before: L.offGuard });
       t.pay(4);
       await t.say(L.offOut);
       t.set('power');

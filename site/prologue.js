@@ -13101,7 +13101,7 @@ var L1 = {
 		["MAGS", "Used to be."],
 		["ROSA", "Then you're late. Sit down, take a candle. I've only got the one chair out. Is it the elevator you've come for? There's people in it."],
 		["TEO", "How long have they been in there?"],
-		["ROSA", "Since the lights. I've been knocking back, so they know somebody's here. My hand's tired."]
+		["ROSA", "Since the lights went the second time. I've been knocking back, so they know somebody's here. My hand's tired."]
 	],
 	rosaCall: [
 		["", "The phone on the wall rings. Every other phone in the building is dead."],
@@ -13681,7 +13681,7 @@ function town(t) {
 	t.look("w", "Talk", () => t.has("soup") ? L1.memTown : [["TOWN0", "My wife's got the candles. She says it's romantic. It's the third time this week."]], { then: () => {
 		if (t.has("soup")) t.set("memtown");
 	} });
-	t.look("u", "Talk", [["TOWN4", "I was on the elevator when it went. Four hours last time. This time I took a book."]]);
+	t.look("u", "Talk", [["TOWN4", "The elevator in my building stuck last week. Four hours. I'm going home now, and this time I'm bringing a book."]]);
 	t.spot("i", "Talk", async () => {
 		if (t.has("soupdone")) return void await t.say([["LINH", "Eat. It's burned. It's perfect."]], { at: "i" });
 		if (!t.has("soup")) {

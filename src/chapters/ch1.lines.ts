@@ -455,7 +455,7 @@ export const L1: Record<string, readonly Line[]> = {
     ['MAGS', "Used to be."],
     ['ROSA', "Then you're late. Sit down, take a candle. I've only got the one chair out. Is it the elevator you've come for? There's people in it."],
     ['TEO', "How long have they been in there?"],
-    ['ROSA', "Since the lights. I've been knocking back, so they know somebody's here. My hand's tired."],
+    ['ROSA', "Since the lights went the second time. I've been knocking back, so they know somebody's here. My hand's tired."],
   ],
   rosaCall: [
     ['', "The phone on the wall rings. Every other phone in the building is dead."],

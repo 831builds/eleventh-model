@@ -35,7 +35,7 @@ function town(t: Tale): void {
   t.look('g', 'Talk', L.sock);
   t.look('f', 'Talk', () => (t.has('soup') && !t.has('memfish') ? L.memFish : L.fish), { then: () => { if (t.has('soup')) t.set('memfish'); } });
   t.look('w', 'Talk', () => (t.has('soup') ? L.memTown : [['TOWN0', "My wife's got the candles. She says it's romantic. It's the third time this week."]]), { then: () => { if (t.has('soup')) t.set('memtown'); } });
-  t.look('u', 'Talk', [['TOWN4', "I was on the elevator when it went. Four hours last time. This time I took a book."]]);
+  t.look('u', 'Talk', [['TOWN4', "The elevator in my building stuck last week. Four hours. I'm going home now, and this time I'm bringing a book."]]);
   // Linh and her father's soup
   t.spot('i', 'Talk', async () => {
     if (t.has('soupdone')) return void (await t.say([['LINH', "Eat. It's burned. It's perfect."]], { at: 'i' }));

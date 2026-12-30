@@ -131,13 +131,13 @@ class Body {
 const dim = (c: V, k: number): void => { c[0] *= k; c[1] *= k; c[2] *= k; };
 const toward = (c: V, t: V, k: number): void => { for (let i = 0; i < 3; i++) c[i] = mix(c[i], t[i], k); };
 
-interface Face { w: number; jaw: number; chin: number; nose: number; noseW: number; cheek: number; age: number; lip: number; lids: number; brow: number; skin: string; hair: string; iris: string; lipTone: V; stubble: number; arch: number; smile: number; smirk: number }
+interface Face { w: number; jaw: number; chin: number; nose: number; noseW: number; cheek: number; age: number; lip: number; lids: number; brow: number; skin: string; hair: string; iris: string; lipTone: V; stubble: number; arch: number; smile: number; smirk: number; beard?: number }
 
 /** The middle of the head, above the head joint. Everything on a face is measured from here. */
 const HY = 0.158;
 const HZ = 0.018;
 /** height, half width, front, (unused), back, squareness */
-const HEAD: Cut[] = [[-0.134, 0.034, 0.088, 0, 0.0, 2.1], [-0.118, 0.045, 0.095, 0, 0.012, 2.1], [-0.092, 0.0625, 0.096, 0, 0.036, 2.15], [-0.062, 0.0765, 0.0965, 0, 0.066, 2.2], [-0.03, 0.0845, 0.0985, 0, 0.095, 2.25], [0.005, 0.0885, 0.1005, 0, 0.11, 2.25], [0.045, 0.0915, 0.103, 0, 0.118, 2.25], [0.09, 0.0925, 0.103, 0, 0.12, 2.2], [0.137, 0.0925, 0.103, 0, 0.12, 2.2]];
+const HEAD: Cut[] = [[-0.134, 0.034, 0.091, 0, 0.0, 2.1], [-0.118, 0.045, 0.0965, 0, 0.012, 2.1], [-0.092, 0.0625, 0.0925, 0, 0.036, 2.15], [-0.062, 0.0765, 0.0945, 0, 0.066, 2.2], [-0.03, 0.0845, 0.0985, 0, 0.095, 2.25], [0.005, 0.0885, 0.1005, 0, 0.11, 2.25], [0.045, 0.0915, 0.103, 0, 0.118, 2.25], [0.09, 0.0925, 0.103, 0, 0.12, 2.2], [0.137, 0.0925, 0.103, 0, 0.12, 2.2]];
 const EYE = { x: 0.0335, y: 0.009, r: 0.0172 };
 /** Where the lips are: how much of a point is lip, how far it stands out, and how close it is to the line between them. */
 function lips(f: Face, x: number, m: number): { mask: number; out: number; line: number } {
@@ -149,7 +149,19 @@ function lips(f: Face, x: number, m: number): { mask: number; out: number; line:
   const v = m > mid ? (m - mid) / max(1e-5, top) : (mid - m) / max(1e-5, low);
   const mask = along > 0 ? ease(1.3, 0.72, v) * ease(0, 0.12, along) : 0;
   const swell = v < 1.25 ? sin(PI * clamp(v / 1.25) ** 0.72) : 0;
-  return { mask, out: along ** 0.45 * swell * (m > mid ? 0.0017 : 0.0029) * f.lip ** 0.5, line: exp(-(((m - mid) / 0.0013) ** 2)) * ease(1.06, 0.9, abs(u)) };
+  return { mask, out: along ** 0.45 * swell * (m > mid ? 0.0017 : 0.0021) * f.lip ** 0.5, line: exp(-(((m - mid) / 0.0013) ** 2)) * ease(1.06, 0.9, abs(u)) };
+}
+/** Where a short beard grows, 0 to 1: sideburn, jaw, chin and moustache, but not the lips. Uneven at the edge, like a real one. */
+function growth(f: Face, x: number, y: number, z: number): number {
+  if (!f.beard) return 0;
+  const ax = abs(x);
+  const rough = 0.0022 * sin(x * 410 + y * 230) + 0.0018 * sin(y * 510 - x * 170);
+  const line = mix(-0.068, -0.004, ease(0.034, 0.088, ax)) + rough;
+  const jaw = ease(line + 0.007, line - 0.011, y) * ease(-0.02, 0.016, z) * ease(-0.128, -0.112, y);
+  const m = y - f.smile * ax * ax * 5.5 - f.smirk * x * 0.075;
+  const gap = ease(1.12, 0.92, (x / 0.0335) ** 2 + ((m + 0.0695) / 0.0165) ** 2) * (1 - 0.8 * ease(0.009, 0.005, ax) * ease(-0.0795, -0.083, m));
+  const lip = ease(-0.0635, -0.0608, m) * ease(-0.0478, -0.0515, y + rough * 0.6) * ease(0.034, 0.027, ax) * ease(0.0005, 0.0035, ax);
+  return max(jaw * (1 - gap), lip) * f.beard;
 }
 function skull(f: Face, az: number, el: number): V {
   const v = sin(el);
@@ -185,13 +197,13 @@ function skull(f: Face, az: number, el: number): V {
     z -= front * 0.002 * max(0, 1 - ((ax - 0.0071 * f.noseW) / (0.0043 * f.noseW)) ** 2 - ((y + 0.0407) / 0.0024) ** 2);
     // mouth
     const m = y - f.smile * ax * ax * 5.5 - f.smirk * x * 0.075;
-    z += front * 0.0045 * bump(x, y, 0, -0.068, 0.036, 0.024);
+    z += front * 0.0012 * bump(x, y, 0, -0.068, 0.036, 0.024);
     const q = lips(f, x, m);
     z += front * (q.out - 0.0021 * q.line);
     // corners tuck in
     z -= front * 0.0026 * bump(ax, m, 0.028, -0.069, 0.004, 0.0042);
     z -= front * 0.0026 * bump(x, y, 0, -0.087, 0.02, 0.007);
-    z += front * 0.007 * f.chin * bump(x, y, 0, -0.108, 0.022, 0.014);
+    z += front * 0.0125 * f.chin ** 0.6 * bump(x, y, 0, -0.103, 0.024, 0.0125);
     // the fold from nose to mouth
     z -= front * 0.0021 * f.age * bump(ax - 0.026 - (-0.045 - y) * 0.42, y, 0, -0.053, 0.0035, 0.017);
     z += front * 0.0013 * f.age * bump(ax, y, 0.036, -0.016, 0.017, 0.007);
@@ -209,6 +221,8 @@ function skull(f: Face, az: number, el: number): V {
   x -= sgn(x) * front * 0.0045 * (f.cheek - 0.7) * bump(abs(x), y, 0.072, -0.07, 0.024, 0.024);
   // the corner of the jaw
   x += sgn(x) * 0.0042 * f.jaw * exp(-(((y + 0.072) / 0.02) ** 2) - ((z - 0.012) / 0.028) ** 2);
+  const g = growth(f, x, y < 0 ? y * 0.86 : y, z);
+  if (g) { const k = 1 + (g * 0.0021) / max(0.03, hypot(x, z)); x *= k; z *= k; }
   return [x, y + HY, z + HZ];
 }
 /** The skin above a spot on the face, so brows and creases can lie on it. */
@@ -298,8 +312,10 @@ function head(b: Body, f: Face, m: Mods): void {
     dim(c, 1 - (0.08 + 0.07 * f.age) * front * bump(ax, y, EYE.x - 0.002, -0.0185, 0.014, 0.0035));
     for (const h of [0.047, 0.056]) dim(c, 1 - 0.14 * f.age * front * bump(x, y - h - 0.002 * sin(x * 120), 0, 0, 0.035, 0.0016));
     dim(c, 1 - 0.38 * ease(-0.095, -0.14, y));
+    const g = growth(f, x, y, z);
+    if (g) { const n = 0.5 + 0.5 * sin(x * 310 + y * 170) * sin(y * 260 - x * 140); toward(c, [0.012 + 0.016 * n, 0.008 + 0.011 * n, 0.006 + 0.008 * n], clamp(g * 1.05) * 0.86); }
   });
-  b.put('head', loft([[-0.09, 0.066, 0.064, 0, -0.012], [-0.03, 0.054, 0.056, 0, -0.006], [0.04, 0.052, 0.056, 0, 0], [0.085, 0.055, 0.06, 0, 0.0]], { rows: 8, seg: 20, caps: false }), f.skin, SKIN).tint('head', (_x, y, _z, c) => dim(c, mix(0.5, 0.82, ease(0.07, -0.05, y))));
+  b.put('head', loft([[-0.09, 0.066, 0.064, 0, -0.012], [-0.03, 0.054, 0.056, 0, -0.006], [0.035, 0.052, 0.054, 0, 0.002], [0.075, 0.051, 0.048, 0, 0.01], [0.11, 0.042, 0.036, 0, 0.012]], { rows: 8, seg: 20, caps: false }), f.skin, SKIN).tint('head', (_x, y, _z, c) => dim(c, mix(0.5, 0.82, ease(0.07, -0.05, y))));
   for (const s of [-1, 1]) {
     // ears
     ear(b, f, s);
@@ -603,6 +619,20 @@ export const headset = (color: string, light: string): Top => (b) => {
   for (const s of [-1, 1]) b.put('head', cyl(0.036, 0.033, 0.026, 28, 0.007), color, PLASTIC, { x: s * 0.112, y: HY - 0.008, z: HZ - 0.012, rz: s * -PI / 2 }).put('head', ring(0.024, 0.0022, 26), light, glow(0.9), { x: s * 0.1255, y: HY - 0.008, z: HZ - 0.012, ry: PI / 2 }).put('head', ring(0.029, 0.0085, 26), '#17191c', LEATHER, { x: s * 0.099, y: HY - 0.008, z: HZ - 0.012, ry: PI / 2 });
   b.put('head', cable([[0.114, HY - 0.03, HZ], [0.105, HY - 0.068, HZ + 0.04], [0.07, HY - 0.082, HZ + 0.085], [0.036, HY - 0.078, HZ + 0.112]], 0.0032), color, PLASTIC).put('head', ball(0.0085, 12), '#17191c', RUBBER, { x: 0.034, y: HY - 0.078, z: HZ + 0.113 });
 };
+/** Mirrored glasses. `round` runs from 2, a circle, up to 4, almost a box. */
+export const glasses = (frame: string, mirror: string, w = 0.0275, h = 0.0215, round = 2.6): Top => (b, f) => {
+  const face = max(onFace(f, EYE.x, 0.031)[2], onFace(f, EYE.x, -0.02)[2]) + 0.0035;
+  const mid = 0.0345;
+  const at = (s: number, a: number, rho: number): V => { const e = 2 / round; const x = s * mid + sgn(cos(a)) * abs(cos(a)) ** e * w * rho; const y = 0.0065 + sgn(sin(a)) * abs(sin(a)) ** e * h * rho * (sin(a) < 0 ? 1.08 : 1); return [x, HY + y, face + 0.004 - x * x * 5.2 + 0.0028 * (1 - rho * rho) - (y - 0.0065) * 0.06]; };
+  for (const s of [-1, 1]) {
+    b.put('head', sheet(Array.from({ length: 9 }, (_, i) => Array.from({ length: 40 }, (_, j) => at(s, (-j / 40) * PI * 2, max(0.002, i / 8)))), true), mirror, [0.05, 0.95, 0.02, 0]);
+    b.put('head', strap(Array.from({ length: 41 }, (_, j) => at(s, (j / 40) * PI * 2, 1.01)), 0.0017, 0.0017, 72), frame, BARE);
+    const hinge = at(s, s > 0 ? 0.35 : PI - 0.35, 1.02);
+    b.put('head', cable([hinge, [s * (abs(hinge[0]) + 0.012), hinge[1] + 0.001, hinge[2] - 0.016], [s * 0.0935 * f.w, HY + 0.016, HZ + 0.03], [s * 0.0925 * f.w, HY + 0.014, HZ - 0.016]], 0.0018), frame, BARE);
+  }
+  const n = onFace(f, 0, 0.012);
+  b.put('head', cable([at(-1, 0.45, 1), [-0.004, HY + 0.0165, n[2] + 0.0022], [0.004, HY + 0.0165, n[2] + 0.0022], at(1, PI - 0.45, 1)], 0.0017), frame, BARE);
+};
 /** A band of glass across the eyes, lit from inside. */
 export const visor = (frame: string, light: string): Top => (b) => {
   const at: Place = { y: HY + 0.006, z: HZ + 0.002, ry: PI };
@@ -617,11 +647,11 @@ export function loftShirt(b: Body, color = '#44505a'): void {
   b.put('torso', loft(cuts, { rows: 40, seg: 40, bend: folds(0.02, 0.09, 0.005, 6) }), color, CLOTH).tint('torso', (x, y, _z, c) => dim(c, (1 - 0.3 * ease(0.08, 0.17, abs(x)) * ease(0.36, 0.2, y)) * mix(0.66, 1, ease(-0.12, 0.06, y)))).put('torso', ring(0.062, 0.011, 30), color, CLOTH, { y: 0.484, z: 0.001, rx: PI / 2 - 0.12 });
 }
 const COATM = '#a97a1f';
-export const mags = (): Rig => human({
+export const mags = (...more: Top[]): Rig => human({
   face: MAGS, frame: { hips: 0.9, arm: 0.275, fore: 0.255, sx: 0.186, thigh: 0.42, lx: 0.088, neck: 0.51 }, fat: 1.08,
   pants: '#2f3a49', cuff: 0.1, boots: ['#7a5232', '#1d1a18', '#c9b48a', 0.19], sleeve: { color: COATM, stuff: SHELL, fat: 1.08 }, gloves: { color: '#a9824f', tips: false },
   // the utility paid for the hand, back when it paid for things
-  mods: { handL: { shell: '#b8772a', frame: '#6d747e', light: '#ffb347' } }, dress: dressMags, top: [hardhat],
+  mods: { handL: { shell: '#b8772a', frame: '#6d747e', light: '#ffb347' } }, dress: dressMags, top: [hardhat, ...more],
 });
 function dressMags(b: Body, q: Frame): void {
   const COAT = COATM;
@@ -682,11 +712,11 @@ function hardhat(b: Body): void {
 
 /** Twenty-five, always a bit cold: a shell he found, open over the hoodie he sleeps in, and his whole shop on his back. */
 const COATT = '#1f6268';
-export const teo = (): Rig => human({
-  face: TEO, frame: { hips: 0.945, arm: 0.285, fore: 0.265, sx: 0.178, thigh: 0.445, lx: 0.08, neck: 0.515 }, fat: 1,
+export const teo = (beard = 0, ...more: Top[]): Rig => human({
+  face: { ...TEO, beard, stubble: beard ? 0 : TEO.stubble }, frame: { hips: 0.945, arm: 0.285, fore: 0.265, sx: 0.178, thigh: 0.445, lx: 0.08, neck: 0.515 }, fat: 1,
   pants: '#3b3a3c', cuff: 0.085, boots: ['#34373d', '#cfc8b8', '#e08a3c', 0.14], sleeve: { color: COATT, stuff: SHELL, fat: 0.98 }, gloves: { color: '#26282d', tips: true },
   // he fitted the eye himself, second-hand
-  mods: { eyeL: '#ffb347', temple: '#5fffe6' }, dress: dressTeo, top: [beanie],
+  mods: { eyeL: '#ffb347', temple: '#5fffe6' }, dress: dressTeo, top: [beanie, ...more],
 });
 function dressTeo(b: Body, q: Frame): void {
   const COAT = COATT;

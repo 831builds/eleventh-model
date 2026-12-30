@@ -3041,7 +3041,7 @@ var HEAD = [
 	[
 		-.134,
 		.034,
-		.088,
+		.091,
 		0,
 		0,
 		2.1
@@ -3049,7 +3049,7 @@ var HEAD = [
 	[
 		-.118,
 		.045,
-		.095,
+		.0965,
 		0,
 		.012,
 		2.1
@@ -3057,7 +3057,7 @@ var HEAD = [
 	[
 		-.092,
 		.0625,
-		.096,
+		.0925,
 		0,
 		.036,
 		2.15
@@ -3065,7 +3065,7 @@ var HEAD = [
 	[
 		-.062,
 		.0765,
-		.0965,
+		.0945,
 		0,
 		.066,
 		2.2
@@ -3128,9 +3128,21 @@ function lips(f, x, m) {
 	const swell = v < 1.25 ? sin$1(PI$1 * clamp(v / 1.25) ** .72) : 0;
 	return {
 		mask,
-		out: along ** .45 * swell * (m > mid ? .0017 : .0029) * f.lip ** .5,
+		out: along ** .45 * swell * (m > mid ? .0017 : .0021) * f.lip ** .5,
 		line: exp(-(((m - mid) / .0013) ** 2)) * ease(1.06, .9, abs(u))
 	};
+}
+/** Where a short beard grows, 0 to 1: sideburn, jaw, chin and moustache, but not the lips. Uneven at the edge, like a real one. */
+function growth(f, x, y, z) {
+	if (!f.beard) return 0;
+	const ax = abs(x);
+	const rough = .0022 * sin$1(x * 410 + y * 230) + .0018 * sin$1(y * 510 - x * 170);
+	const line = mix(-.068, -.004, ease(.034, .088, ax)) + rough;
+	const jaw = ease(line + .007, line - .011, y) * ease(-.02, .016, z) * ease(-.128, -.112, y);
+	const m = y - f.smile * ax * ax * 5.5 - f.smirk * x * .075;
+	const gap = ease(1.12, .92, (x / .0335) ** 2 + ((m + .0695) / .0165) ** 2) * (1 - .8 * ease(.009, .005, ax) * ease(-.0795, -.083, m));
+	const lip = ease(-.0635, -.0608, m) * ease(-.0478, -.0515, y + rough * .6) * ease(.034, .027, ax) * ease(5e-4, .0035, ax);
+	return max$1(jaw * (1 - gap), lip) * f.beard;
 }
 function skull(f, az, el) {
 	const v = sin$1(el);
@@ -3163,12 +3175,12 @@ function skull(f, az, el) {
 			z -= front * 9e-4 * exp(-(((wing - 1.7) / .55) ** 2)) * ease(.012, .018, ax) * ease(-.046, -.04, y);
 			z -= front * .002 * max$1(0, 1 - ((ax - .0071 * f.noseW) / (.0043 * f.noseW)) ** 2 - ((y + .0407) / .0024) ** 2);
 			const m = y - f.smile * ax * ax * 5.5 - f.smirk * x * .075;
-			z += front * .0045 * bump(x, y, 0, -.068, .036, .024);
+			z += front * .0012 * bump(x, y, 0, -.068, .036, .024);
 			const q = lips(f, x, m);
 			z += front * (q.out - .0021 * q.line);
 			z -= front * .0026 * bump(ax, m, .028, -.069, .004, .0042);
 			z -= front * .0026 * bump(x, y, 0, -.087, .02, .007);
-			z += front * .007 * f.chin * bump(x, y, 0, -.108, .022, .014);
+			z += front * .0125 * f.chin ** .6 * bump(x, y, 0, -.103, .024, .0125);
 			z -= front * .0021 * f.age * bump(ax - .026 - (-.045 - y) * .42, y, 0, -.053, .0035, .017);
 			z += front * .0013 * f.age * bump(ax, y, .036, -.016, .017, .007);
 			z += front * .0042 * f.brow * bump(ax, y, .02, .0285, .014, .0075);
@@ -3182,6 +3194,12 @@ function skull(f, az, el) {
 	}
 	x -= sgn(x) * front * .0045 * (f.cheek - .7) * bump(abs(x), y, .072, -.07, .024, .024);
 	x += sgn(x) * .0042 * f.jaw * exp(-(((y + .072) / .02) ** 2) - ((z - .012) / .028) ** 2);
+	const g = growth(f, x, y < 0 ? y * .86 : y, z);
+	if (g) {
+		const k = 1 + g * .0021 / max$1(.03, hypot(x, z));
+		x *= k;
+		z *= k;
+	}
 	return [
 		x,
 		y + HY,
@@ -3315,6 +3333,15 @@ function head(b, f, m) {
 		dim(c, 1 - (.08 + .07 * f.age) * front * bump(ax, y, EYE.x - .002, -.0185, .014, .0035));
 		for (const h of [.047, .056]) dim(c, 1 - .14 * f.age * front * bump(x, y - h - .002 * sin$1(x * 120), 0, 0, .035, .0016));
 		dim(c, 1 - .38 * ease(-.095, -.14, y));
+		const g = growth(f, x, y, z);
+		if (g) {
+			const n = .5 + .5 * sin$1(x * 310 + y * 170) * sin$1(y * 260 - x * 140);
+			toward(c, [
+				.012 + .016 * n,
+				.008 + .011 * n,
+				.006 + .008 * n
+			], clamp(g * 1.05) * .86);
+		}
 	});
 	b.put("head", loft([
 		[
@@ -3332,18 +3359,25 @@ function head(b, f, m) {
 			-.006
 		],
 		[
-			.04,
+			.035,
 			.052,
-			.056,
+			.054,
 			0,
-			0
+			.002
 		],
 		[
-			.085,
-			.055,
-			.06,
+			.075,
+			.051,
+			.048,
 			0,
-			0
+			.01
+		],
+		[
+			.11,
+			.042,
+			.036,
+			0,
+			.012
 		]
 	], {
 		rows: 8,
@@ -4642,7 +4676,7 @@ var TEO = {
 	smirk: .75
 };
 var COATM = "#a97a1f";
-var mags = () => human({
+var mags = (...more) => human({
 	face: MAGS,
 	frame: {
 		hips: .9,
@@ -4677,7 +4711,7 @@ var mags = () => human({
 		light: "#ffb347"
 	} },
 	dress: dressMags,
-	top: [hardhat]
+	top: [hardhat, ...more]
 });
 function dressMags(b, q) {
 	const COAT = COATM;
@@ -5431,8 +5465,12 @@ function hardhat(b) {
 }
 /** Twenty-five, always a bit cold: a shell he found, open over the hoodie he sleeps in, and his whole shop on his back. */
 var COATT = "#1f6268";
-var teo = () => human({
-	face: TEO,
+var teo = (beard = 0, ...more) => human({
+	face: {
+		...TEO,
+		beard,
+		stubble: beard ? 0 : TEO.stubble
+	},
 	frame: {
 		hips: .945,
 		arm: .285,
@@ -5465,7 +5503,7 @@ var teo = () => human({
 		temple: "#5fffe6"
 	},
 	dress: dressTeo,
-	top: [beanie]
+	top: [beanie, ...more]
 });
 function dressTeo(b, q) {
 	const COAT = COATT;

@@ -190,7 +190,7 @@ export class Tale {
   async up(at: string): Promise<void> {
     const { s } = this;
     const c = this.grid.cell(at);
-    const free = [[0, 1], [1, 1], [-1, 1], [1, 0], [-1, 0], [0, 2], [1, 2], [-1, 2], [0, -1], [1, -1], [-1, -1]].map(([a, d]) => ({ c: c.c + a, r: c.r + d })).filter((p) => this.grid.passable(p.c, p.r));
+    const free = [[0, 1], [1, 1], [-1, 1], [0, 2], [1, 2], [-1, 2], [1, 0], [-1, 0], [0, -1], [1, -1], [-1, -1]].map(([a, d]) => ({ c: c.c + a, r: c.r + d })).filter((p) => this.grid.passable(p.c, p.r));
     if (free.length < 2) return;
     s.dark.classList.add('on');
     await s.wait(0.3);
@@ -228,7 +228,7 @@ export class Tale {
 
   /* ---- fights ---- */
   async fight(id: string, b: Bout): Promise<void> {
-    const def: FightDef = { id, name: b.name, blurb: '', foes: b.foes, level: b.level ?? this.def.try.lvl, bpm: 120, music: b.music ?? 'brownout', place: b.place ?? { street: 'yard', tunnel: 'drain' }[this.def.theme as string] ?? this.def.theme };
+    const def: FightDef = { tier: b.level ?? this.def.try.lvl, id, name: b.name, blurb: '', foes: b.foes, level: b.level ?? this.def.try.lvl, bpm: 120, music: b.music ?? 'brownout', place: b.place ?? { street: 'yard', tunnel: 'drain' }[this.def.theme as string] ?? this.def.theme };
     E.tables.xp[id] ??= b.foes.reduce((n, k) => n + (XP[k] ?? 30), 0);
     await this.s.battle(def, b.who, b.text, b.before ?? []);
     const song = this.def.music;

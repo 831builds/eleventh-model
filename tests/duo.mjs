@@ -67,7 +67,7 @@ async function phone(name, seed = {}) {
 const tap = (p, t) => p.evaluate((t) => { const q = [...document.querySelectorAll('.panel button')].find((q) => new RegExp(t).test(q.textContent)); if (!q) throw new Error('no button ' + t + ' in ' + document.querySelector('.panel')?.innerText); q.click(); }, t);
 const until_ = async (what, f, sec = 60) => { const t = Date.now(); for (;;) { if (await f()) return; if (Date.now() - t > sec * 1000) { say('STUCK', what); for (const p of [A, B]) say(p.who, JSON.stringify(await p.evaluate(() => window.stat?.() ?? document.body.innerText.slice(0, 200)).catch(String))); throw new Error('stuck: ' + what); } await sleep(120); } };
 const shot = async (p, n) => { if (!extra.includes('shots')) return; await p.evaluate(() => { game.dev.draw = true; }); await sleep(700); await p.screenshot({ path: `/tmp/duo/${n}.png` }); await p.evaluate(() => { game.dev.draw = false; }); };
-const at = (p) => p.evaluate(() => eleventh.story.save.at + (eleventh.story.save.done && !eleventh.story.save.started ? '!' : ''));
+const at = (p) => p.evaluate(() => (/^c1/.test(eleventh.story.save.at) ? 'done!' : eleventh.story.save.at));
 const seed = from === 'yard' ? { 'eleventh.story': JSON.stringify({ who: 'teo', at: 'yard', kits: 2, seen: [], done: true, started: false }), 'eleventh.squad': JSON.stringify({ v: 1, xp: 5, lvl: 4 }) } : { 'eleventh.story': JSON.stringify({ who: 'mags', at: from, kits: 2, seen: [], started: true }) };
 const A = await phone('Dana', seed), B = await phone('Kit');
 let ok = false;

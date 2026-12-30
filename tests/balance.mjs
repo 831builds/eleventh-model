@@ -1,22 +1,23 @@
 // Plays whole fights by itself, fast, at three levels of skill. node tests/balance.mjs <fight,fight> [fights each] [hard,medium,easy] [level]
 import { boot } from './boot.mjs';
-const [names = 'first,pair,boltz', many = '4', hards = 'medium', lvl = '0'] = process.argv.slice(2);
+const [names = 'first,pair,boltz', many = '4', hards = 'medium', lvl = '0', skills = 'new,average,good'] = process.argv.slice(2);
 export const FIGHTS = { first: [['hound'], 1], pair: [['hound', 'hound'], 2], boltz: [['boltz'], 3], lockjaw: [['hound', 'lockjaw', 'hound'], 4], tallyman: [['tallyman'], 6] };
 const SKILL = { new: { ring: [0.1, 0.65], guard: [0.1, 0.5] }, average: { ring: [0.25, 0.85], guard: [0.3, 0.75] }, good: { ring: [0.5, 0.95], guard: [0.6, 0.92] } };
 const jobs = [];
-for (const h of hards.split(',')) for (const n of names.split(',')) for (const s of Object.keys(SKILL)) jobs.push({ h, n, s });
+for (const h of hards.split(',')) for (const n of names.split(',')) for (const s of skills.split(',')) jobs.push({ h, n, s });
 const rows = [];
 const work = async () => {
   const { p, errs, end } = await boot(640, 320, {}, 7);
   await p.evaluate(() => { game.dev.draw = false; });
   for (let j; (j = jobs.shift());) {
-    const [foes, level] = FIGHTS[j.n] ?? [j.n.split('+'), +lvl || 4];
-    const r = await p.evaluate(async ({ foes, level, many, hard, skill }) => {
+    // a chapter fight is written as its enemies and the level a squad has by then: badge+tagger+hound@7
+    const [foes, level, tier] = FIGHTS[j.n] ?? [j.n.split('@')[0].split('+'), +j.n.split('@')[1] || +lvl || 4, +j.n.split('@')[1] || 1];
+    const r = await p.evaluate(async ({ foes, level, tier, many, hard, skill }) => {
       const E = eleventh, wait = (ms) => new Promise((r) => setTimeout(r, ms)), all = [];
       const pick = ([a, b], [x, y, z]) => { const r = Math.random(); return r < a ? x : r < b ? y : z; };
       for (let i = 0; i < many; i++) {
         E.app.prefs.hard = hard; E.lend(level); E.app.begin(); E.walls = null;
-        E.app.fight({ id: 'pair', name: 'b', foes, blurb: '', bpm: 120, music: 'clock', place: 'yard', level: 1 }, { kits: 2, plain: true, teach: false, head: 'x', after: { who: 'MAGS', text: 'x' }, done: () => {} });
+        E.app.fight({ id: 'pair', name: 'b', foes, blurb: '', bpm: 120, music: 'clock', place: 'yard', level: 1, tier }, { kits: 2, plain: true, teach: false, head: 'x', after: { who: 'MAGS', text: 'x' }, done: () => {} });
         while (!game.fight || game.fight === window.lastF) await wait(20);
         const f = (window.lastF = game.fight); f.auto = () => pick(skill.ring, ['perfect', 'good', 'miss']);
         const t0 = f.t; let guard = 0;
@@ -32,7 +33,7 @@ const work = async () => {
       }
       const avg = (k) => all.reduce((a, r) => a + r[k], 0) / all.length;
       return { won: `${Math.round(avg('won') * 100)}%`, rounds: +avg('rounds').toFixed(1), 'health left': `${Math.round(avg('left') * 100)}%`, 'robots down': +avg('down').toFixed(1), minutes: +(avg('sec') / 60).toFixed(1) };
-    }, { foes, level, many: +many, hard: j.h, skill: SKILL[j.s] });
+    }, { foes, level, tier, many: +many, hard: j.h, skill: SKILL[j.s] });
     rows.push({ fight: j.n, difficulty: j.h, player: j.s, ...r });
   }
   if (errs.length) console.log(errs.slice(0, 2));

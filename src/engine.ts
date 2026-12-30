@@ -35,7 +35,7 @@ export interface Kit {
   signCanvas(s: SignSpec): HTMLCanvasElement;
   towerCanvas(seed: number): HTMLCanvasElement;
 }
-export interface FightDef { id: string; name: string; blurb: string; foes: string[]; level: number; bpm: number; music: string; place: string }
+export interface FightDef { /** How far along the story is: enemies grow with it. */ tier?: number; id: string; name: string; blurb: string; foes: string[]; level: number; bpm: number; music: string; place: string }
 export interface FightOpt { kits: number; plain?: boolean; teach: boolean; head: string; after: { who: string; text: string }; done: (won: boolean) => void; begin?: (f: any) => void; over?: (won: boolean) => void; again?: () => void }
 export interface App {
   clock: { now(): number; at(stamp: number): number; paused: boolean; wait(s: number): Promise<void>; abort(): void };

@@ -229,7 +229,10 @@ sub('  // end of a round\n  function round(f) {', '''  const HARD = { easy: { na
   // end of a round
   function round(f) {''')
 sub('(u.output *= 1 + 0.22 * r), (u.strain = 0));\n', '(u.output *= 1 + 0.22 * r), (u.strain = 0));\n    tune(s, iT.hard);\n')
-sub('    edge, guarded, cook, bot,\n', '    edge, guarded, cook, bot, tune, HARD,\n')
+# the story's enemies grow with the chapters. `tier` is the level a squad has by then; practice fights have none.
+sub('((u.hp = u.max = Math.round(u.max * (1 + 0.35 * r))), (u.output *= 1 + 0.22 * r)', '((u.hp = u.max = Math.round(u.max * (1 + 0.35 * r) * (1 + GROW.hp * (u.boss ? 0.5 : 1) * ((set.fight?.tier ?? 1) - 1)))), (u.output *= (1 + 0.22 * r) * (1 + GROW.hit * ((set.fight?.tier ?? 1) - 1)))')
+sub('  const HARD = { easy:', '  const GROW = { hp: 0.045, hit: 0.12 };\n  const HARD = { easy:')
+sub('    edge, guarded, cook, bot,\n', '    edge, guarded, cook, bot, tune, HARD, GROW,\n')
 sub('    cores: { jack: null, kettle: null, patch: null, dolly: null },', '    cores: { jack: null, kettle: null, patch: null, dolly: null },\n    hard: `medium`,')
 sub('          gw(``, h, `Settings`),\n', '''          hardKey(),
           gw(``, h, `Settings`),

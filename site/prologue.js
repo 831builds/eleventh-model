@@ -15069,7 +15069,7 @@ var CH2 = [
 				"#.n..e..........#...CC...CC....#",
 				"#..............h#..............#",
 				"#CC.CC..CC..CCCC#..s..t....W.k.#",
-				"#...............#......f.......#",
+				"#...............#...f..........#",
 				"#.x..........y..#######H########",
 				"#CC..CC...CC.CC.#..............#",
 				"#...........D...#.A............#",
@@ -15231,9 +15231,9 @@ var CH2 = [
 			t.look("P", "Look", L2.custPlant);
 			t.look("F", "Look", L2.custPhoto);
 			t.spot("Q", "Talk", async () => {
-				if (t.has("stamped")) return void await t.say([["QUILL", "Go. Before I find something wrong with it."]], { at: "D" });
+				if (t.has("stamped")) return void await t.say([["QUILL", "Go. Before I find something wrong with it."]], { at: "Q" });
 				if (!t.has("cust0")) {
-					await t.say(L2.cust0, { at: "D" });
+					await t.say(L2.cust0, { at: "Q" });
 					await t.fight("custA", {
 						name: "Repricing",
 						foes: [
@@ -15248,15 +15248,15 @@ var CH2 = [
 					});
 					t.set("cust0");
 					t.pay(3);
-					await t.say(L2.cust1, { at: "D" });
-				} else await t.say(L2.custWait, { at: "D" });
+					await t.say(L2.cust1, { at: "Q" });
+				} else await t.say(L2.custWait, { at: "Q" });
 				const fine = await t.panel("desk", (done) => desk(CASES, (i) => RULES[i], (marks) => done(marks.filter((m, i) => CASES[i].right.includes(m)).length >= 6)), { quit: false });
-				await t.say(fine ? L2.custGood : L2.custBad, { at: "D" });
+				await t.say(fine ? L2.custGood : L2.custBad, { at: "Q" });
 				if (fine) {
 					t.set("goodhand");
 					t.pay(4);
 				}
-				await t.say(L2.custStamp, { at: "D" });
+				await t.say(L2.custStamp, { at: "Q" });
 				t.set("stamped");
 				t.goal("Get back to the picket line", "Y");
 			}, { reach: 5 });
@@ -16111,11 +16111,11 @@ var Tale = class {
 			[0, 1],
 			[1, 1],
 			[-1, 1],
-			[1, 0],
-			[-1, 0],
 			[0, 2],
 			[1, 2],
 			[-1, 2],
+			[1, 0],
+			[-1, 0],
 			[0, -1],
 			[1, -1],
 			[-1, -1]
@@ -16183,6 +16183,7 @@ var Tale = class {
 	}
 	async fight(id, b) {
 		const def = {
+			tier: b.level ?? this.def.try.lvl,
 			id,
 			name: b.name,
 			blurb: "",

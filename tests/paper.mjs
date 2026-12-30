@@ -68,6 +68,9 @@ for (const def of PARTS.filter((p) => !only || only.startsWith('--') || p.id ===
     { // every plate has to be on this side of its gate, and there may be only one of each
       const l = [g.cell('S')], sn = new Set([l[0].r * 99 + l[0].c]); for (const a of l) for (const [x, y] of D) { const n = { c: a.c + x, r: a.r + y }, k = n.r * 99 + n.c; if (!sn.has(k) && g.step(a, n)) { sn.add(k); l.push(n); } }
       for (const p of ps) { const c = g.cell(p); if (!sn.has(c.r * 99 + c.c)) no(def.id, `plate ${p} is behind its own gate ${gate}`); if (rows.join('').split(p).length > 2) no(def.id, `there are two plates ${p}`); }
+      g.opened.add(gate); const G0 = g.cell(gate);
+      for (const p of ps) for (const id of Object.keys(got.boxes)) { const h = g.cell(id); Object.assign(g.block(id), g.cell(p)); if (!g.path(g.cell('S'), G0)) no(def.id, `a box on plate ${p} blocks its own gate ${gate}`); Object.assign(g.block(id), h); }
+      g.opened.delete(gate);
     }
     {
       let okBox = null;

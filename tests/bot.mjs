@@ -48,19 +48,21 @@ export async function bot({ part, last, role = '', limit = 840 }) {
   const boxes = async () => {
     const grp = plates()[0], q = S.area.grid; if (!grp) return false;
     const on = (id) => { const c = q.cell(id); return q.blocks.some((b) => b.c === c.c && b.r === c.r); };
-    if (grp.plates.length > 2 && !grp.plates.some(on)) {
+    if (grp.plates.filter(on).length < grp.plates.length - 2) {
       // push a box onto one of the plates, the shortest way
       let best = null;
+      const placed = (b) => grp.plates.some((id) => { const c = q.cell(id); return c.c === b.c && c.r === b.r; });
       for (const b0 of q.blocks) {
+        if (placed(b0)) continue;
         const s = copy(q), seen = new Set(), l = [{ b: { c: b0.c, r: b0.r }, me: S.cell(S.me), by: [] }];
         for (const a of l) {
           Object.assign(s.block(b0.id), a.b);
-          if (grp.plates.some((id) => { const c = q.cell(id); return c.c === a.b.c && c.r === a.b.r; })) { if (!best || a.by.length < best.by.length) best = { id: b0.id, by: a.by }; break; }
+          if (placed(a.b)) { if (!best || a.by.length < best.by.length) best = { id: b0.id, by: a.by }; break; }
           const cells = new Set(flood(s, a.me).map(K));
           for (const [x, y] of D) { const wh = { c: a.b.c + x, r: a.b.r + y }; if (!cells.has(K(wh))) continue; for (const k of [1, -1]) { Object.assign(s.block(b0.id), a.b); const m = s.shove(b0.id, wh, x * k, y * k); if (!m) continue; const nb = { c: s.block(b0.id).c, r: s.block(b0.id).r }, id = `${K(nb)}|${K(m)}`; if (!seen.has(id)) { seen.add(id); l.push({ b: nb, me: m, by: [...a.by, [wh, x * k, y * k]] }); } } }
         }
       }
-      if (!best) return false;
+      if (!best) { log.push(`no way to push a box onto ${grp.plates} from ${JSON.stringify(q.blocks)} me ${JSON.stringify(S.cell(S.me))}`); return false; }
       for (const [wh, dx, dy] of best.by) {
         const at = S.cell(S.me); if (at.c !== wh.c || at.r !== wh.r || !S.grab) { if (S.grab) { tap($('.use')); await sleep(80); } if (!(await go(wh))) return true; await sleep(80); if (S.handy() !== best.id) throw new Error('cannot take hold of the box'); if ($('.use').textContent !== 'Grab') log.push(`button says ${$('.use').textContent} at the box`); tap($('.use')); await sleep(200); }
         const b = q.block(best.id), was = `${b.c},${b.r}`; S.thumb = { id: -1, x: 0, y: 0, dx, dy }; for (let i = 0; i < 80 && `${b.c},${b.r}` === was; i++) await sleep(20); S.thumb = null; await sleep(450);
@@ -102,6 +104,7 @@ export async function bot({ part, last, role = '', limit = 840 }) {
         if (solve && role === 'mate') await sleep(100);
         else if (solve) { n.panels++; await sleep(400); await pic('puzzle'); solve.solve(); for (let i = 0; i < 100 && solve.isConnected; i++) await sleep(50); }
         else if (ch.length) { await pic('choice'); const buy = /You have \d+ batteries/.test($('.panel').textContent); { const k = ch[buy ? 1 : last ? ch.length - 1 : 0]; if (!k.classList.contains('main')) k.click(); } await sleep(200); }
+        else if (/dropped out/.test($('.panel').textContent)) { await sleep(200); still = performance.now(); }
         else { log.push(`panel: ${$('.panel').innerText.slice(0, 60)}`); $('.panel button')?.click(); await sleep(200); }
         continue;
       }
@@ -112,14 +115,15 @@ export async function bot({ part, last, role = '', limit = 840 }) {
       if (n.pics === 0) await pic('start');
       if (role === 'mate') { // stay close, unless a plate needs somebody
         const grp = plates()[0], gr = S.area.grid, cells0 = flood(gr, S.cell(S.me));
-        if (grp && grp.plates.some((id) => { const c = gr.cell(id); return gr.blocks.some((b) => b.c === c.c && b.r === c.r); }) && grp.plates.every((id) => gr.blocks.some((b) => b.c === gr.cell(id).c && b.r === gr.cell(id).r) || cells0.some((c) => K(c) === K(gr.cell(id))))) { await boxes(); continue; }
+        if (grp && grp.plates.filter((id) => { const c = gr.cell(id); return gr.blocks.some((b) => b.c === c.c && b.r === c.r); }).length >= grp.plates.length - 2 && grp.plates.every((id) => gr.blocks.some((b) => b.c === gr.cell(id).c && b.r === gr.cell(id).r) || cells0.some((c) => K(c) === K(gr.cell(id))))) { await boxes(); continue; }
         const f = S.cell(S.pal), to = cells0.filter((c) => Math.abs(c.c - f.c) + Math.abs(c.r - f.r) === 2)[0]; if (to && Math.hypot(S.me.pos.x - S.pal.pos.x, S.me.pos.z - S.pal.pos.z) > 5) await go(to); else await sleep(60); still = performance.now(); continue;
       }
       // everything else first, the way on last
       const cells = flood(S.area.grid, S.cell(S.me));
       const all = S.spots.filter((s) => !s.id.startsWith('back') && !t.wiring.has(s.id) && (s.when?.() ?? true));
       const side = all.filter((s) => s.id !== t.aim && (used.get(s.id) ?? 0) < 3 && reach(cells, s)).sort((a, b) => (used.get(a.id) ?? 0) - (used.get(b.id) ?? 0) || Math.hypot(a.x - S.me.pos.x, a.z - S.me.pos.z) - Math.hypot(b.x - S.me.pos.x, b.z - S.me.pos.z))[0];
-      const aim = all.find((s) => s.id === t.aim);
+      const aim = S.spots.find((s) => s.id === t.aim && (s.when?.() ?? true));
+      if (!side && !aim && S.area.grid.blocks.some((b) => b.id === t.aim) && (await boxes())) continue;
       const next = side ?? aim ?? all.find((s) => (used.get(s.id) ?? 0) < 8 && reach(cells, s));
       if (!next) { if (await boxes()) continue; throw new Error(`nothing left to do, aim ${t.aim}`); }
       if (reach(cells, next)) { used.set(next.id, (used.get(next.id) ?? 0) + 1); if (next === aim && used.get(next.id) > 12) throw new Error(`the goal ${next.id} does not go on`); await useAt(next); continue; }

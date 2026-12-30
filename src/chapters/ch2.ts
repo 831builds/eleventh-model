@@ -81,7 +81,7 @@ const stack: PartDef = {
       '#.n..e..........#...CC...CC....#',
       '#..............h#..............#',
       '#CC.CC..CC..CCCC#..s..t....W.k.#',
-      '#...............#......f.......#',
+      '#...............#...f..........#',
       '#.x..........y..#######H########',
       '#CC..CC...CC.CC.#..............#',
       '#...........D...#.A............#',
@@ -169,18 +169,18 @@ const cust: PartDef = {
     t.look('P', 'Look', L.custPlant);
     t.look('F', 'Look', L.custPhoto);
     t.spot('Q', 'Talk', async () => {
-      if (t.has('stamped')) return void (await t.say([['QUILL', "Go. Before I find something wrong with it."]], { at: 'D' }));
+      if (t.has('stamped')) return void (await t.say([['QUILL', "Go. Before I find something wrong with it."]], { at: 'Q' }));
       if (!t.has('cust0')) {
-        await t.say(L.cust0, { at: 'D' });
+        await t.say(L.cust0, { at: 'Q' });
         await t.fight('custA', { name: 'Repricing', foes: ['tagger', 'tagger', 'tagger'], who: 'TEO', text: "I got her stapler back.", music: 'octet', before: L.custTagger });
         t.set('cust0'); t.pay(3);
-        await t.say(L.cust1, { at: 'D' });
-      } else await t.say(L.custWait, { at: 'D' });
+        await t.say(L.cust1, { at: 'Q' });
+      } else await t.say(L.custWait, { at: 'Q' });
       // six out of eight is as good as she was, her first week
       const fine = await t.panel('desk', (done) => desk(CASES, (i) => RULES[i], (marks) => done(marks.filter((m, i) => CASES[i].right.includes(m)).length >= 6)), { quit: false });
-      await t.say(fine ? L.custGood : L.custBad, { at: 'D' });
+      await t.say(fine ? L.custGood : L.custBad, { at: 'Q' });
       if (fine) { t.set('goodhand'); t.pay(4); }
-      await t.say(L.custStamp, { at: 'D' });
+      await t.say(L.custStamp, { at: 'Q' });
       t.set('stamped');
       t.goal('Get back to the picket line', 'Y');
     }, { reach: 5 });

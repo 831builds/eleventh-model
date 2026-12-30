@@ -3575,7 +3575,7 @@ var Voice = class {
 // src/Room.ts
 var KEY = "eleventh.room";
 /** Goes up when two builds can no longer play together. */
-var BUILD = 2;
+var BUILD = 3;
 var NAME = {
 	mags: "Mags",
 	teo: "Teo"

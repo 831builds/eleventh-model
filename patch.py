@@ -131,6 +131,12 @@ sub('$(`h2`, ``, t.won ? `${e.name}: beaten`', '$(`h2`, ``, t.won ? (opt?.head ?
 exec(compile(pathlib.Path('patch_coop.py').read_text(), 'patch_coop.py', 'exec'))
 exec(compile(pathlib.Path('patch_menu.py').read_text(), 'patch_menu.py', 'exec'))
 
+# leaving the story asks first, and says how long ago the last checkpoint was
+sub('''              let n = o;
+              (e.resume(), t.sleep(!1), n?.stop(), m());''', '''              let n = o,
+                go = () => (e.resume(), t.sleep(!1), n?.stop(), m());
+              telling() ? EM.story.leaving(go) : go();''')
+
 # ---- the door between the two files
 T = dict(Group='ao', Mesh='lf', Vector2='U', Vector3='W', Color='q', MeshBasicMaterial='cd', MeshStandardMaterial='a_', PlaneGeometry='lg', PointLight='s0', DirectionalLight='u0', PerspectiveCamera='a0', FogExp2='mo', Scene='ho')
 K = dict(rbox='Z', cyl='Q', ball='f7', ring='p7', cable='m7', glow='d7', PAINT='a7', STEEL='X', CHROME='o7', RUBBER='s7', CERAMIC='c7', PropBuilder='_7', Rig='e9', texture='h5', glowDot='e7', signCanvas='t7', towerCanvas='n7')

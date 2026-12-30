@@ -4,8 +4,8 @@ import { $, btn, cable, CHROME, cyl, E, focus, glow, halo, PAINT, place, portrai
 import { TILE, type Cell } from './Grid';
 import { AFTER, L, type Line, type Who } from './lines';
 import { DRAIN, YARD } from './maps';
-import { mags, teo } from './heroes';
-import { boltz, LOOKS, person } from './people';
+import { closeUp, ines, mags, sal as salRig, teo } from './heroes';
+import { boltz } from './people';
 import { Coop } from './coop';
 import { LocalLog, RoomLog, type Ev, type Log, type Pos } from './net';
 import type { Room } from './Room';
@@ -250,7 +250,9 @@ export class Story {
     };
     this.useKey = key('use idle hide', () => this.use());
     this.sendKey = key('send hide', () => this.send());
-    this.root.append(this.goalBox, this.nudge, this.stick, this.sendKey, this.useKey, this.pauseKey, this.chat, this.dark);
+    this.root.append(this.goalBox, this.nudge, this.stick, this.sendKey, this.useKey, this.pauseKey, this.chat, this.dark, this.savedBox);
+    this.checkAt = Date.now();
+    this.passed = false;
     this.chat.classList.add('hide');
     app.ui.append(this.root);
     this.makeFaces();
@@ -293,10 +295,10 @@ export class Story {
   private makeFaces(): void {
     if (this.faces.size) return;
     const shot = (who: Who, r: Rig, d: number): void => { this.faces.set(who, portrait(r, d)); r.dispose(); };
-    shot('MAGS', mags(), 1.2);
-    shot('TEO', teo(), 1.2);
-    shot('INES', person(LOOKS.ines), 1.75);
-    shot('SAL', person(LOOKS.sal), 1.75);
+    shot('MAGS', closeUp(mags), 1.2);
+    shot('TEO', closeUp(teo), 1.2);
+    shot('INES', closeUp(ines), 1.2);
+    shot('SAL', closeUp(salRig), 1.25);
     shot('BOLTZ', boltz(), 3.1);
   }
 
@@ -325,7 +327,35 @@ export class Story {
     await this.acts();
   }
   /** On to the next part of the story, with a new list. */
+  /** When the story last saved your place, or when you came back to it. */
+  private checkAt = 0;
+  private passed = false;
+  private savedBox = $('div', 'saved hide', $('i'), $('div', '', $('b', '', 'Checkpoint saved'), $('span')));
+  /** A small word in the corner and two soft notes, low and slow so nobody takes them for a parry. */
+  private checkpoint(where: string): void {
+    this.checkAt = Date.now();
+    this.passed = true;
+    if (this.trying || this.noSlot) return;
+    const box = this.savedBox;
+    box.querySelector('span')!.textContent = where;
+    box.classList.remove('hide');
+    box.getAnimations().forEach((a) => a.cancel());
+    box.animate([{ opacity: 0, transform: 'translateX(24px)' }, { opacity: 1, transform: 'none', offset: 0.09 }, { opacity: 1, transform: 'none', offset: 0.86 }, { opacity: 0, transform: 'none' }], { duration: 3400, easing: 'ease-out' }).finished.then(() => box.classList.add('hide'), () => {});
+    const { snd } = E.app;
+    if (snd.ok()) for (const [f, at, v] of [[392, 0, 0.12], [523.25, 0.16, 0.13], [784, 0.16, 0.035]] as const) snd.tone(snd.sfx, f, snd.ctx.currentTime + at, 0.75, v, 'sine');
+  }
+  /** The main menu button asks first. */
+  leaving(go: () => void): void {
+    const min = Math.floor((Date.now() - this.checkAt) / 60000);
+    const ago = min < 1 ? 'less than a minute ago' : min === 1 ? '1 minute ago' : `${min} minutes ago`;
+    const text = this.trying ? 'Level select doesn\'t save anything, so you would start this part over.'
+      : this.shared ? `Your last checkpoint was ${ago}. The shared game is kept. To come back, open Two players and choose Go back in.`
+      : this.passed ? `Your last checkpoint was ${ago}: ${WHERE[this.save.at]}. You'll start again from there.`
+      : `You haven't passed a checkpoint since you started playing ${ago}. You'll start again from ${WHERE[this.save.at].replace(/^The/, 'the')}.`;
+    const p = this.panel($('h2', '', 'Are you sure?'), $('p', '', text), $('div', 'row', btn('main', () => p.remove(), 'Keep playing'), btn('', () => { p.remove(); go(); }, 'Main menu')));
+  }
   private async advance(at: At, first = false): Promise<void> {
+    if (!first) this.checkpoint(WHERE[at]);
     if (!this.shared) return void this.keep({ at });
     if (!first) this.keep({ at });
     this.log.close();
@@ -583,6 +613,7 @@ export class Story {
     const seen = this.save.seen.length;
     if (this.shared) void this.room.net!.mark(`end_${this.run}`).catch(() => {});
     this.keep({ done: true, started: false, at: 'yard' });
+    this.checkpoint('Prologue finished');
     await this.ask('The hospital has power', `You looked at ${Math.min(seen, 11)} of the 11 things to find along the way.`, ['Back to the menu']);
     E.app.menu();
   }
@@ -1039,7 +1070,7 @@ export class Story {
     at('W', (x, z) => {
       b.add(cyl(0.42, 0.36, 0.85, 18), '#6b3a26', STEEL, { x: x + 1.25, y: 0.43, z: z + 0.2 }).add(cyl(0.34, 0.34, 0.06, 16), '#ff7a2e', glow(3.2), { x: x + 1.25, y: 0.86, z: z + 0.2 }).add(rbox(1, 0.36, 0.8, 0.06), '#6a4a2c', PAINT, { x, y: 0.2, z });
       a.group.add(halo(4.4, '#8a4214', x + 1.25, 1.1, z + 0.4));
-      const sal = new Walker(person(LOOKS.sal));
+      const sal = new Walker(salRig());
       sal.sit = true;
       sal.place(x, 0.1, z + 0.12, 0.35);
       this.extras.push(sal);

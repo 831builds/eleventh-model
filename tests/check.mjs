@@ -1,0 +1,15 @@
+// the checkpoint pop-up and the question before the main menu
+import assert from 'node:assert/strict'; import { boot } from './boot.mjs';
+const { p, errs, end } = await boot(844, 390); const D = process.argv[2];
+await p.locator('.fight.tale').first().click(); await p.waitForTimeout(300); await p.locator('.pickers button').first().click(); await p.waitForTimeout(1500);
+const free = async () => { for (let i = 0; i < 200 && await p.evaluate(() => eleventh.story.busy || !eleventh.story.area); i++) { await p.evaluate(() => eleventh.story.next?.()); await p.waitForTimeout(40); } };
+await free(); await p.evaluate(() => eleventh.story.pauseKey.click()); await p.waitForTimeout(250); await p.evaluate(() => [...document.querySelectorAll('.panel button')].find((b) => b.textContent === 'Main menu').click()); await p.waitForTimeout(250);
+const one = await p.evaluate(() => [...document.querySelectorAll('.panel')].at(-1).innerText.replace(/\n+/g, ' | ')); console.log(one); assert.match(one, /Are you sure/); assert.match(one, /haven't passed a checkpoint/); await p.screenshot({ path: `${D}/sure.png` });
+await p.evaluate(() => [...document.querySelectorAll('.panel button')].find((b) => b.textContent === 'Keep playing').click()); assert(await p.evaluate(() => eleventh.story.on), 'still playing');
+await p.evaluate(() => [...document.querySelectorAll('.panel button')].find((b) => b.textContent === 'Keep going').click());
+await p.waitForTimeout(900); console.log('sound state', await p.evaluate(() => [eleventh.app.snd.ok(), eleventh.app.snd.ctx?.state])); const notes = await p.evaluate(() => { const s = eleventh.app.snd, n = []; const t = s.tone.bind(s); s.tone = (...a) => { n.push(Math.round(a[1])); return t(...a); }; window.notes = n; eleventh.story.checkpoint('The storm drain'); eleventh.story.checkAt -= 7 * 60000; return n; }); await p.waitForTimeout(700); await p.screenshot({ path: `${D}/saved.png` });
+assert(await p.evaluate(() => !document.querySelector('.saved').classList.contains('hide')), 'pop-up shows'); console.log('chime', notes); assert.deepEqual(notes, [392, 523, 784], 'three notes');
+await p.waitForTimeout(3200); assert(await p.evaluate(() => document.querySelector('.saved').classList.contains('hide')), 'pop-up goes');
+await p.evaluate(() => eleventh.story.pauseKey.click()); await p.waitForTimeout(200); await p.evaluate(() => [...document.querySelectorAll('.panel button')].find((b) => b.textContent === 'Main menu').click()); const two = await p.evaluate(() => [...document.querySelectorAll('.panel')].at(-1).innerText.replace(/\n+/g, ' | ')); console.log(two); assert.match(two, /7 minutes ago/);
+await p.evaluate(() => [...[...document.querySelectorAll('.panel')].at(-1).querySelectorAll('button')].find((b) => b.textContent === 'Main menu').click()); await p.waitForTimeout(400); assert(await p.evaluate(() => !!document.querySelector('.menu')), 'at the menu'); assert(!(await p.evaluate(() => eleventh.story.on)));
+console.log('checkpoint ok', errs); await end();

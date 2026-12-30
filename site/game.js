@@ -9503,8 +9503,9 @@ function cT() {
           gw(
             ``,
             () => {
-              let n = o;
-              (e.resume(), t.sleep(!1), n?.stop(), m());
+              let n = o,
+                go = () => (e.resume(), t.sleep(!1), n?.stop(), m());
+              telling() ? EM.story.leaving(go) : go();
             },
             telling() ? `Main menu` : `Leave fight`,
           ),

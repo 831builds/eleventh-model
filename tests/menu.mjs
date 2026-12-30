@@ -43,7 +43,7 @@ await pause(); await click('.panel button', 'Unstuck'); await click('.panel butt
 const after = await p.evaluate(() => JSON.stringify(Object.entries(localStorage).filter(([k]) => /story|squad|slot/.test(k)).sort())); assert.equal(after, before, 'level select left the saves alone');
 // keep it
 await pause(); await click('.panel button', 'Keep in a save slot'); console.log(await text('.panel .row')); assert.equal((await ls('eleventh.story.3')).at, 'gate'); assert.equal((await ls('eleventh.squad.3')).lvl, 1); assert.equal((await ls('eleventh.story.2')).at, 'yard');
-await click('.panel button', 'Main menu'); await click('button', 'Back'); console.log('home now:', await text('.side'));
+await click('.panel button', 'Main menu'); await click('.panel:last-child button', 'Main menu'); await click('button', 'Back'); console.log('home now:', await text('.side'));
 // the talk camera: everywhere two people can stand, both can be seen (checked against the real shapes)
 await click('.fight.go'); await free();
 const cam = async (where) => p.evaluate(() => {

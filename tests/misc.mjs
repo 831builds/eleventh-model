@@ -24,7 +24,7 @@ await p.waitForTimeout(1500);
 await p.evaluate(() => { for (const u of game.fight.s.units) if (u.side === 'squad') u.hp = 1; });
 for (let i = 0; i < 200 && !(await p.getByText('Try again').count()); i++) { await p.evaluate(() => { const f = game.fight; f.skip?.(); f.auto = () => 'miss'; const e = [...document.querySelectorAll('.act')][0]; e?.click(); }); await p.waitForTimeout(200); }
 await p.getByText('Try again').click(); await p.waitForTimeout(1200); console.log('retry foes', await p.evaluate(() => [game.fight.s.units.length, eleventh.app.stage.drainSet.visible, game.fight.s.kits]));
-await p.locator('.hud .pause').click(); await p.getByText('Main menu').click(); await p.waitForTimeout(500);
+await p.locator('.hud .pause').click(); await p.getByText('Main menu').click(); await p.locator('.panel').last().getByText('Main menu').click(); await p.waitForTimeout(500);
 console.log('menu', (await p.locator('.fight.tale').innerText()).replace('\n', ' | '), await p.evaluate(() => [eleventh.story.on, eleventh.app.stage.yardSet.visible]));
 await p.locator('.fight.tale').click(); await p.waitForTimeout(2200); console.log('back at', await pos());
 await p.evaluate(() => { game.dev.draw = true; }); await p.waitForTimeout(1200);

@@ -1,12 +1,13 @@
 import { E, drainSet, place } from './engine';
 import { boltz } from './people';
 import { Room } from './Room';
+import { SONGS } from './songs';
 import { Story } from './Story';
 
 const T = E.tables;
 /* BOLTZ joins the list of robots that can fight */
 T.robots.boltz = boltz;
-T.foes.boltz = { kind: 'boltz', name: 'BOLTZ', hull: 330, output: 34, guard: 6, reach: 2.3 };
+T.foes.boltz = { kind: 'boltz', name: 'BOLTZ', hull: 720, output: 42, guard: 6, reach: 2.3 };
 T.body.boltz = { r: 0.72, h: 2.1, w: 1, t: 2.8 };
 T.lead.boltz = 0.3;
 T.tough.boltz = 0.9;
@@ -18,16 +19,17 @@ T.moves.boltz = [
   { id: 'long', name: 'Trick question', make: () => [{ g: 5, fake: 1.05, p: 1.3 }], power: 1 },
 ];
 Object.assign(T.xp, { first: 45, pair: 70, boltz: 60 });
+Object.assign(T.songs, SONGS);
 T.songs.drain = { bpm: 84, chords: [[45, 57, 60, 64], [41, 53, 60, 67], [38, 57, 62, 65], [40, 55, 59, 64]] };
 
 (E as any).place = (n: 'yard' | 'drain') => {
   if (n === 'drain') drainSet();
   place(n);
 };
-/** The three robots come down from the van one after another. */
+/** The four robots come down from the van one after another. */
 (E as any).drop = (f: any) => {
   const t = f.t as number;
-  ['jack', 'kettle', 'patch'].forEach((id, i) => {
+  ['jack', 'kettle', 'patch', 'dolly'].forEach((id, i) => {
     const at = t + 0.55 + i * 0.28;
     f.a(id).hop.to(9, t - 1, 0.01).to(9, at - 0.36, 0.01).to(0, at, 0.36, (k: number) => k * k);
     f.clock.until(at).then(() => {

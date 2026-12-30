@@ -86,8 +86,9 @@ const out = await p.evaluate(async ({ at, who, fresh }) => {
       if (done) { log.push(document.querySelector('.box').innerText.replace(/\n+/g, ' | ')); await pic('result'); if (/Try/.test(done.textContent)) { err = 'lost'; break; } done.click(); await sleep(200); continue; }
       if (f.guardFor && f.sched && stage++ === 0) pic('guard');
       if (f.guardFor && f.sched) for (const x of f.sched) if (!x.sent && x.t - f.t < (x.k === 'wave' ? 0.2 : x.k === 'grab' ? 0.2 : 0.09)) { x.sent = 1; f.guardFor(x.k === 'wave' || x.k === 'grab' ? 'dodge' : 'parry', f.t); }
-      const a = [...document.querySelectorAll('.act')];
-      if (a.length) [3, 1, 0].map((i) => a[i]).find((x) => !x.classList.contains('off'))?.click();
+      const a = [...document.querySelectorAll('.act')], on = (e) => e && !e.classList.contains('off');
+      // attack, or open the skills and take one of them
+      if (a.length) { const sk = a.filter((e) => e.classList.contains('skill') && on(e)), open = a.find((e) => e.classList.contains('skills')), back = a.find((e) => e.classList.contains('back')); (back ? sk[Math.floor(Math.random() * sk.length)] ?? back : on(a[3]) ? a[3] : on(open) && !/None|Not enough/.test(open.textContent) && Math.random() < 0.6 ? open : a[0]).click(); }
     } else if (!doing && S.next) { const c = document.querySelector('.chat:not(.hide)')?.textContent ?? ''; if (c !== lastChat && /one right there|name tag|There.s two|I am BOLTZ|late every time|when I say pull|All forty-one|That hum|drug study|any time/.test(c)) { lastChat = c; await sleep(600); await pic('scene'); } press(view); await sleep(120); }
   }
   S.thumb = null;

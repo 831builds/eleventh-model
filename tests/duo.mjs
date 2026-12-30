@@ -26,8 +26,9 @@ function pilot() { // runs in the page: taps through text, chooses attacks, answ
       const done = [...document.querySelectorAll('.box button')].find((q) => /Go on|Try again/.test(q.textContent));
       if (done) { const t = document.querySelector('.box').innerText.replace(/\n+/g, ' | '); if (t !== last) { last = t; T.log.push(t.slice(0, 160)); } if (!T.stay) done.click(); return; }
       if (f.guardFor && f.sched) for (const x of f.sched) if (!x.sent && x.t - f.t < (x.k === 'wave' || x.k === 'grab' ? 0.2 : 0.09)) { x.sent = 1; if (T.guard !== false) f.guardFor(x.k === 'wave' || x.k === 'grab' ? 'dodge' : 'parry', f.t); }
-      const a = [...document.querySelectorAll('.act')];
-      if (a.length && f.choosing) [3, 1, 0].map((i) => a[i]).find((x) => !x.classList.contains('off'))?.click();
+      const a = [...document.querySelectorAll('.act')], on = (e) => e && !e.classList.contains('off');
+      // attack, or open the skills and take one of them
+      if (a.length && f.choosing) { const sk = a.filter((e) => e.classList.contains('skill') && on(e)), open = a.find((e) => e.classList.contains('skills')), back = a.find((e) => e.classList.contains('back')); (back ? sk[Math.floor(Math.random() * sk.length)] ?? back : on(a[3]) ? a[3] : on(open) && !/None|Not enough/.test(open.textContent) && Math.random() < 0.6 ? open : a[0]).click(); }
       return;
     }
     const c = document.querySelector('.chat:not(.hide)')?.textContent ?? '';

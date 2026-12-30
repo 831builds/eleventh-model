@@ -28,9 +28,9 @@ const TRY: Record<At, { lvl: number; xp: number; kits: number; text: string }> =
 const TINT: Record<Who, string> = { MAGS: '#ffb03a', TEO: '#49e2d0', INES: '#ff7fae', SAL: '#d8d6d0', BOLTZ: '#9dffc4', ELEVEN: '#dff6ff', '': '#9fb0cc' };
 const PITCH: Record<Who, number> = { MAGS: 220, TEO: 330, INES: 392, SAL: 165, BOLTZ: 523, ELEVEN: 440, '': 0 };
 const FIGHTS: Record<'first' | 'pair' | 'boltz', FightDef> = {
-  first: { id: 'first', name: 'Repo Hound', blurb: '', foes: ['hound'], level: 1, bpm: 120, music: 'clock', place: 'drain' },
-  pair: { id: 'pair', name: 'Two Repo Hounds', blurb: '', foes: ['hound', 'hound'], level: 1, bpm: 120, music: 'clock', place: 'drain' },
-  boltz: { id: 'boltz', name: 'BOLTZ', blurb: '', foes: ['boltz'], level: 1, bpm: 120, music: 'clock', place: 'drain' },
+  first: { id: 'first', name: 'Repo Hound', blurb: '', foes: ['hound'], level: 1, bpm: 118, music: 'drip', place: 'drain' },
+  pair: { id: 'pair', name: 'Two Repo Hounds', blurb: '', foes: ['hound', 'hound'], level: 1, bpm: 118, music: 'drip', place: 'drain' },
+  boltz: { id: 'boltz', name: 'BOLTZ', blurb: '', foes: ['boltz'], level: 1, bpm: 112, music: 'lecture', place: 'drain' },
 };
 const same = (a: Cell, b: Cell): boolean => a.c === b.c && a.r === b.r;
 

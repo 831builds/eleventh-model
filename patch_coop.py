@@ -80,7 +80,7 @@ rep('        }),\n        rang = ``;\n', '        });\n      rang = ``;\n')
 rep('await f.clock.until(h.t), f.check());', """await f.clock.until(h.t), f.check());
       if (co) {
         // my robots answer at once, on what I pressed. The damage is counted in the same order on both phones.
-        let slot = base + 2 + g * 3,
+        let slot = base + 2 + g * 4,
           own = new Map();
         rang = ``;
         h.to.forEach((t, i) => {

@@ -5,7 +5,7 @@ import type { Room } from './Room';
 interface Choice { unit: string; kind: string; target: string; h?: string; auto?: 1 }
 const hash = (s: any): string => {
   let h = 7;
-  for (const c of JSON.stringify([s.seed, s.round, s.compute, s.merge, s.kits, s.units.map((u: any) => [u.hp, u.acted, u.charge, u.strain])])) h = Math.imul(h ^ c.charCodeAt(0), 2654435761);
+  for (const c of JSON.stringify([s.seed, s.round, s.compute, s.merge, s.kits, s.units.map((u: any) => [u.hp, u.acted, u.charge, u.strain, u.hot, u.shield, Object.entries(u.status).sort()])])) h = Math.imul(h ^ c.charCodeAt(0), 2654435761);
   return (h >>> 0).toString(36);
 };
 const roll = (): number => Math.random();
@@ -29,11 +29,11 @@ export class Coop {
   /** The next free slots. Both phones count the same way. */
   take(k: number): number { const n = this.n; this.n += k; return n; }
 
-  /** Mags drives JACK, Teo drives PATCH, and KETTLE changes hands every round. */
+  /** Two robots each: Mags drives JACK and KETTLE, Teo drives PATCH and DOLLY. */
   owner(u: string): Seat {
     const mags = this.room.heroA === 'mags' ? 'a' : 'b';
     const teo = mags === 'a' ? 'b' : 'a';
-    return u === 'jack' ? mags : u === 'patch' ? teo : this.f.s.round % 2 ? mags : teo;
+    return u === 'jack' || u === 'kettle' ? mags : teo;
   }
   mine(u: string): boolean { return this.owner(u) === this.me; }
 

@@ -10,7 +10,7 @@ const r = await p.evaluate(async (n) => {
     if (document.querySelector('.box .stats')) break;
     if (document.querySelector('.talk:not(.hide)')) view.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })), f.skip?.();
     if (f.guardFor && f.sched) for (const x of f.sched) if (!x.sent && x.t - f.t < (x.k === 'wave' || x.k === 'grab' ? 0.2 : 0.09)) { x.sent = 1; f.guardFor(x.k === 'wave' || x.k === 'grab' ? 'dodge' : 'parry', f.t); }
-    const a = [...document.querySelectorAll('.act')]; if (a.length) [3, 1, 0].map((i) => a[i]).find((x) => !x.classList.contains('off'))?.click();
+    const a = [...document.querySelectorAll('.act')]; if (a.length) (a.find((e) => e.classList.contains('skill') && !e.classList.contains('off')) ?? (Math.random() < 0.5 && !a[1].classList.contains('off') ? a[1] : a[0])).click();
   }
   return [document.querySelector('.box')?.innerText.replace(/\n+/g, ' | '), eleventh.app.stage.yardSet.visible];
 }, n);

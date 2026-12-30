@@ -481,3 +481,61 @@ h3.sect:not(:first-child) {
   border-radius: 50%;
   box-shadow: inset 0 0 0 2.5px #070b14, inset 0 0 0 9px var(--gold);
 }
+/* ---- fights with four robots */
+.card {
+  width: clamp(72px, 12.2vw, 108px);
+  padding: 5px 7px 7px;
+}
+#app.turn .card {
+  width: clamp(72px, 12.2vh, 108px);
+}
+.card .on {
+  position: absolute;
+  left: 4px;
+  top: -9px;
+  display: flex;
+  gap: 2px;
+}
+.card .on .st {
+  font-size: 8.5px;
+  padding: 0 4px;
+  margin: 0;
+}
+.act.skill {
+  position: relative;
+  padding-right: 30px;
+}
+.act.skill span {
+  display: block;
+  font-size: 11.5px;
+  line-height: 1.1;
+}
+.act .cost {
+  position: absolute;
+  right: 7px;
+  top: 6px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: #14100a;
+  font: 700 13px/19px "Barlow Condensed", "Arial Narrow", sans-serif;
+  text-align: center;
+}
+.act.back {
+  background: #0b1220d9;
+}
+.tip.many {
+  display: none;
+}
+.st.k-hot { background: #ff7a2e; }
+.st.k-crk { background: #d8c3a0; }
+.st.k-mrk { background: #ffd84a; }
+.st.k-pin { background: #ff9a52; }
+.st.k-cnf { background: #c79bff; }
+.st.k-slo { background: #8fd0ff; }
+.st.k-shd { background: #7fd8ff; }
+.st.k-pow { background: #7dffb0; }
+.bots {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}

@@ -1,0 +1,107 @@
+/** The songs. A song is chords, a drum kit, and short patterns; the player in patch_music.py reads them. One letter is a
+ *  sixteenth note. Everything stays at 142 beats a minute or slower, so hits that land on the beat can always be parried.
+ *  Drums: k kick, s snare, c clap, h closed hat, o open hat, t low tom, m metal clank, d water drop, b bell, w wood, f foghorn.
+ *  bass and arp: a digit picks a note of the chord (0 is the bass note), an upper case A to D is the same note an octave up.
+ *  lead: [step, note, length], counted over four bars. */
+export interface Voice { wave: OscillatorType; cut: number; vol: number; len: number; oct?: number; wide?: number }
+export interface Part { drums: string[]; bass: string; arp?: string; lead?: [number, number, number][] }
+export interface Song { calm?: boolean; bpm: number; chords: number[][]; swing?: number; pad: { vol: number; cut: number; wave?: OscillatorType }; bass: Voice; arp: Voice; lead: Voice; parts: Part[] }
+
+const v = (wave: OscillatorType, cut: number, vol: number, len: number, more: Partial<Voice> = {}): Voice => ({ wave, cut, vol, len, ...more });
+
+export const SONGS: Record<string, Song> = {
+  /* Prologue: wet pipes, a tight and nervous beat in A minor */
+  drip: {
+    bpm: 118, chords: [[33, 57, 60, 64], [33, 57, 60, 65], [29, 57, 60, 65], [28, 56, 59, 64]],
+    pad: { vol: 0.02, cut: 600 }, bass: v('sawtooth', 420, 0.3, 1.5), arp: v('triangle', 2600, 0.075, 1.2, { oct: 12 }), lead: v('square', 1500, 0.07, 1, { wide: 1.004 }),
+    parts: [
+      { drums: ['k...k...k...k.k.', '....s.......s...', 'h.h.h.h.h.h.h.hh', '..d......d....d.'], bass: '0..0..0.0..0..A.', arp: '1.....2...3.....' },
+      { drums: ['k...k...k...k.k.', '....s.......s..s', 'hhh.hhh.hhh.hhhh', 'd.....d....d....'], bass: '0..0..0.0..0..A.', arp: '1..2..3.2..1..2.', lead: [[0, 76, 3], [6, 75, 2], [8, 76, 5], [22, 72, 4], [32, 77, 3], [38, 76, 2], [40, 77, 5], [48, 75, 4], [54, 71, 3], [58, 68, 5]] },
+      { drums: ['k.....k...k.....', '....s.......s...', '..h...h...h...h.', 'd..d..d..d..d..d'], bass: '0.....0...0.....', arp: '1.2.3.2.1.2.3.2.' },
+      { drums: ['k...k...k...k.k.', '....s..s....s.ss', 'hhhhhhhhhhhhhhhh', '...d......d.....'], bass: '0.00..0.0.00..A.', arp: '1232123212321232', lead: [[0, 81, 6], [8, 79, 4], [12, 76, 4], [16, 77, 8], [26, 76, 4], [32, 81, 6], [40, 84, 6], [48, 83, 6], [56, 80, 7]] },
+    ],
+  },
+  /* BOLTZ: an old computer giving a lecture. A little behind the beat, and very pleased with itself. */
+  lecture: {
+    bpm: 112, swing: 0.16, chords: [[38, 62, 65, 69], [43, 62, 67, 71], [36, 60, 64, 67], [33, 61, 64, 69]],
+    pad: { vol: 0.014, cut: 900, wave: 'square' }, bass: v('square', 500, 0.2, 1.1), arp: v('square', 3200, 0.05, 0.6, { oct: 12 }), lead: v('square', 2600, 0.075, 0.8),
+    parts: [
+      { drums: ['k.....k.k.....k.', '....w.......w...', 'h..hh..hh..hh..h'], bass: '0...0..A..0.0...', arp: '1.2.3...1.2.3...' },
+      { drums: ['k.....k.k.....k.', '....w..w....w.w.', 'h..hh..hh..hh..h', '..............b.'], bass: '0...0..A..0.0...', arp: '1.2.3...1.2.3...', lead: [[0, 74, 1], [2, 77, 1], [4, 81, 2], [8, 80, 1], [10, 81, 3], [16, 79, 1], [18, 83, 1], [20, 86, 2], [28, 83, 2], [32, 76, 1], [34, 79, 1], [36, 84, 2], [40, 83, 1], [42, 84, 3], [48, 85, 2], [52, 81, 2], [56, 76, 2], [60, 73, 3]] },
+      { drums: ['k...k...k...k...', 'w.w.w.w.w.w.w.w.', '....c.......c...'], bass: '0.A.0.A.0.A.0.A.', arp: '3.2.1.2.3.2.1.2.' },
+      { drums: ['k..kk..kk..kk..k', '....c..w....c.ww', 'hhhhhhhhhhhhhhhh', 'b.......b.......'], bass: '0.A.0.A.0.A.0.A.', arp: '1231231231231231', lead: [[0, 86, 2], [4, 81, 2], [8, 77, 2], [12, 81, 2], [16, 86, 4], [24, 83, 4], [32, 88, 2], [36, 84, 2], [40, 79, 2], [44, 84, 2], [48, 85, 4], [56, 88, 6]] },
+    ],
+  },
+  /* Chapter 1, exploring: power hum, rain, distant trains */
+  sable: {
+    calm: true, bpm: 84, chords: [[33, 57, 60, 64], [29, 53, 60, 64], [26, 57, 62, 65], [28, 55, 59, 64]],
+    pad: { vol: 0.042, cut: 520 }, bass: v('triangle', 300, 0.24, 12), arp: v('sine', 1800, 0.06, 3, { oct: 12 }), lead: v('triangle', 1500, 0.07, 1),
+    parts: [
+      { drums: ['................'], bass: '0...............', arp: '1.......3.......' },
+      { drums: ['............d...'], bass: '0.........0.....', arp: '1.....2...3.....', lead: [[0, 69, 6], [8, 72, 6], [16, 72, 12], [32, 74, 6], [40, 77, 6], [48, 67, 14]] },
+    ],
+  },
+  /* The Night Market: loose, warm, nearly cheerful */
+  market: {
+    bpm: 98, swing: 0.2, chords: [[36, 60, 64, 67], [33, 60, 64, 69], [41, 60, 65, 69], [43, 59, 62, 67]],
+    pad: { vol: 0.022, cut: 800 }, bass: v('triangle', 700, 0.34, 1.8), arp: v('triangle', 2400, 0.075, 0.9, { oct: 0 }), lead: v('triangle', 3000, 0.1, 1),
+    parts: [
+      { drums: ['k.....k...k.....', '....w.......w..w', 'h.hhh.hhh.hhh.hh'], bass: '0..0..A...0.2...', arp: '..1.2.3...1.3.2.' },
+      { drums: ['k.....k...k.....', '....c.......c..w', 'h.hhh.hhh.hhh.hh', '......b.........'], bass: '0..0..A...0.2...', arp: '..1.2.3...1.3.2.', lead: [[0, 76, 2], [3, 79, 2], [6, 84, 4], [12, 81, 3], [16, 79, 2], [19, 76, 2], [22, 72, 6], [32, 77, 2], [35, 81, 2], [38, 84, 4], [44, 86, 3], [48, 83, 3], [54, 79, 3], [58, 74, 5]] },
+      { drums: ['k...k...k...k...', '..w...w...w...w.', '....c.......c...'], bass: '0.2.A.2.0.2.A.2.', arp: '1.3.2.3.1.3.2.3.', lead: [[8, 72, 2], [11, 74, 2], [14, 76, 6], [40, 77, 2], [43, 76, 2], [46, 74, 6]] },
+    ],
+  },
+  /* Chapter 1 fights: heavy bass, and the hum of the wires playing the tune */
+  brownout: {
+    bpm: 124, chords: [[33, 57, 60, 64], [31, 55, 59, 62], [29, 53, 57, 60], [28, 56, 59, 62]],
+    pad: { vol: 0.024, cut: 700 }, bass: v('sawtooth', 380, 0.36, 1.1, { wide: 1.007 }), arp: v('sawtooth', 1700, 0.05, 0.9, { oct: 12 }), lead: v('sawtooth', 2300, 0.085, 1, { wide: 1.006 }),
+    parts: [
+      { drums: ['k...k...k...k...', '....s.......s...', '..o...o...o...o.', 'h.h.h.h.h.h.h.h.'], bass: '0.00.0.00.00.0A0', arp: '1...2...3...2...' },
+      { drums: ['k...k...k...k..k', '....s.......s...', '..o...o...o...o.', 'hhhhhhhhhhhhhhhh'], bass: '0.00.0.00.00.0A0', arp: '1.2.3.2.1.2.3.2.', lead: [[0, 69, 6], [6, 72, 2], [8, 76, 8], [16, 74, 6], [22, 71, 2], [24, 67, 8], [32, 69, 6], [38, 72, 2], [40, 77, 8], [48, 76, 6], [54, 74, 2], [56, 68, 8]] },
+      { drums: ['k.....k.....k...', '....t..t....t.tt', 'h...h...h...h...'], bass: '0.....0.....0...', arp: '1.1.2.2.3.3.2.2.' },
+      { drums: ['k.k.k...k.k.k.k.', '....s..s....s...', '..o...o...o...o.', 'hhhhhhhhhhhhhhhh'], bass: '00A000A000A000A0', arp: '1212323212123232', lead: [[0, 81, 4], [4, 79, 4], [8, 76, 8], [16, 79, 4], [20, 78, 4], [24, 74, 8], [32, 81, 4], [36, 84, 4], [40, 81, 8], [48, 80, 8], [56, 83, 8]] },
+    ],
+  },
+  /* TALLYMAN: a stamping machine. Four hard hits, over and over, and the bill keeps growing. */
+  stamp: {
+    bpm: 128, chords: [[28, 52, 55, 59], [28, 52, 57, 60], [29, 53, 57, 60], [27, 51, 54, 59]],
+    pad: { vol: 0.022, cut: 560 }, bass: v('square', 340, 0.32, 0.8), arp: v('square', 1500, 0.045, 0.5, { oct: 24 }), lead: v('sawtooth', 2000, 0.09, 1, { wide: 1.008 }),
+    parts: [
+      { drums: ['k...k...k...k...', 'm...m...m...m...', '........s.......'], bass: '0...0...0...0.00', arp: '1.1.1.1.1.1.1.1.' },
+      { drums: ['k...k...k...k...', 'm...m...m...m.mm', '....s.......s...', 'h.h.h.h.h.h.h.h.'], bass: '0.0.0.0.0.0.0.00', arp: '1.2.1.2.1.3.1.3.', lead: [[0, 64, 4], [4, 64, 4], [8, 67, 4], [12, 64, 4], [16, 69, 4], [20, 69, 4], [24, 72, 8], [32, 65, 4], [36, 65, 4], [40, 69, 4], [44, 65, 4], [48, 66, 8], [56, 63, 8]] },
+      { drums: ['k.kkk.kkk.kkk.kk', 'm...m...m...m...', '....s.......s...'], bass: '000.000.000.000.', arp: '1231231231231231' },
+      { drums: ['k.k.k.k.k.k.k.k.', 'mm..mm..mm..mm..', '....s..s....s.ss', 'hhhhhhhhhhhhhhhh'], bass: '0A0A0A0A0A0A0A0A', arp: '1323132313231323', lead: [[0, 76, 4], [4, 76, 4], [8, 79, 4], [12, 76, 4], [16, 81, 4], [20, 81, 4], [24, 84, 8], [32, 77, 4], [36, 77, 4], [40, 81, 4], [44, 77, 4], [48, 78, 4], [52, 75, 4], [56, 71, 8]] },
+    ],
+  },
+  /* Chapter 2, exploring: ice fog on the docks */
+  berth: {
+    calm: true, bpm: 76, chords: [[26, 57, 62, 65], [34, 58, 62, 65], [31, 55, 58, 62], [33, 57, 61, 64]],
+    pad: { vol: 0.045, cut: 480 }, bass: v('triangle', 260, 0.24, 14), arp: v('sine', 3000, 0.07, 4, { oct: 24 }), lead: v('sine', 2400, 0.08, 1),
+    parts: [
+      { drums: ['f...............'], bass: '0...............', arp: '....3.......2...' },
+      { drums: ['................', '........m.......'], bass: '0.......0.......', arp: '1.......2...3...', lead: [[4, 77, 8], [16, 74, 10], [36, 79, 8], [48, 76, 12]] },
+    ],
+  },
+  /* Chapter 2 fights: clanking chains, a foghorn for a bass, bells of ice */
+  thaw: {
+    bpm: 116, chords: [[26, 57, 62, 65], [26, 58, 62, 67], [34, 58, 62, 65], [33, 57, 61, 64]],
+    pad: { vol: 0.026, cut: 620 }, bass: v('sawtooth', 300, 0.38, 2.4), arp: v('sine', 5200, 0.085, 1.6, { oct: 24 }), lead: v('triangle', 3200, 0.13, 1),
+    parts: [
+      { drums: ['k.....k.k.......', 'm.......m..m....', '....s.......s...', 'f...............'], bass: '0.....0.0...0...', arp: '1...3...2...3...' },
+      { drums: ['k.....k.k.....k.', 'm..m..m.m..m..m.', '....s.......s...', 'h.h.h.h.h.h.h.h.'], bass: '0.....0.0...0.A.', arp: '1.3.2.3.1.3.2.3.', lead: [[0, 74, 6], [8, 77, 4], [12, 81, 10], [24, 79, 6], [32, 77, 6], [40, 74, 4], [44, 70, 10], [56, 73, 8]] },
+      { drums: ['t..t..t.t..t..t.', 'm...............', 'f...............'], bass: '0...............', arp: '3.2.1.2.3.2.1.2.' },
+      { drums: ['k..k..k.k..k..k.', 'm.m.m.m.m.m.m.m.', '....s.......s.s.', 'hhhhhhhhhhhhhhhh'], bass: '0..0..0.0..0..A.', arp: '1323132313231323', lead: [[0, 86, 4], [6, 81, 4], [12, 77, 4], [16, 79, 8], [26, 82, 4], [32, 86, 4], [38, 82, 4], [44, 77, 4], [48, 85, 8], [58, 81, 6]] },
+    ],
+  },
+  /* OCTET: eight voices that come in one at a time */
+  octet: {
+    bpm: 132, chords: [[26, 62, 65, 69], [24, 60, 64, 67], [34, 58, 62, 65], [33, 57, 61, 64], [31, 58, 62, 67], [29, 57, 60, 65], [28, 55, 58, 64], [33, 57, 61, 67]],
+    pad: { vol: 0.02, cut: 800 }, bass: v('square', 420, 0.27, 0.9), arp: v('sawtooth', 2600, 0.045, 0.6, { oct: 12 }), lead: v('square', 2800, 0.075, 1, { wide: 1.005 }),
+    parts: [
+      { drums: ['k...k...k...k...'], bass: '0...............' },
+      { drums: ['k...k...k...k...', '..h...h...h...h.'], bass: '0...0...0...0...', arp: '1...............' },
+      { drums: ['k...k...k...k...', '..h...h...h...h.', '....c.......c...'], bass: '0.0.0.0.0.0.0.0.', arp: '1.2.3.2.1.2.3.2.' },
+      { drums: ['k...k...k...k.k.', 'hhhhhhhhhhhhhhhh', '....s.......s..s', 'b...............'], bass: '0.A.0.A.0.A.0.A.', arp: '1231231231231232', lead: [[0, 81, 4], [4, 77, 4], [8, 74, 4], [12, 77, 4], [16, 79, 4], [20, 76, 4], [24, 72, 8], [32, 77, 4], [36, 74, 4], [40, 70, 4], [44, 74, 4], [48, 76, 4], [52, 73, 4], [56, 69, 8]] },
+    ],
+  },
+};

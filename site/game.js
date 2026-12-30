@@ -4391,24 +4391,36 @@ var CBT = (() => {
   const BASIC = {
       jack: { id: `haymaker`, name: `Haymaker`, cost: 0, power: [0.95], on: `foe`, game: `hold`, text: `Hold, let go on the gold line. Gives 1 Compute` },
       kettle: { id: `jabs`, name: `Three Jabs`, cost: 0, power: [0.27, 0.27, 0.36], on: `foe`, game: `rhythm`, text: `Tap the rhythm. Gives 1 Compute` },
+      dolly: { id: `paddles`, name: `Paddles`, cost: 0, power: [0.85], on: `foe`, game: `pulse`, text: `Press on the big heartbeat. Gives 1 Compute` },
       patch: { id: `poke`, name: `Quick Poke`, cost: 0, power: [0.85], on: `foe`, game: `sweep`, text: `Tap when the needle is on gold. Gives 1 Compute` },
     },
-    GAME = { clamp: `mash`, boil: `boil`, ghost: `shells`, chain: `blind`, herd: `spots`, hotfix: `count`, crosswind: `sides` },
+    GAME = { clamp: `jaws`, pry: `swing`, brace: `plates`, boil: `boil`, cloud: `spread`, burst: `redline`, tag: `scope`, ghost: `shells`, overclock: `dials`, stitch: `weave`, jolt: `lamps`, rewire: `sparks`, chain: `blind`, herd: `spots`, hotfix: `bolt`, crosswind: `sides` },
     RULE = {
       jack: { name: `Springs`, text: `Hits and parries load a spring. Each adds 25% to the next Haymaker.` },
       kettle: { name: `Steam`, text: `Clean jabs build steam. Each adds 20% to the next skill.` },
+      dolly: { name: `Charge`, text: `Builds when a robot is hurt or repaired. Each adds 25% to the next shock.` },
       patch: { name: `Nerve`, text: `Clean moves add 10% damage each. One hit and it's gone.` },
     },
     HINT = {
       hold: `Press and hold. Let go on the gold line.`,
       rhythm: `Tap each dot as it reaches the gold ring.`,
       sweep: `Tap when the needle is on gold.`,
-      mash: `Tap as fast as you can.`,
+      jaws: `Two jaws close. Press once, as they meet.`,
+      swing: `The bar swings. Press at the bottom, both times.`,
+      plates: `Four plates fall. Press as each one lands.`,
+      spread: `Steam rolls outward. Press as it crosses each gold ring.`,
+      redline: `The needle speeds up. Press on the gold line, before it blows.`,
+      scope: `Press when the crosshair lines up with the gold dot.`,
+      dials: `Two dials. Press when both point straight up.`,
+      pulse: `Skip the small bump. Press as the big beat reaches the gold line.`,
+      weave: `Press each time the needle goes through the cloth.`,
+      lamps: `The lamps go out evenly. Press the moment the red one does.`,
+      sparks: `Two sparks run at each other. Press as they cross.`,
+      bolt: `The bolt slows down. Press as the red mark stops at the top.`,
       boil: `Hold to heat, let go to cool. Stay on gold.`,
       shells: `Follow the lit token. Then tap it.`,
       blind: `Tap on the ring, then again with no ring. Same beat.`,
       spots: `Tap each mark before it closes.`,
-      count: `Tap exactly that many times. Not one more.`,
       sides: `Tap the side of the screen the arrow points to.`,
       ring: `Tap when the gold ring meets the white ring.`,
     };
@@ -4416,7 +4428,7 @@ var CBT = (() => {
   // where the little instrument sits: bottom middle, right of the squad's health
   const band = (f) => {
       let { w, h } = f.hud.size;
-      return { x: Math.max(w / 2, Math.min(w - 135, 424)), y: h - 30, w: 236, h: 14 };
+      return { x: Math.max(w / 2, Math.min(w - 135, 590)), y: h - 30, w: 236, h: 14 };
     },
     box = (c, x, y, w, h, fill, r = 3) => {
       ((c.fillStyle = fill), c.beginPath(), c.roundRect(x, y, w, h, r), c.fill());
@@ -4540,40 +4552,6 @@ var CBT = (() => {
               box(c, x + pos(this.over ?? t) * b.w - 2, b.y - 5, 4, b.h + 10, this.grade ? tint(this.grade) : INK));
           },
           best: () => ({ taps: [o.open + run + (1 - z) * run] }),
-        };
-      return g;
-    },
-    // JACK, Clamp: tap fast, the jaws slip open again
-    mash(f, k, o) {
-      let need = Math.round(9 / Math.sqrt(k)),
-        v = 0,
-        last = o.open,
-        a = f.a(o.robot),
-        g = {
-          own: !0,
-          label: `Tap fast`,
-          down(t) {
-            if (t < o.open - 0.25 || this.over) return;
-            ((v += 1 / need), f.snd.count(v), a.jolt.kick(0.15, t, 0.12), f.cam.shake(0.1));
-            v >= 0.999 && this.done(t < o.open + 1.55 ? `perfect` : `good`);
-          },
-          tick(t) {
-            ((v = Math.max(0, v - (t - last) * 0.28)), (last = t), a.wind.to(0.3 + v * 0.7, t, 0.04));
-            t > o.open + 2.1 && this.done(v > 0.62 ? `good` : `miss`, `IT SLIPPED OUT`);
-          },
-          draw(c, t) {
-            // two jaws closing on each other
-            let b = band(f),
-              h = b.w / 2,
-              n = clamp(v, 0, 1) * (h - 6);
-            (box(c, b.x - h - 4, b.y - 4, b.w + 8, b.h + 8, BACK, 5),
-              box(c, b.x - h, b.y, n, b.h, this.grade ? tint(this.grade) : `#ff8a2b`),
-              box(c, b.x + h - n, b.y, n, b.h, this.grade ? tint(this.grade) : `#ff8a2b`),
-              box(c, b.x - 1.5, b.y - 4, 3, b.h + 8, GOLD));
-            let left = clamp(1 - (t - o.open) / 1.55, 0, 1);
-            box(c, b.x - h * left, b.y + b.h + 6, b.w * left, 2, INK);
-          },
-          best: () => ({ mash: [o.open, 0.12] }),
         };
       return g;
     },
@@ -4739,33 +4717,6 @@ var CBT = (() => {
         };
       return g;
     },
-    // Hotfix: tap the exact number
-    count(f, k, o) {
-      let want = 3 + Math.floor(cS(f.s) * 4),
-        n = 0,
-        len = 1.35 + want * 0.17 * Math.sqrt(k),
-        last = -9,
-        g = {
-          own: !0,
-          label: `Tap exactly ${want}`,
-          down(t) {
-            t < o.open - 0.2 || this.over || (n++, (last = t), f.snd.count(n / want));
-          },
-          tick(t) {
-            t > o.open + len && this.done(n === want ? `perfect` : Math.abs(n - want) === 1 ? `good` : `miss`, n > want ? `TOO MANY` : `TOO FEW`);
-          },
-          draw(c, t) {
-            let b = band(f),
-              w = want * 24,
-              x = b.x - w / 2 + 12;
-            box(c, b.x - w / 2 - 8, b.y - 6, w + 16, 26, BACK, 13);
-            for (let i = 0; i < Math.max(want, n); i++) ((c.lineWidth = 2), dot(c, x + i * 24, b.y + 7, 7, i < n ? (i < want ? OK : BAD) : null, i < want ? GOLD : BAD));
-            box(c, b.x - w / 2, b.y + 23, w * clamp(1 - (t - o.open) / len, 0, 1), 2, INK);
-          },
-          best: () => ({ mash: [o.open + 0.05, 0.16, want] }),
-        };
-      return g;
-    },
     // Crosswind: arrows, tap that side of the screen
     sides(f, k, o) {
       let seq = Array.from({ length: 5 }, () => (cS(f.s) < 0.5 ? 0 : 1)),
@@ -4801,6 +4752,303 @@ var CBT = (() => {
           best: () => ({ side: () => (g.over || f.t < o.open + 0.1 ? null : [i, seq[i] ? 0.8 : 0.2]) }),
         };
       return g;
+    },
+    /* One press at one moment, or a few in a row. Everything below is built on this: it judges the presses, each game
+       only says when they are due and what you see. at = the moments, draw(c, t, b, got, over). Never a race to tap fast. */
+    timed(f, k, o, at, { label, why = `MISSED IT`, sound = !0, wide = 1, up = 0, tick, draw }) {
+      let got = at.map(() => null),
+        next = () => got.indexOf(null),
+        set = (i, v) => {
+          ((got[i] = v), sound && at.length > 1 && f.snd.ring(v, i));
+          if (next() >= 0) return;
+          let p = got.filter((e) => e === `perfect`).length,
+            m = got.filter((e) => e === `miss`).length;
+          g.done(at.length === 1 ? v : m === 0 && p >= at.length / 2 ? `perfect` : m <= at.length / 2 ? `good` : `miss`, why);
+        },
+        g = {
+          label,
+          // how far above the usual spot the words go, for the taller instruments
+          up,
+          times: at,
+          tap(t) {
+            let i = next();
+            if (i < 0 || t < o.open || (at.length > 1 && t < at[i] - 0.24)) return;
+            i < at.length - 1 && Math.abs(t - at[i + 1]) < Math.abs(t - at[i]) && (set(i, `miss`), i++);
+            this.over || set(i, gradeOf(t - at[i], k * wide));
+          },
+          good: (t) => at.some((e, i) => got[i] === null && Math.abs(t - e) <= GD * k * wide),
+          tick(t) {
+            tick?.(t);
+            let i = next();
+            i >= 0 && t > at[i] + GD * k * wide + 0.01 && set(i, `miss`);
+          },
+          draw(c, t) {
+            draw(c, this.over ?? t, band(f), got, this.over);
+          },
+          best: () => ({ taps: at }),
+        };
+      return g;
+    },
+    // JACK, Clamp: two jaws close, slow and then all at once
+    jaws(f, k, o) {
+      let T = any(f.s, [0.95, 1.2, 1.5]),
+        end = o.open + 0.15 + T;
+      return GAMES.timed(f, k, o, [end], {
+        label: `Press as they meet`,
+        tick: (t) => f.a(o.robot).wind.to(clamp((t - o.open) / T, 0.2, 1), t, 0.05),
+        draw(c, t, b, got) {
+          let p = clamp((t - o.open - 0.15) / T, 0, 1),
+            gap = (1 - p * p) * 92 + 7,
+            col = got[0] ? tint(got[0]) : `#ff8a2b`;
+          box(c, b.x - 122, b.y - 9, 244, 32, BACK, 6);
+          for (let s of [-1, 1]) {
+            let x = b.x + s * gap;
+            ((c.fillStyle = col), c.beginPath(), c.moveTo(x, b.y - 6), c.lineTo(x + s * 26, b.y - 6), c.lineTo(x + s * 26, b.y + 20), c.lineTo(x, b.y + 20));
+            for (let i = 0; i < 3; i++) (c.lineTo(x - s * 6, b.y + 15.6 - i * 8.6), c.lineTo(x, b.y + 11.3 - i * 8.6));
+            c.fill();
+          }
+          dot(c, b.x, b.y + 7, 4, GOLD);
+        },
+      });
+    },
+    // JACK, Pry Bar: a heavy bar swings. Press at the bottom, both times.
+    swing(f, k, o) {
+      let half = any(f.s, [0.62, 0.74, 0.86]),
+        a = o.open + 0.2 + half / 2,
+        dir = cS(f.s) < 0.5 ? 1 : -1;
+      return GAMES.timed(f, k, o, [a + half, a + half * 2], {
+        label: `Press at the bottom, twice`,
+        up: 22,
+        draw(c, t, b, got) {
+          let an = Math.sin(((t - a) / half) * Math.PI) * 1.05 * dir,
+            x = b.x + Math.sin(an) * 62,
+            y = b.y - 40 + Math.cos(an) * 62,
+            n = got.filter(Boolean).length;
+          (c.beginPath(), c.arc(b.x, b.y - 40, 62, Math.PI / 2 - 1.1, Math.PI / 2 + 1.1), (c.strokeStyle = BACK), (c.lineWidth = 24), c.stroke());
+          (c.beginPath(), c.arc(b.x, b.y - 40, 62, Math.PI / 2 - 0.16, Math.PI / 2 + 0.16), (c.strokeStyle = GOLD), (c.lineWidth = 5), c.stroke());
+          ((c.strokeStyle = `#aab2bd`), (c.lineWidth = 5), c.beginPath(), c.moveTo(b.x + Math.sin(an) * 24, b.y - 40 + Math.cos(an) * 24), c.lineTo(x, y), c.stroke());
+          dot(c, x, y, 10, n ? tint(got[n - 1]) : `#ff8a2b`, INK);
+          for (let i = 0; i < 2; i++) dot(c, b.x + 92 + i * 16, b.y + 14, 5, got[i] ? tint(got[i]) : DIM);
+        },
+      });
+    },
+    // JACK, Brace: four steel plates come down. Catch each one as it lands.
+    plates(f, k, o) {
+      let g0 = any(f.s, [[0, 0.5, 0.86, 1.4], [0, 0.42, 0.98, 1.4], [0, 0.6, 1.02, 1.44]]),
+        at = g0.map((e) => o.open + 0.6 + e);
+      return GAMES.timed(f, k, o, at, {
+        label: `Catch each plate`,
+        up: 28,
+        draw(c, t, b, got) {
+          box(c, b.x - 112, b.y - 46, 224, 68, BACK, 6);
+          at.forEach((e, i) => {
+            let x = b.x - 78 + i * 52,
+              p = clamp(1 - (e - t) / 0.6, 0, 1);
+            box(c, x - 20, b.y + 14, 40, 3, GOLD, 1);
+            p > 0 && box(c, x - 18, b.y - 44 + p * p * 50, 36, 8, got[i] ? tint(got[i]) : `#c9d2de`, 2);
+          });
+        },
+      });
+    },
+    // KETTLE, Steam Cloud: a wave rolls out from the middle. Press as it crosses each vent.
+    spread(f, k, o) {
+      let n = Math.max(2, uS(f.s, `foe`).length),
+        far = n === 2 ? any(f.s, [[0.45, 0.95], [0.38, 0.8]]) : [0.34, 0.66, 1],
+        run = 1.75,
+        // it slows down as it spreads
+        when = (d) => o.open + 0.3 + run * (1 - Math.sqrt(1 - d * 0.94)),
+        at = far.map(when);
+      return GAMES.timed(f, k, o, at, {
+        label: `Press as it passes`,
+        tick: (t) => Math.random() < 0.3 && f.fx.steam(f.a(o.robot).spot(`stack`)),
+        draw(c, t, b, got) {
+          let u = clamp((t - o.open - 0.3) / run, 0, 1),
+            d = (1 - (1 - u) ** 2) / 0.94;
+          box(c, b.x - 124, b.y - 10, 248, 34, BACK, 17);
+          let r = Math.min(1, d) * 112;
+          box(c, b.x - r, b.y - 3, r * 2, 20, `rgba(233,241,255,.16)`, 10);
+          for (let s of [-1, 1]) {
+            box(c, b.x + s * r - 2, b.y - 7, 4, 28, INK, 2);
+            far.forEach((e, i) => ((c.lineWidth = 3), dot(c, b.x + s * e * 112, b.y + 7, 8, got[i] ? tint(got[i]) : null, got[i] ? tint(got[i]) : GOLD)));
+          }
+        },
+      });
+    },
+    // KETTLE, Overpressure: the needle climbs faster and faster. Let go of the valve before it blows.
+    redline(f, k, o) {
+      let len = any(f.s, [1.5, 1.8, 2.15]),
+        a = 3.1,
+        pos = (u) => (Math.exp(a * u) - 1) / (Math.exp(a) - 1),
+        end = o.open + 0.1 + len;
+      return GAMES.timed(f, k, o, [end], {
+        label: `Stop it in the red`,
+        up: 32,
+        why: `IT BLEW`,
+        tick: (t) => (f.a(o.robot).wind.to(clamp(pos((t - o.open - 0.1) / len), 0.1, 1), t, 0.04), Math.random() < 0.4 && f.fx.steam(f.a(o.robot).spot(`stack`))),
+        draw(c, t, b, got) {
+          let u = Math.max(0, (t - o.open - 0.1) / len),
+            p = Math.min(1.1, pos(u)),
+            an = (e) => Math.PI * (1 + e * 0.92),
+            y = b.y + 18;
+          ((c.lineWidth = 16), (c.strokeStyle = BACK), c.beginPath(), c.arc(b.x, y, 56, Math.PI, Math.PI * 2.1), c.stroke());
+          ((c.lineWidth = 9), (c.strokeStyle = `rgba(160,190,240,.35)`), c.beginPath(), c.arc(b.x, y, 56, Math.PI, an(0.86)), c.stroke());
+          ((c.strokeStyle = BAD), c.beginPath(), c.arc(b.x, y, 56, an(0.86), an(1.03)), c.stroke());
+          ((c.strokeStyle = GOLD), (c.lineWidth = 13), c.beginPath(), c.arc(b.x, y, 56, an(0.985), an(1.015)), c.stroke());
+          ((c.strokeStyle = got[0] ? tint(got[0]) : INK), (c.lineWidth = 4), c.beginPath(), c.moveTo(b.x, y), c.lineTo(b.x + Math.cos(an(p)) * 60, y + Math.sin(an(p)) * 60), c.stroke());
+          dot(c, b.x, y, 6, INK);
+        },
+      });
+    },
+    // PATCH, Tag: a crosshair drifts over the target and lines up now and then
+    scope(f, k, o) {
+      let w = any(f.s, [2.5, 2.9, 3.3]),
+        T0 = o.open + 0.1,
+        at = [T0 + Math.PI / w, T0 + (2 * Math.PI) / w, T0 + (3 * Math.PI) / w],
+        flip = cS(f.s) < 0.5 ? 1 : -1,
+        pick = (t) => at.reduce((a, e) => (Math.abs(e - t) < Math.abs(a - t) ? e : a)),
+        g = GAMES.timed(f, k, o, [at[2]], {
+          label: `Press when it lines up`,
+          draw(c, t, b, got, over) {
+            let p = f.hud.where(f.a(o.target).spot(`core`), f.stage.camera),
+              u = t - T0,
+              x = p.x + Math.sin(u * w) * 74 * flip,
+              y = p.y + Math.sin(u * w * 2) * 30,
+              col = got[0] ? tint(got[0]) : INK;
+            ((c.lineWidth = 2.5), dot(c, p.x, p.y, 9, null, GOLD), dot(c, p.x, p.y, 2.5, GOLD));
+            ((c.lineWidth = 3), dot(c, x, y, 21, null, col), (c.strokeStyle = col), c.beginPath());
+            for (let [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) (c.moveTo(x + dx * 12, y + dy * 12), c.lineTo(x + dx * 30, y + dy * 30));
+            c.stroke();
+          },
+        }),
+        done = !1;
+      // any of the three passes will do
+      g.tap = function (t) {
+        if (t < T0 || done) return;
+        ((done = !0), this.done(gradeOf(t - pick(t), k * 1.1), `OFF TARGET`));
+      };
+      g.good = (t) => Math.abs(t - pick(t)) <= GD * k * 1.1;
+      g.times = [at[0]];
+      g.best = () => ({ taps: [at[0]] });
+      return g;
+    },
+    // PATCH, Overclock: two dials at different speeds. Press when both point straight up.
+    dials(f, k, o) {
+      let T = any(f.s, [1.5, 1.75, 2]),
+        [a, b1] = any(f.s, [[1, 2], [2, 3], [1, 3]]),
+        end = o.open + 0.1 + T;
+      return GAMES.timed(f, k, o, [end], {
+        label: `Press when both point up`,
+        up: 20,
+        draw(c, t, b, got) {
+          let u = (t - o.open - 0.1) / T;
+          box(c, b.x - 74, b.y - 26, 148, 52, BACK, 26);
+          [a, b1].forEach((n, i) => {
+            let x = b.x + (i ? 36 : -36),
+              an = -Math.PI / 2 + u * n * Math.PI * 2 * (i ? -1 : 1);
+            ((c.lineWidth = 2.5), dot(c, x, b.y, 20, null, got[0] ? tint(got[0]) : `#2fe0c8`));
+            box(c, x - 1.5, b.y - 26, 3, 8, GOLD, 1);
+            ((c.strokeStyle = INK), (c.lineWidth = 4), c.beginPath(), c.moveTo(x, b.y), c.lineTo(x + Math.cos(an) * 16, b.y + Math.sin(an) * 16), c.stroke());
+          });
+        },
+      });
+    },
+    // DOLLY, Paddles: a heartbeat runs across the screen. The little bump comes first. Press on the big one.
+    pulse(f, k, o) {
+      let gap = any(f.s, [0.3, 0.42, 0.55]),
+        end = o.open + any(f.s, [1.05, 1.3, 1.6]),
+        // the trace, by how long before or after the peak
+        wave = (d) => (Math.abs(d) < 0.07 ? 1 - Math.abs(d) / 0.07 : d > 0.07 && d < 0.13 ? -0.35 * (1 - Math.abs(d - 0.1) / 0.03) : 0) + (Math.abs(d + gap) < 0.08 ? 0.32 * (1 - Math.abs(d + gap) / 0.08) : 0);
+      return GAMES.timed(f, k, o, [end], {
+        label: `Press on the big beat`,
+        up: 22,
+        draw(c, t, b, got) {
+          let l = b.x - 116,
+            now = b.x - 40;
+          (box(c, l - 4, b.y - 28, 240, 52, `rgba(4,16,14,.82)`, 5), box(c, now - 1, b.y - 24, 2, 44, GOLD));
+          ((c.strokeStyle = got[0] ? tint(got[0]) : `#5dffa8`), (c.lineWidth = 2.5), c.beginPath());
+          for (let x = 0; x <= 232; x += 2) c.lineTo(l + x, b.y + 8 - wave(t + (l + x - now) / 150 - end) * 30);
+          c.stroke();
+        },
+      });
+    },
+    // DOLLY, Stitch Up: a needle weaves through the cloth, quicker each time. Press as it goes through.
+    weave(f, k, o) {
+      let s0 = o.open + 0.55,
+        gaps = any(f.s, [[0.62, 0.5], [0.7, 0.52], [0.56, 0.46]]),
+        at = [s0, s0 + gaps[0], s0 + gaps[0] + gaps[1]],
+        // half a wave between one stitch and the next
+        ph = (t) => (t < at[0] ? (t - at[0]) / 0.62 : t < at[1] ? (t - at[0]) / gaps[0] : 1 + (t - at[1]) / gaps[1]);
+      return GAMES.timed(f, k, o, at, {
+        label: `Press as it goes through`,
+        up: 20,
+        draw(c, t, b, got) {
+          box(c, b.x - 118, b.y - 26, 236, 56, BACK, 6);
+          (box(c, b.x - 112, b.y + 1, 224, 3, `#ff9ab0`), at.forEach((e, i) => dot(c, b.x - 60 + i * 60, b.y + 2.5, 5, got[i] ? tint(got[i]) : GOLD)));
+          let X = (p) => b.x - 60 + p * 60,
+            Y = (p) => b.y + 2.5 - Math.sin(p * Math.PI) * 21,
+            p = ph(t);
+          ((c.strokeStyle = `rgba(238,243,255,.55)`), (c.lineWidth = 2), c.beginPath());
+          for (let q = -0.9; q <= p; q += 0.05) c.lineTo(X(q), Y(q));
+          (c.stroke(), dot(c, X(p), Y(p), 6, INK));
+        },
+      });
+    },
+    // DOLLY, Jolt: three lamps go out one after the other. Press the moment the last one does.
+    lamps(f, k, o) {
+      let d = any(f.s, [0.4, 0.52, 0.66]),
+        s0 = o.open + 0.45,
+        off = [s0, s0 + d, s0 + d * 2];
+      return GAMES.timed(f, k, o, [off[2]], {
+        label: `Press when the last one goes`,
+        up: 8,
+        why: `WRONG MOMENT`,
+        draw(c, t, b, got) {
+          box(c, b.x - 78, b.y - 16, 156, 40, BACK, 20);
+          off.forEach((e, i) => {
+            let on = t < e;
+            (on && dot(c, b.x - 48 + i * 48, b.y + 4, 19, i === 2 ? `rgba(255,90,74,.25)` : `rgba(255,199,90,.2)`), dot(c, b.x - 48 + i * 48, b.y + 4, 13, on ? (i === 2 ? BAD : GOLD) : got[0] && i === 2 ? tint(got[0]) : `#1b2436`, `#7fa0cc`));
+          });
+        },
+      });
+    },
+    // DOLLY, Rewire: two sparks run at each other along a wire, one faster than the other. Press as they cross.
+    sparks(f, k, o) {
+      let T = any(f.s, [0.95, 1.2, 1.45]),
+        m = 0.28 + cS(f.s) * 0.44,
+        end = o.open + 0.25 + T;
+      return GAMES.timed(f, k, o, [end], {
+        label: `Press as they cross`,
+        draw(c, t, b, got) {
+          let u = (t - o.open - 0.25) / T,
+            l = b.x - 112,
+            w = 224,
+            y = (x) => b.y + 5 + Math.sin(x * 9) * 7;
+          (box(c, l - 6, b.y - 14, w + 12, 38, BACK, 19), (c.strokeStyle = `#5b6b86`), (c.lineWidth = 3), c.beginPath());
+          for (let x = 0; x <= 1; x += 0.04) c.lineTo(l + x * w, y(x));
+          c.stroke();
+          let p = Math.max(0, u) * m,
+            q = 1 - Math.max(0, u) * (1 - m);
+          (dot(c, l + p * w, y(p), 8, got[0] ? tint(got[0]) : `#49e2ff`, INK), dot(c, l + q * w, y(q), 8, got[0] ? tint(got[0]) : `#ff7a9a`, INK));
+        },
+      });
+    },
+    // Hotfix: a bolt spins and runs down. Press as the mark comes to the top for the last time.
+    bolt(f, k, o) {
+      let turns = any(f.s, [2, 3]),
+        T = turns === 2 ? 1.6 : 2.1,
+        end = o.open + 0.1 + T;
+      return GAMES.timed(f, k, o, [end], {
+        label: `Press as it stops at the top`,
+        up: 26,
+        wide: 1.15,
+        draw(c, t, b, got) {
+          let u = clamp((t - o.open - 0.1) / T, 0, 1.2),
+            an = -Math.PI / 2 - (1 - (1 - Math.pow(1 - Math.min(1, u) * 0.82, 2)) / (1 - Math.pow(0.18, 2))) * turns * Math.PI * 2 + Math.max(0, u - 1) * 1.2;
+          (dot(c, b.x, b.y - 4, 30, BACK), box(c, b.x - 1.5, b.y - 38, 3, 9, GOLD, 1), (c.fillStyle = got[0] ? tint(got[0]) : `#aab2bd`), c.beginPath());
+          for (let i = 0; i < 6; i++) c.lineTo(b.x + Math.cos(an + (i * Math.PI) / 3) * 22, b.y - 4 + Math.sin(an + (i * Math.PI) / 3) * 22);
+          (c.fill(), dot(c, b.x + Math.cos(an) * 16, b.y - 4 + Math.sin(an) * 16, 4.5, `#ff5a4a`));
+        },
+      });
     },
   };
   // three small grades into one
@@ -4847,7 +5095,7 @@ var CBT = (() => {
     let m = 1,
       c = u.charge ?? 0;
     (u.robot === `jack` && kind === `basic` && ((m += 0.25 * c), (u.charge = 0)),
-      u.robot === `kettle` && kind === `skill` && u.skill.on !== `ally` && ((m += 0.2 * c), (u.charge = 0)),
+      (u.robot === `kettle` || u.robot === `dolly`) && kind[0] === `s` && eC(u, kind).on !== `ally` && ((m += (u.robot === `dolly` ? 0.25 : 0.2) * c), (u.charge = 0)),
       u.robot === `patch` && (m += 0.1 * c));
     u.grudge && ((m += 0.3), (u.grudge = !1));
     wears(u, `show`) && (m += 0.08 * Math.min(3, u.show ?? 0));
@@ -4856,6 +5104,122 @@ var CBT = (() => {
   const load = (u, n) => (u.charge = clamp((u.charge ?? 0) + n, 0, 3)),
     wears = (u, id) => !!u?.wear?.includes(id);
 
+  /* What every skill does besides damage. It happens on a good hit, lasts longer on a perfect one, and is weak or
+     missing on a miss. f = fight, u = who did it, t = the target, g = how well. */
+  const turns = (g) => (g === `perfect` ? 3 : 2),
+    put = (t, s, g, ev) => {
+      if (t.hp <= 0 || g === `miss`) return;
+      if (t.immune[s]) return void ev.push({ e: `immune`, id: t.id });
+      ((t.status[s] = Math.max(t.status[s] ?? 0, turns(g))), ev.push({ e: `status`, id: t.id, s }));
+    },
+    burn = (t, n, u, ev) => {
+      t.hp > 0 && n > 0 && ((t.hot = Math.min(9, (t.hot ?? 0) + n)), (t.hotBy = u.output), ev.push({ e: `status`, id: t.id, s: `hot`, n: t.hot }));
+    },
+    friends = (s) => uS(s, `squad`),
+    weakest = (s) => friends(s).reduce((a, b) => (b.hp / b.max < a.hp / a.max ? b : a)),
+    mend = (s, t, part, ev) => {
+      let n = Math.min(t.max - t.hp, Math.round(t.max * part));
+      ((t.hp += n), ev.push({ e: `heal`, id: t.id, n }));
+      let d = s.units.find((e) => e.robot === `dolly`);
+      n > 0 && d && load(d, 1);
+    },
+    EFFECT = {
+      clamp: (f, u, t, g, ev) => put(t, `lock`, g, ev),
+      pry: (f, u, t, g, ev) => put(t, `throttle`, g, ev),
+      brace(f, u, t, g, ev) {
+        for (let e of g === `miss` ? [u] : friends(f.s)) ((e.shield = g === `perfect` && e === u ? 2 : 1), ev.push({ e: `status`, id: e.id, s: `shield` }));
+        g === `perfect` && load(u, 1);
+      },
+      boil: (f, u, t, g, ev) => burn(t, { perfect: 4, good: 3, miss: 1 }[g], u, ev),
+      cloud(f, u, t, g, ev) {
+        for (let e of uS(f.s, `foe`)) burn(e, { perfect: 2, good: 1, miss: 0 }[g], u, ev);
+      },
+      burst(f, u, t, g, ev) {
+        // everything that burns goes off at once
+        if (!t.hot || t.hp <= 0) return;
+        let n = t.hot;
+        ((t.hot = 0), hS(f.s, u, t, n * { perfect: 0.42, good: 0.34, miss: 0.2 }[g], void 0, ev), ev.push({ e: `burst`, id: t.id, n }));
+      },
+      tag: (f, u, t, g, ev) => put(t, `mark`, g, ev),
+      ghost: (f, u, t, g, ev) => put(t, `hallucinate`, g, ev),
+      overclock(f, u, t, g, ev) {
+        // whoever has still to act this round first, the strongest of them
+        let l = friends(f.s)
+          .filter((e) => e !== u)
+          .sort((a, b) => a.acted - b.acted || b.output - a.output);
+        for (let e of l.slice(0, g === `perfect` ? 2 : 1)) ((e.status.power = g === `miss` ? 1 : 2), ev.push({ e: `status`, id: e.id, s: `power` }));
+      },
+      stitch(f, u, t, g, ev) {
+        let e = weakest(f.s);
+        ((e.jammed = 0), mend(f.s, e, { perfect: 0.44, good: 0.34, miss: 0.16 }[g], ev));
+      },
+      jolt: (f, u, t, g, ev) => put(t, `slow`, g, ev),
+      rewire: (f, u, t, g, ev) => mend(f.s, weakest(f.s), { perfect: 0.3, good: 0.22, miss: 0.1 }[g], ev),
+    };
+  // one hit is caught by a shield. True means nothing else happens.
+  function guarded(t, ev) {
+    if (!(t.shield > 0)) return !1;
+    (t.shield--, ev.push({ e: `block`, id: t.id }));
+    return !0;
+  }
+  // what the state of both sides does to one hit
+  function edge(t, n) {
+    let m = n.stalled ? 1.35 : 1;
+    t.side === `squad` && n.status.mark && ((m *= 1.5), delete n.status.mark);
+    t.status.power && (m *= 1.3);
+    t.status.slow && (m *= 0.65);
+    return m;
+  }
+  // the heat does its work when the round is over, and cools by one
+  function cook(s) {
+    let ev = [];
+    for (let t of uS(s, `foe`)) {
+      if (!t.hot) continue;
+      let n = Math.max(1, Math.round(t.hot * t.hotBy * 0.11));
+      ((t.hp = Math.max(0, t.hp - n)), t.hot--, ev.push({ e: `damage`, id: t.id, n, hot: 1 }), t.hp <= 0 && ((t.status = {}), (t.hot = 0), ev.push({ e: `down`, id: t.id })));
+    }
+    return gS(s, ev);
+  }
+  /* What the bot partner does with a robot. It never spends the last 2 Compute. */
+  function bot(s, id) {
+    let u = lS(s, id),
+      foes = uS(s, `foe`),
+      low = foes.reduce((a, b) => (b.hp < a.hp ? b : a)),
+      big = foes.reduce((a, b) => (b.hp > a.hp ? b : a)),
+      hurt = weakest(s),
+      out = (kind, target = low.id) => ({ unit: id, kind, target }),
+      can = (n) => {
+        let i = u.skills.findIndex((e) => e.id === n);
+        return i >= 0 && !tC(s, id, `s${i}`) && s.compute - u.skills[i].cost >= 1 ? `s${i}` : null;
+      },
+      k;
+    if (hurt.hp / hurt.max < 0.4) {
+      if ((k = can(`stitch`) ?? can(`rewire`) ?? can(`hotfix`))) return out(k);
+      if (!tC(s, id, `kit`) && hurt.hp / hurt.max < 0.3) return out(`kit`);
+    }
+    let ready = foes.find((e) => e.strain >= 100);
+    if (ready && (k = can(`burst`) ?? can(`pry`) ?? can(`rewire`))) return out(k, ready.id);
+    let hot = foes.find((e) => (e.hot ?? 0) >= 4);
+    if (hot && (k = can(`burst`))) return out(k, hot.id);
+    if (cS(s) < 0.62) {
+      let list = [
+        [`tag`, !big.status.mark],
+        [`pry`, !big.status.throttle],
+        [`boil`, (big.hot ?? 0) < 4],
+        [`cloud`, foes.length > 1],
+        [`clamp`, !big.status.lock],
+        [`ghost`, !big.status.hallucinate && !big.immune.hallucinate],
+        [`jolt`, !big.status.slow],
+        [`brace`, friends(s).filter((e) => !e.shield).length > 2],
+        [`overclock`, friends(s).some((e) => !e.acted && e !== u)],
+        [`chain`, !0],
+        [`herd`, foes.length > 1],
+        [`crosswind`, !0],
+      ].filter(([e, ok]) => ok && can(e));
+      if (list.length) return out(can(any(s, list)[0]), big.id);
+    }
+    return out(`basic`);
+  }
   // one hit of an attack lands
   function land(f, e, atk, n, grade, mult, whole) {
     let s = f.s,
@@ -4870,6 +5234,10 @@ var CBT = (() => {
       u.robot === `patch` && whole === `perfect` && load(u, 1);
     }
     u.robot === `kettle` && e.kind === `basic` && grade !== `miss` && load(u, 1);
+    if (atk.on === `ally` && EFFECT[atk.id]) {
+      whole && EFFECT[atk.id](f, u, null, whole, ev);
+      return gS(s, ev);
+    }
     if (atk.on === `ally`) {
       let t = uS(s, `squad`).reduce((e, t) => (t.hp / t.max < e.hp / e.max ? t : e)),
         n = Math.min(t.max - t.hp, Math.round(t.max * (grade === `miss` ? 0.2 : grade === `good` ? 0.33 : 0.42)));
@@ -4877,21 +5245,20 @@ var CBT = (() => {
     }
     let t = lS(s, e.target),
       p = atk.power[n] * mult * (atk.id === `chain` && n === 1 && grade === `perfect` ? 4 / 3 : 1);
-    for (let e of atk.on === `foes` ? uS(s, `foe`) : [t]) (hS(s, u, e, p, grade, ev), whole && strain(f, e, whole, e === t || atk.on === `foes`, atk.cost > 0, u, ev));
-    if (whole === `perfect` && atk.cost)
-      (atk.status && t.hp > 0 && (t.immune[atk.status] ? ev.push({ e: `immune`, id: t.id }) : ((t.status[atk.status] = 2), ev.push({ e: `status`, id: t.id, s: atk.status }))),
-        atk.id === `crosswind` && fS(s, 1, ev));
+    for (let e of atk.on === `foes` ? uS(s, `foe`) : [t]) (hS(s, u, e, p, grade, ev), whole && strain(f, e, whole, e === t || atk.on === `foes`, atk.cost > 0, u, ev, atk.breaker));
+    if (whole && atk.cost)
+      (EFFECT[atk.id]?.(f, u, t, whole, ev), atk.status && put(t, atk.status, whole, ev), atk.id === `crosswind` && whole === `perfect` && fS(s, 1, ev));
     return gS(s, ev);
   }
 
   /* The stall bar. Clean hits, parries and counters fill it. Once it is full, the next skill that lands stalls the enemy:
      it loses its turn and takes 35% more until the round ends. */
   const TOUGH = { hound: 1, lockjaw: 0.8, tallyman: 0.42 };
-  function strain(f, t, grade, on, skill, u, ev) {
+  function strain(f, t, grade, on, skill, u, ev, breaker) {
     if (t.side !== `foe` || t.hp <= 0 || t.stalled || !on) return;
     let n = (skill ? 24 : 15) * (grade === `perfect` ? 1.4 : grade === `good` ? 1 : 0.4) * (wears(u, `heavy`) ? 1.4 : 1);
     push(t, n);
-    t.strain >= 100 && skill && grade !== `miss` && ((t.strain = 0), (t.stalled = !0), f.note(`stall`), ev.push({ e: `stall`, id: t.id }));
+    t.strain >= 100 && breaker && grade !== `miss` && ((t.strain = 0), (t.stalled = !0), f.note(`stall`), ev.push({ e: `stall`, id: t.id }));
   }
   const push = (t, n) => t.stalled || t.side !== `foe` || (t.strain = Math.min(100, (t.strain ?? 0) + n * TOUGH[t.kind]));
 
@@ -5179,6 +5546,7 @@ var CBT = (() => {
         e.strike.grab && u.hp > 0 && ((u.jammed = 3), ev.push({ e: `jam`, id })),
         u.robot === `jack` && load(u, 1),
         u.robot === `patch` && (u.charge = 0),
+        ((d) => d && d.hp > 0 && load(d, 1))(s.units.find((e) => e.robot === `dolly`)),
         wears(u, `grudge`) && (u.grudge = !0),
         (u.show = 0),
         (u.hurt = !0),
@@ -5376,7 +5744,7 @@ var CBT = (() => {
       ((wake = null), await f.clock.until(h.t), f.check());
       if (co) {
         // my robots answer at once, on what I pressed. The damage is counted in the same order on both phones.
-        let slot = base + 2 + g * 3,
+        let slot = base + 2 + g * 4,
           own = new Map();
         rang = ``;
         h.to.forEach((t, i) => {
@@ -5450,8 +5818,8 @@ var CBT = (() => {
       spare: { name: `Spare Parts`, text: `Repairs 6% after a round without a hit.`, how: `Win without a repair kit`, of: 2, by: `noKit` },
     },
     NEED = (l) => 40 + l * 25,
-    ROB = [`jack`, `kettle`, `patch`],
-    fresh = () => ({ v: 1, xp: 0, lvl: 1, parts: { jack: [0, 0, 0, 0], kettle: [0, 0, 0, 0], patch: [0, 0, 0, 0] }, did: {}, wear: { jack: [], kettle: [], patch: [] }, rank: 0, top: 0 });
+    ROB = [`jack`, `kettle`, `patch`, `dolly`],
+    fresh = () => ({ v: 1, xp: 0, lvl: 1, parts: { jack: [0, 0, 0, 0], kettle: [0, 0, 0, 0], patch: [0, 0, 0, 0], dolly: [0, 0, 0, 0] }, did: {}, wear: { jack: [], kettle: [], patch: [], dolly: [] }, rank: 0, top: 0 });
   let slotKey = () => {
     let n = 1;
     try {
@@ -5528,6 +5896,19 @@ var CBT = (() => {
           (u.charge = 0),
           wears(u, `savings`) && s.compute++);
       } else ((u.hp = u.max = Math.round(u.max * (1 + 0.35 * r))), (u.output *= 1 + 0.22 * r), (u.strain = 0));
+    tune(s, iT.hard);
+  }
+  const HARD = { easy: { name: `Easy`, us: 1.45, them: 0.68 }, medium: { name: `Medium`, us: 1, them: 1 }, hard: { name: `Hard`, us: 0.8, them: 1.35 } };
+  // sets everybody's health to a difficulty, in the middle of a fight too. Whoever was half broken stays half broken.
+  function tune(s, to) {
+    let d = HARD[to] ?? HARD.medium;
+    s.hard = to;
+    for (let u of s.units) {
+      u.full ??= u.max;
+      let part = u.hp / u.max;
+      u.max = Math.max(1, Math.round(u.full * (u.side === `squad` ? d.us : d.them)));
+      u.hp = u.hp > 0 ? Math.max(1, Math.round(u.max * part)) : 0;
+    }
   }
   // end of a round
   function round(f) {
@@ -5668,7 +6049,7 @@ var CBT = (() => {
     pain(n, hp, ev) {
       return hp <= 0 && wears(n, `wind`) && !n.windUsed ? ((n.windUsed = !0), ev.push({ e: `wind`, id: n.id }), 1) : Math.max(0, hp);
     },
-    edge: (t, n) => (n.stalled ? 1.35 : 1),
+    edge, guarded, cook, bot, tune, HARD,
   };
 })();
 function p5(e) {
@@ -6242,6 +6623,112 @@ var _7 = class {
         t.build(`#4affea`, 0.9)
       );
     },
+    // a hospital hand truck with a crash cart bolted on, a heart monitor for a face and a paddle in each fist
+    dolly: function () {
+      let e = `#e9e4da`,
+        t = `#c8344c`,
+        n = new e9();
+      (n
+        .joint(`hips`, null, 0, 0.62, 0)
+        .joint(`torso`, `hips`, 0, 0.14, 0)
+        .joint(`head`, `torso`, 0, 1.12, 0.1),
+        n.add(`hips`, Z(0.66, 0.2, 0.5, 0.06), `#23252b`, X).add(`hips`, Q(0.06, 0.06, 0.98, 14), `#8a8f99`, o7, { y: -0.2, z: -0.12, rz: Math.PI / 2 }),
+        n
+          .add(`torso`, Z(0.78, 0.86, 0.5, 0.07), e, a7, { y: 0.48, z: 0.04 })
+          .add(`torso`, Z(0.82, 0.09, 0.54, 0.03), t, a7, { y: 0.06, z: 0.04 })
+          .add(`torso`, Z(0.82, 0.07, 0.54, 0.03), t, a7, { y: 0.93, z: 0.04 }));
+      // three drawers and a red cross
+      for (let r = 0; r < 3; r++)
+        n.add(`torso`, Z(0.64, 0.2, 0.04, 0.02), r === 1 ? `#d6d0c4` : `#f1ede4`, a7, { y: 0.23 + r * 0.24, z: 0.3 }).add(`torso`, Z(0.22, 0.03, 0.05, 0.012), `#8a8f99`, o7, { y: 0.27 + r * 0.24, z: 0.335 });
+      (n.add(`torso`, Z(0.055, 0.17, 0.03, 0.01), t, d7(0.8), { x: 0.27, y: 0.72, z: 0.335 }).add(`torso`, Z(0.17, 0.055, 0.03, 0.01), t, d7(0.8), { x: 0.27, y: 0.72, z: 0.335 }),
+        // the hand truck behind: two rails with a bent handle, a bottle, a drip bag on a pole
+        n.both((r) => {
+          n.add(
+            `torso`,
+            m7(
+              [
+                [r * 0.3, -0.16, -0.3],
+                [r * 0.3, 0.6, -0.32],
+                [r * 0.29, 1.22, -0.34],
+                [r * 0.2, 1.36, -0.48],
+              ],
+              0.032,
+            ),
+            t,
+            a7,
+          );
+        }),
+        n
+          .add(`torso`, Q(0.03, 0.03, 0.42, 10), `#2a2d33`, s7, { y: 1.36, z: -0.48, rz: Math.PI / 2 })
+          .add(`torso`, Q(0.11, 0.11, 0.62, 18), `#3f8f6a`, a7, { x: -0.16, y: 0.42, z: -0.34 })
+          .add(`torso`, Q(0.045, 0.06, 0.1, 12), `#aab2bd`, o7, { x: -0.16, y: 0.78, z: -0.34 })
+          .add(`torso`, Q(0.014, 0.014, 0.9, 8), `#aab2bd`, o7, { x: 0.3, y: 1.3, z: -0.24 })
+          .add(`torso`, Z(0.15, 0.23, 0.06, 0.03), `#7fd8ff`, d7(0.5), { x: 0.3, y: 1.6, z: -0.2 })
+          .add(
+            `torso`,
+            m7(
+              [
+                [0.3, 1.48, -0.2],
+                [0.4, 1.1, -0.1],
+                [0.42, 0.9, 0.02],
+              ],
+              0.012,
+            ),
+            `#bfeaff`,
+            s7,
+          ),
+        // the face
+        n
+          .add(`head`, Q(0.07, 0.09, 0.16, 12), `#2a2d33`, X, { y: -0.08 })
+          .add(`head`, Z(0.62, 0.46, 0.34, 0.07), `#4a525c`, a7, { y: 0.2, z: 0.02 })
+          .add(`head`, Z(0.52, 0.34, 0.04, 0.03), `#04120e`, X, { y: 0.21, z: 0.19 }),
+        n.both((r) => {
+          n.add(`head`, Z(0.07, 0.1, 0.02, 0.015), `#5dffa8`, d7(3), { x: r * 0.12, y: 0.27, z: 0.215 }).add(`head`, Q(0.045, 0.045, 0.06, 12), `#c8344c`, d7(1.2), { x: r * 0.22, y: 0.47, z: 0 });
+        }));
+      // the heartbeat, for a mouth
+      for (let [r, i, a, o] of [
+        [-0.15, 0.13, 0.12, 0],
+        [-0.065, 0.155, 0.075, 1.05],
+        [-0.02, 0.14, 0.11, -1.25],
+        [0.03, 0.115, 0.06, 1.0],
+        [0.12, 0.13, 0.15, 0],
+      ])
+        n.add(`head`, Z(a, 0.018, 0.015, 0.006), `#5dffa8`, d7(2.6), { x: r, y: i, z: 0.216, rz: o });
+      n.both((r, i) => {
+        (n.joint(`arm${i}`, `torso`, r * 0.5, 0.82, 0.04).joint(`fore${i}`, `arm${i}`, r * 0.03, -0.42, 0),
+          n
+            .add(`arm${i}`, f7(0.13, 14), `#4a525c`, X)
+            .add(`arm${i}`, Q(0.06, 0.055, 0.4, 12), `#aab2bd`, o7, { y: -0.2 })
+            .add(`fore${i}`, f7(0.085, 12), `#2a2d33`, X)
+            .add(`fore${i}`, Q(0.08, 0.07, 0.34, 14), e, a7, { y: -0.18 })
+            .add(`fore${i}`, Z(0.1, 0.09, 0.1, 0.03), `#2a2d33`, s7, { y: -0.38 })
+            // the paddle: a flat plate that lights up
+            .add(`fore${i}`, Q(0.17, 0.17, 0.07, 22, 0.02), t, a7, { y: -0.46, z: 0.03 })
+            .add(`fore${i}`, Q(0.13, 0.13, 0.03, 22, 0.01), `#9fe8ff`, d7(1.8), { y: -0.505, z: 0.03 })
+            .add(
+              `arm${i}`,
+              m7(
+                [
+                  [r * 0.02, 0.02, -0.12],
+                  [r * 0.12, -0.24, -0.12],
+                  [r * 0.05, -0.52, -0.06],
+                ],
+                0.016,
+              ),
+              `#1a1c20`,
+              s7,
+            ),
+          n.mark(`tip${i}`, `fore${i}`, 0, -0.52, 0.06),
+          // wheels on short struts, so it can still step
+          n.joint(`leg${i}`, `hips`, r * 0.42, -0.04, 0).joint(`foot${i}`, `leg${i}`, 0, -0.24, 0),
+          n
+            .add(`leg${i}`, Q(0.05, 0.05, 0.28, 10), `#aab2bd`, o7, { y: -0.12 })
+            .add(`foot${i}`, p7(0.2, 0.075, 26), `#17181b`, s7, { y: -0.08, ry: Math.PI / 2 })
+            .add(`foot${i}`, Q(0.13, 0.13, 0.08, 18), `#8a8f99`, X, { y: -0.08, rz: Math.PI / 2 })
+            .add(`foot${i}`, Q(0.05, 0.05, 0.11, 14), t, a7, { y: -0.08, rz: Math.PI / 2 }));
+      });
+      return n.mark(`core`, `torso`, 0, 0.5, 0.3).build(`#ff9ab0`, 0.7);
+    },
     hound: function () {
       let e = new e9();
       (e
@@ -6695,7 +7182,73 @@ var _7 = class {
       )
         (this.note(this.step, this.when(this.origin + this.step * n), n), this.step++);
     }
+    // the fight can hold the band for a moment, and thin it out when a robot is nearly gone
+    hush = 0;
+    thin = !1;
+    hit(k, t, v = 1) {
+      let c = this.song;
+      k === `k`
+        ? this.tone(c, 150, t, 0.2, 0.7 * v, `sine`, 42)
+        : k === `s`
+          ? (this.noise(c, t, 0.16, 0.34 * v, 1900, `bandpass`, 0.8), this.tone(c, 210, t, 0.09, 0.16 * v, `triangle`, 120))
+          : k === `c`
+            ? [0, 0.012, 0.026].forEach((e) => this.noise(c, t + e, 0.1, 0.2 * v, 1500, `bandpass`, 1.6))
+            : k === `h`
+              ? this.noise(c, t, 0.03, 0.1 * v, 8e3, `highpass`)
+              : k === `o`
+                ? this.noise(c, t, 0.13, 0.12 * v, 7e3, `highpass`)
+                : k === `t`
+                  ? this.tone(c, 118, t, 0.26, 0.42 * v, `sine`, 60)
+                  : k === `m`
+                    ? [523, 811, 1287, 1950].forEach((e, i) => this.tone(c, e, t, 0.22 - i * 0.03, 0.07 * v, `square`, e * 0.985, 3600))
+                    : k === `d`
+                      ? this.tone(c, 900 + Math.random() * 500, t, 0.09, 0.11 * v, `sine`, 2100)
+                      : k === `b`
+                        ? [1, 2.76, 5.4].forEach((e, i) => this.tone(c, 1046 * e, t, 0.9 - i * 0.25, 0.05 / (i + 1), `sine`))
+                        : k === `w`
+                          ? this.tone(c, 880, t, 0.045, 0.2 * v, `triangle`, 620)
+                          : k === `f` && [58.3, 58.9, 87.3].forEach((e, i) => this.tone(c, e, t, 1.7, i === 2 ? 0.1 : 0.17, `sawtooth`, e * 0.97, 260));
+    }
+    // four bars to a part, then the next one. More of the band plays as the fight gets hotter.
+    band(q, e, t, n) {
+      let i = e % 16,
+        bar = Math.floor(e / 16),
+        lv = this.thin ? 1 : this.intensity,
+        part = q.parts[Math.floor(bar / 4) % q.parts.length],
+        ch = q.chords[bar % q.chords.length],
+        c = this.song,
+        off = q.swing && i % 2 ? n * q.swing : 0,
+        pick = (l, oct = 0) => (l >= `0` && l <= `9` ? ch[+l % ch.length] : ch[(l.charCodeAt(0) - 65) % ch.length] + 12) + oct,
+        play = (o, m, len, vol = 1) => {
+          (this.tone(c, p9(m), t + off, n * len, o.vol * vol, o.wave, void 0, o.cut + lv * o.cut * 0.18),
+            o.wide && this.tone(c, p9(m) * o.wide, t + off, n * len, o.vol * vol * 0.7, o.wave, void 0, o.cut));
+        };
+      if (i === 0) for (let m of ch.slice(1)) this.pad(p9(m), t, n * 16, q.pad.vol, q.pad);
+      if (lv < 1) {
+        let b = part.bass[i];
+        (b !== `.` && i === 0 && play(q.bass, pick(b), Math.max(6, q.bass.len), 0.8), part.arp && part.arp[i] !== `.` && i % 4 === 0 && play(q.arp, pick(part.arp[i], q.arp.oct), q.arp.len));
+        q.calm && part.lead?.forEach(([s, m, l]) => s === (bar % 4) * 16 + i && play(q.lead, m, l));
+        return;
+      }
+      part.drums.forEach((d, r) => {
+        let k = d[i];
+        k !== `.` && (r < 2 || lv >= 2 || k === `s` || k === `c`) && !(this.thin && r > 1) && this.hit(k, t + off, i % 4 ? 0.8 : 1);
+      });
+      let b = part.bass[i];
+      b !== `.` && play(q.bass, pick(b), q.bass.len);
+      if (this.thin) return;
+      part.arp && part.arp[i] !== `.` && play(q.arp, pick(part.arp[i], q.arp.oct), q.arp.len, lv >= 2 ? 1 : 0.65);
+      part.lead?.forEach(([s, m, l]) => s === (bar % 4) * 16 + i && play(q.lead, m, l * q.lead.len, lv >= 2 ? 1 : 0.7));
+    }
+    // a note that belongs to the chord of the moment: good play adds to the song
+    chordNote(i) {
+      let q = m9[this.mode];
+      if (!q?.parts) return null;
+      let ch = q.chords[Math.floor((this.clock.now() - this.origin) / (this.beat * 4)) % q.chords.length].slice(1);
+      return ch[i % ch.length] + 12 * (1 + Math.floor(i / ch.length));
+    }
     note(e, t, n) {
+      if (m9[this.mode].parts) return this.clock.now() < this.hush ? void 0 : this.band(m9[this.mode], e, t, n);
       let r = this.mode === `menu`,
         i = e % 16,
         a = Math.floor(e / 16),
@@ -6746,15 +7299,15 @@ var _7 = class {
       } else l.connect(u);
       (u.connect(e), l.start(n), l.stop(n + r + 0.02));
     }
-    pad(e, t, n, r) {
+    pad(e, t, n, r, how) {
       let i = this.ctx;
       for (let a of [0.996, 1.004]) {
         let o = i.createOscillator(),
           s = i.createGain(),
           c = i.createBiquadFilter();
-        ((o.type = `sawtooth`),
+        ((o.type = how?.wave ?? `sawtooth`),
           (o.frequency.value = e * a),
-          (c.frequency.value = 700 + this.intensity * 250),
+          (c.frequency.value = (how?.cut ?? 700) + this.intensity * 250),
           s.gain.setValueAtTime(1e-4, t),
           s.gain.linearRampToValueAtTime(r, t + n * 0.3),
           s.gain.linearRampToValueAtTime(1e-4, t + n * 1.05),
@@ -6824,7 +7377,7 @@ var _7 = class {
       if (!this.ok()) return;
       let n = this.ctx.currentTime;
       if (e === `miss`) return this.tone(this.cues, 160, n, 0.12, 0.2, `triangle`, 90);
-      let r = 76 + [0, 3, 8][t % 3];
+      let r = this.chordNote(t % 3) ?? 76 + [0, 3, 8][t % 3];
       (this.tone(this.cues, p9(r), n, e === `perfect` ? 0.4 : 0.16, 0.24, `triangle`),
         e === `perfect` &&
           (this.tone(this.cues, p9(r + 12), n + 0.03, 0.45, 0.16, `sine`), this.tone(this.cues, p9(r + 19), n + 0.06, 0.4, 0.08, `sine`)));
@@ -6836,6 +7389,7 @@ var _7 = class {
         this.noise(this.sfx, r, 0.13 + t * 0.1, 0.42, 1500, `lowpass`, 0.8, 260),
         n === `jack` && (this.tone(this.sfx, 420, r, 0.3, 0.13, `square`, 390, 2400), this.tone(this.sfx, 633, r, 0.24, 0.1, `square`)),
         n === `kettle` && (this.noise(this.sfx, r, 0.5, 0.35, 5200, `highpass`), this.tone(this.sfx, 1350, r, 0.36, 0.05, `sine`, 1750)),
+        n === `dolly` && (this.noise(this.sfx, r, 0.22, 0.4, 3400, `bandpass`, 2.5, 900), this.tone(this.sfx, 2600, r, 0.16, 0.12, `sawtooth`, 140), this.tone(this.sfx, 62, r, 0.3, 0.25, `square`, 48, 600)),
         n === `patch` &&
           (this.tone(this.sfx, 900, r, 0.09, 0.14, `square`, 2100), this.tone(this.sfx, 2100, r + 0.05, 0.12, 0.1, `square`, 500)));
     }
@@ -6865,10 +7419,15 @@ var _7 = class {
     }
   },
   eS = {
-    overflow: { name: `Context Overflow`, icon: `OVR`, text: `Loses its next attack` },
-    hallucinate: { name: `Hallucinate`, icon: `HAL`, text: `Next attack hits its own side` },
-    throttle: { name: `Thermal Throttle`, icon: `HOT`, text: `Guard halved` },
-    lock: { name: `Weight Lock`, icon: `LCK`, text: `No special attacks` },
+    hot: { name: `Hot`, icon: `HOT`, text: `Burns at the end of every round`, k: `hot` },
+    throttle: { name: `Cracked`, icon: `CRACKED`, text: `Armor cut in half`, k: `crk` },
+    mark: { name: `Marked`, icon: `MARKED`, text: `The next hit does 50% more`, k: `mrk` },
+    lock: { name: `Pinned`, icon: `PINNED`, text: `No special attacks`, k: `pin` },
+    hallucinate: { name: `Confused`, icon: `CONFUSED`, text: `Next attack hits its own side`, k: `cnf` },
+    slow: { name: `Slowed`, icon: `SLOWED`, text: `Hits a third softer`, k: `slo` },
+    overflow: { name: `Overloaded`, icon: `OVERLOADED`, text: `Loses its next attack`, k: `cnf` },
+    shield: { name: `Shield`, icon: `SHIELD`, text: `Blocks one hit`, k: `shd` },
+    power: { name: `Powered`, icon: `POWERED`, text: `30% more damage`, k: `pow` },
   },
   tS = { id: `basic`, name: `Attack`, cost: 0, power: [0.8], on: `foe`, text: `Gives 1 Compute` },
   nS = {
@@ -6881,15 +7440,11 @@ var _7 = class {
       output: 22,
       guard: 14,
       reach: 2.1,
-      skill: {
-        id: `clamp`,
-        name: `Clamp`,
-        cost: 2,
-        power: [1.7],
-        on: `foe`,
-        status: `lock`,
-        text: `Tap fast. Perfect: Weight Lock, no special attacks`,
-      },
+      skills: [
+        { id: `clamp`, name: `Clamp`, cost: 2, power: [1.5], on: `foe`, short: `Pinned`, text: `Pins an enemy: no special attacks` },
+        { id: `pry`, name: `Pry Bar`, cost: 2, power: [1.4], on: `foe`, short: `Cracks. Breaker`, breaker: !0, text: `Cracks its armor in half` },
+        { id: `brace`, name: `Brace`, cost: 2, power: [0], on: `ally`, short: `Shields everyone`, text: `A shield for each robot. It blocks one hit` },
+      ],
     },
     kettle: {
       id: `kettle`,
@@ -6900,15 +7455,26 @@ var _7 = class {
       output: 28,
       guard: 9,
       reach: 3.3,
-      skill: {
-        id: `boil`,
-        name: `Flash Boil`,
-        cost: 2,
-        power: [1.5],
-        on: `foe`,
-        status: `throttle`,
-        text: `Hold it on the boil. Perfect: Thermal Throttle, half Guard`,
-      },
+      skills: [
+        { id: `boil`, name: `Flash Boil`, cost: 2, power: [1.1], on: `foe`, short: `3 Hot`, text: `Sets an enemy burning` },
+        { id: `cloud`, name: `Steam Cloud`, cost: 3, power: [0.75], on: `foes`, short: `Hits all. 1 Hot`, text: `Hits everyone and heats them up` },
+        { id: `burst`, name: `Overpressure`, cost: 4, power: [1.2], on: `foe`, short: `Pops Hot. Breaker`, breaker: !0, text: `Sets off all the heat on one enemy at once` },
+      ],
+    },
+    dolly: {
+      id: `dolly`,
+      name: `DOLLY`,
+      role: `Medic`,
+      color: `#ff7a9a`,
+      hull: 110,
+      output: 23,
+      guard: 9,
+      reach: 2.4,
+      skills: [
+        { id: `stitch`, name: `Stitch Up`, cost: 2, power: [0], on: `ally`, short: `Repairs weakest`, text: `Repairs your weakest robot by a third` },
+        { id: `jolt`, name: `Jolt`, cost: 2, power: [1.4], on: `foe`, short: `Slowed`, text: `A shock. It hits a third softer afterwards` },
+        { id: `rewire`, name: `Rewire`, cost: 3, power: [1.2], on: `foe`, short: `+repair. Breaker`, breaker: !0, text: `Shocks an enemy and repairs whoever is worst off` },
+      ],
     },
     patch: {
       id: `patch`,
@@ -6919,15 +7485,11 @@ var _7 = class {
       output: 24,
       guard: 7,
       reach: 2.9,
-      skill: {
-        id: `ghost`,
-        name: `Ghost Token`,
-        cost: 2,
-        power: [1.4],
-        on: `foe`,
-        status: `hallucinate`,
-        text: `Find the real one. Perfect: Hallucinate, it hits its own side`,
-      },
+      skills: [
+        { id: `tag`, name: `Tag`, cost: 1, power: [0.6], on: `foe`, short: `Marked`, text: `The next hit on it does 50% more` },
+        { id: `ghost`, name: `Ghost Token`, cost: 2, power: [1.3], on: `foe`, short: `Confused`, text: `Its next attack hits its own side` },
+        { id: `overclock`, name: `Overclock`, cost: 2, power: [0], on: `ally`, short: `Powers a friend`, text: `The strongest robot still to act does 30% more` },
+      ],
     },
   },
   rS = {
@@ -6941,6 +7503,8 @@ var _7 = class {
       shift: `Output up, Hull down`,
       skill: {
         id: `chain`,
+        breaker: !0,
+        short: `Two beats. Breaker`,
         name: `Chain of Thought`,
         cost: 3,
         power: [0.8, 1.2],
@@ -6958,6 +7522,8 @@ var _7 = class {
       shift: `Hull up`,
       skill: {
         id: `herd`,
+        breaker: !0,
+        short: `Hits all. Breaker`,
         name: `Herd`,
         cost: 3,
         power: [0.9],
@@ -6974,7 +7540,7 @@ var _7 = class {
       output: 1,
       guard: 1.1,
       shift: `Guard up`,
-      skill: { id: `hotfix`, name: `Hotfix`, cost: 2, power: [0], on: `ally`, text: `Tap an exact number. Repairs your weakest robot by up to 42%` },
+      skill: { id: `hotfix`, name: `Hotfix`, cost: 2, power: [0], on: `ally`, short: `Repairs weakest`, text: `Repairs your weakest robot by up to 42%` },
     },
     mistral: {
       id: `mistral`,
@@ -6984,14 +7550,14 @@ var _7 = class {
       output: 1.08,
       guard: 1,
       shift: `Output up a little`,
-      skill: { id: `crosswind`, name: `Crosswind`, cost: 2, power: [1.4], on: `foe`, text: `Follow five arrows. Perfect: gives 1 Compute back` },
+      skill: { id: `crosswind`, name: `Crosswind`, cost: 2, power: [1.4], on: `foe`, breaker: !0, short: `May refund 1`, text: `Follow five arrows. Perfect: gives 1 Compute back` },
     },
   },
   iS = {
     hound: {
       kind: `hound`,
       name: `Repo Hound`,
-      hull: 225,
+      hull: 300,
       output: 50,
       guard: 4,
       reach: 1.9,
@@ -6999,7 +7565,7 @@ var _7 = class {
     lockjaw: {
       kind: `lockjaw`,
       name: `Lockjaw`,
-      hull: 420,
+      hull: 560,
       output: 58,
       guard: 16,
       reach: 2.2,
@@ -7007,7 +7573,7 @@ var _7 = class {
     tallyman: {
       kind: `tallyman`,
       name: `TALLYMAN`,
-      hull: 1900,
+      hull: 2650,
       output: 64,
       guard: 14,
       boss: !0,
@@ -7050,12 +7616,12 @@ var pS = (e, t) => {
   },
   mS = (e, t, n) => (e.hot > 0 && t.core ? 1 / rS[t.core][n] : 1);
 function hS(e, t, n, r, i, a) {
-  if (n.hp <= 0) return;
+  if (n.hp <= 0 || CBT.guarded(n, a)) return;
   let o = i === `perfect` ? 1.5 : i === `miss` ? 0.8 : i === `good` ? 1.2 : 1,
     s = n.guard * mS(e, n, `guard`) * (n.status.throttle ? 0.5 : 1),
     c = Math.max(1, Math.round((t.output * mS(e, t, `output`) * r * o * CBT.edge(t, n) * 50) / (50 + s)));
   if (((n.hp = CBT.pain(n, n.hp - c, a)), a.push({ e: `damage`, id: n.id, n: c, grade: i, from: t.id }), n.hp <= 0))
-    ((n.status = {}), a.push({ e: `down`, id: n.id }));
+    ((n.status = {}), (n.hot = n.shield = 0), a.push({ e: `down`, id: n.id }));
   else if (n.kind === `tallyman`) {
     let e = n.hp / n.max > 0.6 ? 1 : n.hp / n.max > 0.25 ? 2 : 3;
     e > (n.phase ?? 1) && ((n.phase = e), a.push({ e: `phase`, id: n.id, n: e }));
@@ -7070,16 +7636,17 @@ function gS(e, t) {
 }
 function _S(e) {
   let t = [];
-  (e.round++, e.round > 1 && fS(e, 1, t));
+  (e.round++, e.round > 1 && fS(e, 2, t));
   for (let t of e.units) t.acted = !1;
   return t;
 }
-var eC = (e, t) => (t === `skill` && e.skill ? e.skill : (CBT.BASIC[e.robot] ?? tS));
+var eC = (e, t) => (/^s\d$/.test(t) ? e.skills[+t[1]] : (CBT.BASIC[e.robot] ?? tS));
 function tC(e, t, n) {
   let r = lS(e, t);
   if (r.hp <= 0) return `Out of action`;
   if (r.acted) return `Already acted`;
-  if (n === `skill`) {
+  if (/^s\d$/.test(n)) {
+    if (!eC(r, n)) return `Not fitted`;
     if (r.jammed) return `Repossessed`;
     if (eC(r, n).cost > e.compute) return `Not enough Compute`;
   }
@@ -7100,7 +7667,7 @@ function iC(e, t, n, r) {
     o = e.units.filter((e) => e.side === `squad`),
     s = { ...o[0], id: `squad`, core: null, output: o.reduce((e, t) => e + t.output, 0) },
     c = a === `Monolith` ? [lS(e, t)] : uS(e, `foe`),
-    l = (a === `Monolith` ? 1.6 : a === `Ensemble` ? 1 : 0.7) / 3;
+    l = (a === `Monolith` ? 1.6 : a === `Ensemble` ? 1 : 0.7) / 4;
   for (let t of c) hS(e, s, t, l, n, i);
   if (r) {
     if (a === `Consensus`) {
@@ -7149,18 +7716,7 @@ function dC(e) {
   }
 }
 function fC(e, t) {
-  let n = uS(e, `foe`),
-    r = lS(e, t),
-    i = dS(e),
-    a = n.reduce((e, t) => (t.hp < e.hp ? t : e)),
-    o = (e, n = a.id) => ({ unit: t, kind: e, target: n });
-  if (i.hp / i.max < 0.35) {
-    if (r.skill?.on === `ally` && i.hp > 0 && !tC(e, t, `skill`)) return o(`skill`);
-    if (!tC(e, t, `kit`)) return o(`kit`);
-  }
-  if (!(!tC(e, t, `skill`) && r.skill.on !== `ally` && e.compute - r.skill.cost >= 2) || a.hp < r.output * 0.7) return o(`basic`);
-  let s = r.skill.status;
-  return o(`skill`, (s ? n.filter((e) => !e.status[s] && !e.immune[s]).sort((e, t) => t.hp - e.hp)[0] : void 0)?.id ?? a.id);
+  return CBT.bot(e, t);
 }
 function pC(e) {
   let t = cS(e);
@@ -7209,9 +7765,10 @@ var rw = {
     { who: `MAGS`, text: `Up you get. We quit once already. That is how we ended up here.` },
   ],
   sw = [
-    [`jack`, -0.2, 2.2],
-    [`kettle`, 2.6, 5.2],
-    [`patch`, -2.9, 4.4],
+    [`jack`, -1.2, 2.3],
+    [`kettle`, 3, 4.5],
+    [`patch`, -3.5, 4.7],
+    [`dolly`, 0.9, 5.3],
   ],
   cw = {
     1: [[0, -3.2]],
@@ -7283,7 +7840,7 @@ var rw = {
         (this.hud = o),
         (this.s = (function (e, t, n, r) {
           let i = 1 + sS * (t - 1),
-            a = [`jack`, `kettle`, `patch`].map((e) => {
+            a = [`jack`, `kettle`, `patch`, `dolly`].map((e) => {
               let t = nS[e],
                 r = n[e] ? rS[n[e]] : null,
                 a = Math.round(t.hull * i * (r?.hull ?? 1));
@@ -7293,7 +7850,10 @@ var rw = {
                 name: t.name,
                 robot: e,
                 core: r?.id ?? null,
-                skill: r?.skill ?? t.skill,
+                skills: [...t.skills, ...(r ? [r.skill] : [])],
+                skill: r?.skill ?? t.skills[0],
+                hot: 0,
+                shield: 0,
                 hp: a,
                 max: a,
                 output: t.output * i * (r?.output ?? 1),
@@ -7321,7 +7881,7 @@ var rw = {
                 immune: {},
               });
             }),
-            { units: a, compute: 4, merge: 0, kits: 3, round: 0, hot: 0, seed: r >>> 0, over: null }
+            { units: a, compute: 5, merge: 0, kits: 3, round: 0, hot: 0, seed: r >>> 0, over: null }
           );
         })(e.fight.foes, 1, e.cores, e.seed)),
         CBT.gear(this.s, e),
@@ -7368,8 +7928,8 @@ var rw = {
         ? ((e === `KeyJ` || e === `Space` || e === `ArrowRight`) && this.guardFor(`parry`, this.clock.at(t)),
           (e === `KeyF` || e === `KeyK` || e === `ArrowLeft`) && this.guardFor(`dodge`, this.clock.at(t)))
         : (e === `Space` || e === `Enter`) && this.tap(t);
-      let n = [`Digit1`, `Digit2`, `Digit3`, `Digit4`].indexOf(e);
-      n >= 0 && this.choosing && this.choose([`basic`, `skill`, `kit`, `merge`][n]);
+      let n = [`Digit1`, `Digit2`, `Digit3`, `Digit4`, `Digit5`, `Digit6`].indexOf(e);
+      n >= 0 && this.choosing && this.choose([`basic`, `s0`, `s1`, `s2`, `kit`, `merge`][n]);
     }
     body(e, t) {
       let a = this.a(e),
@@ -7510,7 +8070,7 @@ var rw = {
         ((this.steamAt = e + 0.13),
           lS(this.s, `kettle`).hp > 0 && this.a(`kettle`).seen > 0.6 && this.fx.steam(this.a(`kettle`).spot(`stack`)));
         for (let e of this.s.units)
-          e.hp > 0 && e.status.throttle && this.fx.burst(this.a(e.id).spot(`core`), `#ff5a1a`, 2, 1.4, 0.16, 0.6, -2);
+          e.hp > 0 && e.hot && this.fx.burst(this.a(e.id).spot(`core`), `#ff5a1a`, 2, 1.4, 0.16, 0.6, -2);
       }
       let t = this.choosing && this.sel ? this.a(this.sel) : null,
         n = this.choosing ? this.a(this.target) : null;
@@ -7521,7 +8081,7 @@ var rw = {
       (this.everyone(), this.hud.state(this.s, null, null, [], !1));
       for (let e of rw[this.set.fight.id] ?? []) await this.speak(e);
       for (; !this.s.over && (_S(this.s), (this.plans = CBT.plans(this.s)), await this.squadTurn(), !this.s.over);)
-        (await this.foeTurn(), dC(this.s), CBT.round(this));
+        (await this.foeTurn(), await this.simmer(), dC(this.s), CBT.round(this));
       if (
         (this.hud.guard(!1),
         this.hud.menu(this.s, null),
@@ -7549,6 +8109,7 @@ var rw = {
         this.check());
     }
     show() {
+      this.snd.thin = !this.s.over && uS(this.s, `squad`).some((e) => e.hp / e.max < 0.25);
       (this.choosing && (this.hud.foe = null),
         this.hud.state(this.s, this.sel, this.target, this.plans, this.choosing),
         this.choosing && this.hud.menu(this.s, this.sel));
@@ -7629,7 +8190,7 @@ var rw = {
             if (
               ((i.acted = !0),
               t.kind === `basic` && fS(e, 1, r),
-              t.kind === `skill` && fS(e, -eC(i, t.kind).cost, r),
+              /^s\d$/.test(t.kind) && fS(e, -eC(i, t.kind).cost, r),
               t.kind === `merge` && (e.merge = 0),
               t.kind === `kit`)
             ) {
@@ -7726,12 +8287,12 @@ var rw = {
         s.charge(i, nS[t].reach + 0.3, n - 0.75, n - 0.15);
         let c = far1
           ? (await this.clock.until(n), await co.grade(base + o, e.seat, () => co.luck()))
-          : await this.ringTap(e.target, n, n - [0.86, 0.58, 0.4][o], o, null);
+          : await this.ringTap(e.target, n, n - [0.86, 0.66, 0.5, 0.4][o], o, null);
         co && !far1 && co.put(base + o, c);
         let
           l = Math.max(this.t, n) + 0.06;
         (s.swing(this.t, l, 0.05), await this.clock.until(l));
-        let u = iC(this.s, e.target, c, o === 2);
+        let u = iC(this.s, e.target, c, o === sw.length - 1);
         CBT.push(lS(this.s, e.target), c === `miss` ? 4 : 11);
         if ((this.strikeFx(e.target, t, c === `miss` ? `good` : `perfect`, 2), this.apply(u, t), o++, this.s.over)) break;
         lS(this.s, e.target).hp <= 0 && (this.aim(), (e.target = this.hud.foe = this.focus.main = this.target), (i = this.pos(e.target)));
@@ -7742,6 +8303,11 @@ var rw = {
         ((t.boost = 0), t.wind.to(0, this.t, 0.2), t.back(this.t));
       }
       (this.hud.say(null), await this.clock.wait(0.45), await this.phases());
+    }
+    async simmer() {
+      if (this.s.over || !uS(this.s, `foe`).some((e) => e.hot)) return;
+      for (let e of uS(this.s, `foe`)) e.hot && (this.fx.burst(this.a(e.id).spot(`core`), `#ff6a1a`, 10 + e.hot * 4, 3, 0.16, 0.8, -3), this.a(e.id).jolt.kick(0.3, this.t, 0.25));
+      (this.snd.ok() && this.snd.noise(this.snd.sfx, this.snd.ctx.currentTime, 0.6, 0.25, 900, `bandpass`, 0.8, 3000), this.apply(CBT.cook(this.s), null), await this.clock.wait(0.55), await this.phases());
     }
     async foeTurn() {
       this.snd.intensity = this.level();
@@ -7860,14 +8426,16 @@ var rw = {
             this.say(t.id, `+${t.n}`, `n heal`));
         } else if (t.e === `stall`) {
           let e = this.a(t.id);
-          (this.snd.boom(),
+          ((this.snd.hush = this.t + this.snd.beat * 0.75), this.snd.boom(),
             this.cam.shake(0.7),
             e.jolt.kick(1.2, this.t, 0.6),
             this.fx.wave(e.spot(`core`), `#ffc75a`, 6, 0.7),
             this.fx.burst(e.spot(`core`), `#ffc75a`, 50, 8, 0.14, 0.9),
             this.say(t.id, `STALLED`, `st2 word`));
         } else if (t.e === `wind`) this.say(t.id, `Second wind`, `st2 heal`);
-        else if (t.e === `status`) (this.snd.ui(`status`), this.say(t.id, eS[t.s].name, `st2 cy`));
+        else if (t.e === `status`) (this.snd.ui(t.s === `shield` || t.s === `power` ? `pick` : `status`), this.say(t.id, t.n ? `${eS[t.s].name} ${t.n}` : eS[t.s].name, `st2 cy`), t.s === `shield` && this.fx.wave(this.a(t.id).spot(`core`), `#7fd8ff`, 2.2, 0.45));
+        else if (t.e === `block`) (this.say(t.id, `BLOCKED`, `st2 word`), this.fx.wave(this.a(t.id).spot(`core`), `#7fd8ff`, 3, 0.35), this.fx.sparkle(this.a(t.id).spot(`core`), `#bfeaff`, 1.8, 0.25));
+        else if (t.e === `burst`) (this.snd.boom(), this.cam.shake(0.9), this.fx.burst(this.a(t.id).spot(`core`), `#ff6a1a`, 40 + t.n * 8, 10, 0.18, 0.9), this.fx.wave(this.a(t.id).spot(`core`), `#ffb066`, 6, 0.6), this.say(t.id, `BOOM`, `st2 word`));
         else if (t.e === `immune`) this.say(t.id, `Resisted`, `st2`);
         else if (t.e === `jam`) this.say(t.id, `Skill repossessed`, `st2 hurt`);
         else if (t.e === `down`) {
@@ -7907,6 +8475,7 @@ var rw = {
   BODY = {
     jack: { r: 0.85, h: 2.2, w: 1.25, t: 2.5 },
     kettle: { r: 0.75, h: 2.25, w: 1.05, t: 2.35 },
+    dolly: { r: 0.62, h: 2.3, w: 1, t: 2.5 },
     patch: { r: 0.62, h: 1.6, w: 0.95, t: 2.75 },
     hound: { r: 0.72, h: 1.3, w: 1.2, t: 1.5 },
     lockjaw: { r: 1, h: 2.25, w: 1.35, t: 2.9 },
@@ -8823,7 +9392,7 @@ var _w = new W(),
       if (this.pad.width !== Math.round(w * d) || this.pad.height !== Math.round(h * d)) ((this.pad.width = Math.round(w * d)), (this.pad.height = Math.round(h * d)));
       (c.setTransform(d, 0, 0, d, 0, 0), c.clearRect(0, 0, w, h));
       c.globalAlpha = g.over === null ? 1 : Math.max(0, 1 - (t - g.over) / 0.36);
-      (g.draw(c, t), g.over === null && CBT.word(c, Math.max(w / 2, Math.min(w - 135, 424)), h - (g.id === `shells` || g.id === `sides` ? 48 : 41), g.label));
+      (g.draw(c, t), g.over === null && CBT.word(c, Math.max(w / 2, Math.min(w - 135, 590)), h - (g.id === `shells` || g.id === `sides` ? 48 : 41) - (g.up ?? 0), g.label));
       c.globalAlpha = 1;
     }
     // the two defense buttons say what works against the next hit
@@ -8931,6 +9500,7 @@ var _w = new W(),
                   $(`em`, ``, o),
                   this.hp(n),
                   $(`small`, ``, `${n.hp}`),
+                  $(`div`, `on`, ...(n.shield > 0 ? [$(`span`, `st k-shd`, `SHIELD`)] : []), ...(n.status.power ? [$(`span`, `st k-pow`, `POWER`)] : [])),
                 );
               return (s.style.setProperty(`--c`, nS[n.robot].color), s);
             }),
@@ -8945,10 +9515,11 @@ var _w = new W(),
           a.classList.toggle(`hide`, t.hp <= 0),
           a.classList.toggle(`sel`, n === t.id && i));
         let o = $(`div`);
-        t.stalled ? o.append($(`span`, `st`, `STALLED`)) : t.strain >= 100 && o.append($(`span`, `st ready`, `USE A SKILL`));
+        t.stalled ? o.append($(`span`, `st`, `STALLED`)) : t.strain >= 100 && o.append($(`span`, `st ready`, `BREAK IT`));
+        t.hot > 0 && o.append($(`span`, `st k-hot`, `HOT ${t.hot}`));
         for (let e of Object.keys(t.status)) {
-          let t = $(`span`, `st`, eS[e].icon);
-          ((t.title = eS[e].name), o.append(t));
+          let t = $(`span`, `st k-${eS[e].k}`, eS[e].icon);
+          ((t.title = eS[e].text), o.append(t));
         }
         let s = i ? r.filter((e) => e.foe === t.id) : [],
           c = $(`small`, `plan`),
@@ -8963,21 +9534,34 @@ var _w = new W(),
           a.replaceChildren($(`b`, ``, t.boss ? `${t.name}, phase ${t.phase}` : t.name), this.hp(t), this.strain(t), o, c));
       }
     }
+    // your turn: four buttons, and the skills behind the second one
+    open = null;
     menu(e, t) {
-      if ((this.acts.replaceChildren(), (this.tip.textContent = ``), !t)) return;
-      let n = eC(
-          e.units.find((e) => e.id === t),
-          `skill`,
-        ),
-        me = e.units.find((e) => e.id === t),
+      if ((this.acts.replaceChildren(), (this.tip.textContent = ``), this.acts.classList.remove(`many`), this.tip.classList.remove(`many`), !t)) return void (this.open = null);
+      let me = e.units.find((e) => e.id === t),
         plain = eC(me, `basic`),
         rule = CBT.RULE[me.robot],
-        r = (n, r, i, a = ``) => {
+        add = (cls, name, small, off, go) => this.acts.append(gw(`act ${cls}${off ? ` off` : ``}`, go, $(`b`, ``, name), $(`span`, ``, small))),
+        r = (n, name, small, cls = ``) => {
           let o = tC(e, t, n);
-          this.acts.append(gw(`act ${a}${o ? ` off` : ``}`, () => this.onAct(n), $(`b`, ``, r), $(`span`, ``, o ?? i)));
+          add(cls, name, o ?? small, o, () => this.onAct(n));
         };
+      this.open !== t && (this.open = null);
+      if (this.open) {
+        me.skills.forEach((k, i) => {
+          let o = tC(e, t, `s${i}`);
+          add(`skill`, k.name, k.short ?? k.text, o, () => this.onAct(`s${i}`));
+          this.acts.lastChild.prepend($(`i`, `cost`, `${k.cost}`));
+        });
+        add(`back`, `Back`, `${e.compute} Compute left`, !1, () => ((this.open = null), this.menu(e, t)));
+        let many = me.skills.length > 3;
+        (this.acts.classList.toggle(`many`, many), this.tip.classList.toggle(`many`, many));
+        this.tip.replaceChildren($(`div`, ``, `The number is what it costs. A Perfect makes the effect last longer.`));
+        return;
+      }
+      let can = me.skills.filter((k, i) => !tC(e, t, `s${i}`)).length;
       (r(`basic`, plain.name, `Gain 1 Compute`, `main`),
-        r(`skill`, n.name, `Costs ${n.cost} Compute`),
+        add(`skills`, `Skills`, can ? `${can} ready` : (tC(e, t, `s0`) ?? `None ready`), !can && me.jammed, () => ((this.open = t), this.menu(e, t))),
         r(`kit`, `Repair kit`, `${e.kits} left`),
         r(
           `merge`,
@@ -8987,7 +9571,7 @@ var _w = new W(),
             : `${Math.floor(e.merge)}% charged`,
           e.merge >= 100 ? `merge-on` : ``,
         ),
-        this.tip.replaceChildren($(`div`, ``, `${n.name}. ${n.text}`), $(`div`, ``, me.charge ? `${rule.name} ${me.charge} of 3. ${rule.text}` : rule.text)));
+        this.tip.replaceChildren($(`div`, ``, me.charge ? `${rule.name} ${me.charge} of 3. ${rule.text}` : rule.text)));
     }
     guard(e, t = ``) {
       (e && (this.foe = t),
@@ -9062,7 +9646,8 @@ var _w = new W(),
   nT = document.getElementById(`view`),
   rT = document.getElementById(`ui`),
   iT = {
-    cores: { jack: null, kettle: null, patch: null },
+    cores: { jack: null, kettle: null, patch: null, dolly: null },
+    hard: `medium`,
     diff: `standard`,
     bot: !1,
     vol: 0.8,
@@ -9184,6 +9769,7 @@ function cT() {
         new f9(`jack`, `jack`, new U(-0.6, 4.6), !0),
         new f9(`kettle`, `kettle`, new U(-3, 3.4), !0),
         new f9(`patch`, `patch`, new U(1.5, 5.2), !0),
+        new f9(`dolly`, `dolly`, new U(-5.1, 4.9), !0),
         new f9(`t`, `tallyman`, new U(-1.4, -3.4), !0),
       ]));
     for (let e of s) ((e.rig.root.rotation.y = 0.2), n.scene.add(e.rig.root));
@@ -9264,13 +9850,13 @@ function cT() {
                       n(`Timing`, oS[iT.diff].name, { story: `Wide windows`, standard: `As designed`, frontier: `Tight windows` }[iT.diff], () => {
                         iT.diff = p(Object.keys(oS), iT.diff);
                       }),
-                      n(`PATCH is driven by`, iT.bot ? `Bot partner` : `You`, iT.bot ? `It picks its own moves` : `You control all three`, () => {
+                      n(`PATCH is driven by`, iT.bot ? `Bot partner` : `You`, iT.bot ? `It picks its own moves` : `You control all four`, () => {
                         iT.bot = !iT.bot;
                       }),
                       n(`Sound and motion`, `Settings`, ``, () => h()),
-                      ...[`jack`, `kettle`, `patch`].map((e) => {
+                      ...[`jack`, `kettle`, `patch`, `dolly`].map((e) => {
                         let t = iT.cores[e];
-                        return n(`${nS[e].name}'s Core`, t ? rS[t].name : `None`, t ? `${rS[t].skill.name}. ${rS[t].shift}` : `Skill: ${nS[e].skill.name}`, () => {
+                        return n(`${nS[e].name}'s Core`, t ? rS[t].name : `None`, t ? `Adds ${rS[t].skill.name}. ${rS[t].shift}` : `No extra skill`, () => {
                           iT.cores[e] = p(i, t);
                         });
                       }),
@@ -9365,7 +9951,7 @@ function cT() {
     let u = (o = new lw(
       {
         fight: s,
-        cores: opt?.plain ? { jack: null, kettle: null, patch: null } : iT.cores,
+        cores: opt?.plain ? { jack: null, kettle: null, patch: null, dolly: null } : iT.cores,
         k: oS[iT.diff].k * (1 + Math.min(0.3, c * 0.1)),
         bot: iT.bot && !opt?.plain ? `patch` : null,
         seed: (Date.now() ^ 0x5bd1e995) >>> 0,
@@ -9486,6 +10072,7 @@ function cT() {
             o ? `Keep fighting` : `Keep going`,
           ),
           fullKey(``, `Full screen: on`, `Full screen: off`),
+          hardKey(),
           gw(``, h, `Settings`),
           gw(``, () => n.replaceChildren(stuck(n)), `Unstuck`),
           ...(EM.story?.loose
@@ -9529,6 +10116,22 @@ function cT() {
   /* Thumbs. One dragging turns the camera, two pinch to zoom or slide together to move it, and a short press is a tap.
      An attack press in the good window counts at once. Any other press waits a moment, so that a thumb landing for the
      camera never costs a hit. */
+  // the difficulty button in the pause menu
+  let hardKey = () => {
+    let name = () => `Difficulty: ${(CBT.HARD[iT.hard] ?? CBT.HARD.medium).name}`,
+      b = gw(
+        ``,
+        () => {
+          let l = Object.keys(CBT.HARD);
+          iT.hard = l[(l.indexOf(iT.hard) + 1) % l.length];
+          (aT(), t.ui(`move`), (b.textContent = name()));
+          // with a friend both phones have to agree, so it waits for the next fight
+          o && !o.co && !o.s.over && (CBT.tune(o.s, iT.hard), o.show());
+        },
+        name(),
+      );
+    return b;
+  };
   let fingers = new Map(),
     SLOP = 9,
     held = null,

@@ -46,7 +46,7 @@ const out = await p.evaluate(async ({ at, who, fresh }) => {
         await go(c, r); await sleep(250); log.push(`${n}:${document.querySelector('.use').textContent}`); if (n === 'E' || n === 'W') { await use(); await sleep(300); await pic(`talk${n}`); } else await use(); await talk(); await sleep(200);
       }
       await go(7, 5); await sleep(200); await pic('pump'); await use(); 
-      while (!S.pumped) { const c = document.querySelector('.chat:not(.hide)')?.textContent ?? ''; if (/east side|protected|spring|racks|band|fair/.test(c) && c !== lastChat) { lastChat = c; await sleep(500); await pic('dark'); } if (S.next) press(view); await sleep(120); }
+      while (!S.pumped) { const c = document.querySelector('.chat:not(.hide)')?.textContent ?? ''; if (/dead since March|the hospital\.|sold it|just came on|keep your refrigerator/.test(c) && c !== lastChat) { lastChat = c; await sleep(500); await pic('dark'); } if (S.next) press(view); await sleep(120); }
       await sleep(300); await go(12, 5); await sleep(300); await pic('hatch'); await use();
     },
     async drain() {
@@ -86,7 +86,7 @@ const out = await p.evaluate(async ({ at, who, fresh }) => {
       if (f.guardFor && f.sched) for (const x of f.sched) if (!x.sent && x.t - f.t < (x.k === 'wave' ? 0.2 : x.k === 'grab' ? 0.2 : 0.09)) { x.sent = 1; f.guardFor(x.k === 'wave' || x.k === 'grab' ? 'dodge' : 'parry', f.t); }
       const a = [...document.querySelectorAll('.act')];
       if (a.length) [3, 1, 0].map((i) => a[i]).find((x) => !x.classList.contains('off'))?.click();
-    } else if (!doing && S.next) { const c = document.querySelector('.chat:not(.hide)')?.textContent ?? ''; if (c !== lastChat && /dog down|Two of them|topic one|unplug|learn from|three and|ventilators|sharing|shared fairly/.test(c)) { lastChat = c; await sleep(600); await pic('scene'); } press(view); await sleep(120); }
+    } else if (!doing && S.next) { const c = document.querySelector('.chat:not(.hide)')?.textContent ?? ''; if (c !== lastChat && /one right there|name tag|There.s two|I am BOLTZ|late every time|when I say pull|All forty-one|That hum|drug study|any time/.test(c)) { lastChat = c; await sleep(600); await pic('scene'); } press(view); await sleep(120); }
   }
   S.thumb = null;
   await sleep(300);

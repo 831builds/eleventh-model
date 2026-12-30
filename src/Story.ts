@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Area } from './Area';
 import { $, btn, cable, CHROME, cyl, E, focus, glow, halo, PAINT, place, portrait, PropBuilder, rbox, ring, Rig, RUBBER, sign, STEEL, type FightDef } from './engine';
 import { TILE, type Cell } from './Grid';
-import { L, type Line, type Who } from './lines';
+import { AFTER, L, type Line, type Who } from './lines';
 import { DRAIN, YARD } from './maps';
 import { boltz, LOOKS, person } from './people';
 import { Coop } from './coop';
@@ -385,7 +385,7 @@ export class Story {
     this.put(one, 7, 7, Math.PI);
     this.put(two, 6, 7, Math.PI);
     this.look([mid.x + 7, 5, mid.z + 13], [mid.x + 1, 3.4, mid.z - 8], 42, 0.35, true);
-    await this.title('Prologue', 'Brownout', 'Sable Point. Rain since Tuesday. Power is something you apply for.');
+    await this.title('Prologue', 'Brownout', 'Sable Point, California. December 2029. 10:05 p.m.');
     this.dark.classList.remove('on');
     this.look([mid.x + 3, 4.4, mid.z + 11], [mid.x + 1, 1.4, mid.z], 38, 0.5);
     await this.wait(2.4);
@@ -498,7 +498,7 @@ export class Story {
       this.scene();
       await this.meet(['hound'], 6, 13);
       await this.talk(L.hound0);
-      await this.fight('first', 'INES', "JACK won't let go of the tail. I'm going to let him keep it.");
+      await this.fight('first', ...AFTER.first);
       await this.talk(L.hound1);
       await this.advance('gate');
     }
@@ -510,7 +510,7 @@ export class Story {
       this.gather(by);
       await this.meet(['hound', 'hound'], 8, 6);
       await this.talk(L.pair0);
-      await this.fight('pair', 'MAGS', "Kick the bits to the side, somebody'll trip on those.");
+      await this.fight('pair', ...AFTER.pair);
       await this.talk(L.pair1);
       await this.advance('door');
     }
@@ -519,7 +519,7 @@ export class Story {
       const by = await this.roam('boltz');
       this.scene();
       this.gather(by);
-      await this.fight('boltz', 'BOLTZ', 'That is a pass. I will write it down as soon as there is paper.', L.boltz0);
+      await this.fight('boltz', ...AFTER.boltz, L.boltz0);
       this.moveBoltz();
       await this.talk(L.boltz1);
       await this.advance('won');
@@ -578,11 +578,11 @@ export class Story {
     await this.wait(0.8);
     await this.talk(L.eleven, false);
     this.dark.classList.add('on');
-    await this.title('', 'The Eleventh Model', 'End of the prologue. Next: Chapter 1, the Night Market.');
+    await this.title('', 'The Eleventh Model', 'End of the prologue.');
     const seen = this.save.seen.length;
     if (this.shared) void this.room.net!.mark(`end_${this.run}`).catch(() => {});
     this.keep({ done: true, started: false, at: 'yard' });
-    await this.ask('The lights are on', `You looked at ${Math.min(seen, 11)} of the 11 things people left behind.${seen < 11 ? ' The rest are still down there.' : ' Nobody else ever did.'}`, ['Back to the menu']);
+    await this.ask('The hospital has power', `You looked at ${Math.min(seen, 11)} of the 11 things to find along the way.`, ['Back to the menu']);
     E.app.menu();
   }
 
@@ -821,7 +821,7 @@ export class Story {
     for (const w of [this.me, this.pal, ...(this.boltz ? [this.boltz] : [])]) w.rig.root.visible = false;
     this.rain?.gain.setTargetAtTime(0.012, E.app.snd.ctx?.currentTime ?? 0, 0.2);
     if (this.shared) await this.duel(id, this.bout++, who, text);
-    else await this.hold<void>((ok) => E.app.fight(FIGHTS[id], { kits: this.save.kits, plain: this.trying, teach: id === 'first', head: id === 'boltz' ? 'Class dismissed' : `${FIGHTS[id].name}: beaten`, after: { who, text }, done: () => ok() }));
+    else await this.hold<void>((ok) => E.app.fight(FIGHTS[id], { kits: this.save.kits, plain: this.trying, teach: id === 'first', head: id === 'boltz' ? 'BOLTZ is satisfied' : `${FIGHTS[id].name}: beaten`, after: { who, text }, done: () => ok() }));
     place('tunnel');
     this.area!.group.visible = true;
     for (const w of [this.me, this.pal, ...(this.boltz ? [this.boltz] : [])]) w.rig.root.visible = true;
@@ -888,7 +888,7 @@ export class Story {
         })().catch(() => {});
         if (late) return step();
         E.app.fight(FIGHTS[id], {
-          kits: this.save.kits, teach: id === 'first', head: id === 'boltz' ? 'Class dismissed' : `${FIGHTS[id].name}: beaten`, after: { who, text },
+          kits: this.save.kits, teach: id === 'first', head: id === 'boltz' ? 'BOLTZ is satisfied' : `${FIGHTS[id].name}: beaten`, after: { who, text },
           begin: (f) => {
             co.bind(f);
             const run = f.run.bind(f);

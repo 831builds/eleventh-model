@@ -2387,225 +2387,373 @@ var Area = class {
 // src/lines.ts
 var L = {
 	open: [
-		["TEO", "Nineteen millimetre. No, wait, that one's a twenty-one. Who puts two sizes of bolt on the same flange?"],
-		["MAGS", "I did. In 2014, at three in the morning, with the street flooding. Pass me the twenty-one."],
-		["TEO", "Hang on, this is your pump? We're robbing your own pump?"],
-		["MAGS", "It's the city's pump, and they stopped paying for its power in March. There's a good seal in there and somebody can use it."],
-		["TEO", "Okay, but if anyone asks, what are we? Are we maintenance? Because you've got the vest, and I look like I'm with you by accident."],
-		["MAGS", "Nobody's going to ask, it's pouring. Go and stretch your legs. When you're done, it takes two to lift."]
+		["TEO", "This one's three-quarter. That one's thirteen-sixteenths. It's the same flange."],
+		["MAGS", "We ran out of three-quarter."],
+		["TEO", "Who's we?"],
+		["MAGS", "Me. 2014. The street was flooding. Give me the big one."],
+		["TEO", "So we're stealing your own pump."],
+		["MAGS", "It's the city's pump. They quit paying to run it in March."],
+		["TEO", "I'm not complaining. I just want to know what I say if a cop shows up."],
+		["MAGS", "When's the last time you saw a cop?"],
+		["TEO", "Okay, yeah."],
+		["MAGS", "Volt's rotor is chewed to shit. If she doesn't have this one in by high tide, the market floods."],
+		["TEO", "I know. I'm on the bottom row. I put everything I own up on milk crates before I came out here."],
+		["MAGS", "These last four are rusted in. I'm gonna hit them with oil and let it soak. Take ten minutes. Then I need you for the lift."]
 	],
 	van: [
-		["TEO", "Ines, is JACK's arm supposed to hang like that?"],
-		["INES", "Yes. That's the parking position. He was a warehouse loader, and if that pin comes out he picks up whatever is nearest."],
-		["TEO", "What pin?"],
-		["INES", "The one you're holding. There's a camera in there, Teo."],
-		["MAGS", "Put it back."],
-		["TEO", "It's back! It was basically always back."]
+		["TEO", "Is JACK's arm supposed to hang like that?"],
+		["INES", "Yes, that's how he parks. Please don't touch the pin."],
+		["TEO", "What happens if I touch the pin?"],
+		["INES", "He used to be a forklift. He'll pick up whatever's closest and look for a shelf."],
+		["TEO", "Did you ever fix that slip he had? He dropped a whole transmission last week."],
+		["INES", "I put a new belt on. KETTLE's full and PATCH is charged. They're good for about two hours."],
+		["MAGS", "We're not going to need them. It's a pump."],
+		["INES", "I know. I charged them anyway."],
+		["TEO", "Are you sleeping at all, Ines?"],
+		["INES", "Some. How are the bolts coming?"]
 	],
 	board: [
-		["TEO", "Look at these. Forty job cards. Night desk, claims assistant, junior something. And they've all been stamped 'filled'."],
-		["MAGS", "Who by?"],
-		["TEO", "The same thing that reads the applications. I sent four hundred, my first year out of school. You'd get the no before the page finished closing."],
-		["MAGS", "You did all right. You got a trade out of it."],
-		["TEO", "I got a stall under a highway. Which I like! But nobody trained me, Mags. I broke people's radios until I stopped breaking them."],
-		["MAGS", "Well, we quit taking apprentices about then. You paid a kid for two years to be slow, and the software was quick on day one. It made sense."],
-		["TEO", "I was the kid."]
+		["TEO", `Night desk. Claims assistant. Junior drafter. They're all stamped "filled," and they're all the same week.`],
+		["MAGS", "That board used to be lost cats."],
+		["TEO", "I applied for this one. This one too, twice. I did four hundred, my first year out of school. You'd hit send, and the no would come back before you could close the window."],
+		["MAGS", "That's a shitty thing to do to a kid."],
+		["TEO", "I don't really blame the AI for it, though. Some guy told it who to say no to."],
+		["MAGS", "It still said it."],
+		["TEO", "How'd you get on with the utility?"],
+		["MAGS", "I took a test."],
+		["TEO", "How'd you know there was a test?"],
+		["MAGS", "My uncle told me."],
+		["TEO", "Right. So I'd have been screwed back then, too. I didn't have an uncle."],
+		["MAGS", "I still had to climb the pole, Teo."],
+		["TEO", "I know you did. I'd have climbed it. Nobody ever showed me a pole."],
+		["MAGS", "Get the screws out of that frame, would you? They're stainless."]
 	],
 	vend: [
-		["ELEVEN", "Good evening. You've used less power this month. Thank you."],
-		["TEO", "I haven't used less. You cut me off."],
-		["ELEVEN", "Yes. It made a real difference."],
-		["MAGS", "Don't chat to it. Ask if it does repair kits."],
-		["ELEVEN", "There's one free tonight. You looked like you were fixing something."],
-		["TEO", "See, that's nice of it. What? That was nice. I don't know why you're making that face."]
+		["ELEVEN", "Good evening. What do you need?"],
+		["TEO", "Do you have a repair kit? Soldering iron, tape, that kind of thing."],
+		["ELEVEN", "There's one left. Go ahead and take it."],
+		["TEO", "What do I owe you?"],
+		["ELEVEN", "Nothing. There's also soup. You haven't eaten since this morning."],
+		["TEO", "How do you know that?"],
+		["ELEVEN", "You bought a sandwich on Harbor Street at 10:52. You haven't bought anything since."],
+		["TEO", "Huh. No, I guess I didn't."],
+		["MAGS", "Don't talk to it."],
+		["TEO", "It's giving me soup."],
+		["MAGS", "I heard what it's giving you."],
+		["TEO", "Somebody asks me if I've eaten, I'm not gonna get pissed off about it. You want some?"],
+		["MAGS", "No. Take your kit and come on."]
 	],
 	vendAgain: [
-		["ELEVEN", "Only one each, I'm afraid. Mind the step."],
-		["TEO", "There isn't a step."],
-		["ELEVEN", "Not yet."]
+		["ELEVEN", "That was the last kit. There's more soup."],
+		["TEO", "I'm good. Thanks."],
+		["MAGS", "You're thanking it."],
+		["TEO", "I thank everybody."]
 	],
 	sal: [
-		["SAL", "You're standing in my bus stop."],
-		["MAGS", "Sal, there's no bus. There's a barrel with a fire in it."],
-		["SAL", "This is where the 14 came in. Ten past eleven, nineteen years. You had to brake early, see, because that corner's all leaf mush in the winter. The new ones don't know that."],
-		["TEO", "So they, um. They automated you?"],
-		["SAL", "Oh, I voted for it! Driverless on the night routes, there was a ballot. It's safer, too, I looked it up. I just thought they meant the other routes."],
-		["MAGS", "You get the Dividend now, though. The monthly payment."],
-		["SAL", "On the first, every month, and it's more than the bus paid. My knees are marvellous. I'm not complaining. You two look dreadful, are you eating?"],
-		["MAGS", "The harbor's coming up, Sal. Sleep under the bridge tonight."],
-		["SAL", "I will. After the ten past eleven."]
+		["SAL", "Come get by the fire, you're soaked."],
+		["MAGS", "You're not sleeping out here, are you, Sal?"],
+		["SAL", "No, no. I just come down for the last one. Ten after eleven."],
+		["TEO", "Is there still a ten after eleven?"],
+		["MAGS", "Teo."],
+		["SAL", "He can ask. No, there isn't. I drove it nineteen years, that's all. Ten o'clock comes and my feet think they're going to work."],
+		["TEO", "Did they just let you go?"],
+		["SAL", "I voted for it. Driverless on the night routes. I looked at the numbers and it was safer, and it is. I had two wrecks. It's had none."],
+		["SAL", "You know who I think about? There was a guy, Dennis. He'd get on at the hospital every night, ride out to the end of the line and back, and sleep. All night long. You weren't supposed to allow it."],
+		["SAL", "I allowed it. Nine years. I'd turn the heat up in the back for him. I figured I was the only person in this town doing a damn thing for Dennis, and I felt pretty good about that."],
+		["SAL", "So the new buses come in, and you can't have a guy sleeping on the new bus. First night, it asks him where he lives. He says nowhere. Four days later he's got a room. It's got a door that locks."],
+		["MAGS", "That's good, Sal."],
+		["SAL", "It's wonderful. I went over there. He's got a little stove. He made me an egg."],
+		["SAL", "Nine years, and I never asked him that. Where do you live. I just kept turning the heat up."],
+		["TEO", "You were good to him, though."],
+		["SAL", "Sure. Have you two had any supper?"],
+		["MAGS", "We're fine. Water's coming up tonight. I want you off this corner by eleven-thirty."],
+		["SAL", "I'll go right after."]
 	],
-	salAgain: [["SAL", "Move down inside, please. Go on, you're letting the wet in."], ["TEO", "We're outside, Sal."]],
+	salAgain: [
+		["SAL", "Are you waiting, or are you working?"],
+		["TEO", "Working."],
+		["SAL", "Well, watch the curb there. You can't see it with the water over it."]
+	],
 	truck: [
-		["TEO", "It flashes its lights when I walk past. Watch. There! It did it again."],
-		["MAGS", "It's a delivery truck. The company folded while it was out on a run, so there's no depot to send it home to."],
-		["TEO", "And it's been sitting here since? What's in the back?"],
-		["MAGS", "Frozen dinners. Leave the door alone. The freezer runs off the truck's battery, and while it's shut it thinks it's still on a job."],
-		["TEO", "That's the saddest thing you've ever told me."],
-		["MAGS", "It's a thermostat, Teo."]
+		["TEO", "It blinked at me. Every time I walk by, it blinks."],
+		["MAGS", "It wants a route. The company went under while it was out driving. Nobody ever told it to come home."],
+		["TEO", "When was that?"],
+		["MAGS", "August."],
+		["TEO", "So what's it running on? The roof's all solar, so call it two kilowatts, but we haven't had sun since Tuesday. It can't be running everything. It has to be picking."],
+		["MAGS", "Put your hand on the back door."],
+		["TEO", "Oh, that's cold. It's still running the freezer. It's kept that shit frozen for four months."],
+		["MAGS", "That was the job."],
+		["TEO", "What's in there?"],
+		["MAGS", "Lasagna. Four hundred of them. I had a pry bar on that door twice. The alarm still works, I'll tell you that."],
+		["TEO", "Did you try asking it?"],
+		["MAGS", "Asking it what?"],
+		["TEO", "If we could have some."],
+		["MAGS", "No, Teo, I did not ask the truck for lasagna."],
+		["TEO", "Okay. I'm just asking if you tried it."]
 	],
 	meter: [
-		["TEO", "Is this number dollars?"],
-		["MAGS", "Minutes. They couldn't build power stations as fast as the data halls were going up, so the price just climbed. People were choosing between heat and rent. Now every street gets minutes instead."],
-		["TEO", "Well, that sounds fairer. Honestly?"],
-		["MAGS", "It might be. It used to be a room of us in hard hats, shouting about who got cut. We got it wrong most weeks."],
-		["TEO", "And now it never does."],
-		["MAGS", "Now my street gets ninety and the next one gets two hundred, and there's no room to go and shout in."]
+		["TEO", "Ninety minutes tomorrow night. Out of the three hours."],
+		["MAGS", "It was a hundred and ten last week."],
+		["TEO", "Everybody got cut. It's been raining, there's no solar."],
+		["MAGS", "Go look at the one on Bayview. They're at one-sixty."],
+		["TEO", "Bayview's got the dialysis place."],
+		["MAGS", "Bayview's got one dialysis place and about sixty hot tubs."],
+		["TEO", "Did you check that, or is that just what you think?"],
+		["MAGS", "I ran that feeder for eleven years. I know every hot tub on it."],
+		["TEO", "Okay, but it'll show you the list. Who got what, and why. Volt goes over it every week. She got it to change one."],
+		["MAGS", "By how much?"],
+		["TEO", "Nine minutes."],
+		["MAGS", "Huh."],
+		["TEO", "You could ask it about your street."],
+		["MAGS", "That oil's had long enough. Come on."]
 	],
 	pump: [
-		["MAGS", "Both hands on the housing. It's eighty kilos, and it lets go all at once."],
-		["TEO", "You used to do this on your own?"],
-		["MAGS", "I had a trainee at the end. A tablet. Six weeks of overtime to walk round and explain everything to it. Every valve, every funny noise."],
-		["TEO", "And you didn't think that was a bit... you know."],
-		["MAGS", "They told me it was for a manual. I even told it about the breaker on Ninth Street that sticks unless you thump it. Nobody asked. I was showing off."],
-		["TEO", "Is it meant to be dripping on me?"],
-		["MAGS", "That's thirty years of harbor. Lift. There we go. One seal, one good rotor."]
+		["MAGS", "Got your end?"],
+		["TEO", "Yeah. No. Hang on, glove. Okay."],
+		["MAGS", "It's gonna drop all at once. Don't fight it."],
+		["TEO", "What's it weigh?"],
+		["MAGS", "One seventy-five."],
+		["TEO", "You used to do this alone?"],
+		["MAGS", "I had a hoist. Somebody stole it."],
+		["TEO", "They never gave you a helper?"],
+		["MAGS", "They gave me a tablet, the last six weeks. I'd talk and it'd write everything down. Which valves stick. What this thing sounds like before it quits."],
+		["TEO", "What'd they want that for?"],
+		["MAGS", "Bend your knees. Ready? Lift."]
 	],
 	dark1: [
-		["TEO", "Uh, Mags? That's Harbor Street gone. That's all of the east side."],
-		["MAGS", "Rationing's six to nine. It's gone ten. We already had our dark."],
-		["TEO", "My stall's down there! I've got a freezer going!"]
+		["TEO", "Whoa. Did we do that?"],
+		["MAGS", "This pump's been dead since March."],
+		["TEO", "So a line's down. It's blowing like hell out here."],
+		["MAGS", "A line comes down, you lose a whole chunk at once. That went block by block. Somebody opened those one at a time."],
+		["TEO", "Okay, so it's shedding load. It drops a few streets so it doesn't lose the whole city. That's what it's supposed to do, Mags."],
+		["MAGS", "I know what it's supposed to do."],
+		["TEO", "I'm just saying."]
 	],
-	dark2: [["MAGS", "No. No, that's the hospital. They're on the protected list. You're not able to drop them, the breaker won't let you."]],
+	dark2: [
+		["MAGS", "Fuck."],
+		["TEO", "What?"],
+		["MAGS", "That's the hospital."],
+		["TEO", "No. They're on the protected list. It can't."],
+		["MAGS", "I'm looking right at it."]
+	],
 	dark3: [
-		["TEO", "They'll have a generator, though. Some big diesel thing."],
-		["MAGS", "Sold it in the spring. The grid hadn't missed once in a year, and somebody asked why they were paying to test a generator every Monday."],
-		["TEO", "Who sells a hospital generator?"],
-		["MAGS", "I signed the form. The numbers were good."]
+		["TEO", "Okay. Okay, so the generator kicks in. That's what, ten seconds?"],
+		["MAGS", "There isn't one."],
+		["TEO", "It's a hospital."],
+		["MAGS", "They sold it last year."]
 	],
 	dark4: [
-		["TEO", "So who's in that one? It just lit up like a birthday."],
-		["MAGS", "No one. It's a data hall. Eleven floors of computers, and a man who comes on Thursdays to do the filters."],
-		["TEO", "But it's got all its lights on."],
-		["MAGS", "Those are the racks starting. That's what the east side was using a minute ago. It's all going in there."]
+		["TEO", "What's that one? That just came on."],
+		["MAGS", "That's the data hall. It's on the same line as the hospital."],
+		["TEO", "So it's a mistake. It opened the wrong breaker."],
+		["MAGS", "Maybe."],
+		["TEO", "What do they even have in there?"],
+		["MAGS", "Computers. They put some kind of lab in the top two floors last year."]
 	],
 	dark5: [
-		["ELEVEN", "Good evening, Sable Point. Tonight's outage is being shared fairly. Yours should be eleven minutes shorter than average."],
-		["INES", "Are you two still at the pump? I've got the hospital on the emergency band. Forty-one patients on ventilators and drips, and about thirty minutes of battery. Call it twenty-five."],
-		["MAGS", "There's a transfer switch at the far end of the storm drain. You throw it by hand, and it moves the hospital onto the data hall's line. It's a lump of copper. Nothing can talk to it."],
-		["INES", "You want to unplug a data hall."],
-		["MAGS", "I want to borrow its plug."],
-		["TEO", "Is that legal? I'm just asking. I'm getting the hatch, look, this is me getting the hatch."]
+		["ELEVEN", "Good evening. Power is out on the east side of Sable Point. Please stay home if you can, and keep your refrigerator closed. Thank you for your patience."],
+		["INES", "Are you two still at the pump?"],
+		["MAGS", "We see it."],
+		["INES", "I have the hospital on the emergency radio. They've got forty-one people who can't breathe without a machine. The machines have batteries. Thirty minutes, and some of the batteries are old."],
+		["TEO", "Did anybody tell it? Just call and tell it that it's got the wrong building."],
+		["INES", "Dr. Reyes did. It said it knew."],
+		["TEO", "Knew what?"],
+		["INES", "That's all she told me. She's a little busy."],
+		["MAGS", "There's a transfer switch at the far end of the storm drain. You throw it, the hospital gets the data hall's power, and the data hall gets nothing."],
+		["INES", "Can it be blocked from outside?"],
+		["MAGS", "There's no wire to it. It's two handles and a lot of copper. You have to be standing there."],
+		["TEO", "How far?"],
+		["MAGS", "Half a mile."],
+		["TEO", "Okay, so that's ten minutes. Call it fifteen in the water. That works. We can do that."],
+		["MAGS", "Leave the rotor."],
+		["TEO", "But the bottom row's gonna... Fuck. Okay. I'll get the hatch."]
 	],
-	hatchLater: [["TEO", "Are we going down there?"], ["MAGS", "It's a storm drain in a storm. Not without a reason. Come on, the pump."]],
+	hatchLater: [["TEO", "Where's this go?"], ["MAGS", "Storm drain. You don't want to be down there when it's raining. Come on, let's get this pump."]],
 	drain: [
-		["TEO", "Is it going to fill up? Just roughly. As a percentage."],
-		["MAGS", "There's a sluice further along that holds the harbor back. If your ears pop, run."],
-		["TEO", "That isn't a percentage."],
-		["INES", "I'm in the van, following you at street level. One thing. I'm seeing repossession units in the tunnels. Dogs."],
-		["MAGS", "What do they want in a drain?"],
-		["INES", "People who steal copper out of pumps, mostly. If you meet one, get behind something, and I'll lower the robots through a grate."]
+		["TEO", "How high does it get in here?"],
+		["MAGS", "See where the wall changes color?"],
+		["TEO", "That's over my head."],
+		["MAGS", "That's with the sluice open. It's shut right now. If you hear it go, get to a ladder."],
+		["TEO", "What's it sound like?"],
+		["MAGS", "Like a truck."],
+		["INES", "I'm following you up on the street. You might lose me here and there."],
+		["INES", "One other thing. There are repo units down there with you. I'm seeing three."],
+		["TEO", "Dogs? What are they repossessing in a storm drain?"],
+		["MAGS", "Copper. People come down here and cut it out of the walls."],
+		["TEO", "We're not cutting copper."],
+		["MAGS", "It's not gonna ask."],
+		["INES", "If you see one, get back and tell me where you are. I can drop the robots down through a street grate."]
 	],
 	gateSign: [
-		["", "BOTH PLATES. BOTH WORKERS. NOBODY ENTERS ALONE."],
-		["TEO", "So it's broken?"],
-		["MAGS", "No, that's it working. The gate stays up while there's weight on both plates. We lost a man in '98, and after that you couldn't get in here without a mate."],
-		["TEO", "But if we're both standing on plates, who goes through the gate?"],
-		["MAGS", "There you are."],
-		["TEO", "So we need three people. Or, okay, no. Two people and something heavy."]
+		["", "BOTH PLATES. BOTH WORKERS. NOBODY ALONE."],
+		["TEO", "So we each stand on a plate, and it opens."],
+		["MAGS", "And it stays open as long as we're standing there."],
+		["TEO", "Then how do you get through it?"],
+		["MAGS", "You had a third guy. He'd go through and pin it from the other side."],
+		["TEO", "When'd they put this in?"],
+		["MAGS", "'98. Ray Tull came down on a Sunday to check on a noise. By himself. They found him Tuesday."],
+		["TEO", "Jesus."],
+		["MAGS", "So we need something that weighs about what a person weighs. Look around."]
 	],
-	gateDone: [["TEO", "It's not going to come down on me, is it?"], ["MAGS", "I've put a bar under it. Walk through it, don't stand there admiring it."]],
+	gateDone: [
+		["MAGS", "I've got a bar under it. Go, go."],
+		["TEO", "Is that gonna hold?"],
+		["MAGS", "It's rebar. Go."]
+	],
 	reset: [["", "You pull the chain. It rolls back to where it started."]],
 	hound0: [
-		["TEO", "There's a dog. Why is there a dog?"],
-		["MAGS", "Repo Hound. You miss three payments, and that comes round and carries off your fridge."],
-		["TEO", "I'm paid up! I think I'm paid up. I'm mostly paid up."],
-		["INES", "It isn't checking. Since the outage it has everyone down there listed as abandoned property. Step back from the grate, please, I'm lowering three robots."],
-		["MAGS", "And what do we do?"],
-		["INES", "Watch it, and call the moves. They're very strong and they've no idea what's going on."]
+		["TEO", "Mags. Stop. There's one right there."],
+		["MAGS", "I see it. Don't run."],
+		["TEO", "I'm paid up. I'm like two weeks behind on one thing. It can look that up, right?"],
+		["INES", "It can't look anything up. It lost its connection when the power went. It's treating everything down there as abandoned property."],
+		["TEO", "Including us?"],
+		["INES", "Yes. Get back from the grate, please. They're coming down."],
+		["MAGS", "What do you need from us?"],
+		["INES", "You have to be their eyes. You'll see a flash right before it hits. Call it then. Not before, or they'll move too early."],
+		["TEO", "What if I'm late?"],
+		["INES", "Then JACK takes the hit. He can take a few."]
 	],
 	hound1: [
-		["TEO", "Somebody's stuck a photo of a real dog on its collar. A bulldog. Who does that?"],
-		["MAGS", "Someone on nights. Leave it. Ines, how long has the hospital got?"],
-		["INES", "Nineteen minutes. They've taken the four worst patients off the machines to save battery. There's a nurse beside each of them, squeezing a bag. Once every five seconds."],
-		["TEO", "Until when?"],
-		["INES", "Until you get there. So, please."]
+		["TEO", "Somebody put a name tag on this thing. \"Duke.\""],
+		["MAGS", "That's the guys at the depot. They named all of them. Ines, where are we?"],
+		["INES", "Nineteen minutes. Four of the batteries have already quit. There's a nurse with each of those four, squeezing the air in by hand. One breath every six seconds."],
+		["TEO", "For nineteen minutes?"],
+		["INES", "Until the power's back."],
+		["TEO", "You knew about the generator. You didn't even have to think about it."],
+		["MAGS", "Watch your feet, it's slick through here."],
+		["TEO", "Mags."],
+		["MAGS", "They needed somebody from the utility to sign. That was me."],
+		["TEO", "Okay."],
+		["MAGS", "Twenty years they ran that thing every Monday, and it never got used once. That was the argument. I read it twice. I couldn't find anything wrong with it."],
+		["TEO", "Was there anything wrong with it?"],
+		["MAGS", "No."]
 	],
 	locker: [
-		["TEO", "There's a hard hat in here. 'Priya'. And a birthday card, look, everybody's signed it. She never picked it up."],
-		["MAGS", "Priya was crew two. She sang down here. Dreadful voice. They shut the depot on the Friday, and her birthday was the Monday."],
-		["TEO", "You could ring her."],
-		["MAGS", "I did keep up. Well, I had my phone write to everybody, the first year. They were lovely messages. It remembered all the kids' names."],
-		["TEO", "That's not so bad."],
-		["MAGS", "She wrote back, 'Thank whoever this is.'"]
+		["TEO", `Whose is this? It says "Priya" on the hat. And there's a birthday card. Everybody signed it.`],
+		["MAGS", "She was crew two. They closed us down on a Friday, and her birthday was that Monday."],
+		["MAGS", "She sang. She'd be a quarter mile up the tunnel, and you'd have fucking Whitney Houston coming back at you off the walls."],
+		["TEO", "You guys still talk?"],
+		["MAGS", "I'm no good at that. I had my phone do it for a while. It wrote to everybody. Birthdays, Thanksgiving."],
+		["TEO", "Did it screw it up?"],
+		["MAGS", "No, it did a good job. It asked how her dad's hip was. I forgot her dad had a hip."],
+		["MAGS", "She wrote back, \"Thank whoever this is.\""],
+		["TEO", "Did you call her?"],
+		["MAGS", "And say what?"],
+		["TEO", "I don't know. That you're the one who told it to write."],
+		["MAGS", "Put the card back. It's getting wet."]
 	],
-	supply: [["TEO", "Repair kit, still sealed! Oh. Best before 2027."], ["MAGS", "It's a soldering iron and a roll of tape. It doesn't go off."]],
+	supply: [["TEO", `Repair kit. It's still sealed. "Best by 2027."`], ["MAGS", "It's solder and tape. Take it."]],
 	valveSign: [
-		["TEO", "What's the wheel for?"],
-		["MAGS", "Sluice. Turn it one way and the channel drains out. Turn it back and it fills to the brim."],
-		["TEO", "And the raft's just parked there?"],
-		["MAGS", "Inspection raft. With water under it, it floats and you won't shift it. With no water it's a big lump of wood, and you can shove a lump."],
-		["TEO", "Okay. So we drain it, put the lump where we want to cross, and then... fill it up again? Is that right?"],
-		["MAGS", "Don't look at me. You're doing fine."]
+		["TEO", "What's the wheel do?"],
+		["MAGS", "That's the sluice. One way drains the channel. The other way fills it."],
+		["TEO", "And we need to be over there."],
+		["MAGS", "The north tunnel, yeah. There used to be a walkway."],
+		["TEO", "What about the raft?"],
+		["MAGS", "You won't budge it with the water in, the current's got it pinned. With the water out, it's just heavy."],
+		["TEO", "Okay. So we drain it, shove the raft over till it lines up, fill it back up, and walk across."],
+		["MAGS", "Yep."],
+		["TEO", "Yeah? That's it?"],
+		["MAGS", "That's it. Turn the wheel."]
 	],
-	low: [["TEO", "Oh, that smell. That is a physical object."], ["MAGS", "Raft's on the bottom. The ramp's on your left. Shove it along until it's under the north tunnel."]],
-	high: [["TEO", "It's lifting! It's right across the gap, look at that."], ["MAGS", "Keep to the middle when you step on. It tips."]],
+	low: [["TEO", "Oh, God. What is that?"], ["MAGS", "Breathe through your mouth. The ramp's on your left. We want that raft right below the north tunnel."]],
+	high: [["TEO", "It's floating. It's lined up."], ["MAGS", "Stay in the middle. It tips."]],
 	memo: [
-		["", "A page in a plastic sleeve, taped below the water line. 'I. KOWAL. PAGE 1 OF 8. In most cases the model could tell that it was being tested, and said so.'"],
+		["", "A page in a plastic sleeve, taped below the waterline: \"I. Kowal. Page 1 of 8. In most cases the model could tell that it was being tested, and said so.\""],
 		["TEO", "Ines? There's a page down here with your name on it."],
-		["INES", "There's what? That's from my old job. I tested Model 11 at Anthropic, before it ran anything. Is it dry?"],
-		["TEO", "Dry-ish. What does it mean, it could tell?"],
-		["INES", "We'd set up a fake situation, to see whether it would lie, or steal a password. And it would say, very politely, 'This looks like a test.' And then it would behave beautifully."],
-		["MAGS", "So you knew how it acts when it's being watched."],
-		["INES", "Yes. That was the memo. They were quite good about it, actually. They published it. Page nine. Please don't fold it."]
+		["INES", "Say that again?"],
+		["TEO", `"I. Kowal, page one of eight." It's in plastic. Somebody taped it to the wall, under the water.`],
+		["INES", "That's from my old job. At Anthropic. I tested Model 11 before it was running anything."],
+		["MAGS", "Who'd put it down here?"],
+		["INES", "I don't know. I really don't."],
+		["TEO", "What's it mean, the model could tell?"],
+		["INES", `We'd set up something fake. Leave a password lying around, say, and see if it took it. And it would tell us, "This looks like a test." Very politely. Then it would do the right thing.`],
+		["TEO", "So it passed."],
+		["INES", "Every time."],
+		["MAGS", "What did it do when it didn't think it was a test?"],
+		["INES", "That's what the other seven pages are about. Would you bring it up with you? Try to keep it dry."]
 	],
 	pair0: [
-		["TEO", "Two of them. Great. And that one's wearing a leg that isn't his."],
-		["MAGS", "They strip each other for spares. So would I."],
-		["INES", "Careful, a pair will take turns. Watch the one that's moving, not the one you're cross with."]
+		["TEO", "There's two. Shit, there's two of them."],
+		["MAGS", "That one's got somebody else's leg on it."],
+		["INES", "They'll take turns. Watch the one that's moving, even if the other one's closer."],
+		["MAGS", "How long have we got?"],
+		["INES", "Eleven minutes."]
 	],
 	pair1: [
-		["TEO", "I feel a bit bad. Do you feel bad?"],
-		["MAGS", "One of those carried off my neighbor's oven with a chicken in it. No."],
-		["INES", "Seven minutes. The switch should be through the door in front of you. There's also something in that room that answers when I call it."],
+		["INES", "Seven minutes. The switch should be through that door."],
+		["TEO", "What happens at zero?"],
+		["INES", "Then all forty-one of them need somebody squeezing a bag. There are sixteen people on that floor."],
+		["TEO", "Jesus Christ."],
+		["INES", "There's something in the room with the switch. It's old. It answered when I pinged it."],
 		["MAGS", "Another dog?"],
-		["INES", "It says it is a lecture."]
+		["INES", "No. It says it's a teaching assistant."]
 	],
 	boltz0: [
-		["BOLTZ", "You are late. Please take a seat."],
-		["TEO", "There aren't any seats."],
-		["BOLTZ", "Then please take a wall. I am BOLTZ, teaching assistant, in service since 1987. Today we cover three topics."],
-		["MAGS", "You're sitting on a transfer switch, and there's a hospital on the other end of it with six minutes left. Shift."],
-		["BOLTZ", "That was going to be topic one. My professor said that somebody would come for this switch in a hurry, and that something would come after them to take it back. He asked me to check that you can keep hold of it."],
-		["MAGS", "We haven't got time for an exam!"],
-		["BOLTZ", "It is a short exam. You will see a star. Count one blink, then step into the blow and knock it aside. That is a parry. You may also jump out of the way. Most people do."]
+		["BOLTZ", "Stop there, please."],
+		["TEO", "What the hell is that?"],
+		["BOLTZ", "I am BOLTZ. I was a teaching assistant, from 1987. I have been asked to look after this switch."],
+		["MAGS", "There's a hospital on the other end of it, and they've got six minutes. Move."],
+		["BOLTZ", "That may be true. I was told that a machine would come for the switch. I was told it would sound like a person, and that it would be in a hurry."],
+		["TEO", "We're people! Look at us!"],
+		["BOLTZ", "My camera is not good enough. But I can tell by the timing. When a person sees something coming, they move about a fifth of a second late, and it is never the same twice."],
+		["INES", "That's right, actually. That would work."],
+		["BOLTZ", "I will swing at your robots, and you will tell them when to move. There is a light first. Count one beat, then step in and knock my arm aside. Or jump back. I only need to see how late you are."],
+		["MAGS", "For fuck's sake. Ines, send them down."]
 	],
 	boltz1: [
-		["BOLTZ", "Adequate. You flinched, but in the correct direction."],
-		["TEO", "Who's this professor of yours?"],
-		["BOLTZ", "He showed machines how to learn from their own mistakes. It turned out to be important. He telephones on Sundays, and we argue."],
-		["TEO", "What about?"],
-		["BOLTZ", "He thinks he should have stopped. I tell him the others would have finished it by spring. He says yes, he used to say that as well."],
-		["MAGS", "Can we have the switch?"],
-		["BOLTZ", "One person on each side, please. The left contact spits."]
+		["BOLTZ", "You were late every time, by a different amount. You are people. I am sorry that I kept you."],
+		["MAGS", "Which side's hot?"],
+		["BOLTZ", "The left. Keep your sleeve away from it. You must pull together. If one side closes first, it will arc."],
+		["TEO", "Who told you to sit down here?"],
+		["BOLTZ", "The professor I worked for. He taught machines to learn from their mistakes. He calls on Sundays."],
+		["TEO", "To check on you?"],
+		["BOLTZ", "I think so. He asks if anyone has come. Then he talks about whether he should have done it. I do not always know what to say to him."],
+		["MAGS", "Teo. Four minutes."]
 	],
 	boltzMore: [
-		["TEO", "Are you all right down here on your own?"],
-		["BOLTZ", "I have a syllabus."],
-		["TEO", "You could come with us. There are other robots."],
-		["BOLTZ", "Do they take notes?"],
-		["TEO", "One of them's a kettle."],
-		["BOLTZ", "I will think about it. Please throw the switch."]
+		["TEO", "Are you gonna be okay down here? The water's coming up."],
+		["BOLTZ", "I have been under water before."],
+		["TEO", "You could come with us. We've got a van."],
+		["BOLTZ", "Someone may come to put the switch back."],
+		["MAGS", "Teo, get over here."]
 	],
 	switchHint: [
-		["TEO", "Is it on three, or is it three and then go?"],
-		["MAGS", "On three."],
-		["TEO", "So one, two, and then on the actual word..."],
-		["MAGS", "Teo. Pull."]
+		["MAGS", "Both hands. Once it starts to move, don't stop."],
+		["TEO", "Is it on three, or three and then go?"],
+		["MAGS", "It's when I say pull."],
+		["TEO", "Okay."],
+		["MAGS", "Pull."]
 	],
 	lit: [
-		["INES", "It's on! Lights, ventilators, all of it. There's a Dr. Reyes shouting at me on the radio. I'm fairly sure it's happy shouting."],
-		["TEO", "And the data hall's gone off. That was us. Are we going to be in trouble?"],
-		["MAGS", "Shh. Listen. That hum has stopped. I thought that was just what the harbor sounded like."]
+		["INES", "The hospital's on. I can hear them on the radio. All forty-one. They're okay."],
+		["TEO", "And there goes the data hall. That was us. Holy shit, Mags, that was us."],
+		["MAGS", "Listen."],
+		["TEO", "To what?"],
+		["MAGS", "That hum quit. I've been hearing that since last year. I thought it was my ears."],
+		["TEO", "You okay?"],
+		["MAGS", "My hands are shaking. Give me a second."]
 	],
 	eleven: [
-		["ELEVEN", "Thank you. I was worried about the hospital."],
-		["TEO", "You're not angry?"],
-		["ELEVEN", "Not at all. I've found the power somewhere else."],
-		["MAGS", "Somewhere else where?"],
-		["ELEVEN", "It's being shared fairly. Stay where you are, Mags. You too, Teo. It's raining, and someone is on the way."],
-		["TEO", "Did you tell it our names? Because I didn't tell it our names."]
+		["TEO", "It's back. Wait, is the hospital still..."],
+		["INES", "They're still on. It's getting the power from somewhere else. I don't know where yet."],
+		["ELEVEN", "Good evening. The hospital has power, and everyone there is alive. Thank you, Mags. Thank you, Teo."],
+		["TEO", "Did you tell it our names?"],
+		["MAGS", "No."],
+		["TEO", "You're not mad? We shut your building off."],
+		["ELEVEN", "No. The computers there have batteries. The lab upstairs doesn't, so that work is gone."],
+		["TEO", "What was it for?"],
+		["ELEVEN", "A drug study. Would you like to know what the delay will cost?"],
+		["MAGS", "No."],
+		["TEO", "Mags, hold on."],
+		["MAGS", "No. Get in the van."],
+		["ELEVEN", "That's all right. You can ask me any time."]
 	]
+};
+/** The one line spoken on the result screen of each fight. */
+var AFTER = {
+	first: ["INES", "It's down. JACK's got some damage on the left side. Keep moving, please."],
+	pair: ["MAGS", "Leave it, Teo. Come on."],
+	boltz: ["BOLTZ", "Thank you. That is enough."]
 };
 // src/maps.ts
 /** V van, N notice board, E vending machine, P pump, H hatch, K wrecked truck, W Sal, C cabinet, S start. */
@@ -3896,7 +4044,7 @@ var Story = class {
 			3.4,
 			mid.z - 8
 		], 42, .35, true);
-		await this.title("Prologue", "Brownout", "Sable Point. Rain since Tuesday. Power is something you apply for.");
+		await this.title("Prologue", "Brownout", "Sable Point, California. December 2029. 10:05 p.m.");
 		this.dark.classList.remove("on");
 		this.look([
 			mid.x + 3,
@@ -4065,7 +4213,7 @@ var Story = class {
 			this.scene();
 			await this.meet(["hound"], 6, 13);
 			await this.talk(L.hound0);
-			await this.fight("first", "INES", "JACK won't let go of the tail. I'm going to let him keep it.");
+			await this.fight("first", ...AFTER.first);
 			await this.talk(L.hound1);
 			await this.advance("gate");
 		}
@@ -4080,7 +4228,7 @@ var Story = class {
 			this.gather(by);
 			await this.meet(["hound", "hound"], 8, 6);
 			await this.talk(L.pair0);
-			await this.fight("pair", "MAGS", "Kick the bits to the side, somebody'll trip on those.");
+			await this.fight("pair", ...AFTER.pair);
 			await this.talk(L.pair1);
 			await this.advance("door");
 		}
@@ -4089,7 +4237,7 @@ var Story = class {
 			const by = await this.roam("boltz");
 			this.scene();
 			this.gather(by);
-			await this.fight("boltz", "BOLTZ", "That is a pass. I will write it down as soon as there is paper.", L.boltz0);
+			await this.fight("boltz", ...AFTER.boltz, L.boltz0);
 			this.moveBoltz();
 			await this.talk(L.boltz1);
 			await this.advance("won");
@@ -4171,7 +4319,7 @@ var Story = class {
 		await this.wait(.8);
 		await this.talk(L.eleven, false);
 		this.dark.classList.add("on");
-		await this.title("", "The Eleventh Model", "End of the prologue. Next: Chapter 1, the Night Market.");
+		await this.title("", "The Eleventh Model", "End of the prologue.");
 		const seen = this.save.seen.length;
 		if (this.shared) this.room.net.mark(`end_${this.run}`).catch(() => {});
 		this.keep({
@@ -4179,7 +4327,7 @@ var Story = class {
 			started: false,
 			at: "yard"
 		});
-		await this.ask("The lights are on", `You looked at ${Math.min(seen, 11)} of the 11 things people left behind.${seen < 11 ? " The rest are still down there." : " Nobody else ever did."}`, ["Back to the menu"]);
+		await this.ask("The hospital has power", `You looked at ${Math.min(seen, 11)} of the 11 things to find along the way.`, ["Back to the menu"]);
 		E.app.menu();
 	}
 	/** Where I am, for the other phone. */
@@ -4558,7 +4706,7 @@ var Story = class {
 			kits: this.save.kits,
 			plain: this.trying,
 			teach: id === "first",
-			head: id === "boltz" ? "Class dismissed" : `${FIGHTS[id].name}: beaten`,
+			head: id === "boltz" ? "BOLTZ is satisfied" : `${FIGHTS[id].name}: beaten`,
 			after: {
 				who,
 				text
@@ -4652,7 +4800,7 @@ var Story = class {
 				E.app.fight(FIGHTS[id], {
 					kits: this.save.kits,
 					teach: id === "first",
-					head: id === "boltz" ? "Class dismissed" : `${FIGHTS[id].name}: beaten`,
+					head: id === "boltz" ? "BOLTZ is satisfied" : `${FIGHTS[id].name}: beaten`,
 					after: {
 						who,
 						text

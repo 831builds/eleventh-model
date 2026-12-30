@@ -1,8 +1,10 @@
 export type Hero = 'mags' | 'teo';
-export type At = 'yard' | 'drain' | 'gate' | 'door' | 'won';
+import { PARTS } from './chapters';
+/** A place in the story: a part of the prologue, or the id of a part of a chapter. */
+export type At = string;
 /** One game in progress. `duo` names the shared game it belongs to, `when` is when it was last saved. */
 export interface Save { who: Hero; at: At; kits: number; seen: string[]; done: boolean; started: boolean; duo?: string; when?: number }
-export const STAGES: At[] = ['yard', 'drain', 'gate', 'door', 'won'];
+export const STAGES: At[] = ['yard', 'drain', 'gate', 'door', 'won', ...PARTS.map((p) => p.id)];
 export const fresh = (p: Partial<Save> = {}): Save => ({ who: 'mags', at: 'yard', kits: 1, seen: [], done: false, started: false, ...p });
 const ON = 'eleventh.slot';
 const read = (k: string): any => { try { return JSON.parse(localStorage.getItem(k) ?? 'null'); } catch { return null; } };

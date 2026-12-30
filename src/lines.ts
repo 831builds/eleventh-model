@@ -1,5 +1,6 @@
 /** Everything anybody says in the prologue. One entry is one text box: 235 characters at most. */
-export type Who = 'MAGS' | 'TEO' | 'INES' | 'SAL' | 'BOLTZ' | 'ELEVEN' | '';
+/** A name from src/cast.ts, or nothing for a sign or a note. */
+export type Who = string;
 export type Line = readonly [Who, string];
 
 export const L: Record<string, readonly Line[]> = {

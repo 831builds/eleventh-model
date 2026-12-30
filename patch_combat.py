@@ -105,6 +105,10 @@ sub('ROB = [`jack`, `kettle`, `patch`],', 'ROB = [`jack`, `kettle`, `patch`, `do
 sub('parts: { jack: [0, 0, 0, 0], kettle: [0, 0, 0, 0], patch: [0, 0, 0, 0] }, did: {}, wear: { jack: [], kettle: [], patch: [] }', 'parts: { jack: [0, 0, 0, 0], kettle: [0, 0, 0, 0], patch: [0, 0, 0, 0], dolly: [0, 0, 0, 0] }, did: {}, wear: { jack: [], kettle: [], patch: [], dolly: [] }')
 sub('            a = [`jack`, `kettle`, `patch`].map((e) => {', '            a = [`jack`, `kettle`, `patch`, `dolly`].map((e) => {')
 sub('                skill: r?.skill ?? t.skill,\n', '                skills: [...t.skills, ...(r ? [r.skill] : [])],\n                skill: r?.skill ?? t.skills[0],\n                hot: 0,\n                shield: 0,\n')
+# some enemies carry a shield into the fight, and any boss can have three phases
+sub('                status: {},\n                immune: {},\n              });', '                status: {},\n                immune: {},\n                shield: n.shield ?? 0,\n                hot: 0,\n              });')
+sub('else if (n.kind === `tallyman`) {', 'else if (n.boss) {')
+sub('(this.big = e.fight.foes.includes(`tallyman`))', '(this.big = e.fight.foes.some((e) => iS[e].boss))')
 sub('units: a, compute: 4, merge: 0', 'units: a, compute: 5, merge: 0')
 sub('(e.round++, e.round > 1 && fS(e, 1, t));', '(e.round++, e.round > 1 && fS(e, 2, t));')
 sub('var eC = (e, t) => (t === `skill` && e.skill ? e.skill : (CBT.BASIC[e.robot] ?? tS));', 'var eC = (e, t) => (/^s\\d$/.test(t) ? e.skills[+t[1]] : (CBT.BASIC[e.robot] ?? tS));')
@@ -136,7 +140,7 @@ sub('`${rS[t].skill.name}. ${rS[t].shift}` : `Skill: ${nS[e].skill.name}`', '`Ad
 sub('`You control all three`', '`You control all four`')
 
 # ---- the enemies meet four robots now
-for a, b in [('      hull: 225,\n', 300), ('      hull: 420,\n', 560), ('      hull: 1900,\n', 2650)]:
+for a, b in [('      hull: 225,\n', 300), ('      hull: 420,\n', '560,\n      shield: 1'), ('      hull: 1900,\n', 2650)]:
     sub(a, f'      hull: {b},\n')
 
 # ---- the end of a round: heat
@@ -159,7 +163,8 @@ sub('`USE A SKILL`', '`BREAK IT`')
 sub('''        for (let e of Object.keys(t.status)) {
           let t = $(`span`, `st`, eS[e].icon);
           ((t.title = eS[e].name), o.append(t));
-        }''', '''        t.hot > 0 && o.append($(`span`, `st k-hot`, `HOT ${t.hot}`));
+        }''', '''        t.shield > 0 && o.append($(`span`, `st k-shd`, `SHIELD`));
+        t.hot > 0 && o.append($(`span`, `st k-hot`, `HOT ${t.hot}`));
         for (let e of Object.keys(t.status)) {
           let t = $(`span`, `st k-${eS[e].k}`, eS[e].icon);
           ((t.title = eS[e].text), o.append(t));

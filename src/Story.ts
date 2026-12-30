@@ -4,8 +4,11 @@ import { $, btn, cable, CHROME, cyl, E, focus, glow, halo, PAINT, place, portrai
 import { TILE, type Cell } from './Grid';
 import { AFTER, L, type Line, type Who } from './lines';
 import { DRAIN, YARD } from './maps';
-import { closeUp, ines, mags, sal as salRig, teo } from './heroes';
+import { closeUp, mags, sal as salRig, teo } from './heroes';
 import { boltz } from './people';
+import { CAST } from './cast';
+import { PARTS, partOf } from './chapters';
+import { Tale } from './chapters/tale';
 import { Coop } from './coop';
 import { LocalLog, RoomLog, type Ev, type Log, type Pos } from './net';
 import type { Room } from './Room';
@@ -16,18 +19,19 @@ import { Walker } from './Walker';
 
 interface Spot { id: string; x: number; z: number; reach: number; label: string; run: () => Promise<void> | void; when?: () => boolean; goal?: () => boolean; top?: number }
 
-const WHERE: Record<At, string> = { yard: 'The pump yard', drain: 'The storm drain', gate: 'The sluice room', door: 'The last door', won: 'The hand switch' };
+const WHERE: Record<string, string> = { yard: 'The pump yard', drain: 'The storm drain', gate: 'The sluice room', door: 'The last door', won: 'The hand switch', ...Object.fromEntries(PARTS.map((p) => [p.id, p.where])) };
 /** What a player has when they get to each part, for level select. */
-const TRY: Record<At, { lvl: number; xp: number; kits: number; text: string }> = {
+const TRY: Record<string, { lvl: number; xp: number; kits: number; text: string }> = {
   yard: { lvl: 1, xp: 0, kits: 1, text: 'Walking, talking and the blackout' },
   drain: { lvl: 1, xp: 0, kits: 2, text: 'Two-person gate, then one Repo Hound' },
   gate: { lvl: 1, xp: 55, kits: 3, text: 'Water puzzle, then two Repo Hounds' },
   door: { lvl: 2, xp: 60, kits: 3, text: 'The fight with BOLTZ' },
   won: { lvl: 3, xp: 30, kits: 3, text: 'The hand switch and the ending' },
+  ...Object.fromEntries(PARTS.map((p) => [p.id, p.try])),
 };
-const TINT: Record<Who, string> = { MAGS: '#ffb03a', TEO: '#49e2d0', INES: '#ff7fae', SAL: '#d8d6d0', BOLTZ: '#9dffc4', ELEVEN: '#dff6ff', '': '#9fb0cc' };
-const PITCH: Record<Who, number> = { MAGS: 220, TEO: 330, INES: 392, SAL: 165, BOLTZ: 523, ELEVEN: 440, '': 0 };
-const FIGHTS: Record<'first' | 'pair' | 'boltz', FightDef> = {
+const CHAPTERS = ['Prologue: Brownout', 'Chapter 1: Brownout', 'Chapter 2: Thaw'];
+const chapterOf = (at: At): number => partOf(at)?.chapter ?? 0;
+const FIGHTS: Record<string, FightDef> = {
   first: { id: 'first', name: 'Repo Hound', blurb: '', foes: ['hound'], level: 1, bpm: 118, music: 'drip', place: 'drain' },
   pair: { id: 'pair', name: 'Two Repo Hounds', blurb: '', foes: ['hound', 'hound'], level: 1, bpm: 118, music: 'drip', place: 'drain' },
   boltz: { id: 'boltz', name: 'BOLTZ', blurb: '', foes: ['boltz'], level: 1, bpm: 112, music: 'lecture', place: 'drain' },
@@ -37,63 +41,63 @@ const same = (a: Cell, b: Cell): boolean => a.c === b.c && a.r === b.r;
 /** The prologue: two people, a pump yard and a storm drain. */
 export class Story {
   on = false;
-  private root = $('div', 'tale-ui');
-  private goalBox = $('div', 'goal hide');
-  private nudge = $('div', 'nudge hide');
-  private stick = $('div', 'stick rest hide', $('i'));
-  private useKey!: HTMLButtonElement;
-  private sendKey!: HTMLButtonElement;
-  private pauseKey!: HTMLButtonElement;
-  private chat = $('div', 'chat hide');
-  private dark = $('div', 'dark');
-  private faces = new Map<Who, string>();
+  root = $('div', 'tale-ui');
+  goalBox = $('div', 'goal hide');
+  nudge = $('div', 'nudge hide');
+  stick = $('div', 'stick rest hide', $('i'));
+  useKey!: HTMLButtonElement;
+  sendKey!: HTMLButtonElement;
+  pauseKey!: HTMLButtonElement;
+  chat = $('div', 'chat hide');
+  dark = $('div', 'dark');
+  faces = new Map<Who, string>();
 
-  private area: Area | null = null;
-  private sky: Skyline | null = null;
-  private me!: Walker;
-  private pal!: Walker;
-  private extras: Walker[] = [];
-  private boltz: Walker | null = null;
-  private lever: THREE.Object3D | null = null;
-  private marks: THREE.Mesh[] = [];
-  private spots: Spot[] = [];
-  private near: Spot | null = null;
+  area: Area | null = null;
+  sky: Skyline | null = null;
+  me!: Walker;
+  pal!: Walker;
+  extras: Walker[] = [];
+  boltz: Walker | null = null;
+  lever: THREE.Object3D | null = null;
+  marks: THREE.Mesh[] = [];
+  spots: Spot[] = [];
+  near: Spot | null = null;
 
   /** True while a scene runs, so your thumbs do nothing. */
-  private busy = true;
-  private free = false;
-  private watch: { pos: [number, number, number]; look: [number, number, number]; fov: number; speed: number } | null = null;
-  private thumb: { id: number; x: number; y: number; dx: number; dy: number } | null = null;
-  private keys = new Set<string>();
-  private grab: string | null = null;
-  private slide: { t0: number; from: THREE.Vector3; to: THREE.Vector3; w: Walker }[] = [];
-  private trail: THREE.Vector3[] = [];
-  private sent: { cells: Cell[]; plate: string } | null = null;
-  private stuck = 0;
-  private latched = false;
-  private last = 0;
-  private stepsMe = 0;
-  private timers: { t: number; ok: () => void }[] = [];
-  private noes = new Set<(e: unknown) => void>();
-  private next: (() => void) | null = null;
-  private rain: GainNode | null = null;
-  private idle = 0;
-  private tip = '';
+  busy = true;
+  free = false;
+  watch: { pos: [number, number, number]; look: [number, number, number]; fov: number; speed: number } | null = null;
+  thumb: { id: number; x: number; y: number; dx: number; dy: number } | null = null;
+  keys = new Set<string>();
+  grab: string | null = null;
+  slide: { t0: number; from: THREE.Vector3; to: THREE.Vector3; w: Walker }[] = [];
+  trail: THREE.Vector3[] = [];
+  sent: { cells: Cell[]; plate: string } | null = null;
+  stuck = 0;
+  latched = false;
+  last = 0;
+  stepsMe = 0;
+  timers: { t: number; ok: () => void }[] = [];
+  noes = new Set<(e: unknown) => void>();
+  next: (() => void) | null = null;
+  rain: GainNode | null = null;
+  idle = 0;
+  tip = '';
 
   readonly room: Room;
   /** What happens in the story, in order. Alone it is a list on this phone, with a friend it is shared. */
-  private log: Log = new LocalLog();
+  log: Log = new LocalLog();
   /** Playing in a room with a friend, present or not. */
-  private shared = false;
-  private run = 0;
+  shared = false;
+  run = 0;
   /** Counts the shared lines and the fights, the same on both phones. */
-  private line = 0;
-  private bout = 0;
-  private fightId = '';
-  private out = false;
-  private solo = false;
-  private trip: { s: string; f: () => boolean } | null = null;
-  private poke: (() => void) | null = null;
+  line = 0;
+  bout = 0;
+  fightId = '';
+  out = false;
+  solo = false;
+  trip: { s: string; f: () => boolean } | null = null;
+  poke: (() => void) | null = null;
 
   constructor(room: Room) {
     this.room = room;
@@ -115,22 +119,22 @@ export class Story {
 
   /* ---------------------------------------------------------------- menu ---- */
   readonly saves = new Saves();
-  private save: Save = this.saves.load();
+  save: Save = this.saves.load();
   /** Continue and New game. */
   cards(go: { saves: () => void }): HTMLElement[] {
     const { saves } = this;
     const n = saves.latest();
     const s = saves.load(n || undefined);
     const start = btn(`fight new${n ? '' : ' tale'}`, () => { if (!this.begin()) go.saves(); },
-      $('div', '', $('b', '', 'New game'), $('span', '', n ? 'In a save slot of its own' : s.done ? 'You finished the prologue. Chapter 1 is not built yet' : 'Prologue: Brownout. The night the lights went out')));
+      $('div', '', $('b', '', 'New game'), $('span', '', n ? 'In a save slot of its own' : 'Prologue: Brownout. The night the lights went out')));
     const load = btn('fight load', go.saves, $('div', '', $('b', '', 'Saved games'), $('span', '', `${saves.all().filter((k) => saves.used(k)).length} of ${saves.n} slots used`)));
-    return n ? [btn('fight tale go', () => this.resume(n), $('div', '', $('b', '', 'Continue'), $('span', '', `Save ${n}. Prologue: ${this.title1(s)}`))), $('div', 'duo', start, load)] : [start, load];
+    return n ? [btn('fight tale go', () => this.resume(n), $('div', '', $('b', '', 'Continue'), $('span', '', `Save ${n}. ${CHAPTERS[chapterOf(s.at)].split(':')[0]}: ${this.title1(s)}`))), $('div', 'duo', start, load)] : [start, load];
   }
-  private title1(s: Save): string { return `${WHERE[s.at]}, as ${s.who === 'mags' ? 'Mags' : 'Teo'}`; }
-  private pickSlot(n: number): void { this.saves.use(n); E.lend(0); this.save = this.saves.load(n); }
-  private resume(n: number): void { this.pickSlot(n); if (this.save.duo) { delete this.save.duo; this.saves.put(this.save); } this.open('go'); }
+  title1(s: Save): string { return `${WHERE[s.at]}, as ${s.who === 'mags' ? 'Mags' : 'Teo'}`; }
+  pickSlot(n: number): void { this.saves.use(n); E.lend(0); this.save = this.saves.load(n); }
+  resume(n: number): void { this.pickSlot(n); if (this.save.duo) { delete this.save.duo; this.saves.put(this.save); } this.open('go'); }
   /** A new game in an empty slot. False when there is none. */
-  private begin(n = this.saves.free()): boolean {
+  begin(n = this.saves.free()): boolean {
     if (!n) return false;
     this.saves.clear(n);
     this.pickSlot(n);
@@ -148,8 +152,8 @@ export class Story {
         if (s.started) return this.resume(n);
         const again = (): void => { this.pickSlot(n); this.keep({ ...fresh(), done: s.done }); this.open('new'); };
         if (!s.done) return again();
-        const p = this.panel($('h2', '', `Save ${n}: prologue finished`), $('p', '', 'The story goes on from here once Chapter 1 is built. You can also play the prologue again with these robots.'), $('div', 'row', btn('main', () => { p.remove(); again(); }, 'Play it again'), btn('', () => p.remove(), 'Close')));
-      }, $('em', '', String(n)), $('div', '', $('b', '', s.started ? WHERE[s.at] : s.done ? 'Prologue finished' : 'Not started yet'), $('span', '', `${s.started ? `${s.who === 'mags' ? 'Mags' : 'Teo'}. ` : ''}Robots level ${saves.level(n)}${when ? `. ${when}` : ''}`)));
+        const p = this.panel($('h2', '', `Save ${n}: finished`), $('p', '', 'You have played everything that is built so far. You can start again with these robots.'), $('div', 'row', btn('main', () => { p.remove(); again(); }, 'Play it again'), btn('', () => p.remove(), 'Close')));
+      }, $('em', '', String(n)), $('div', '', $('b', '', s.started ? WHERE[s.at] : s.done ? 'Finished so far' : 'Not started yet'), $('span', '', `${s.started ? `${s.who === 'mags' ? 'Mags' : 'Teo'}. ` : ''}Robots level ${saves.level(n)}${when ? `. ${when}` : ''}`)));
       const del = btn('fight del', () => {
         const p = this.panel($('h2', '', `Delete save ${n}?`), $('p', '', 'The place in the story and the robots in this slot are gone for good.'), $('div', 'row', btn('', () => { p.remove(); saves.clear(n); if (n === saves.on) this.pickSlot(n); draw(); }, 'Delete it'), btn('main', () => p.remove(), 'Keep it')));
       }, 'Delete');
@@ -158,25 +162,25 @@ export class Story {
   }
   /** Level select: every part of the story that is built, with a borrowed squad. Nothing here touches the save. */
   levels(): HTMLElement[] {
-    return ORDER.map((at, i) => btn('fight level', () => this.open('try', at), $('em', '', String(i + 1)), $('div', '', $('b', '', WHERE[at]), $('span', '', TRY[at].text)), $('small', '', `Squad level ${TRY[at].lvl}`)));
+    return ORDER.flatMap((at, i) => [...(i === 0 || chapterOf(ORDER[i - 1]) !== chapterOf(at) ? [$('h3', 'chap', CHAPTERS[chapterOf(at)])] : []), btn('fight level', () => this.open('try', at), $('em', '', String(i + 1)), $('div', '', $('b', '', WHERE[at]), $('span', '', TRY[at].text)), $('small', '', `Squad level ${TRY[at].lvl}`))]);
   }
   /** Who you play in level select. */
   tryAs: Hero = 'mags';
-  private trying = false;
-  where(at = this.save.at as string): string { return WHERE[at as At] ?? WHERE.yard; }
+  trying = false;
+  where(at = this.save.at as string): string { return WHERE[at] ?? WHERE.yard; }
   get fresh(): boolean { return !this.save.started || this.save.at === 'yard'; }
   /** With a friend, from the beginning: your own game stays in its slot. */
   forget(): void { this.save = fresh({ who: this.save.who }); }
   help(): string {
     return (this.shared ? 'Your friend keeps playing while you are paused. Hold the green button to talk. A text box moves on when you have both tapped. ' : '') + 'Left thumb: walk. The round button on the right: look, talk, pull, grab. The blue button sends your partner to hold a plate, or calls them back. The game is saved each time you reach a new room.';
   }
-  private keep(p: Partial<Save> = {}): void {
+  keep(p: Partial<Save> = {}): void {
     Object.assign(this.save, p);
     // level select saves nothing, and with a friend the one who opened the room keeps the save
     if (this.trying || this.noSlot) return;
     this.saves.put(this.save);
   }
-  private noSlot = false;
+  noSlot = false;
   /** In level select: is this game not in a slot yet? */
   get loose(): boolean { return this.on && this.trying; }
   /** Level select turns into a real game, in an empty slot. Gives back the slot, or 0 when all are full. */
@@ -196,21 +200,22 @@ export class Story {
     if (this.shared) return { text: walk ? 'This moves you out of whatever you are stuck in. If that is not enough, go to the main menu, then Two players and Go back in. You come back in where the game is now.' : 'Go to the main menu, then Two players and Go back in. You come back in where the game is now, and nothing is lost.', ways: walk ? [back] : [] };
     return { text: `${walk ? 'Go back to where you came in, with everything as it is now. Or' : 'You can'} start this part again: ${WHERE[this.save.at]}. Doors, boxes and water are reset.`, ways: [...(walk ? [back] : []), ['Start this part again', () => this.redo()]] };
   }
-  private putBack(): void {
+  putBack(): void {
     this.letGo();
     this.lift();
     this.slide = [];
     if (this.human) return this.beside(this.pal);
     this.come();
     const g = this.area!.grid;
-    const [c, r] = ({ yard: [7, 7], drain: [6, 22], gate: [6, 13], door: [8, 5], won: [8, 5] } as const)[this.save.at];
+    const home = this.tale ? g.cell('S') : null;
+    const [c, r] = home ? [home.c, home.r] : ({ yard: [7, 7], drain: [6, 22], gate: [6, 13], door: [8, 5], won: [8, 5] } as Record<string, readonly [number, number]>)[this.save.at] ?? [1, 1];
     const at = [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0]].map(([a, d]) => ({ c: c + a, r: r + d })).find((p) => g.passable(p.c, p.r)) ?? { c, r };
     this.put(this.me, at.c, at.r, Math.PI);
     this.beside();
     this.follow(true);
   }
   /** Starts the current part again from its checkpoint, whatever state things are in. */
-  private redo(): void {
+  redo(): void {
     const all = [...this.noes];
     this.noes.clear();
     this.timers = [];
@@ -229,7 +234,7 @@ export class Story {
     setTimeout(() => { if (this.on) void this.acts().catch((e) => { if (e !== E.quit) throw e; }); }, 60);
   }
 
-  private open(how: 'new' | 'go' | 'try' | 'duo', at: At = 'yard'): void {
+  open(how: 'new' | 'go' | 'try' | 'duo', at: At = 'yard'): void {
     const { app } = E;
     const shared = how === 'duo';
     this.shared = shared;
@@ -283,28 +288,52 @@ export class Story {
   }
 
   /* ---------------------------------------------------------------- waiting ---- */
-  private hold<T>(f: (ok: (v: T) => void) => void): Promise<T> {
+  hold<T>(f: (ok: (v: T) => void) => void): Promise<T> {
     return new Promise((ok, no) => {
       this.noes.add(no);
       f((v) => { this.noes.delete(no); ok(v); });
     });
   }
-  private wait(s: number): Promise<void> { return this.log.fast ? Promise.resolve() : this.hold((ok) => this.timers.push({ t: this.now + s, ok: () => ok() })); }
-  private get now(): number { return E.app.clock.now(); }
+  wait(s: number): Promise<void> { return this.log.fast ? Promise.resolve() : this.hold((ok) => this.timers.push({ t: this.now + s, ok: () => ok() })); }
+  get now(): number { return E.app.clock.now(); }
 
-  private makeFaces(): void {
-    if (this.faces.size) return;
-    const shot = (who: Who, r: Rig, d: number): void => { this.faces.set(who, portrait(r, d)); r.dispose(); };
-    shot('MAGS', closeUp(mags), 1.2);
-    shot('TEO', closeUp(teo), 1.2);
-    shot('INES', closeUp(ines), 1.2);
-    shot('SAL', closeUp(salRig), 1.25);
-    shot('BOLTZ', boltz(), 3.1);
+  /** Pictures for the talk box, made the first time somebody is needed. */
+  makeFaces(who: Who[] = ['MAGS', 'TEO', 'INES', 'SAL', 'BOLTZ']): void {
+    for (const w of who) {
+      const c = CAST[w];
+      if (!c?.rig || this.faces.has(w)) continue;
+      const r = closeUp(c.rig);
+      this.faces.set(w, portrait(r, c.far ?? 1.2));
+      r.dispose();
+    }
+  }
+  tale: Tale | null = null;
+  plateIds = ['p', 'q'];
+  weather(v: number): void { this.rain?.gain.setTargetAtTime(v, E.app.snd.ctx?.currentTime ?? 0, 0.5); }
+  /** Builds the place a part of a chapter happens in. */
+  stage(t: Tale): void {
+    const { def } = t;
+    const open = def.theme === 'street' || def.theme === 'dock';
+    place(open ? 'street' : 'tunnel');
+    this.clear();
+    this.tale = t;
+    this.plateIds = [];
+    this.latched = this.pumped = false;
+    this.makeFaces(Object.values(def.people ?? {}).map(([w]) => w));
+    const area = (this.area = new Area({ ...def.map }, open, def.theme, Object.fromEntries([...(def.map.solid ?? '')].map((c) => [c, 1.9]))));
+    this.me = new Walker(this.save.who === 'mags' ? mags() : teo());
+    this.pal = new Walker(this.save.who === 'mags' ? teo() : mags());
+    if (open) { this.sky = new Skyline(area.grid.w, -26); area.group.add(this.sky.group); }
+    E.app.stage.scene.add(area.group, this.me.rig.root, this.pal.rig.root);
+    t.dress();
+    area.finish();
+    area.settle();
+    this.pointers();
   }
 
   /* ---------------------------------------------------------------- the script ---- */
   /** With a friend: finds the game that is going on in the room, or starts one. */
-  private async together(): Promise<void> {
+  async together(): Promise<void> {
     const { room } = this;
     const net = room.net!;
     this.dark.classList.add('on');
@@ -314,7 +343,7 @@ export class Story {
     const run = room.active!;
     this.run = run.n;
     room.heroA = run.a;
-    const at = (run.at in WHERE ? run.at : 'yard') as At;
+    const at: At = run.at in WHERE ? run.at : 'yard';
     const duo = `${net.code!.slice(0, 8)}.${run.n}`;
     if (net.slot === 'a') {
       // the shared game has a slot of its own, unless it goes on from your own game
@@ -328,11 +357,11 @@ export class Story {
   }
   /** On to the next part of the story, with a new list. */
   /** When the story last saved your place, or when you came back to it. */
-  private checkAt = 0;
-  private passed = false;
-  private savedBox = $('div', 'saved hide', $('i'), $('div', '', $('b', '', 'Checkpoint saved'), $('span')));
+  checkAt = 0;
+  passed = false;
+  savedBox = $('div', 'saved hide', $('i'), $('div', '', $('b', '', 'Checkpoint saved'), $('span')));
   /** A small word in the corner and two soft notes, low and slow so nobody takes them for a parry. */
-  private checkpoint(where: string): void {
+  checkpoint(where: string): void {
     this.checkAt = Date.now();
     this.passed = true;
     if (this.trying || this.noSlot) return;
@@ -354,7 +383,7 @@ export class Story {
       : `You haven't passed a checkpoint since you started playing ${ago}. You'll start again from ${WHERE[this.save.at].replace(/^The/, 'the')}.`;
     const p = this.panel($('h2', '', 'Are you sure?'), $('p', '', text), $('div', 'row', btn('main', () => p.remove(), 'Keep playing'), btn('', () => { p.remove(); go(); }, 'Main menu')));
   }
-  private async advance(at: At, first = false): Promise<void> {
+  async advance(at: At, first = false): Promise<void> {
     if (!first) this.checkpoint(WHERE[at]);
     if (!this.shared) return void this.keep({ at });
     if (!first) this.keep({ at });
@@ -365,7 +394,7 @@ export class Story {
     this.line = this.bout = 0;
     this.keep({ at, kits: Math.max(1, Math.min(3, Number(s.kits) || 1)), seen: Array.isArray(s.seen) ? s.seen.map(String) : [] });
   }
-  private async tell(): Promise<void> {
+  async tell(): Promise<void> {
     this.log = new LocalLog();
     if (!this.save.started) {
       const who = await this.pick();
@@ -373,23 +402,40 @@ export class Story {
     }
     await this.acts();
   }
-  private async acts(): Promise<void> {
-    if (this.save.at === 'yard') await this.yard();
-    await this.drain();
-    await this.ending();
+  async acts(): Promise<void> {
+    if (!partOf(this.save.at)) {
+      if (this.save.at === 'yard') await this.yard();
+      await this.drain();
+      if (!(await this.ending())) return;
+    }
+    for (let i = PARTS.findIndex((p) => p.id === this.save.at); i >= 0 && i < PARTS.length; i++) {
+      const p = PARTS[i];
+      if (i === 0 || PARTS[i - 1].chapter !== p.chapter) {
+        this.dark.classList.add('on');
+        if (!this.has0(`title${p.chapter}`)) { await this.title(CHAPTERS[p.chapter].split(': ')[0], CHAPTERS[p.chapter].split(': ')[1], p.where); this.count(`title${p.chapter}`); }
+      }
+      await p.play(new Tale(this, p));
+      this.dark.classList.add('on');
+      const n = PARTS[i + 1];
+      if (n) { await this.advance(n.id); continue; }
+      this.keep({ done: true, started: false });
+      await this.title('', 'The Eleventh Model', `End of ${CHAPTERS[p.chapter].split(': ')[0]}. The story goes on from here.`);
+      E.app.menu();
+    }
   }
+  has0(f: string): boolean { return this.save.seen.includes(f); }
 
-  private panel(...kids: (Node | string)[]): HTMLElement {
+  panel(...kids: (Node | string)[]): HTMLElement {
     const p = $('div', 'panel', $('div', 'box', ...kids));
     E.app.ui.append(p);
     return p;
   }
-  private ask(head: string, text: string, keys: string[]): Promise<number> {
+  ask(head: string, text: string, keys: string[]): Promise<number> {
     return this.hold((ok) => {
       const p = this.panel($('h2', '', head), $('p', '', text), $('div', 'row', ...keys.map((k, i) => btn(i ? '' : 'main', () => { p.remove(); ok(i); }, k))));
     });
   }
-  private pick(): Promise<Hero> {
+  pick(): Promise<Hero> {
     return this.hold((ok) => {
       const one = (w: Hero, name: string, text: string): HTMLElement => {
         const im = $('img') as HTMLImageElement;
@@ -406,7 +452,7 @@ export class Story {
     });
   }
 
-  private async yard(): Promise<void> {
+  async yard(): Promise<void> {
     this.dark.classList.add('on');
     place('street');
     this.build('yard');
@@ -481,9 +527,9 @@ export class Story {
     E.app.snd.impact(this.now, 1, 'jack');
     await this.advance('drain');
   }
-  private pumped = false;
+  pumped = false;
 
-  private async drain(): Promise<void> {
+  async drain(): Promise<void> {
     this.dark.classList.add('on');
     await this.wait(0.45);
     place('tunnel');
@@ -509,7 +555,7 @@ export class Story {
       this.area!.settle();
     }
     this.dark.classList.remove('on');
-    E.app.snd.play('drain');
+    if (!this.tale) E.app.snd.play('drain');
     E.app.snd.intensity = 0;
     this.follow(true);
     if (save.at === 'drain') {
@@ -576,9 +622,10 @@ export class Story {
     E.app.fx.flash(new THREE.Vector3(z.x, 1.9, z.z - 2.2), '#9ff0ff', 3);
     await this.wait(1.2);
   }
-  private throwAt = 1e9;
+  throwAt = 1e9;
 
-  private async ending(): Promise<void> {
+  /** True when the story goes straight on into Chapter 1. */
+  async ending(): Promise<boolean> {
     this.dark.classList.add('on');
     await this.wait(0.5);
     place('street');
@@ -612,15 +659,20 @@ export class Story {
     await this.title('', 'The Eleventh Model', 'End of the prologue.');
     const seen = this.save.seen.length;
     if (this.shared) void this.room.net!.mark(`end_${this.run}`).catch(() => {});
-    this.keep({ done: true, started: false, at: 'yard' });
-    this.checkpoint('Prologue finished');
-    await this.ask('The hospital has power', `You looked at ${Math.min(seen, 11)} of the 11 things to find along the way.`, ['Back to the menu']);
+    const next = PARTS[0];
+    if (next && !this.trying) await this.advance(next.id);
+    else this.keep({ done: true, started: false, at: 'yard' });
+    if (!next || this.trying) this.checkpoint('Prologue finished');
+    let go = false;
+    await this.ask('The hospital has power', `You looked at ${Math.min(seen, 11)} of the 11 things to find along the way.`, next && !this.trying ? ['On to Chapter 1', 'Back to the menu'] : ['Back to the menu']).then((k) => (go = k === 0 && !!next && !this.trying));
+    if (go) return true;
     E.app.menu();
+    return false;
   }
 
   /* ---------------------------------------------------------------- two of you ---- */
   /** Where I am, for the other phone. */
-  private mine(): Pos {
+  mine(): Pos {
     const { me } = this;
     const paused = E.app.clock.paused;
     if (this.on && this.fightId) return { x: 0, z: 0, h: 0, m: this.out ? 'x' : paused ? 'p' : 'f', a: this.fightId, t: 0 };
@@ -628,13 +680,13 @@ export class Story {
     return { x: me.pos.x, z: me.pos.z, h: me.heading, m: paused ? 'p' : this.solo ? 'r' : this.busy ? 's' : this.grab ? 'g' : 'f', a: this.log.id, t: 0 };
   }
   /** A friend is walking the other person right now. */
-  private get human(): boolean { return this.shared && this.room.mateHere; }
+  get human(): boolean { return this.shared && this.room.mateHere; }
   /** Mags first, so both phones put people in the same places. */
-  private duo(): [Walker, Walker] { return !this.shared || this.save.who === 'mags' ? [this.me, this.pal] : [this.pal, this.me]; }
-  private isMe(e: Ev): boolean { return !this.shared || e.by === this.room.net!.slot; }
-  private event(): Promise<Ev> { return this.hold((ok) => { void this.log.next().then(ok); }); }
+  duo(): [Walker, Walker] { return !this.shared || this.save.who === 'mags' ? [this.me, this.pal] : [this.pal, this.me]; }
+  isMe(e: Ev): boolean { return !this.shared || e.by === this.room.net!.slot; }
+  event(): Promise<Ev> { return this.hold((ok) => { void this.log.next().then(ok); }); }
   /** You walk about until one of you sets off the next part. Gives back who did. */
-  private async roam(s: string, f?: () => boolean): Promise<Walker> {
+  async roam(s: string, f?: () => boolean): Promise<Walker> {
     this.trip = f ? { s, f } : null;
     this.play();
     for (;;) {
@@ -643,16 +695,16 @@ export class Story {
       await this.happen(e);
     }
   }
-  private go(s: string): void { this.log.send({ k: 'go', s }); }
-  private async happen(e: Ev): Promise<void> {
+  go(s: string): void { this.log.send({ k: 'go', s }); }
+  async happen(e: Ev): Promise<void> {
     if (e.k === 'read') return this.reads.get(e.id)?.(e);
     if (e.k === 'push') return this.pushed(e);
     if (e.k === 'water') return this.turnWater();
     if (e.k === 'reset') { this.letGo(); this.area!.grid.resetBlock(e.b); this.nudgeOut(); E.app.snd.impact(this.now, 0.6); void this.flashHint(L.reset[0][1]); }
   }
-  private reads = new Map<string, (e: Ev) => Promise<void>>();
+  reads = new Map<string, (e: Ev) => Promise<void>>();
   /** Something to read or somebody to talk to. If your friend is close enough to hear it, you both get it. */
-  private words(id: string, lines: () => readonly Line[], then?: () => void): () => void {
+  words(id: string, lines: () => readonly Line[], then?: () => void): () => void {
     this.reads.set(id, async (e) => {
       const l = lines();
       const spot = this.spots.find((q) => q.id === id) ?? null;
@@ -663,14 +715,14 @@ export class Story {
     });
     return () => this.log.send({ k: 'read', id, w: this.human && this.me.pos.distanceTo(this.pal.pos) < 8 ? 1 : 0 });
   }
-  private about: Spot | null = null;
+  about: Spot | null = null;
   /** Before a scene, the one who is far off comes along. */
-  private gather(lead: Walker, close = false): void {
+  gather(lead: Walker, close = false): void {
     if (close || this.me.pos.distanceTo(this.pal.pos) > 3.6) this.beside(lead);
   }
 
   /* ---------------------------------------------------------------- scenes ---- */
-  private scene(): void {
+  scene(): void {
     this.busy = true;
     this.free = false;
     this.letGo();
@@ -678,14 +730,14 @@ export class Story {
     this.hint('');
     this.show();
   }
-  private play(): void {
+  play(): void {
     this.busy = false;
     this.free = true;
     this.watch = null;
     this.idle = 0;
     this.show();
   }
-  private show(): void {
+  show(): void {
     const on = this.free && !this.busy;
     for (const e of [this.stick, this.useKey]) e.classList.toggle('hide', !on);
     // always there, so nothing can lock you in
@@ -694,47 +746,47 @@ export class Story {
     this.sendKey.classList.toggle('hide', !on || !this.canSend());
     this.nudge.classList.toggle('hide', !on || !this.tip);
   }
-  private goal(s: string): void { this.goalBox.textContent = s; }
-  private hint(s: string): void {
+  goal(s: string): void { this.goalBox.textContent = s; }
+  hint(s: string): void {
     this.tip = s;
     this.nudge.textContent = s;
     this.nudge.classList.toggle('hide', !s || this.busy);
   }
-  private look(pos: [number, number, number], look: [number, number, number], fov: number, speed: number, snap = false): void {
+  look(pos: [number, number, number], look: [number, number, number], fov: number, speed: number, snap = false): void {
     this.watch = { pos, look, fov, speed };
     const { cam } = E.app;
     cam.to(pos, look, fov, speed);
     if (snap) this.snap();
   }
   /** Looks at a spot from wherever everyone in `all` can be seen. */
-  private frameUp(all: Seen[], look: [number, number, number], speed: number, want: { yaw?: number; tilt?: number; far?: number } = {}): void {
+  frameUp(all: Seen[], look: [number, number, number], speed: number, want: { yaw?: number; tilt?: number; far?: number } = {}): void {
     const a = this.area!;
     const s = frameShot(a.grid, (c, r) => a.top(c, r), all, look, want);
     this.look(s.pos, s.look, 35, speed);
   }
-  private snap(): void {
+  snap(): void {
     const { cam } = E.app;
     cam.pos.copy(cam.shot.pos);
     cam.look.copy(cam.shot.look);
     cam.fov = cam.shot.fov;
     cam.slide.x = cam.slide.y = cam.slide.back = 0;
   }
-  private async fade(f: () => void): Promise<void> {
+  async fade(f: () => void): Promise<void> {
     this.dark.classList.add('on');
     await this.wait(0.5);
     f();
     this.dark.classList.remove('on');
     await this.wait(0.4);
   }
-  private async title(small: string, big: string, text: string): Promise<void> {
+  async title(small: string, big: string, text: string): Promise<void> {
     const t = $('div', 'title-card', $('p', '', small), $('h2', '', big), $('p', '', text));
     this.root.append(t);
     t.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700 });
     if (!this.log.fast) { await this.wait(0.8); await this.tap(); }
     t.remove();
   }
-  private tap(): Promise<void> { return this.hold((ok) => { this.next = () => { this.next = null; ok(); }; }); }
-  private async talk(lines: readonly Line[], shot = true, solo = false): Promise<void> {
+  tap(): Promise<void> { return this.hold((ok) => { this.next = () => { this.next = null; ok(); }; }); }
+  async talk(lines: readonly Line[], shot = true, solo = false): Promise<void> {
     const was = this.free;
     this.busy = true;
     this.solo = solo;
@@ -745,7 +797,7 @@ export class Story {
     if (shot && this.area) {
       const a = this.about && this.pal.pos.distanceTo(new THREE.Vector3(this.about.x, 0, this.about.z)) < this.distTo(this.about) ? this.pal.pos : this.me.pos;
       const b = a === this.me.pos ? this.pal.pos : this.me.pos;
-      const o = near && lines.some(([w]) => w === 'SAL' || w === 'BOLTZ') ? near : a.distanceTo(b) < 5 ? b : a;
+      const o = near && lines.some(([w]) => w && !['MAGS', 'TEO', 'INES', 'ELEVEN'].includes(w)) ? near : a.distanceTo(b) < 5 ? b : a;
       const x = (a.x + o.x) / 2;
       const z = (a.z + o.z) / 2;
       const all: Seen[] = [this.me, ...(solo ? [] : [this.pal])].filter((w) => Math.hypot(w.pos.x - x, w.pos.z - z) < 5).map((w) => ({ x: w.pos.x, y: w.pos.y, z: w.pos.z, h: 1.5, own: true }));
@@ -757,13 +809,14 @@ export class Story {
       const yaw = Math.atan2(eye[0] - x, eye[2] - z);
       for (const [w, q] of [[this.me, a === this.me.pos ? o : a], [this.pal, a === this.pal.pos ? o : a]] as const) if (!solo || w === this.me) w.heading = Math.atan2(Math.sign(q.x - w.pos.x || 1) * Math.min(1, Math.abs(q.x - w.pos.x)) * 0.9, 0.75) + yaw;
     }
+    this.makeFaces([...new Set(lines.map(([w]) => w))]);
     for (const [who, text] of lines) {
       const m = solo || !this.shared ? -1 : this.line++;
       if (m >= 0 && await this.known(m)) continue;
       const face = this.faces.get(who);
       const im = $('img') as HTMLImageElement;
       if (face) { im.src = face; im.alt = ''; }
-      this.chat.style.setProperty('--c', TINT[who]);
+      this.chat.style.setProperty('--c', CAST[who]?.tint ?? '#9fb0cc');
       this.chat.className = `chat${face ? '' : ' plain'}`;
       this.chat.replaceChildren(...(face ? [im] : []), $('div', '', ...(who ? [$('b', '', who)] : []), text));
       const w = this.whose(who);
@@ -781,12 +834,12 @@ export class Story {
     this.show();
   }
   /** Catching up: was this line already read before this phone came in? */
-  private async known(m: number): Promise<boolean> {
+  async known(m: number): Promise<boolean> {
     while (this.log.fast) { const e = await this.event(); if (e.k === 'next' && e.m === m) return true; }
     return false;
   }
   /** A line you both read. It moves on when you have both tapped. If one is slow, the other can tap again. */
-  private async both(m: number): Promise<void> {
+  async both(m: number): Promise<void> {
     const net = this.room.net!;
     const id = `${this.log.id}:${m}`;
     let at = 0;
@@ -808,19 +861,19 @@ export class Story {
     for (;;) { const e = await this.event(); if (e.k === 'next' && e.m === m) break; }
     this.next = this.poke = null;
   }
-  private whose(w: Who): Walker | null {
+  whose(w: Who): Walker | null {
     const mine = this.save.who === 'mags' ? 'MAGS' : 'TEO';
-    return w === mine ? this.me : w === 'MAGS' || w === 'TEO' ? this.pal : w === 'SAL' ? this.extras[0] ?? null : w === 'BOLTZ' ? this.boltz : null;
+    return w === mine ? this.me : w === 'MAGS' || w === 'TEO' ? this.pal : this.tale?.people.get(w) ?? (w === 'SAL' ? this.extras[0] ?? null : w === 'BOLTZ' ? this.boltz : null);
   }
-  private blip(who: Who, n: number): void {
+  blip(who: Who, n: number): void {
     const { snd } = E.app;
-    const f = PITCH[who];
+    const f = CAST[who]?.pitch;
     if (!f || !snd.ok()) return;
     for (let i = 0; i < Math.min(5, Math.ceil(n / 22)); i++) snd.tone(snd.sfx, f * (1 + ((i * 7) % 5) * 0.045), snd.ctx.currentTime + i * 0.075, 0.06, who === 'ELEVEN' ? 0.07 : 0.1, who === 'BOLTZ' ? 'square' : 'triangle', undefined, 1800);
   }
 
   /** Something with teeth stands in the way for a moment. */
-  private async meet(kinds: string[], c: number, r: number): Promise<void> {
+  async meet(kinds: string[], c: number, r: number): Promise<void> {
     const rigs = kinds.map((k, i) => {
       const rig = E.tables.robots[k]() as Rig;
       // the tunnel is one tile wide: a pair stands one behind the other, clear of the walls
@@ -834,9 +887,16 @@ export class Story {
     this.frameUp(rigs.map((q) => ({ x: q.root.position.x, y: 0, z: q.root.position.z, h: 0.8, own: true })), [c * TILE, 0.8, r * TILE - (kinds.length - 1)], 5, { yaw: 0.42, tilt: 0.3, far: 5.8 + kinds.length * 0.5 });
     await this.wait(1.5);
   }
-  private beasts: Rig[] = [];
+  beasts: Rig[] = [];
 
-  private async fight(id: keyof typeof FIGHTS, who: string, text: string, before: readonly Line[] = []): Promise<void> {
+  /** A fight from a chapter. */
+  async battle(def: FightDef, who: string, text: string, before: readonly Line[] = []): Promise<void> {
+    FIGHTS[def.id] = def;
+    if (before.length) await this.talk(before);
+    await this.fight(def.id, who, text);
+    place(this.area!.look.open ? 'street' : 'tunnel');
+  }
+  async fight(id: string, who: string, text: string, before: readonly Line[] = []): Promise<void> {
     if (before.length) {
       const b = this.boltz!;
       b.sit = false;
@@ -859,15 +919,15 @@ export class Story {
     for (const w of [this.me, this.pal, ...(this.boltz ? [this.boltz] : [])]) w.rig.root.visible = true;
     E.app.ui.append(this.root);
     this.dark.classList.remove('on');
-    E.app.snd.play('drain');
+    if (!this.tale) E.app.snd.play('drain');
     E.app.snd.intensity = 0;
     this.come();
     this.follow(true);
     await this.wait(0.7);
   }
 
-  private coop: Coop | null = null;
-  private async duel(id: keyof typeof FIGHTS, n: number, who: string, text: string): Promise<void> {
+  coop: Coop | null = null;
+  async duel(id: string, n: number, who: string, text: string): Promise<void> {
     for (let t = 0; ;) {
       while (this.log.fast) {
         const e = await this.event();
@@ -879,7 +939,7 @@ export class Story {
     }
   }
   /** One try at a fight, on two phones. True when it is won, false when you go again. */
-  private async round(id: keyof typeof FIGHTS, n: number, t: number, who: string, text: string): Promise<boolean> {
+  async round(id: string, n: number, t: number, who: string, text: string): Promise<boolean> {
     const net = this.room.net!;
     const fid = `${this.log.id}f${n}x${t}`;
     this.dark.classList.add('on');
@@ -950,7 +1010,10 @@ export class Story {
   }
 
   /* ---------------------------------------------------------------- building places ---- */
-  private clear(): void {
+  clear(): void {
+    this.tale?.close();
+    this.tale = null;
+    this.plateIds = ['p', 'q'];
     this.area?.dispose();
     this.sky?.dispose();
     for (const w of [this.me, this.pal, this.boltz, ...this.extras]) w?.rig.dispose();
@@ -973,7 +1036,7 @@ export class Story {
     this.free = false;
     this.lift();
   }
-  private build(kind: 'yard' | 'drain'): void {
+  build(kind: 'yard' | 'drain'): void {
     this.clear();
     this.latched = this.pumped = false;
     this.throwAt = 1e9;
@@ -988,6 +1051,11 @@ export class Story {
     area.settle();
     scene.add(area.group, this.me.rig.root, this.pal.rig.root);
     for (const w of this.extras) scene.add(w.rig.root);
+    this.pointers();
+  }
+  pointers(): void {
+    const { scene } = E.app.stage;
+    const area = this.area!;
     for (let i = 0; i < 2; i++) {
       const m = new PropBuilder().add(cyl(0.015, 0.17, 0.24, 4, 0.004), i ? '#49e2ff' : '#ffc75a', glow(2.6), { rx: Math.PI }).add(cyl(0.17, 0.015, 0.1, 4, 0.004), i ? '#49e2ff' : '#ffc75a', glow(2.6), { y: 0.17, rx: Math.PI }).build('#ffffff', 0.2);
       m.visible = false;
@@ -996,12 +1064,12 @@ export class Story {
       this.marks.push(m);
     }
   }
-  private spot(id: string, label: string, run: Spot['run'], more: Partial<Spot> = {}): void {
+  spot(id: string, label: string, run: Spot['run'], more: Partial<Spot> = {}): void {
     const p = this.area!.grid.at(id);
     this.spots.push({ id, ...p, reach: 2.5, label, run, ...more });
   }
   /** A thing to look at. It counts the first time. */
-  private read(id: string, name: string, label: string, first: readonly Line[], later?: readonly Line[], more: Partial<Spot> = {}, then?: () => void): void {
+  read(id: string, name: string, label: string, first: readonly Line[], later?: readonly Line[], more: Partial<Spot> = {}, then?: () => void): void {
     const seen = (): boolean => this.save.seen.includes(name);
     this.spot(id, label, this.words(id, () => (seen() && later ? later : first), () => {
       if (seen()) return;
@@ -1009,18 +1077,18 @@ export class Story {
       then?.();
     }), more);
   }
-  private kit(): void {
+  kit(): void {
     this.keep({ kits: Math.min(3, this.save.kits + 1) });
     E.app.snd.ui('heal');
     this.flashHint(`Repair kits for the next fights: ${this.save.kits}`);
   }
-  private async flashHint(s: string): Promise<void> {
+  async flashHint(s: string): Promise<void> {
     this.hint(s);
     try { await this.wait(3.2); } catch { return; }
     if (this.tip === s) this.hint('');
   }
 
-  private dressYard(a: Area): void {
+  dressYard(a: Area): void {
     const g = a.grid;
     const b = a.props;
     this.sky = new Skyline(15, -24);
@@ -1091,7 +1159,7 @@ export class Story {
     this.spot('H', 'Open', () => (this.pumped ? this.go('hatch') : later()), { reach: 2.5, top: 1, goal: () => this.pumped });
   }
 
-  private dressDrain(a: Area): void {
+  dressDrain(a: Area): void {
     const g = a.grid;
     const b = a.props;
     a.addBlock('B', false);
@@ -1147,19 +1215,19 @@ export class Story {
     // knocked-about things along the way
     for (const [c, r, s] of [[2, 20, 1], [10, 17, 0.8], [5, 12, 0.7], [4, 4, 0.9]] as const) b.add(cyl(0.34 * s, 0.34 * s, 0.95 * s, 18), '#23516b', PAINT, { x: c * TILE - 0.7, y: 0.47 * s, z: r * TILE - 0.6 });
   }
-  private wheel: THREE.Mesh | null = null;
-  private wheelTurn = 0;
-  private count(name: string): void { if (!this.save.seen.includes(name)) this.keep({ seen: [...this.save.seen, name] }); }
-  private moveBoltz(): void {
+  wheel: THREE.Mesh | null = null;
+  wheelTurn = 0;
+  count(name: string): void { if (!this.save.seen.includes(name)) this.keep({ seen: [...this.save.seen, name] }); }
+  moveBoltz(): void {
     const z = this.area!.grid.at('Z');
     this.boltz!.sit = false;
     this.boltz!.place(z.x - 3.4, 0, z.z + 0.6, 0.9);
     this.area!.def.solid = this.area!.def.solid!.replace('Z', '');
   }
   /** For things that would be odd twice in a row: a second press waits until the first has happened. */
-  private lately = 0;
-  private once(e: Ev): void { if (this.now - this.lately < 0.7) return; this.lately = this.now; this.log.send(e); }
-  private async turnWater(): Promise<void> {
+  lately = 0;
+  once(e: Ev): void { if (this.now - this.lately < 0.7) return; this.lately = this.now; this.log.send(e); }
+  async turnWater(): Promise<void> {
     const g = this.area!.grid;
     const first = !this.save.seen.includes('sluice');
     if (first) { await this.talk(L.valveSign); this.count('sluice'); }
@@ -1179,11 +1247,11 @@ export class Story {
   }
 
   /* ---------------------------------------------------------------- walking ---- */
-  private put(w: Walker, c: number, r: number, heading: number): void { w.place(c * TILE, this.area!.grid.height(c * TILE, r * TILE), r * TILE, heading); this.trail = []; }
-  private cell(w: Walker): Cell { return this.area!.grid.of(w.pos.x, w.pos.z); }
-  private live(): boolean { return this.on && !!this.area?.group.visible && !E.app.clock.paused && !E.app.ui.querySelector('.panel') && this.root.isConnected || (this.on && !!this.next && !E.app.clock.paused && !E.app.ui.querySelector('.panel')); }
+  put(w: Walker, c: number, r: number, heading: number): void { w.place(c * TILE, this.area!.grid.height(c * TILE, r * TILE), r * TILE, heading); this.trail = []; }
+  cell(w: Walker): Cell { return this.area!.grid.of(w.pos.x, w.pos.z); }
+  live(): boolean { return this.on && !!this.area?.group.visible && !E.app.clock.paused && !E.app.ui.querySelector('.panel') && this.root.isConnected || (this.on && !!this.next && !E.app.clock.paused && !E.app.ui.querySelector('.panel')); }
 
-  private down(e: PointerEvent): void {
+  down(e: PointerEvent): void {
     if (!this.live() || (e.target as Element).closest?.('button')) return;
     if (this.next) return void this.next();
     if (this.busy || this.thumb) return;
@@ -1194,7 +1262,7 @@ export class Story {
     this.stick.style.transform = `translate(${x}px,${y}px)`;
     if (this.tip.startsWith('Drag')) this.hint('');
   }
-  private move(e: PointerEvent): void {
+  move(e: PointerEvent): void {
     const t = this.thumb;
     if (!t || t.id !== e.pointerId) return;
     const [x, y] = E.app.spot(e);
@@ -1206,14 +1274,14 @@ export class Story {
     t.dy = dy;
     (this.stick.firstChild as HTMLElement).style.transform = `translate(${dx * 34}px,${dy * 34}px)`;
   }
-  private lift(): void {
+  lift(): void {
     this.thumb = null;
     this.stick.classList.add('rest');
     const s = E.app?.stage;
     if (s) this.stick.style.transform = `translate(92px,${s.h - 82}px)`;
     (this.stick.firstChild as HTMLElement).style.transform = '';
   }
-  private input(): [number, number] {
+  input(): [number, number] {
     if (this.busy) return [0, 0];
     let x = this.thumb?.dx ?? 0;
     let y = this.thumb?.dy ?? 0;
@@ -1225,7 +1293,7 @@ export class Story {
   }
 
   /** The block you could take hold of from here. */
-  private handy(): string | null {
+  handy(): string | null {
     const g = this.area?.grid;
     if (!g) return null;
     const me = this.cell(this.me);
@@ -1236,7 +1304,7 @@ export class Story {
     }
     return null;
   }
-  private use(): void {
+  use(): void {
     if (this.busy) return;
     this.idle = 0;
     if (this.grab) return this.letGo();
@@ -1260,21 +1328,21 @@ export class Story {
       void Promise.resolve(this.near.run()).catch((e) => { if (e !== E.quit) throw e; });
     } else E.app.snd.ui('no');
   }
-  private distTo(s: Spot): number { return Math.hypot(s.x - this.me.pos.x, s.z - this.me.pos.z); }
-  private letGo(): void {
+  distTo(s: Spot): number { return Math.hypot(s.x - this.me.pos.x, s.z - this.me.pos.z); }
+  letGo(): void {
     if (!this.grab) return;
     this.grab = null;
     this.me.push = 0;
     if (this.tip.startsWith('Holding')) this.hint('');
   }
-  private slideTo(w: Walker, c: Cell, dur = 0.36): void {
+  slideTo(w: Walker, c: Cell, dur = 0.36): void {
     const to = new THREE.Vector3(c.c * TILE, w.pos.y, c.r * TILE);
     this.slide = this.slide.filter((s) => s.w !== w);
     this.slide.push({ t0: this.now, from: w.pos.clone(), to, w });
     this.slideDur = dur;
   }
-  private slideDur = 0.36;
-  private haul(ix: number, iy: number): void {
+  slideDur = 0.36;
+  haul(ix: number, iy: number): void {
     if (this.slide.length || this.pushing > this.now || Math.hypot(ix, iy) < 0.5) return;
     const g = this.area!.grid;
     const b = g.block(this.grab!);
@@ -1293,8 +1361,8 @@ export class Story {
     this.pushing = this.now + 2.5;
     this.log.send(e);
   }
-  private pushing = 0;
-  private pushed(e: Ev): void {
+  pushing = 0;
+  pushed(e: Ev): void {
     const g = this.area!.grid;
     const b = g.block(e.b);
     const mine = this.isMe(e);
@@ -1311,15 +1379,15 @@ export class Story {
     const { snd } = E.app;
     if (snd.ok() && !this.log.fast) snd.noise(snd.sfx, snd.ctx.currentTime, 0.34, 0.26, 300, 'bandpass', 1.5, 190);
   }
-  private thud = 0;
+  thud = 0;
   /** Nobody may stand where a block or the water is about to be. */
-  private nudgeOut(water = false): void {
+  nudgeOut(water = false): void {
     const g = this.area!.grid;
     const bad = (w: Walker): boolean => { const c = this.cell(w); return (water && ['deep', 'ramp'].includes(g.kind(c.c, c.r))) || !!g.blocks.find((b) => same(b, c) && !(b.raft && g.high)); };
     if (bad(this.me)) { const c = this.cell(this.me); for (const [a, d] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) if (g.passable(c.c + a, c.r + d)) { this.put(this.me, c.c + a, c.r + d, 0); break; } }
     if (!this.human && (bad(this.pal) || (water && !g.path(this.cell(this.pal), this.cell(this.me))))) this.beside();
   }
-  private beside(lead = this.me): void {
+  beside(lead = this.me): void {
     const g = this.area!.grid;
     const c = this.cell(lead);
     const w = lead === this.me ? this.pal : this.me;
@@ -1327,14 +1395,14 @@ export class Story {
     this.put(w, spot.c, spot.r, w.heading);
     this.stuck = 0;
   }
-  private canSend(): boolean { return !this.human && this.save.at === 'drain' && !!this.area?.plates.size && !this.latched; }
-  private send(): void {
+  canSend(): boolean { return !this.human && (!!this.tale || this.save.at === 'drain') && !!this.area?.plates.size && !this.latched; }
+  send(): void {
     if (this.busy || !this.canSend()) return;
     this.idle = 0;
     const g = this.area!.grid;
     if (this.sent) { this.come(); E.app.snd.ui('move'); return; }
     const me = this.me.pos;
-    const free = ['p', 'q'].filter((id) => { const c = g.cell(id); return !g.blocks.some((b) => same(b, c)) && !same(this.cell(this.me), c); })
+    const free = this.plateIds.filter((id) => { const c = g.cell(id); return !g.blocks.some((b) => same(b, c)) && !same(this.cell(this.me), c); })
       .sort((a, b) => Math.hypot(g.at(a).x - me.x, g.at(a).z - me.z) - Math.hypot(g.at(b).x - me.x, g.at(b).z - me.z));
     for (const id of free) {
       const cells = g.path(this.cell(this.pal), g.cell(id));
@@ -1348,9 +1416,9 @@ export class Story {
     E.app.snd.ui('no');
     this.flashHint('There is no free plate to stand on.');
   }
-  private come(): void { this.sent = null; this.trail = []; }
+  come(): void { this.sent = null; this.trail = []; }
 
-  private walkPal(dt: number): void {
+  walkPal(dt: number): void {
     const g = this.area!.grid;
     const { pal, me } = this;
     if (this.human) {
@@ -1401,14 +1469,14 @@ export class Story {
     pal.heading = Math.atan2(dx, dz);
     this.ground(pal, dt);
   }
-  private ground(w: Walker, dt: number): void {
+  ground(w: Walker, dt: number): void {
     const y = this.area!.grid.height(w.pos.x, w.pos.z);
     w.pos.y += (y - w.pos.y) * Math.min(1, dt * 18);
   }
 
-  private plates(): void {
+  plates(): void {
     const g = this.area!.grid;
-    if (!this.area!.plates.size || this.latched) return;
+    if (this.tale || !this.area!.plates.size || this.latched) return;
     for (const id of ['p', 'q']) {
       const c = g.cell(id);
       const on = [this.me, this.pal].some((w) => same(this.cell(w), c)) || g.blocks.some((b) => same(b, c));
@@ -1423,7 +1491,7 @@ export class Story {
     }
   }
 
-  private follow(snap = false): void {
+  follow(snap = false): void {
     const p = this.me.pos;
     const d = 12.5;
     E.app.cam.to([p.x, p.y + d * 0.8, p.z + d * 0.62], [p.x, p.y + 0.6, p.z - 1.9], 35, 4.5);
@@ -1469,6 +1537,7 @@ export class Story {
     // while people talk, a partner who is already close stays put and keeps facing you
     if ((this.free && (!this.busy || this.human || me.pos.distanceTo(pal.pos) > 3)) || this.sent) this.walkPal(dt);
     this.plates();
+    this.tale?.frame(t, dt);
     a.update(t, dt);
     this.sky?.update(t, dt);
     for (const w of [me, pal, ...this.extras, ...(this.boltz ? [this.boltz] : [])]) w.update(t, dt);
@@ -1490,7 +1559,7 @@ export class Story {
     this.mark(1, this.free && !this.busy && this.near !== goal ? this.near : null, t);
 
     if (!this.watch) this.follow();
-    focus(me.pos.x, Math.max(0, me.pos.y), me.pos.z, this.save.at !== 'yard' || !this.sky);
+    focus(me.pos.x, Math.max(0, me.pos.y), me.pos.z, this.tale ? !this.sky || this.tale.def.theme === 'dock' : this.save.at !== 'yard' || !this.sky);
     this.idle += this.busy ? 0 : dt;
     if (this.idle > 26 && !this.tip) { this.idle = 0; const h = this.help2(); if (h) void this.flashHint(h); }
     this.poke?.();
@@ -1499,7 +1568,8 @@ export class Story {
     if (this.shared) this.sendKey.classList.toggle('hide', !this.free || this.busy || !this.canSend());
   }
   /** After half a minute without progress, a nudge towards the answer. */
-  private help2(): string {
+  help2(): string {
+    if (this.tale) return this.tale.def.help?.(this.tale) ?? '';
     if (this.sky) return this.pumped ? 'The hatch is the yellow ring by the east fence.' : 'The pump is the big green thing in the middle.';
     const g = this.area!.grid;
     if (!this.latched) return this.save.at !== 'drain' ? '' : !g.blocks.some((b) => b.id === 'B' && ['p', 'q'].some((i) => same(g.cell(i), b))) ? 'Grab the orange box and slide it onto a plate.' : `The box holds one plate. ${this.save.who === 'mags' ? 'Teo' : 'Mags'} can hold the other.`;
@@ -1507,18 +1577,18 @@ export class Story {
     if (g.block('R').c === 8) return g.high ? 'The raft is your bridge now.' : 'The raft is in line with the tunnel. Bring the water back up.';
     return g.high ? 'Turn the red wheel to let the water down.' : 'Walk down the ramp and push the raft along, until it is below the north tunnel.';
   }
-  private mark(i: number, s: Spot | null, t: number): void {
+  mark(i: number, s: Spot | null, t: number): void {
     const m = this.marks[i];
     m.visible = !!s;
     if (!s) return;
     m.position.set(s.x, (s.top ?? 2.5) + (s.id === 'm' ? -1.6 : 0) + Math.sin(t * 3) * 0.08, s.z);
     m.rotation.y = t * 1.6;
   }
-  private step(): void {
+  step(): void {
     const { snd } = E.app;
     if (snd.ok()) snd.noise(snd.sfx, snd.ctx.currentTime, 0.07, 0.07, this.me.pos.y < -0.5 ? 1500 : 700, 'bandpass', 0.9, 300);
   }
-  private rainOn(): void {
+  rainOn(): void {
     const { snd } = E.app;
     if (!snd.ctx) return;
     if (!this.rain) {

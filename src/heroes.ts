@@ -768,6 +768,101 @@ export function jacket(b: Body, q: Frame, color: string, edge: string, st: Stuff
     b.put('torso', rbox(0.07, 0.012, 0.01, 0.004), edge, st, { x: s * 0.118 * k, y: -0.01, z: 0.133, ry: s * 0.5, rz: s * 0.35 });
   }
 }
+/** A bun on top, or hair tied up in a cloth. */
+export const bun = (color: string, band: string): Top => (b, f) => {
+  crop(color)(b, f);
+  b.put('head', ball(0.05, 18), color, HAIR, { y: HY + 0.15, z: HZ - 0.055, sy: 0.85 }).put('head', ring(0.03, 0.008, 18), band, CLOTH, { y: HY + 0.128, z: HZ - 0.045, rx: PI / 2 - 0.35 });
+};
+/** Two round puffs, one each side. */
+export const puffs = (color: string, band: string): Top => (b, f) => {
+  crop(color)(b, f);
+  for (const s of [-1, 1]) for (let i = 0; i < (fine ? 9 : 5); i++) { const r = (k: number): number => abs(sin(i * 31.7 * k + s) * 4375.8) % 1 - 0.5; b.put('head', ball(0.036, 12), color, HAIR, { x: s * (0.108 + r(1) * 0.03), y: HY + 0.092 + r(2) * 0.04, z: HZ - 0.03 + r(3) * 0.04 }); }
+  for (const s of [-1, 1]) b.put('head', ring(0.026, 0.008, 16), band, CLOTH, { x: s * 0.082, y: HY + 0.076, z: HZ - 0.028, ry: PI / 2, rz: s * 0.6 });
+};
+/** A long plait hanging down the back or over a shoulder. */
+export const plait = (color: string, tip: string, side = 0): Top => (b, f) => {
+  crop(color)(b, f);
+  for (let i = 0; i < 9; i++) { const t = i / 8; b.put('head', ball(0.03 - t * 0.012, 12), i % 2 ? tip : color, HAIR, { x: side * (0.03 + 0.07 * ease(0, 0.6, t)), y: HY - 0.02 - t * 0.25, z: HZ - 0.115 + side * side * 0.16 * ease(0.2, 0.9, t), sy: 1.15 }); }
+};
+/** A cloth tied round the head. */
+export const bandana = (color: string, dots: string): Top => (b) => {
+  const at: Place = { y: HY + 0.045, z: HZ - 0.008, rx: -0.16 };
+  b.put('head', loft([[-0.004, 0.1035, 0.1225], [0.035, 0.1035, 0.1225], [0.07, 0.088, 0.105, 0, -0.004], [0.094, 0.052, 0.064, 0, -0.01], [0.103, 0.006, 0.008, 0, -0.012]], { rows: 16, seg: 40 }), color, CLOTH, at).tint('head', (x, y, z, c) => { if (sin(x * 190) * sin(y * 190) * sin(z * 190 + 1) > 0.35) toward(c, [0.8, 0.8, 0.75], dots ? 0.7 : 0); });
+  b.put('head', ball(0.02, 12), color, CLOTH, { y: HY + 0.03, z: HZ - 0.13 }).put('head', strap([[0.004, HY + 0.03, HZ - 0.135], [0.03, HY - 0.02, HZ - 0.15], [0.022, HY - 0.07, HZ - 0.14]], 0.014, 0.003, 12), color, CLOTH).put('head', strap([[-0.004, HY + 0.03, HZ - 0.135], [-0.026, HY - 0.03, HZ - 0.152], [-0.03, HY - 0.085, HZ - 0.146]], 0.014, 0.003, 12), color, CLOTH);
+};
+/** A green eyeshade, for close work under a bad lamp. */
+export const eyeshade = (color: string): Top => (b) => {
+  const at: Place = { y: HY + 0.05, z: HZ - 0.004, rx: 0.1 };
+  b.put('head', loft([[0, 0.1025, 0.1215], [0.022, 0.1035, 0.122]], { rows: 2, seg: 40, caps: false }), '#1d2026', LEATHER, at);
+  brim(b, at, color, [0.12, 0.05, 0.12, 0], 0.09, 0.075, 0.034, 0.03);
+};
+/** A magnifier or a jeweller's lens over one eye, on a strap. */
+export const lens = (s: number, light: string, big = 0.027): Top => (b, f) => {
+  const e = onFace(f, s * EYE.x, EYE.y);
+  b.put('head', cyl(big, big * 0.86, 0.034, 24, 0.005), '#8a6a3c', CHROME, { x: e[0], y: e[1], z: e[2] + 0.02, rx: PI / 2 }).put('head', cyl(big * 0.8, big * 0.8, 0.006, 24, 0.002), light, [0.06, 0.2, 0.35, 0], { x: e[0], y: e[1], z: e[2] + 0.037, rx: PI / 2 });
+  b.put('head', loft([[0.018, 0.0985, 0.1185], [0.03, 0.099, 0.119]], { rows: 1, seg: 36, caps: false }), '#1d1a18', LEATHER, { y: HY, z: HZ - 0.003 });
+};
+/** A paper or cloth mask: up over the nose, or pulled down under the chin. */
+export const mask = (color: string, down = false): Top => (b, f) => {
+  const g = { ...f, lip: 0, beard: 0, age: 0 };
+  const [C, R] = [less(26, 0.45, 10), less(12, 0.5, 5)];
+  b.put('head', sheet(Array.from({ length: R + 1 }, (_, i) => Array.from({ length: C + 1 }, (_, j): V => { const az = mix(-1.05, 1.05, j / C); const p = skull(g, az, mix(-1.25, down ? -0.88 : -0.16 - 0.16 * abs(az), i / R)); const k = down ? 1.09 : 1.05; return [p[0] * k, p[1] - (down ? 0.022 : 0), HZ + (p[2] - HZ) * k + 0.004]; })), false), color, CLOTH);
+  for (const s of [-1, 1]) b.put('head', cable([[s * 0.075, HY - (down ? 0.1 : 0.03), HZ + 0.055], [s * 0.093, HY - 0.02, HZ + 0.01], [s * 0.094, HY + 0.01, HZ - 0.02]], 0.0016), '#e8e8e8', CLOTH);
+};
+/** A mouth and nose piece with two filters. */
+export const breather = (color: string, light: string): Top => (b, f) => {
+  const p = onFace({ ...f, lip: 0 }, 0, -0.066);
+  b.put('head', ball(0.046, 20), color, PLASTIC, { x: 0, y: p[1] + 0.004, z: p[2] - 0.012, sz: 0.8, sy: 0.95 });
+  for (const s of [-1, 1]) b.put('head', cyl(0.024, 0.024, 0.03, 20, 0.005), '#2a2d33', PLASTIC, { x: s * 0.044, y: p[1] - 0.012, z: p[2] - 0.004, rx: PI / 2, rz: s * -0.6 }).put('head', ring(0.015, 0.003, 18), light, glow(1), { x: s * 0.053, y: p[1] - 0.012, z: p[2] + 0.009, ry: s * 0.6 }).put('head', strap([[s * 0.04, p[1] + 0.006, p[2] - 0.02], [s * 0.088, HY - 0.03, HZ + 0.02], [s * 0.094, HY - 0.01, HZ - 0.05], [s * 0.03, HY + 0.005, HZ - 0.125]], 0.007, 0.002, 16), '#1d1a18', LEATHER);
+};
+/** A wide hat, straw or felt. */
+export const wideHat = (color: string, band: string, w = 0.2): Top => (b) => {
+  const at: Place = { y: HY + 0.056, z: HZ - 0.006, rx: -0.08 };
+  b.put('head', loft([[0, 0.108, 0.126], [0.05, 0.102, 0.118], [0.085, 0.09, 0.104], [0.1, 0.06, 0.07], [0.103, 0.006, 0.006]], { rows: 16, seg: 40 }), color, CLOTH, at).put('head', loft([[0.004, 0.1105, 0.1285], [0.026, 0.1085, 0.126]], { rows: 1, seg: 40, caps: false }), band, CLOTH, at)
+    .put('head', loft([[-0.006, 0.1, 0.12], [-0.003, w, w * 1.04], [0.003, w, w * 1.04], [0.006, 0.1, 0.12]], { rows: 8, seg: 48, bend: (p, a) => { p[1] += 0.012 * cos(a * 2) * ease(0.1, w, hypot(p[0], p[2])); } }), color, CLOTH, at);
+};
+/** Hair to the shoulders, loose. */
+export const long = (color: string): Top => (b, f) => {
+  crop(color)(b, f);
+  const cuts: Cut[] = [[-0.2, 0.105, 0.062, 0, -0.075, 2.3], [-0.12, 0.112, 0.085, 0, -0.055, 2.3], [-0.04, 0.108, 0.115, 0, -0.025, 2.3], [0.04, 0.1035, 0.125, 0, -0.012, 2.2], [0.1, 0.084, 0.104, 0, -0.012], [0.135, 0.046, 0.06, 0, -0.018], [0.146, 0.006, 0.008, 0, -0.022]];
+  const o: Loft = { rows: 28, seg: 60, open: 1.1, caps: false, bend: (p, a) => { const w = 1 + 0.025 * sin(a * 13 + p[1] * 26); p[0] *= w; } };
+  b.put('head', loft(cuts, o), color, HAIR, { y: HY, z: HZ }).put('head', loft(cuts, { ...o, grow: -0.006, inside: true }), color, HAIR, { y: HY, z: HZ }).tint('head', (_x, _y, _z, c) => dim(c, 0.45));
+};
+
+// ---- clothes for everybody else
+/** An apron with a pocket, tied at the back. */
+export function apron(b: Body, q: Frame, color: string, stain = 0): void {
+  const jy = q.hips + 0.08;
+  const swing = (_x: number, y: number): number => ease(jy + 0.04, jy - 0.1, y) * 0.85;
+  const [R, C] = [less(22, 0.45, 8), less(18, 0.5, 8)];
+  b.put('torso', sheet(Array.from({ length: R + 1 }, (_, i) => Array.from({ length: C + 1 }, (_, j): V => { const y = mix(-0.36, 0.33, i / R); const u = (j / C) * 2 - 1; const w = y > 0.06 ? mix(0.15, 0.1, ease(0.06, 0.33, y)) : 0.17; return [u * w, y, (y > -0.1 ? 0.158 : 0.158 + (-0.1 - y) * 0.06) * Math.sqrt(1 - (u * 0.62) ** 2) + 0.004 * sin(y * 40 + u * 4)]; })), false), color, CLOTH)
+    .tint('torso', (x, y, _z, c) => { if (stain) toward(c, [0.16, 0.08, 0.03], stain * max(0, sin(x * 61 + 2) * sin(y * 47 + 1))); }).blend('hips', swing);
+  b.put('torso', rbox(0.17, 0.09, 0.012, 0.006), color, CLOTH, { y: -0.09, z: 0.166 }).tint('torso', (_x, _y, _z, c) => dim(c, 0.8)).blend('hips', swing);
+  for (const s of [-1, 1]) b.put('torso', strap([[s * 0.09, 0.32, 0.146], [s * 0.1, 0.42, 0.1], [s * 0.085, 0.475, 0.02], [s * 0.03, 0.47, -0.09]], 0.011, 0.004, 20, 0.4), color, CLOTH);
+  b.put('torso', loft([[-0.015, 0.192, 0.146, 0, 0, 2.5], [0.005, 0.19, 0.145, 0, 0, 2.5]], { rows: 1, seg: 36, caps: false }), color, CLOTH);
+}
+/** A work vest, with rows of whatever this person collects. */
+export function vest(b: Body, q: Frame, color: string, rows: (b: Body, x: number, y: number, z: number, i: number) => void): void {
+  const cuts: Cut[] = [[-0.08, 0.2, 0.152, 0, 0, 2.5], [0.06, 0.184, 0.142, 0, 0.002, 2.5], [0.2, 0.194, 0.15, 0, 0.008, 2.5], [0.33, 0.196, 0.144, 0, 0.004, 2.5], [0.4, 0.176, 0.122, 0, 0, 2.4], [0.45, 0.12, 0.096, 0, -0.004, 2.1]];
+  b.put('torso', loft(cuts, { rows: 26, seg: 38, open: 0.2, caps: false }), color, CLOTH);
+  let i = 0;
+  for (let r = 0; r < 4; r++) for (const s of [-1, 1]) for (let k = 0; k < 3; k++) { const a = s * (0.42 + k * 0.3); const y = -0.02 + r * 0.09; const [, w, d, , z, n] = cutAt(cuts, y); const e = 2 / n; rows(b, sgn(sin(a)) * abs(sin(a)) ** e * w, y, z + cos(a) ** e * d, i++); }
+  void q;
+}
+/** A long coat, open, down to the knees. */
+export function longCoat(b: Body, q: Frame, color: string, edge: string, st: Stuff = CLOTH): void {
+  jacket(b, q, color, edge, st, 0.26);
+  const k = q.sx / 0.178;
+  const cuts: Cut[] = [[-0.42, 0.235 * k, 0.175, 0, -0.012, 2.3], [-0.25, 0.212 * k, 0.162, 0, -0.008, 2.4], [-0.1, 0.196 * k, 0.151, 0, -0.002, 2.4]];
+  const jy = q.hips + 0.08;
+  b.put('torso', loft(cuts, { rows: 16, seg: 40, open: 0.34, caps: false, bend: (p, a) => { const w = 0.012 * sin(a * 7) * ease(-0.12, -0.42, p[1]); p[0] += sin(a) * w; p[2] += cos(a) * w; } }), color, st).tint('torso', (_x, y, _z, c) => dim(c, mix(0.6, 0.85, ease(-0.42, -0.1, y)))).blend('hips', (_x, y) => ease(jy + 0.04, jy - 0.1, y)).put('torso', loft(cuts, { rows: 8, seg: 30, open: 0.34, caps: false, grow: -0.006, inside: true }), edge, CLOTH).blend('hips', (_x, y) => ease(jy + 0.04, jy - 0.1, y));
+}
+/** Smaller all over, but the head not so much. */
+export const child = (r: Rig, k = 0.66): Rig => { r.root.scale.setScalar(k); (r as any).bones.get('head').scale.setScalar(1.13 * 1.28); return r; };
+/** Heavier or slighter than most. */
+export const build = (r: Rig, wide: number, tall: number): Rig => { r.root.scale.set(wide, tall, wide); return r; };
+export { cyl, rbox, ball, ring, strap, cable, CLOTH, SHELL, LEATHER, PLASTIC, BARE, WORN, HAIR, MAGS, TEO, SALF, INESF };
+export type { Body, Frame, Face };
 /** The plainest thing to wear: a crew-neck work shirt. A starting point for everybody else in town. */
 export function loftShirt(b: Body, color = '#44505a', k = 1): void {
   const cuts: Cut[] = [[-0.12, 0.2, 0.142, 0, 0, 2.5], [-0.05, 0.188, 0.136, 0, 0, 2.4], [0.06, 0.168, 0.124, 0, 0.002, 2.4], [0.2, 0.182, 0.134, 0, 0.01, 2.4], [0.31, 0.19, 0.13, 0, 0.006, 2.4], [0.385, 0.19, 0.114, 0, 0, 2.4], [0.437, 0.155, 0.096, 0, -0.004, 2.2], [0.468, 0.1, 0.082, 0, -0.002, 2], [0.482, 0.07, 0.07, 0, 0, 2]];

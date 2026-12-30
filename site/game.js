@@ -7566,6 +7566,7 @@ var _7 = class {
       kind: `lockjaw`,
       name: `Lockjaw`,
       hull: 560,
+      shield: 1,
       output: 58,
       guard: 16,
       reach: 2.2,
@@ -7622,7 +7623,7 @@ function hS(e, t, n, r, i, a) {
     c = Math.max(1, Math.round((t.output * mS(e, t, `output`) * r * o * CBT.edge(t, n) * 50) / (50 + s)));
   if (((n.hp = CBT.pain(n, n.hp - c, a)), a.push({ e: `damage`, id: n.id, n: c, grade: i, from: t.id }), n.hp <= 0))
     ((n.status = {}), (n.hot = n.shield = 0), a.push({ e: `down`, id: n.id }));
-  else if (n.kind === `tallyman`) {
+  else if (n.boss) {
     let e = n.hp / n.max > 0.6 ? 1 : n.hp / n.max > 0.25 ? 2 : 3;
     e > (n.phase ?? 1) && ((n.phase = e), a.push({ e: `phase`, id: n.id, n: e }));
   }
@@ -7879,6 +7880,8 @@ var rw = {
                 guard: n.guard,
                 status: {},
                 immune: {},
+                shield: n.shield ?? 0,
+                hot: 0,
               });
             }),
             { units: a, compute: 5, merge: 0, kits: 3, round: 0, hot: 0, seed: r >>> 0, over: null }
@@ -7886,7 +7889,7 @@ var rw = {
         })(e.fight.foes, 1, e.cores, e.seed)),
         CBT.gear(this.s, e),
         (this.props = new CBT.Props(n.scene)),
-        (this.big = e.fight.foes.includes(`tallyman`)));
+        (this.big = e.fight.foes.some((e) => iS[e].boss)));
       for (let [e, t, n] of sw) this.actors.set(e, new f9(e, e, new U(t, n), !1));
       e.fight.foes.forEach((t, n) => {
         let [r, i] = cw[e.fight.foes.length][n];
@@ -9516,6 +9519,7 @@ var _w = new W(),
           a.classList.toggle(`sel`, n === t.id && i));
         let o = $(`div`);
         t.stalled ? o.append($(`span`, `st`, `STALLED`)) : t.strain >= 100 && o.append($(`span`, `st ready`, `BREAK IT`));
+        t.shield > 0 && o.append($(`span`, `st k-shd`, `SHIELD`));
         t.hot > 0 && o.append($(`span`, `st k-hot`, `HOT ${t.hot}`));
         for (let e of Object.keys(t.status)) {
           let t = $(`span`, `st k-${eS[e].k}`, eS[e].icon);

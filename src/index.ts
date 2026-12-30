@@ -1,4 +1,5 @@
 import { E, drainSet, place } from './engine';
+import './foes';
 import { boltz } from './people';
 import { Room } from './Room';
 import { SONGS } from './songs';

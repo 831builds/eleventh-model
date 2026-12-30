@@ -1817,3 +1817,40 @@ h3.sect:not(:first-child) {
 .bots {
   grid-template-columns: repeat(4, minmax(0, 1fr));
 }
+
+.chap { margin: 10px 0 2px; font-size: 14px; color: var(--gold); font-weight: 700; }
+.panel .picks { display: grid; gap: 8px; margin-top: 10px; }
+.panel .picks button { text-align: left; padding: 11px 14px; min-height: 46px; }
+.panel .ask { font-size: 17px; line-height: 1.3; }
+/* ---- puzzles on a panel */
+.puzzle { display: grid; grid-template-columns: minmax(200px, 1fr) auto; gap: 16px; align-items: center; }
+.puzzle .say p { font-size: 14.5px; line-height: 1.3; }
+.puzzle .answer { background: #070b1499; border-radius: 4px; padding: 7px 10px; min-height: 34px; color: #dce7fb; }
+.puzzle .answer.over { color: var(--bad); }
+.wires { display: grid; gap: 3px; width: min(calc(var(--w) * 44px), 48vw); }
+.wires .w { aspect-ratio: 1; padding: 0; background: #0b1424; border: 1px solid #24344f; border-radius: 4px; min-height: 0; }
+.wires svg { width: 100%; height: 100%; display: block; }
+.wires rect, .wires circle { fill: #4b5d7e; }
+.wires .on rect, .wires .on circle { fill: #ffc75a; }
+.wires .src { fill: #ff8a2b !important; }
+.wires .lamp { fill: #1d2a42; stroke: #6f86ad; stroke-width: 2.5; }
+.wires .on .lamp { fill: #fff2a8; stroke: #ffc75a; }
+.ten { display: grid; grid-template-columns: repeat(2, 104px); gap: 5px; }
+.ten button, .five button { padding: 6px 9px; min-height: 34px; text-align: left; }
+.ten .off { opacity: 0.35; }
+.five { display: grid; gap: 5px; width: min(330px, 46vw); }
+.five b { display: block; font-size: 14.5px; }
+.five span { font-size: 12px; opacity: 0.85; }
+.case { width: min(320px, 44vw); min-height: 170px; background: #efe8d6; color: #1c1a16; border-radius: 4px; padding: 12px 14px; position: relative; font-size: 14px; }
+.case b { font-size: 17px; }
+.case small { position: absolute; right: 10px; bottom: 8px; color: #6b6555; }
+.case .ink { position: absolute; right: 14px; top: 54px; font: 900 27px/1 "Arial Black", sans-serif; transform: rotate(-12deg); border: 4px solid; padding: 6px 9px; border-radius: 6px; opacity: 0.82; }
+.ink.s0 { color: #2f7a3f; } .ink.s1 { color: #b8322a; } .ink.s2 { color: #a8761c; }
+.case .after { margin-top: 44px; font-style: italic; }
+.puzzle .rule { color: var(--gold); font-size: 15px; }
+.stamp.s0 { background: #2f6a3f; } .stamp.s1 { background: #7f2a26; } .stamp.s2 { background: #7a5a1c; }
+.dials { display: grid; gap: 12px; width: min(300px, 44vw); }
+.dial input { width: 100%; accent-color: #ffc75a; height: 30px; }
+.dial .near { height: 7px; background: #16233c; border-radius: 4px; overflow: hidden; }
+.dial .near i { display: block; height: 100%; background: #4b7fb0; }
+.dial .near i.full { background: var(--ok); }

@@ -33,7 +33,7 @@ sub('      patch: { name: `Nerve`,', '      dolly: { name: `Charge`, text: `Buil
 # ---- what an attack does
 sub('u.robot === `kettle` && kind === `skill` && u.skill.on !== `ally` && ((m += 0.2 * c), (u.charge = 0)),',
     '(u.robot === `kettle` || u.robot === `dolly`) && kind[0] === `s` && eC(u, kind).on !== `ally` && ((m += (u.robot === `dolly` ? 0.25 : 0.2) * c), (u.charge = 0)),')
-sub('  // one hit of an attack lands\n', fight('skills.js') + '  // one hit of an attack lands\n')
+sub('  // one hit of an attack lands\n', fight('skills.js') + fight('peek.js') + '  // one hit of an attack lands\n')
 sub('    if (atk.on === `ally`) {\n', '''    if (atk.on === `ally` && EFFECT[atk.id]) {
       whole && EFFECT[atk.id](f, u, null, whole, ev);
       return gS(s, ev);
@@ -184,6 +184,7 @@ sub('                  $(`small`, ``, `${n.hp}`),\n', '                  $(`smal
 cut('    menu(e, t) {\n', '    guard(e, t = ``) {\n', '''    // your turn: four buttons, and the skills behind the second one
     open = null;
     menu(e, t) {
+      CBT.unpeek();
       if ((this.acts.replaceChildren(), (this.tip.textContent = ``), this.acts.classList.remove(`many`), this.tip.classList.remove(`many`), !t)) return void (this.open = null);
       let me = e.units.find((e) => e.id === t),
         plain = eC(me, `basic`),
@@ -199,11 +200,12 @@ cut('    menu(e, t) {\n', '    guard(e, t = ``) {\n', '''    // your turn: four 
           let o = tC(e, t, `s${i}`);
           add(`skill`, k.name, k.short ?? k.text, o, () => this.onAct(`s${i}`));
           this.acts.lastChild.prepend($(`i`, `cost`, `${k.cost}`));
+          CBT.holds(this, this.acts.lastChild, me, k);
         });
         add(`back`, `Back`, `${e.compute} Compute left`, !1, () => ((this.open = null), this.menu(e, t)));
         let many = me.skills.length > 3;
         (this.acts.classList.toggle(`many`, many), this.tip.classList.toggle(`many`, many));
-        this.tip.replaceChildren($(`div`, ``, `The number is what it costs. A Perfect makes the effect last longer.`));
+        this.tip.replaceChildren($(`div`, ``, `The number is what it costs. Hold a button to see what it does.`));
         return;
       }
       let can = me.skills.filter((k, i) => !tC(e, t, `s${i}`)).length;
@@ -218,7 +220,8 @@ cut('    menu(e, t) {\n', '    guard(e, t = ``) {\n', '''    // your turn: four 
             : `${Math.floor(e.merge)}% charged`,
           e.merge >= 100 ? `merge-on` : ``,
         ),
-        this.tip.replaceChildren($(`div`, ``, me.charge ? `${rule.name} ${me.charge} of 3. ${rule.text}` : rule.text)));
+        this.tip.replaceChildren($(`div`, ``, me.charge ? `${rule.name} ${me.charge} of 3. ${rule.text}` : rule.text)),
+        CBT.holds(this, this.acts.firstChild, me, plain));
     }
 ''')
 
@@ -266,3 +269,7 @@ sub('  let fingers = new Map(),\n', '''  // the difficulty button in the pause m
   };
   let fingers = new Map(),
 ''')
+
+# hold a skill to see what it does
+sub('    edge, guarded, cook,', '    holds, unpeek, show: (stage) => card?.draw(stage),\n    edge, guarded, cook,')
+sub('      this.renderer.render(this.scene, this.camera);', '      CBT.show(this);\n      this.renderer.render(this.scene, this.camera);')

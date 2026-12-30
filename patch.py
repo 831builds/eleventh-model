@@ -141,7 +141,7 @@ sub('''              let n = o;
               telling() ? EM.story.leaving(go) : go();''')
 
 # ---- the door between the two files
-T = dict(Group='ao', Mesh='lf', Vector2='U', Vector3='W', Color='q', MeshBasicMaterial='cd', MeshStandardMaterial='a_', PlaneGeometry='lg', PointLight='s0', DirectionalLight='u0', PerspectiveCamera='a0', FogExp2='mo', Scene='ho')
+T = dict(BoxGeometry='rh', Group='ao', Mesh='lf', Vector2='U', Vector3='W', Color='q', MeshBasicMaterial='cd', MeshStandardMaterial='a_', PlaneGeometry='lg', PointLight='s0', DirectionalLight='u0', PerspectiveCamera='a0', FogExp2='mo', Scene='ho')
 K = dict(rbox='Z', cyl='Q', ball='f7', ring='p7', cable='m7', glow='d7', PAINT='a7', STEEL='X', CHROME='o7', RUBBER='s7', CERAMIC='c7', PropBuilder='_7', Rig='e9', texture='h5', glowDot='e7', signCanvas='t7', towerCanvas='n7')
 obj = lambda d: '{ ' + ', '.join(f'{k}: {v}' for k, v in d.items()) + ' }'
 sub('try {\n  cT();', f'''/* What prologue.js uses. It loads after this file and adds `story`, `place` and `drop`. */

@@ -70,7 +70,7 @@ async function shop(t: Tale, id: string): Promise<void> {
 
 const market: PartDef = {
   id: 'c1market', end: 'H', chapter: 1, where: 'The Night Market', theme: 'market', music: 'market', lively: 1, rain: true,
-  map: { rows: MARKET, solid: SOLID }, props: marketProps, people: folk,
+  map: { rows: MARKET, solid: SOLID.replace('t', '') }, props: marketProps, people: folk,
   try: { lvl: 3, xp: 40, kits: 2, text: 'Meet the market, and find a way down' },
   help: (t) => (t.has('volt1') ? 'The stairs down are behind the fish stall, on the left.' : 'Auntie Volt is at the big wall of batteries, top left.'),
   async play(t) {

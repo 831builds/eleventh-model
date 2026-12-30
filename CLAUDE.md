@@ -14,4 +14,5 @@ Each part of a chapter is one entry in `src/chapters/chN.ts`: a map drawn in let
 - `node tests/paper.mjs` checks every map without graphics in a few seconds: everything can be reached, every fence, box and ice puzzle can be solved, and none of them can lock you in.
 - `node tests/part.mjs <part> [first|last] [mags|teo]` plays it for real, alone. `first` and `last` are the two ways to answer choices.
 - `node tests/duopart.mjs <part>` plays it with two phones. Start the emulator in `tests/emulator` first.
+- `node tests/peek.mjs` holds a finger on every skill in a fight and checks the card that explains it.
 - `node tests/balance.mjs "badge+tagger+hound@8" 3 easy,medium,hard` plays that fight at level 8 as a new, an average and a good player.

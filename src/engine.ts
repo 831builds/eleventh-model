@@ -67,23 +67,27 @@ export function ripple(): THREE.Texture {
   return t;
 }
 
+let sun = [6, 12, 5];
+let usual = 0;
+/** How far the shadows normally reach. */
+const reach0 = (s: any): number => (usual ||= s.key.shadow.camera.right);
 /** Light, shadow and rain go with the person you are playing. */
 export function focus(x: number, y: number, z: number, lamp: boolean): void {
   const s = E.app.stage;
-  const q = (18 / 1024) * 4;
+  const q = ((s.key.shadow.camera.right * 2) / 1024) * 4;
   const sx = Math.round(x / q) * q;
   const sz = Math.round(z / q) * q;
-  s.key.position.set(sx + 6, y + 12, sz + 5);
+  s.key.position.set(sx + sun[0], y + sun[1], sz + sun[2]);
   s.key.target.position.set(sx, y, sz);
   s.rainSet.position.set(Math.round(x), 0, Math.round(z));
   if (lamp) s.lamp.position.set(x + 0.4, y + 3, z + 0.8);
 }
 
 /** Which place is on show: the repo yard, the drain dressed for a fight, or the story's own ground. */
-export function place(name: 'yard' | 'drain' | 'street' | 'tunnel'): void {
+export function place(name: 'yard' | 'drain' | 'street' | 'tunnel' | 'town'): void {
   const s = E.app.stage;
   const out = name === 'yard' || name === 'street';
-  const story = name === 'street' || name === 'tunnel';
+  const story = name === 'street' || name === 'tunnel' || name === 'town';
   s.yardSet.visible = name === 'yard';
   s.drainSet.visible = name === 'drain';
   s.floor.visible = !story;
@@ -100,6 +104,20 @@ export function place(name: 'yard' | 'drain' | 'street' | 'tunnel'): void {
   s.lamp.position.set(8.5, 4, -3);
   s.scene.fog.color.set(out ? '#0b1220' : '#0a0c10');
   s.scene.fog.density = story ? 0.014 : 0.026;
+  // the light of a sun that never goes down: low, warm, with long shadows over a wider piece of ground
+  const wide = name === 'town' ? 17 : reach0(s);
+  sun = name === 'town' ? [-8, 11, 9] : [6, 12, 5];
+  if (name === 'town') {
+    s.hemi.intensity = 1.5;
+    s.hemi.color.set('#ffe6cc');
+    s.key.intensity = 3.1;
+    s.key.color.set('#ffcf96');
+    s.lamp.intensity = 0;
+    s.scene.fog.color.set('#e9b98c');
+    s.scene.fog.density = 0.007;
+  }
+  const c = s.key.shadow.camera;
+  if (c.right !== wide) { c.left = c.bottom = -wide; c.right = c.top = wide; c.updateProjectionMatrix(); }
   s.scene.background.copy(s.scene.fog.color);
   E.walls = name === 'drain' ? [[0, -9.6, 13, 1.1, 8], [-11.8, 2, 1.1, 12, 8], [11.8, 2, 1.1, 12, 8], [0, 13, 13, 0.7, 8]] : null;
 }
@@ -162,6 +180,7 @@ export function drainSet(): void {
 export function sign(s: SignSpec, x: number, y: number, z: number, k = 1.5): THREE.Mesh {
   const q = new THREE.Mesh(new THREE.PlaneGeometry(s.w, s.h), new THREE.MeshBasicMaterial({ map: texture(signCanvas(s)), color: new THREE.Color(k, k, k), fog: false }));
   q.position.set(x, y, z);
+  q.userData.own = true; // its picture is its own, so it can go when the sign goes
   return q;
 }
 export function halo(size: number, color: string, x: number, y: number, z: number): THREE.Mesh {

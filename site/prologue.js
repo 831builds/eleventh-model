@@ -1,8 +1,8 @@
 /* The Eleventh Model: the prologue. */
-var { Group, Mesh, Vector2, Vector3, Color, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, PointLight, DirectionalLight, PerspectiveCamera, FogExp2, Scene } = window.eleventh.three;
+var { Group, Mesh, Vector2, Vector3, Color, MeshBasicMaterial, MeshStandardMaterial, PlaneGeometry, BoxGeometry, PointLight, DirectionalLight, PerspectiveCamera, FogExp2, Scene } = window.eleventh.three;
 // src/engine.ts
 var E = window.eleventh;
-var { rbox: rbox$1, cyl: cyl$1, ball: ball$1, ring: ring$1, cable: cable$1, glow, PAINT, STEEL, CHROME, RUBBER, CERAMIC, PropBuilder, Rig, texture, glowDot, signCanvas, towerCanvas } = E.kit;
+var { rbox: rbox$2, cyl: cyl$1, ball: ball$1, ring: ring$1, cable: cable$1, glow, PAINT, STEEL, CHROME, RUBBER, CERAMIC, PropBuilder, Rig, texture, glowDot, signCanvas, towerCanvas } = E.kit;
 var $ = E.dom;
 var btn = E.btn;
 function ripple() {
@@ -10,13 +10,21 @@ function ripple() {
 	t.needsUpdate = true;
 	return t;
 }
+var sun = [
+	6,
+	12,
+	5
+];
+var usual = 0;
+/** How far the shadows normally reach. */
+var reach0 = (s) => usual ||= s.key.shadow.camera.right;
 /** Light, shadow and rain go with the person you are playing. */
 function focus(x, y, z, lamp) {
 	const s = E.app.stage;
-	const q = .0703125;
+	const q = s.key.shadow.camera.right * 2 / 1024 * 4;
 	const sx = Math.round(x / q) * q;
 	const sz = Math.round(z / q) * q;
-	s.key.position.set(sx + 6, y + 12, sz + 5);
+	s.key.position.set(sx + sun[0], y + sun[1], sz + sun[2]);
 	s.key.target.position.set(sx, y, sz);
 	s.rainSet.position.set(Math.round(x), 0, Math.round(z));
 	if (lamp) s.lamp.position.set(x + .4, y + 3, z + .8);
@@ -25,7 +33,7 @@ function focus(x, y, z, lamp) {
 function place(name) {
 	const s = E.app.stage;
 	const out = name === "yard" || name === "street";
-	const story = name === "street" || name === "tunnel";
+	const story = name === "street" || name === "tunnel" || name === "town";
 	s.yardSet.visible = name === "yard";
 	s.drainSet.visible = name === "drain";
 	s.floor.visible = !story;
@@ -42,6 +50,31 @@ function place(name) {
 	s.lamp.position.set(8.5, 4, -3);
 	s.scene.fog.color.set(out ? "#0b1220" : "#0a0c10");
 	s.scene.fog.density = story ? .014 : .026;
+	const wide = name === "town" ? 17 : reach0(s);
+	sun = name === "town" ? [
+		-8,
+		11,
+		9
+	] : [
+		6,
+		12,
+		5
+	];
+	if (name === "town") {
+		s.hemi.intensity = 1.5;
+		s.hemi.color.set("#ffe6cc");
+		s.key.intensity = 3.1;
+		s.key.color.set("#ffcf96");
+		s.lamp.intensity = 0;
+		s.scene.fog.color.set("#e9b98c");
+		s.scene.fog.density = .007;
+	}
+	const c = s.key.shadow.camera;
+	if (c.right !== wide) {
+		c.left = c.bottom = -wide;
+		c.right = c.top = wide;
+		c.updateProjectionMatrix();
+	}
 	s.scene.background.copy(s.scene.fog.color);
 	E.walls = name === "drain" ? [
 		[
@@ -106,7 +139,7 @@ function drainSet() {
 	const b = new PropBuilder();
 	const wall = "#4a4d52";
 	const put = (w, h, d, x, y, z, c = wall) => {
-		b.add(rbox$1(w, h, d, .08), c, [
+		b.add(rbox$2(w, h, d, .08), c, [
 			.62,
 			.05,
 			0,
@@ -145,12 +178,12 @@ function drainSet() {
 		x,
 		y: 3.1,
 		z: -8.5
-	}).add(rbox$1(.5, .22, .16, .04), "#ffa24a", glow(5), {
+	}).add(rbox$2(.5, .22, .16, .04), "#ffa24a", glow(5), {
 		x: x + 2,
 		y: 5.2,
 		z: -8.9
 	});
-	for (const s of [-1, 1]) for (const z of [-5, 3]) b.add(rbox$1(.16, .22, .5, .04), "#ffa24a", glow(5), {
+	for (const s of [-1, 1]) for (const z of [-5, 3]) b.add(rbox$2(.16, .22, .5, .04), "#ffa24a", glow(5), {
 		x: s * 10.95,
 		y: 4.4,
 		z
@@ -178,7 +211,7 @@ function drainSet() {
 	const m = b.build("#ff9a4a", .12);
 	m.receiveShadow = true;
 	stage.drainSet.add(m);
-	stage.drainSet.add(sign({
+	stage.drainSet.add(sign$1({
 		text: "OUTFALL 4",
 		sub: "NO DUMPING. NO SWIMMING. NO REFUNDS.",
 		color: "#d6a531",
@@ -192,13 +225,14 @@ function drainSet() {
 		9.4
 	]) stage.drainSet.add(halo(5, "#7a4316", x, 5, -8.5));
 }
-function sign(s, x, y, z, k = 1.5) {
+function sign$1(s, x, y, z, k = 1.5) {
 	const q = new Mesh(new PlaneGeometry(s.w, s.h), new MeshBasicMaterial({
 		map: texture(signCanvas(s)),
 		color: new Color(k, k, k),
 		fog: false
 	}));
 	q.position.set(x, y, z);
+	q.userData.own = true;
 	return q;
 }
 function halo(size, color, x, y, z) {
@@ -214,6 +248,1133 @@ function halo(size, color, x, y, z) {
 	return h;
 }
 var THREE_ADD = 2;
+var Grid = class {
+	w;
+	h;
+	deep = 1.6;
+	/** Water up or down. */
+	high = true;
+	opened = /* @__PURE__ */ new Set();
+	down = /* @__PURE__ */ new Set();
+	/** Solid letters with nobody there right now: somebody comes later, or has left. You can walk through. */
+	empty = /* @__PURE__ */ new Set();
+	/** Somebody stands on this letter. To walk past they are as wide as a person, not as wide as the tile. Paths and boxes still go round. */
+	folk = /* @__PURE__ */ new Map();
+	blocks;
+	names = /* @__PURE__ */ new Map();
+	def;
+	constructor(def) {
+		this.def = def;
+		this.h = def.rows.length;
+		this.w = Math.max(...def.rows.map((r) => r.length));
+		def.rows.forEach((row, r) => [...row].forEach((ch, c) => {
+			if (/[A-Za-z]/.test(ch) && !this.names.has(ch)) this.names.set(ch, {
+				c,
+				r
+			});
+		}));
+		for (const [id, [c, r]] of Object.entries(def.marks ?? {})) this.names.set(id, {
+			c,
+			r
+		});
+		this.blocks = (def.blocks ?? []).map((b) => ({
+			id: b.id,
+			raft: !!b.raft,
+			...this.cell(b.id)
+		}));
+	}
+	ch(c, r) {
+		return this.def.rows[r]?.[c] ?? " ";
+	}
+	cell(id) {
+		const p = this.names.get(id);
+		if (!p) throw new Error(`No place ${id}`);
+		return { ...p };
+	}
+	at(id) {
+		const p = this.cell(id);
+		return {
+			x: p.c * 2,
+			z: p.r * 2
+		};
+	}
+	of(x, z) {
+		return {
+			c: Math.round(x / 2),
+			r: Math.round(z / 2)
+		};
+	}
+	kind(c, r) {
+		const k = this.ch(c, r);
+		if (k === " ") return "void";
+		if (k === "#" || k === "%") return "wall";
+		if (k === "~" || this.def.deep?.includes(k)) return "deep";
+		return k === "^" ? "ramp" : "floor";
+	}
+	block(id) {
+		return this.blocks.find((b) => b.id === id);
+	}
+	blockAt(c, r) {
+		return this.blocks.find((b) => b.c === c && b.r === r);
+	}
+	resetBlock(id) {
+		Object.assign(this.block(id), this.cell(id));
+	}
+	passable(c, r) {
+		const k = this.kind(c, r);
+		if (k === "void" || k === "wall") return false;
+		const ch = this.ch(c, r);
+		if (this.def.solid?.includes(ch) && !this.empty.has(ch)) return false;
+		if (this.def.gates?.includes(ch) && !this.opened.has(ch)) return false;
+		const b = this.blockAt(c, r);
+		if (b) return b.raft && this.high;
+		return !(this.high && (k === "deep" || k === "ramp"));
+	}
+	/** Ground height at a point. */
+	height(x, z) {
+		const { c, r } = this.of(x, z);
+		const k = this.kind(c, r);
+		if (k === "deep") return this.high && this.blockAt(c, r) ? 0 : -this.deep;
+		if (k === "ramp") return -this.deep * Math.max(0, Math.min(1, ((r + .5) * 2 - z) / 2));
+		return 0;
+	}
+	/** Free, or only somebody standing on it. */
+	roomy(c, r) {
+		return this.passable(c, r) || this.folk.has(this.ch(c, r)) && !this.blockAt(c, r) && this.kind(c, r) === "floor";
+	}
+	/** Can someone standing at height `y` be here? */
+	fits(x, z, y, rad = .42) {
+		for (const dx of [-rad, rad]) for (const dz of [-rad, rad]) {
+			const p = this.of(x + dx, z + dz);
+			if (!this.roomy(p.c, p.r) || Math.abs(this.height(x + dx, z + dz) - y) > .55) return false;
+		}
+		for (const f of this.folk.values()) if (Math.hypot(f.x - x, f.z - z) < f.r + rad) return false;
+		return true;
+	}
+	/** Can you step from one tile to the next? */
+	step(a, b) {
+		if (!this.passable(b.c, b.r)) return false;
+		const e = .02;
+		const mx = (a.c + b.c) / 2 * 2;
+		const mz = (a.r + b.r) / 2 * 2;
+		const dx = (b.c - a.c) * e;
+		const dz = (b.r - a.r) * e;
+		if (this.kind(b.c, b.r) === "ramp" && a.c !== b.c) return false;
+		if (this.kind(a.c, a.r) === "ramp" && a.c !== b.c) return false;
+		return Math.abs(this.height(mx - dx, mz - dz) - this.height(mx + dx, mz + dz)) < .3;
+	}
+	path(from, to) {
+		if (!this.passable(to.c, to.r) && this.roomy(to.c, to.r)) to = [
+			[0, 1],
+			[1, 0],
+			[-1, 0],
+			[0, -1]
+		].map(([a, d]) => ({
+			c: to.c + a,
+			r: to.r + d
+		})).find((p) => this.passable(p.c, p.r)) ?? to;
+		const key = (p) => p.r * this.w + p.c;
+		const prev = /* @__PURE__ */ new Map([[key(from), null]]);
+		const q = [from];
+		for (let p = q.shift(); p; p = q.shift()) {
+			if (p.c === to.c && p.r === to.r) {
+				const out = [];
+				for (let n = p; n; n = prev.get(key(n)) ?? null) out.unshift(n);
+				return out;
+			}
+			for (const [a, d] of [
+				[0, -1],
+				[1, 0],
+				[0, 1],
+				[-1, 0]
+			]) {
+				const n = {
+					c: p.c + a,
+					r: p.r + d
+				};
+				if (!prev.has(key(n)) && this.step(p, n)) {
+					prev.set(key(n), p);
+					q.push(n);
+				}
+			}
+		}
+		return null;
+	}
+	/** Moves a block one tile, with the person holding it. Returns where that person ends up, or null if something is in the way. */
+	shove(id, who, dc, dr) {
+		const b = this.block(id);
+		if (b.raft && this.high) return null;
+		const to = {
+			c: b.c + dc,
+			r: b.r + dr
+		};
+		const me = {
+			c: who.c + dc,
+			r: who.r + dr
+		};
+		const same = (p, q) => p.c === q.c && p.r === q.r;
+		const ok = (p) => this.kind(p.c, p.r) === this.kind(b.c, b.r) && (same(p, b) || this.passable(p.c, p.r));
+		if (same(to, who)) {
+			if (!ok(me)) return null;
+		} else if (!ok(to)) return null;
+		b.c = to.c;
+		b.r = to.r;
+		return me;
+	}
+};
+// src/town.ts
+/** What a town is made of: houses, shops, trees and a sky that is really a screen. Used by places that are built in sections. */
+/** Soft edges cost a lot of triangles, so only things thick enough to show them get any. */
+/** A painted board. */
+function sign(s, x, y, z, _k = 1) {
+	const c = document.createElement("canvas");
+	c.height = 96;
+	c.width = Math.round(96 * s.w / s.h);
+	const p = c.getContext("2d");
+	p.fillStyle = s.on ?? "#fbf3e2";
+	p.fillRect(0, 0, c.width, 96);
+	let size = 66;
+	do
+		p.font = `700 ${size}px Georgia, 'Times New Roman', serif`;
+	while (p.measureText(s.text).width > c.width - 24 && --size > 14);
+	p.fillStyle = s.color;
+	p.textAlign = "center";
+	p.textBaseline = "middle";
+	p.fillText(s.text, c.width / 2, 51);
+	const q = new Mesh(new PlaneGeometry(s.w, s.h), new MeshBasicMaterial({
+		map: texture(c),
+		color: new Color(.92, .88, .82),
+		fog: false
+	}));
+	q.position.set(x, y, z);
+	q.userData.own = true;
+	return q;
+}
+var rbox$1 = (w, h, d, r) => Math.min(w, h, d) > .4 ? rbox$2(w, h, d, r) : new BoxGeometry(w, h, d);
+var WALL = [
+	.75,
+	0,
+	0,
+	.35
+];
+var ROOF = [
+	.8,
+	0,
+	0,
+	.8
+];
+var WOOD$1 = [
+	.75,
+	0,
+	0,
+	.5
+];
+var LEAF = [
+	.95,
+	0,
+	0,
+	.5
+];
+var GLASS = [
+	.12,
+	.25,
+	0,
+	0
+];
+/** Always the same "random" number for the same place, so a section looks the same when you come back. */
+var dice = (c, r, n = 0) => {
+	const s = Math.sin(c * 127.1 + r * 311.7 + n * 74.7) * 43758.5453;
+	return s - Math.floor(s);
+};
+/** One building. The foot stays, the rest is one piece that ducks when it hides you. */
+function house(a, h) {
+	const b = a.props;
+	const kind = h.kind ?? "home";
+	const x = (h.c + h.w / 2) * 2 - 1;
+	const z = (h.r + h.h / 2) * 2 - 1;
+	const W = h.w * 2 - .4;
+	const D = h.h * 2 - .4;
+	const wall = h.wall ?? "#e9dcc6";
+	const roof = h.roof ?? "#7d5a4c";
+	const trim = h.trim ?? "#fbf6ea";
+	const face = h.front === "N" ? -1 : 1;
+	const floors = h.floors ?? (kind === "home" ? 2 : 1);
+	const H = kind === "home" ? floors * 2.45 : kind === "shop" ? 1.2 + floors * 2.5 : kind === "hall" ? 5.4 : 6.4;
+	b.add(rbox$1(W, .7, D, .04), kind === "home" ? "#a8998a" : "#b8ab9b", WALL, {
+		x,
+		y: .35,
+		z
+	}).add(rbox$1(W - .4, .05, D - .4, .02), "#8a6a4a", WOOD$1, {
+		x,
+		y: .71,
+		z
+	});
+	for (const s of [-1, 1]) b.add(rbox$1(W, .28, .18, .02), wall, WALL, {
+		x,
+		y: .82,
+		z: z + s * (D / 2 - .09)
+	}).add(rbox$1(.18, .28, D, .02), wall, WALL, {
+		x: x + s * (W / 2 - .09),
+		y: .82,
+		z
+	});
+	b.add(rbox$1(.12, .2, D * .9, .02), wall, WALL, {
+		x: x - W * .16,
+		y: .8,
+		z
+	}).add(rbox$1(W * .62, .2, .12, .02), wall, WALL, {
+		x: x + W * .15,
+		y: .8,
+		z: z - face * D * .08
+	});
+	const u = new PropBuilder();
+	const kids = [];
+	const y0 = .7;
+	u.add(rbox$1(W, H, D, .04), wall, WALL, { y: H / 2 });
+	for (const sx of [-1, 1]) for (const sz of [-1, 1]) u.add(rbox$1(.22, H, .22, .03), trim, WALL, {
+		x: sx * (W / 2 - .02),
+		y: H / 2,
+		z: sz * (D / 2 - .02)
+	});
+	const pane = (px, py, pz, w, t, side, lit, shut) => {
+		const s = Math.sign(side ? px : pz);
+		const at = (w0, h0, d0, off) => side ? rbox$1(d0, h0, w0, .015) : rbox$1(w0, h0, d0, .015);
+		const o = (k) => side ? [px + s * k, pz] : [px, pz + s * k];
+		const [fx, fz] = o(.03);
+		const [gx, gz] = o(.07);
+		u.add(at(w + .2, t + .2, .1, 0), trim, WALL, {
+			x: fx,
+			y: py,
+			z: fz
+		}).add(at(w, t, .08, 0), lit ? "#ffd48a" : "#7fa0b4", lit ? glow(.75) : GLASS, {
+			x: gx,
+			y: py,
+			z: gz
+		}).add(at(.05, t, .1, 0), trim, WALL, {
+			x: gx,
+			y: py,
+			z: gz
+		}).add(at(w + .34, .08, .24, 0), trim, WALL, {
+			x: fx,
+			y: py - t / 2 - .12,
+			z: fz
+		});
+		if (shut) for (const q of [-1, 1]) {
+			const k = q * (w / 2 + .28);
+			u.add(at(.3, t + .12, .08, 0), shut, WALL, side ? {
+				x: fx,
+				y: py,
+				z: pz + k
+			} : {
+				x: px + k,
+				y: py,
+				z: fz
+			});
+		}
+	};
+	const accent = [
+		"#6d8f96",
+		"#8a5f56",
+		"#6f8060",
+		"#7a6a8c",
+		"#b08a4e"
+	][Math.floor(dice(h.c, h.r, 1) * 5)];
+	const front = face * D / 2;
+	const n = Math.max(2, Math.floor(W / 2.3));
+	if (kind === "home") {
+		const door = Math.floor(dice(h.c, h.r, 2) * n);
+		for (let f = 0; f < floors; f++) {
+			for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
+				const px = -W / 2 + (i + .5) * (W / n);
+				if (f === 0 && i === door && s === face) continue;
+				pane(px, 1.3 + f * 2.45, s * D / 2, .85, 1.15, false, dice(h.c + i, h.r + f, s) > .45, accent);
+			}
+			for (const s of [-1, 1]) for (const k of [-.24, .24]) pane(s * W / 2, 1.3 + f * 2.45, k * D, .8, 1.1, true, dice(h.c, h.r + f, s + k) > .5);
+		}
+		if (floors > 1) u.add(rbox$1(W + .12, .14, D + .12, .03), trim, WALL, { y: 2.45 });
+		const dx = -W / 2 + (door + .5) * (W / n);
+		u.add(rbox$1(1.15, 2.15, .12, .02), trim, WALL, {
+			x: dx,
+			y: 1.06,
+			z: front
+		}).add(rbox$1(.92, 1.98, .14, .02), accent, PAINT, {
+			x: dx,
+			y: .99,
+			z: front + face * .03
+		}).add(ball$1(.045, 8), "#e0b860", [
+			.25,
+			.9,
+			0,
+			.1
+		], {
+			x: dx + .34,
+			y: .95,
+			z: front + face * .13
+		}).add(rbox$1(1.7, .12, 1, .03), roof, ROOF, {
+			x: dx,
+			y: 2.36,
+			z: front + face * .48,
+			rx: face * .12
+		});
+		for (const s of [-.72, .72]) u.add(cyl$1(.05, .05, 2.3, 8), trim, WALL, {
+			x: dx + s,
+			y: 1.15,
+			z: front + face * .86
+		});
+		b.add(rbox$1(1.8, .7, .95, .04), "#b8ab9b", WALL, {
+			x: x + dx,
+			y: .35,
+			z: z + front + face * .4
+		}).add(rbox$1(1.5, .35, .4, .03), "#c4b8a8", WALL, {
+			x: x + dx,
+			y: .17,
+			z: z + front + face * 1.02
+		});
+		if (h.text) {
+			const q = sign({
+				text: h.text,
+				color: "#4a3a2c",
+				w: .6,
+				h: .36
+			}, dx + .95, 1.75, front + face * .09, 1);
+			if (face > 0) kids.push(q);
+		}
+		const rise = Math.min(2.4, D * .36);
+		const half = D / 2;
+		const slope = Math.atan(rise / half);
+		const long = (half + .4) / Math.cos(slope);
+		u.add(cyl$1(1, 1, W - .06, 3, .001), wall, WALL, {
+			y: H + rise / 3,
+			rx: -Math.PI / 2,
+			rz: Math.PI / 2,
+			sx: D / 1.732,
+			sz: rise / 1.5
+		});
+		for (const s of [-1, 1]) {
+			const mz = s * (half + .4) / 2;
+			const my = H + rise - Math.tan(slope) * Math.abs(mz) + .09;
+			u.add(rbox$1(W + .7, .16, long, .03), roof, ROOF, {
+				y: my,
+				z: mz,
+				rx: s * slope
+			});
+			for (let i = 0; i < 5; i++) {
+				const q = (i + .7) / 5.2;
+				u.add(rbox$1(W + .72, .05, .07, .01), roof, [
+					.6,
+					0,
+					0,
+					1
+				], {
+					y: H + rise - Math.tan(slope) * q * (half + .4) + .19,
+					z: s * q * (half + .4),
+					rx: s * slope
+				});
+			}
+		}
+		u.add(rbox$1(W + .74, .14, .3, .04), trim, WALL, { y: H + rise + .16 }).add(rbox$1(.65, 1.5, .65, .03), "#a3685a", WALL, {
+			x: W * .28,
+			y: H + rise * .72 + .5,
+			z: -D * .12
+		}).add(rbox$1(.8, .14, .8, .03), trim, WALL, {
+			x: W * .28,
+			y: H + rise * .72 + 1.28,
+			z: -D * .12
+		});
+		a.raise(u, x, y0, z, W + .7, H + rise + .5, D + .8, kids);
+		return;
+	}
+	if (kind === "shop") {
+		u.add(rbox$1(W * .62, 1.75, .1, .03), trim, WALL, {
+			x: -W * .13,
+			y: 1.05,
+			z: front
+		}).add(rbox$1(W * .58, 1.55, .12, .02), "#ffdca0", glow(.62), {
+			x: -W * .13,
+			y: 1.05,
+			z: front + face * .02
+		});
+		for (let i = 1; i < 4; i++) u.add(rbox$1(.06, 1.6, .14, .01), trim, WALL, {
+			x: -W * .42 + i * W * .145,
+			y: 1.05,
+			z: front + face * .03
+		});
+		u.add(rbox$1(1.3, 2, .12, .03), accent, PAINT, {
+			x: W * .33,
+			y: .98,
+			z: front
+		}).add(rbox$1(.95, 1.5, .14, .02), "#ffdca0", glow(.5), {
+			x: W * .33,
+			y: 1.1,
+			z: front + face * .02
+		});
+		b.add(rbox$1(1.3, .66, .14, .02), accent, PAINT, {
+			x: x + W * .33,
+			y: .36,
+			z: z + front + face * .02
+		});
+		const k = Math.round(W / .5);
+		for (let i = 0; i < k; i++) u.add(rbox$1(W / k + .005, .07, 1.25, .015), i % 2 ? "#fbf6ea" : accent, WALL, {
+			x: -W / 2 + (i + .5) * (W / k),
+			y: 2.28,
+			z: front + face * .55,
+			rx: face * .32
+		});
+		for (let f = 1; f <= floors; f++) for (let i = 0; i < n; i++) for (const s of f === 1 && floors === 1 ? [] : [-1, 1]) if (f > 1) pane(-W / 2 + (i + .5) * (W / n), 1.9 + (f - 1) * 2.5, s * D / 2, .95, 1.25, false, dice(h.c + i, h.r + f, s) > .5);
+		for (const s of [-1, 1]) pane(s * W / 2, 1.3, 0, 1.2, 1.2, true, true);
+		u.add(rbox$1(1, 2, .1, .02), "#8a8078", PAINT, {
+			x: -W * .25,
+			y: 1,
+			z: -front
+		});
+		pane(W * .2, 1.35, -front, 1.1, .9, false, false);
+		u.add(rbox$1(W + .24, .5, D + .24, .04), trim, WALL, { y: H }).add(rbox$1(W - .3, .1, D - .3, .02), "#b9ab98", ROOF, { y: H + .24 }).add(rbox$1(1.2, .7, 1, .05), "#d8d4cc", PAINT, {
+			x: W * .22,
+			y: H + .55,
+			z: -face * D * .18
+		});
+		if (h.text && face > 0) kids.push(sign({
+			text: h.text,
+			color: "#5a3f2a",
+			w: Math.min(W * .86, h.text.length * .52),
+			h: .75
+		}, 0, 3.05, front + .06, 1));
+		if (h.text) u.add(rbox$1(W * .9, .86, .08, .03), "#fbf6ea", WALL, {
+			y: 3.05,
+			z: front
+		});
+		a.raise(u, x, y0, z, W + .3, H + 1, D + 1.6, kids);
+		return;
+	}
+	if (kind === "hall") {
+		for (let i = 0; i < 6; i++) u.add(cyl$1(.24, .28, 4.3, 16), trim, WALL, {
+			x: -W * .34 + i * W * .136,
+			y: 2.15,
+			z: front + .75
+		});
+		u.add(rbox$1(W * .8, .6, 1.5, .05), trim, WALL, {
+			y: 4.55,
+			z: front + .55
+		}).add(rbox$1(W + .3, .4, D + .3, .05), trim, WALL, { y: H }).add(rbox$1(W - .4, .5, D - .4, .05), roof, ROOF, { y: H + .35 });
+		b.add(rbox$1(W * .86, .5, 1.7, .03), "#cfc4b4", WALL, {
+			x,
+			y: .25,
+			z: z + front + .7
+		}).add(rbox$1(W * .9, .25, 2.3, .03), "#d8cebf", WALL, {
+			x,
+			y: .12,
+			z: z + front + .85
+		});
+		for (let i = 0; i < 5; i++) if (i !== 2) pane(-W * .36 + i * W * .18, 2.2, front, 1.2, 2.4, false, true);
+		u.add(rbox$1(2, 3, .12, .03), accent, PAINT, {
+			y: 1.5,
+			z: front
+		});
+		for (let i = 0; i < 6; i++) pane(-W * .4 + i * W * .16, 2.6, -front, 1, 1.8, false, i % 2 === 0);
+		u.add(rbox$1(3, 4, 3, .05), wall, WALL, { y: H + 2.4 }).add(rbox$1(3.4, .3, 3.4, .05), trim, WALL, { y: H + 4.4 }).add(cyl$1(.02, 2.4, 2.2, 4, .001), roof, ROOF, {
+			y: H + 5.6,
+			ry: Math.PI / 4
+		});
+		u.add(cyl$1(1.05, 1.05, .1, 30), trim, WALL, {
+			y: H + 2.7,
+			z: 1.52,
+			rx: Math.PI / 2
+		}).add(cyl$1(.92, .92, .12, 30), "#fff4d8", glow(.7), {
+			y: H + 2.7,
+			z: 1.53,
+			rx: Math.PI / 2
+		}).add(rbox$1(.07, .62, .05, .01), "#2a2420", PAINT, {
+			y: H + 2.98,
+			z: 1.62
+		}).add(rbox$1(.07, .42, .05, .01), "#2a2420", PAINT, {
+			x: -.16,
+			y: H + 2.6,
+			z: 1.62,
+			rz: 2.2
+		});
+		if (h.text) kids.push(sign({
+			text: h.text,
+			color: "#5a3f2a",
+			w: 6,
+			h: .5
+		}, 0, 4.56, front + 1.32, 1));
+		a.raise(u, x, y0, z, W + .4, H + 6.8, D + 2.6, kids);
+		return;
+	}
+	u.add(rbox$1(W + .1, .5, D + .1, .04), "#8fc4d4", PAINT, { y: 1.1 });
+	const teeth = Math.round(D / 3);
+	for (let i = 0; i < teeth; i++) {
+		const q = -D / 2 + (i + .5) * (D / teeth);
+		u.add(rbox$1(W - .2, .16, D / teeth * 1.12, .03), "#dfe6ea", PAINT, {
+			y: H + .6,
+			z: q,
+			rx: -.42
+		}).add(rbox$1(W - .5, .95, .1, .03), "#d8f2ff", glow(.9), {
+			y: H + .62,
+			z: q + D / teeth / 2 - .06
+		});
+	}
+	for (let i = 0; i < Math.floor(D / 2.4); i++) {
+		const q = -D / 2 + (i + .7) * 2.4;
+		pane(-W / 2, 3.9, q, 1.6, .8, true, true);
+	}
+	for (let i = 0; i < Math.floor(W / 2.4); i++) pane(-W / 2 + (i + .7) * 2.4, 3.9, D / 2, 1.6, .8, false, true);
+	if (h.text) kids.push(sign({
+		text: h.text,
+		color: "#2f6f86",
+		on: "#f1f4f5",
+		w: W * .8,
+		h: 1
+	}, 0, 5.3, D / 2 + .08, 1));
+	for (const s of [-1, 1]) u.add(cyl$1(.5, .6, 3.4, 20), "#e8edf0", PAINT, {
+		x: s * W * .25,
+		y: H + 1.9,
+		z: -D * .3
+	}).add(ring$1(.52, .07, 20), "#8fc4d4", PAINT, {
+		x: s * W * .25,
+		y: H + 3.5,
+		z: -D * .3,
+		rx: Math.PI / 2
+	});
+	a.raise(u, x, y0, z, W + .2, H + 3.8, D + .3, kids);
+}
+var crown = (a, x, z, y, blobs, tones, o, dots = "") => {
+	const u = new PropBuilder();
+	let w = 0;
+	let top = 0;
+	for (const [i, [dx, dy, dz, r]] of blobs.entries()) {
+		u.add(ball$1(r, 9), tones[(i + o.c + o.r) % tones.length], LEAF, {
+			x: dx,
+			y: dy,
+			z: dz,
+			sy: .86,
+			ry: i
+		});
+		w = Math.max(w, Math.abs(dx) + r, Math.abs(dz) + r);
+		top = Math.max(top, dy + r);
+	}
+	if (dots) for (let i = 0; i < 11; i++) {
+		const q = blobs[i % blobs.length];
+		const t = i * 2.4;
+		u.add(ball$1(.1, 7), dots, [
+			.5,
+			0,
+			.12,
+			0
+		], {
+			x: q[0] + Math.cos(t) * q[3] * .9,
+			y: q[1] + Math.sin(i * 1.7) * q[3] * .4,
+			z: q[2] + Math.abs(Math.sin(t)) * q[3] * .92
+		});
+	}
+	a.raise(u, x, y, z, w * 1.7, top, w * 1.7);
+};
+var TOWN = {
+	tree(b, a, x, z, o) {
+		const k = .9 + dice(o.c, o.r) * .35;
+		b.add(cyl$1(.13 * k, .21 * k, 2.4 * k, 10), "#6a4f3a", WOOD$1, {
+			x,
+			y: 1.2 * k,
+			z
+		}).add(ring$1(.62, .07, 18), "#a8998a", WALL, {
+			x,
+			y: .05,
+			z,
+			rx: Math.PI / 2
+		}).add(cyl$1(.58, .58, .05, 16), "#5a4636", LEAF, {
+			x,
+			y: .03,
+			z
+		});
+		crown(a, x, z, 2 * k, [
+			[
+				0,
+				1.1 * k,
+				0,
+				1.15 * k
+			],
+			[
+				.75 * k,
+				.8 * k,
+				.2,
+				.8 * k
+			],
+			[
+				-.7 * k,
+				.75 * k,
+				.25,
+				.85 * k
+			],
+			[
+				.1,
+				.7 * k,
+				.75 * k,
+				.75 * k
+			],
+			[
+				-.1,
+				.85 * k,
+				-.7 * k,
+				.8 * k
+			]
+		], [
+			"#7d9a48",
+			"#8aa552",
+			"#6f8d42",
+			"#a3a84e"
+		], o);
+	},
+	/** A fruit tree, low and round. */
+	fruit(b, a, x, z, o) {
+		b.add(cyl$1(.1, .17, 1.3, 9), "#6a4f3a", WOOD$1, {
+			x,
+			y: .65,
+			z
+		});
+		crown(a, x, z, 1.05, [
+			[
+				0,
+				.75,
+				0,
+				.9
+			],
+			[
+				.5,
+				.55,
+				.3,
+				.62
+			],
+			[
+				-.5,
+				.6,
+				.25,
+				.64
+			],
+			[
+				0,
+				.55,
+				-.45,
+				.66
+			]
+		], [
+			"#6f8f40",
+			"#7d9a48",
+			"#62823a"
+		], o, "#ff9a3c");
+	},
+	hedge(b, a, x, z, o) {
+		const rows = a.def.rows;
+		const me = rows[o.r][o.c];
+		const up = rows[o.r - 1]?.[o.c] === me || rows[o.r + 1]?.[o.c] === me;
+		b.add(rbox$1(up ? .9 : 2.05, .85, up ? 2.05 : .9, .24), (o.c + o.r) % 2 ? "#64834a" : "#5c7a44", LEAF, {
+			x,
+			y: .42,
+			z
+		});
+	},
+	/** A white fence. It runs whichever way its neighbours are. */
+	picket(b, a, x, z, o) {
+		const rows = a.def.rows;
+		const me = rows[o.r][o.c];
+		const up = rows[o.r - 1]?.[o.c] === me || rows[o.r + 1]?.[o.c] === me;
+		const flat = rows[o.r][o.c - 1] === me || rows[o.r][o.c + 1] === me || !up;
+		for (const side of [...flat ? [false] : [], ...up ? [true] : []]) {
+			for (let i = 0; i < 6; i++) {
+				const q = -.84 + i * .336;
+				b.add(rbox$1(side ? .05 : .15, .85, side ? .15 : .05, .02), "#fbf6ea", WALL, {
+					x: x + (side ? 0 : q),
+					y: .45,
+					z: z + (side ? q : 0)
+				});
+			}
+			for (const y of [.28, .66]) b.add(rbox$1(side ? .05 : 2, .08, side ? 2 : .05, .02), "#f1ead9", WALL, {
+				x: x + (side ? -.04 : 0),
+				y,
+				z: z + (side ? 0 : -.04)
+			});
+		}
+	},
+	/** A street lamp that is on, although it never gets dark. */
+	post(b, a, x, z) {
+		b.add(cyl$1(.14, .2, .4, 14), "#3f4a4e", STEEL, {
+			x,
+			y: .2,
+			z
+		}).add(cyl$1(.05, .07, 3, 10), "#3f4a4e", STEEL, {
+			x,
+			y: 1.7,
+			z
+		}).add(ball$1(.24, 14), "#fff0cc", glow(1.6), {
+			x,
+			y: 3.35,
+			z
+		}).add(cyl$1(.05, .3, .14, 14), "#3f4a4e", STEEL, {
+			x,
+			y: 3.6,
+			z
+		});
+		a.group.add(halo(1.6, "#6a4a20", x, 3.35, z + .2));
+	},
+	seat(b, _a, x, z, o) {
+		for (let i = 0; i < 3; i++) b.add(rbox$1(1.7, .06, .15, .02), "#a8794e", WOOD$1, {
+			x,
+			y: .48,
+			z: z - .18 + i * .18
+		}).add(rbox$1(1.7, .13, .05, .02), "#a8794e", WOOD$1, {
+			x,
+			y: .62 + i * .17,
+			z: z + (o.back ? .33 : -.33)
+		});
+		for (const s of [-.7, .7]) b.add(rbox$1(.07, .48, .5, .02), "#3f4a4e", STEEL, {
+			x: x + s,
+			y: .24,
+			z
+		});
+	},
+	tub(b, _a, x, z, o) {
+		b.add(rbox$1(1.5, .55, .8, .06), "#d8a07c", CERAMIC, {
+			x,
+			y: .27,
+			z
+		}).add(rbox$1(1.36, .08, .66, .02), "#5a4636", LEAF, {
+			x,
+			y: .54,
+			z
+		});
+		for (let i = 0; i < 12; i++) {
+			const px = x - .58 + i % 6 * .23;
+			const pz = z - .16 + Math.floor(i / 6) * .32;
+			b.add(cyl$1(.02, .02, .28, 5, .002), "#5f7f46", LEAF, {
+				x: px,
+				y: .7,
+				z: pz
+			}).add(ball$1(.11, 7), [
+				"#e86a7a",
+				"#ffd45a",
+				"#f4f0ff",
+				"#c07ae0"
+			][(i + o.c) % 4], LEAF, {
+				x: px,
+				y: .88 + i % 3 * .05,
+				z: pz
+			});
+		}
+	},
+	letterbox(b, _a, x, z) {
+		b.add(cyl$1(.05, .05, 1, 8), "#fbf6ea", WALL, {
+			x,
+			y: .5,
+			z
+		}).add(rbox$1(.3, .26, .5, .06), "#5f87a0", PAINT, {
+			x,
+			y: 1.1,
+			z
+		}).add(rbox$1(.03, .2, .06, .01), "#d85a4a", PAINT, {
+			x: x + .17,
+			y: 1.25,
+			z: z + .1
+		});
+	},
+	/** The fountain in the square: 3 by 3 tiles, drawn from its top left one. */
+	fountain(b, a, x, z, o) {
+		if (!o.first) return;
+		const X = x + 2;
+		const Z = z + 2;
+		b.add(cyl$1(2.9, 3, .55, 40, .06), "#d8cebf", WALL, {
+			x: X,
+			y: .27,
+			z: Z
+		}).add(cyl$1(2.6, 2.6, .06, 40), "#4f9ab0", [
+			.05,
+			.3,
+			.12,
+			0
+		], {
+			x: X,
+			y: .56,
+			z: Z
+		}).add(cyl$1(.3, .45, 1.6, 18), "#d8cebf", WALL, {
+			x: X,
+			y: 1.1,
+			z: Z
+		}).add(cyl$1(1.25, .5, .3, 30), "#e2dacc", WALL, {
+			x: X,
+			y: 1.8,
+			z: Z
+		}).add(cyl$1(1.1, 1.1, .05, 30), "#6fb6c8", [
+			.05,
+			.3,
+			.2,
+			0
+		], {
+			x: X,
+			y: 1.95,
+			z: Z
+		});
+		for (let i = 0; i < 10; i++) {
+			const t = i / 10 * Math.PI * 2;
+			b.add(cyl$1(.025, .04, 1.3, 6, .004), "#d8f4ff", [
+				.1,
+				.1,
+				.5,
+				0
+			], {
+				x: X + Math.cos(t) * 1.35,
+				y: 1.25,
+				z: Z + Math.sin(t) * 1.35,
+				rx: Math.sin(t) * .16,
+				rz: -Math.cos(t) * .16
+			});
+		}
+	},
+	swings(b, _a, x, z, o) {
+		if (!o.first) return;
+		const X = x + 2;
+		for (const s of [-1, 1]) for (const q of [-1, 1]) b.add(cyl$1(.05, .05, 2.7, 8), "#d85a4a", PAINT, {
+			x: X + s * 1.9,
+			y: 1.28,
+			z: z + q * .5,
+			rx: q * -.36
+		});
+		b.add(cyl$1(.05, .05, 3.9, 8), "#d85a4a", PAINT, {
+			x: X,
+			y: 2.5,
+			z,
+			rz: Math.PI / 2
+		});
+		for (const s of [-.9, .9]) {
+			for (const q of [-.22, .22]) b.add(cyl$1(.014, .014, 1.95, 5, .002), "#8a8f94", STEEL, {
+				x: X + s + q,
+				y: 1.52,
+				z
+			});
+			b.add(rbox$1(.55, .05, .24, .02), "#3f4a4e", PAINT, {
+				x: X + s,
+				y: .55,
+				z
+			});
+		}
+	},
+	/** A street name on a post. */
+	way(b, a, x, z, o) {
+		b.add(cyl$1(.05, .05, 2.5, 8), "#3f4a4e", STEEL, {
+			x,
+			y: 1.25,
+			z
+		});
+		const w = Math.max(1.4, o.text.length * .2);
+		b.add(rbox$1(w + .1, .44, .06, .03), "#3f7a5a", PAINT, {
+			x,
+			y: 2.35,
+			z: z + .05
+		});
+		a.group.add(sign({
+			text: o.text,
+			color: "#fbf6ea",
+			on: "#3f7a5a",
+			w,
+			h: .34
+		}, x, 2.35, z + .1, 1));
+	},
+	/** A gate across a road: two posts and a bar, with a sign over it. */
+	arch(b, a, x, z, o) {
+		if (!o.first) return;
+		const w = (o.wide ?? 4) * 2;
+		const X = x + w / 2 - 1;
+		const u = new PropBuilder();
+		for (const s of [-1, 1]) b.add(rbox$1(.7, 1, .7, .05), "#d8cebf", WALL, {
+			x: X + s * (w / 2 + .2),
+			y: .5,
+			z
+		});
+		for (const s of [-1, 1]) u.add(rbox$1(.5, 3.4, .5, .05), "#e9dcc6", WALL, {
+			x: s * (w / 2 + .2),
+			y: 1.7
+		});
+		u.add(rbox$1(w + 1.4, .9, .4, .06), "#fbf6ea", WALL, { y: 3.5 }).add(rbox$1(w + 1.7, .16, .6, .04), "#7d5a4c", ROOF, { y: 4.02 });
+		a.raise(u, X, .8, z, w + 1.6, 4.3, .8, [sign({
+			text: o.text,
+			color: "#5a3f2a",
+			w: Math.min(w, o.text.length * .62),
+			h: .66
+		}, 0, 3.5, .23, 1)]);
+	},
+	/** A shut steel door in something that is not a house: a way on that is not open yet. */
+	shut(b, _a, x, z) {
+		b.add(rbox$1(2, 2.6, .4, .05), "#dfe6ea", PAINT, {
+			x,
+			y: 1.3,
+			z
+		}).add(rbox$1(1.5, 2.1, .44, .04), "#8fc4d4", PAINT, {
+			x,
+			y: 1.1,
+			z
+		}).add(rbox$1(.08, 1.9, .48, .01), "#4a6470", PAINT, {
+			x,
+			y: 1.1,
+			z
+		}).add(rbox$1(.5, .1, .48, .02), "#ff8a5a", glow(1.4), {
+			x,
+			y: 2.36,
+			z
+		});
+	},
+	car(b, _a, x, z, o) {
+		if (!o.first) return;
+		const X = x + 1;
+		b.add(rbox$1(3.2, .7, 1.5, .28), "#f1ece2", PAINT, {
+			x: X,
+			y: .62,
+			z
+		}).add(rbox$1(1.9, .75, 1.36, .3), "#f1ece2", PAINT, {
+			x: X - .1,
+			y: 1.2,
+			z
+		}).add(rbox$1(1.7, .45, 1.4, .1), "#40586a", GLASS, {
+			x: X - .1,
+			y: 1.22,
+			z
+		}).add(rbox$1(3.22, .1, 1.52, .04), "#8fc4d4", PAINT, {
+			x: X,
+			y: .62,
+			z
+		});
+		for (const s of [-1, 1]) for (const q of [-1, 1]) b.add(ring$1(.24, .1, 16), "#2a2d30", [
+			.9,
+			0,
+			0,
+			.6
+		], {
+			x: X + s * 1.05,
+			y: .32,
+			z: z + q * .7
+		});
+	}
+};
+/** The edge of the world: an evening sky with seams in it, and grass that goes on underneath. */
+function horizon(w, h) {
+	const g = new Group();
+	const c = document.createElement("canvas");
+	c.width = 1024;
+	c.height = 512;
+	const x = c.getContext("2d");
+	const l = x.createLinearGradient(0, 0, 0, 512);
+	for (const [k, q] of [
+		[0, "#5c79b0"],
+		[.35, "#a99ab4"],
+		[.6, "#eaa57e"],
+		[.82, "#ffcf8a"],
+		[1, "#ffe7b4"]
+	]) l.addColorStop(k, q);
+	x.fillStyle = l;
+	x.fillRect(0, 0, 1024, 512);
+	for (let i = 0; i < 46; i++) {
+		const y = 60 + dice(i, 1) * 330;
+		const len = 60 + dice(i, 2) * 190;
+		const px = dice(i, 3) * 1024;
+		for (const [dy, tone] of [[0, "rgba(255,214,170,.17)"], [5, "rgba(220,120,110,.13)"]]) for (const off of [
+			-1024,
+			0,
+			1024
+		]) {
+			x.fillStyle = tone;
+			x.beginPath();
+			x.ellipse(px + off, y + dy, len, 5 + dice(i, 4) * 9, 0, 0, 7);
+			x.fill();
+		}
+	}
+	for (const [base, tone, k] of [
+		[
+			452,
+			"#b98a86",
+			1
+		],
+		[
+			474,
+			"#94767c",
+			2
+		],
+		[
+			494,
+			"#7a6a62",
+			3
+		]
+	]) {
+		x.fillStyle = tone;
+		x.beginPath();
+		x.moveTo(0, 512);
+		for (let i = 0; i <= 1024; i += 8) x.lineTo(i, base - Math.sin(i / 1024 * Math.PI * 2 * k + k) * 13 - Math.sin(i / 1024 * Math.PI * 2 * (k * 3)) * 6);
+		x.lineTo(1024, 512);
+		x.fill();
+	}
+	x.strokeStyle = "rgba(255,255,255,.13)";
+	for (let i = 0; i <= 1024; i += 128) {
+		x.beginPath();
+		x.moveTo(i + .5, 0);
+		x.lineTo(i + .5, 512);
+		x.stroke();
+	}
+	for (let i = 0; i <= 512; i += 102.4) {
+		x.beginPath();
+		x.moveTo(0, i);
+		x.lineTo(1024, i);
+		x.stroke();
+	}
+	x.fillStyle = "rgba(120,190,255,.16)";
+	x.fillRect(641, 205, 126, 101);
+	const map = texture(c);
+	const W = w * 2;
+	const H = h * 2;
+	const wall = (len, px, pz, ry, own) => {
+		const q = new Mesh(new PlaneGeometry(len, 46), new MeshBasicMaterial({
+			map,
+			color: new Color(1.05, 1.05, 1.05),
+			fog: false
+		}));
+		q.position.set(px, 21, pz);
+		q.rotation.y = ry;
+		q.userData.own = own;
+		g.add(q);
+	};
+	wall(W + 60, W / 2, -14, 0, true);
+	wall(H + 60, -26, H / 2, Math.PI / 2, false);
+	wall(H + 60, W + 24, H / 2, -Math.PI / 2, false);
+	for (const [w0, h0, px, pz] of [
+		[
+			W + 80,
+			40,
+			W / 2,
+			-21
+		],
+		[
+			W + 80,
+			40,
+			W / 2,
+			H + 19
+		],
+		[
+			40,
+			H,
+			-21,
+			H / 2 - 1
+		],
+		[
+			40,
+			H,
+			W + 19,
+			H / 2 - 1
+		]
+	]) {
+		const q = new Mesh(new PlaneGeometry(w0, h0), new MeshStandardMaterial({
+			color: "#7d9a52",
+			roughness: 1
+		}));
+		q.rotation.x = -Math.PI / 2;
+		q.position.set(px, -.01, pz);
+		g.add(q);
+	}
+	return g;
+}
 // src/props.ts
 var WOOD = [
 	.8,
@@ -229,7 +1390,7 @@ var CLOTH$1 = [
 ];
 var pick = (l, o) => l[(o.c * 7 + o.r * 5) % l.length];
 var text = (a, t, x, y, z, o, w = 1.7, h = .5, k = 1.3) => {
-	a.group.add(sign({
+	a.group.add(sign$1({
 		text: t,
 		sub: o.sub,
 		color: o.color ?? "#ffc75a",
@@ -241,7 +1402,7 @@ var text = (a, t, x, y, z, o, w = 1.7, h = .5, k = 1.3) => {
 var PROPS = {
 	crate(b, _a, x, z, o) {
 		const h = .8 + (o.c * 3 + o.r) % 3 * .2;
-		b.add(rbox$1(1.3, h, 1.2, .05), pick([
+		b.add(rbox$2(1.3, h, 1.2, .05), pick([
 			"#7a5a34",
 			"#6a4a2c",
 			"#5a6a5e"
@@ -251,13 +1412,13 @@ var PROPS = {
 			z,
 			ry: o.c * 5 % 7 * .06 - .18
 		});
-		for (const s of [-1, 1]) b.add(rbox$1(1.36, .1, .06, .02), "#2a2d33", STEEL, {
+		for (const s of [-1, 1]) b.add(rbox$2(1.36, .1, .06, .02), "#2a2d33", STEEL, {
 			x,
 			y: h / 2 + s * h * .32,
 			z: z + .62,
 			ry: 0
 		});
-		if ((o.c + o.r) % 2) b.add(rbox$1(.8, .6, .8, .05), "#8a6a3c", WOOD, {
+		if ((o.c + o.r) % 2) b.add(rbox$2(.8, .6, .8, .05), "#8a6a3c", WOOD, {
 			x: x + .1,
 			y: h + .3,
 			z: z - .05,
@@ -289,7 +1450,7 @@ var PROPS = {
 		});
 	},
 	cone(b, _a, x, z) {
-		b.add(rbox$1(.5, .05, .5, .02), "#23262c", RUBBER, {
+		b.add(rbox$2(.5, .05, .5, .02), "#23262c", RUBBER, {
 			x,
 			y: .03,
 			z
@@ -321,11 +1482,11 @@ var PROPS = {
 			x,
 			y: 1.55,
 			z
-		}).add(rbox$1(.5, .1, .24, .04), "#23262c", STEEL, {
+		}).add(rbox$2(.5, .1, .24, .04), "#23262c", STEEL, {
 			x: x + .15,
 			y: 3.1,
 			z
-		}).add(rbox$1(.42, .05, .18, .02), o.color ?? "#ffc06a", glow(o.dead ? 0 : 5), {
+		}).add(rbox$2(.42, .05, .18, .02), o.color ?? "#ffc06a", glow(o.dead ? 0 : 5), {
 			x: x + .15,
 			y: 3.03,
 			z
@@ -375,11 +1536,11 @@ var PROPS = {
 			["#3f6a4a", "#d8cdb8"]
 		], o);
 		const w = o.wide ?? 1.9;
-		b.add(rbox$1(w, .85, .85, .04), "#5a4632", WOOD, {
+		b.add(rbox$2(w, .85, .85, .04), "#5a4632", WOOD, {
 			x,
 			y: .43,
 			z: z + .25
-		}).add(rbox$1(w + .12, .08, 1, .03), "#7a6246", WOOD, {
+		}).add(rbox$2(w + .12, .08, 1, .03), "#7a6246", WOOD, {
 			x,
 			y: .89,
 			z: z + .25
@@ -394,7 +1555,7 @@ var PROPS = {
 			z: z - .6
 		});
 		const k = Math.round(w / .32);
-		for (let i = 0; i < k; i++) b.add(rbox$1(w / k + .01, .05, 1.75, .015), i % 2 ? c2 : c1, CLOTH$1, {
+		for (let i = 0; i < k; i++) b.add(rbox$2(w / k + .01, .05, 1.75, .015), i % 2 ? c2 : c1, CLOTH$1, {
 			x: x - w / 2 + (i + .5) * (w / k),
 			y: 2.4,
 			z: z + .1,
@@ -404,7 +1565,7 @@ var PROPS = {
 		for (let i = 0; i < 7; i++) {
 			const X = x - w / 2 + .2 + i * ((w - .4) / 6);
 			const Z = z + .1 + i % 2 * .3;
-			if (kind === "battery") b.add(rbox$1(.17, .2, .12, .02), [
+			if (kind === "battery") b.add(rbox$2(.17, .2, .12, .02), [
 				"#d9a53a",
 				"#b8452f",
 				"#2f7f8a"
@@ -417,7 +1578,7 @@ var PROPS = {
 				y: 1.15,
 				z: Z
 			});
-			else if (kind === "radio") b.add(rbox$1(.22, .17, .1, .02), [
+			else if (kind === "radio") b.add(rbox$2(.22, .17, .1, .02), [
 				"#2a2d33",
 				"#7a3a26",
 				"#3f5a4a"
@@ -430,7 +1591,7 @@ var PROPS = {
 				x: X + .08,
 				y: 1.22,
 				z: Z
-			}).add(rbox$1(.1, .02, .02, .005), "#ffb347", glow(1.5), {
+			}).add(rbox$2(.1, .02, .02, .005), "#ffb347", glow(1.5), {
 				x: X,
 				y: 1.05,
 				z: Z + .06
@@ -444,19 +1605,19 @@ var PROPS = {
 				y: 1.02,
 				z: Z
 			});
-			else if (kind === "fish") b.add(rbox$1(.12, .05, .34, .02), "#a8b8c4", CHROME, {
+			else if (kind === "fish") b.add(rbox$2(.12, .05, .34, .02), "#a8b8c4", CHROME, {
 				x: X,
 				y: .97,
 				z: Z,
 				ry: .3
 			});
-			else if (kind === "paper") b.add(rbox$1(.22, .01 + i % 3 * .02, .28, .004), "#efe8d6", CLOTH$1, {
+			else if (kind === "paper") b.add(rbox$2(.22, .01 + i % 3 * .02, .28, .004), "#efe8d6", CLOTH$1, {
 				x: X,
 				y: .95,
 				z: Z,
 				ry: i * .3
 			});
-			else b.add(rbox$1(.16, .12 + i % 3 * .06, .16, .03), [
+			else b.add(rbox$2(.16, .12 + i % 3 * .06, .16, .03), [
 				"#c9702c",
 				"#8a9a3a",
 				"#7a4a7a",
@@ -468,7 +1629,7 @@ var PROPS = {
 				ry: i * .4
 			});
 		}
-		b.add(rbox$1(.3, .05, .08, .02), "#ffd9a0", glow(5), {
+		b.add(rbox$2(.3, .05, .08, .02), "#ffd9a0", glow(5), {
 			x,
 			y: 2.2,
 			z: z + .3
@@ -478,12 +1639,12 @@ var PROPS = {
 	},
 	/** Volt's switchboard: a wall of batteries and cables. */
 	board(b, a, x, z, o) {
-		b.add(rbox$1(1.9, 2.4, .5, .05), "#2c3036", STEEL, {
+		b.add(rbox$2(1.9, 2.4, .5, .05), "#2c3036", STEEL, {
 			x,
 			y: 1.2,
 			z
 		});
-		for (let i = 0; i < 24; i++) b.add(rbox$1(.2, .26, .1, .02), [
+		for (let i = 0; i < 24; i++) b.add(rbox$2(.2, .26, .1, .02), [
 			"#d9a53a",
 			"#b8452f",
 			"#2f7f8a",
@@ -523,11 +1684,11 @@ var PROPS = {
 		if (o.text) text(a, o.text, x, 2.6, z + .35, o);
 	},
 	cart(b, a, x, z, o) {
-		b.add(rbox$1(1.8, .75, .95, .06), "#8c3b34", PAINT, {
+		b.add(rbox$2(1.8, .75, .95, .06), "#8c3b34", PAINT, {
 			x,
 			y: .72,
 			z
-		}).add(rbox$1(1.95, .07, 1.1, .03), "#c9ced6", CHROME, {
+		}).add(rbox$2(1.95, .07, 1.1, .03), "#c9ced6", CHROME, {
 			x,
 			y: 1.12,
 			z
@@ -560,7 +1721,7 @@ var PROPS = {
 			y: 1.8,
 			z: z - .4
 		});
-		b.add(rbox$1(2.1, .06, 1.5, .02), "#c9502c", CLOTH$1, {
+		b.add(rbox$2(2.1, .06, 1.5, .02), "#c9502c", CLOTH$1, {
 			x,
 			y: 2.5,
 			z: z + .1,
@@ -608,23 +1769,23 @@ var PROPS = {
 		});
 	},
 	bench(b, _a, x, z) {
-		b.add(rbox$1(1.8, .1, .5, .03), "#7a6246", WOOD, {
+		b.add(rbox$2(1.8, .1, .5, .03), "#7a6246", WOOD, {
 			x,
 			y: .48,
 			z
 		});
-		for (const s of [-.7, .7]) b.add(rbox$1(.1, .46, .45, .02), "#3a4048", STEEL, {
+		for (const s of [-.7, .7]) b.add(rbox$2(.1, .46, .45, .02), "#3a4048", STEEL, {
 			x: x + s,
 			y: .23,
 			z
 		});
 	},
 	chair(b, _a, x, z) {
-		b.add(rbox$1(.55, .07, .5, .02), "#6a4a2c", WOOD, {
+		b.add(rbox$2(.55, .07, .5, .02), "#6a4a2c", WOOD, {
 			x,
 			y: .46,
 			z
-		}).add(rbox$1(.55, .6, .06, .02), "#6a4a2c", WOOD, {
+		}).add(rbox$2(.55, .6, .06, .02), "#6a4a2c", WOOD, {
 			x,
 			y: .8,
 			z: z - .24
@@ -641,11 +1802,11 @@ var PROPS = {
 		});
 	},
 	phone(b, a, x, z) {
-		b.add(rbox$1(.9, 2.3, .8, .05), "#2f6f78", PAINT, {
+		b.add(rbox$2(.9, 2.3, .8, .05), "#2f6f78", PAINT, {
 			x,
 			y: 1.15,
 			z: z - .1
-		}).add(rbox$1(.66, 1.3, .1, .02), "#0f1a22", [
+		}).add(rbox$2(.66, 1.3, .1, .02), "#0f1a22", [
 			.1,
 			.2,
 			0,
@@ -654,11 +1815,11 @@ var PROPS = {
 			x,
 			y: 1.35,
 			z: z + .28
-		}).add(rbox$1(.26, .4, .14, .03), "#1c1e22", STEEL, {
+		}).add(rbox$2(.26, .4, .14, .03), "#1c1e22", STEEL, {
 			x,
 			y: 1.3,
 			z: z + .36
-		}).add(rbox$1(.07, .3, .07, .02), "#15171b", RUBBER, {
+		}).add(rbox$2(.07, .3, .07, .02), "#15171b", RUBBER, {
 			x: x - .17,
 			y: 1.32,
 			z: z + .42
@@ -677,11 +1838,11 @@ var PROPS = {
 			y: 1.6,
 			z
 		});
-		b.add(rbox$1(3, 1.7, .2, .05), "#15171b", STEEL, {
+		b.add(rbox$2(3, 1.7, .2, .05), "#15171b", STEEL, {
 			x,
 			y: 2.6,
 			z
-		}).add(rbox$1(2.8, 1.5, .04, .03), o.tint ?? "#24507a", glow(.8), {
+		}).add(rbox$2(2.8, 1.5, .04, .03), o.tint ?? "#24507a", glow(.8), {
 			x,
 			y: 2.6,
 			z: z + .12
@@ -696,19 +1857,19 @@ var PROPS = {
 		if (!o.first) return;
 		const X = x + 1;
 		const Z = z + .9;
-		b.add(rbox$1(4, 1.9, 2, .25), "#d8dde4", PAINT, {
+		b.add(rbox$2(4, 1.9, 2, .25), "#d8dde4", PAINT, {
 			x: X,
 			y: 1.45,
 			z: Z
-		}).add(rbox$1(1.2, 1.2, 1.9, .25), "#c4cad3", PAINT, {
+		}).add(rbox$2(1.2, 1.2, 1.9, .25), "#c4cad3", PAINT, {
 			x: X + 2.3,
 			y: 1.05,
 			z: Z
-		}).add(rbox$1(4.02, .28, 2.04, .05), "#e14a7d", PAINT, {
+		}).add(rbox$2(4.02, .28, 2.04, .05), "#e14a7d", PAINT, {
 			x: X,
 			y: 1.2,
 			z: Z
-		}).add(rbox$1(.06, .6, 1.5, .03), "#26333f", [
+		}).add(rbox$2(.06, .6, 1.5, .03), "#26333f", [
 			.1,
 			.3,
 			0,
@@ -729,14 +1890,14 @@ var PROPS = {
 			y: .42,
 			z: Z + dz
 		});
-		for (const dz of [-.6, .6]) b.add(rbox$1(.05, .16, .26, .03), "#fff3cf", glow(5), {
+		for (const dz of [-.6, .6]) b.add(rbox$2(.05, .16, .26, .03), "#fff3cf", glow(5), {
 			x: X + 2.92,
 			y: .85,
 			z: Z + dz
 		});
 	},
 	pillar(b, _a, x, z) {
-		b.add(rbox$1(1.5, 5, 1.5, .1), "#6a6660", [
+		b.add(rbox$2(1.5, 5, 1.5, .1), "#6a6660", [
 			.8,
 			0,
 			0,
@@ -745,7 +1906,7 @@ var PROPS = {
 			x,
 			y: 2.5,
 			z
-		}).add(rbox$1(1.56, .3, 1.56, .04), "#c79a1c", PAINT, {
+		}).add(rbox$2(1.56, .3, 1.56, .04), "#c79a1c", PAINT, {
 			x,
 			y: .4,
 			z
@@ -757,7 +1918,7 @@ var PROPS = {
 			y: 1.3,
 			z
 		});
-		b.add(rbox$1(2.1, .05, 2, .02), pick([
+		b.add(rbox$2(2.1, .05, 2, .02), pick([
 			"#2f6f78",
 			"#8a5a2a",
 			"#5a4a6a"
@@ -770,12 +1931,12 @@ var PROPS = {
 		});
 	},
 	shelf(b, _a, x, z, o) {
-		b.add(rbox$1(1.7, 1.9, .5, .03), "#4a3a2c", WOOD, {
+		b.add(rbox$2(1.7, 1.9, .5, .03), "#4a3a2c", WOOD, {
 			x,
 			y: .95,
 			z: z - .4
 		});
-		for (let i = 0; i < 12; i++) b.add(rbox$1(.24, .3, .3, .03), pick([
+		for (let i = 0; i < 12; i++) b.add(rbox$2(.24, .3, .3, .03), pick([
 			"#8a9a3a",
 			"#c9702c",
 			"#5a6a8a",
@@ -795,12 +1956,12 @@ var PROPS = {
 		const X = x + (o.big ? 1 : 0);
 		const Z = z + (o.big ? 1 : 0);
 		const k = o.big ? 1.6 : 1;
-		b.add(rbox$1(1.7 * k, 1.7 * k, 1.4 * k, .08), "#6a7480", PAINT, {
+		b.add(rbox$2(1.7 * k, 1.7 * k, 1.4 * k, .08), "#6a7480", PAINT, {
 			x: X,
 			y: .95 * k,
 			z: Z
 		});
-		for (let i = 0; i < 7; i++) for (const s of [-1, 1]) b.add(rbox$1(.06, 1.3 * k, .24, .02), "#5a636e", PAINT, {
+		for (let i = 0; i < 7; i++) for (const s of [-1, 1]) b.add(rbox$2(.06, 1.3 * k, .24, .02), "#5a636e", PAINT, {
 			x: X - .7 * k + i * .23 * k,
 			y: .9 * k,
 			z: Z + s * .8 * k
@@ -817,7 +1978,7 @@ var PROPS = {
 				z: Z
 			});
 		}
-		b.add(rbox$1(.5, .35, .04, .02), "#ffc75a", PAINT, {
+		b.add(rbox$2(.5, .35, .04, .02), "#ffc75a", PAINT, {
 			x: X,
 			y: 1.1 * k,
 			z: Z + .95 * k
@@ -837,23 +1998,23 @@ var PROPS = {
 			rz: dx * .08,
 			rx: -dz * .08
 		});
-		for (let i = 0; i < 4; i++) b.add(rbox$1(1.3 - i * .2, .06, .06, .02), "#7d828c", STEEL, {
+		for (let i = 0; i < 4; i++) b.add(rbox$2(1.3 - i * .2, .06, .06, .02), "#7d828c", STEEL, {
 			x,
 			y: .8 + i * 1.2,
 			z: z + .5 - i * .08
 		});
-		b.add(rbox$1(3, .1, .1, .02), "#7d828c", STEEL, {
+		b.add(rbox$2(3, .1, .1, .02), "#7d828c", STEEL, {
 			x,
 			y: 4.9,
 			z
 		});
 	},
 	cabinet(b, a, x, z, o) {
-		b.add(rbox$1(1.2, 1.9, .7, .05), o.paint ?? "#5b6a5e", PAINT, {
+		b.add(rbox$2(1.2, 1.9, .7, .05), o.paint ?? "#5b6a5e", PAINT, {
 			x,
 			y: .95,
 			z
-		}).add(rbox$1(.9, .5, .04, .02), "#101820", [
+		}).add(rbox$2(.9, .5, .04, .02), "#101820", [
 			.1,
 			.2,
 			0,
@@ -878,11 +2039,11 @@ var PROPS = {
 		}, .8, .3, 1.4);
 	},
 	console(b, a, x, z, o) {
-		b.add(rbox$1(1.5, .95, .7, .06), o.white ? "#dfe5ea" : "#3a424c", PAINT, {
+		b.add(rbox$2(1.5, .95, .7, .06), o.white ? "#dfe5ea" : "#3a424c", PAINT, {
 			x,
 			y: .48,
 			z
-		}).add(rbox$1(1.4, .6, .08, .03), "#0e1a24", [
+		}).add(rbox$2(1.4, .6, .08, .03), "#0e1a24", [
 			.1,
 			.2,
 			0,
@@ -892,7 +2053,7 @@ var PROPS = {
 			y: 1.32,
 			z: z - .2,
 			rx: -.2
-		}).add(rbox$1(1.25, .46, .03, .02), o.tint ?? "#3f8fb0", glow(1), {
+		}).add(rbox$2(1.25, .46, .03, .02), o.tint ?? "#3f8fb0", glow(1), {
 			x,
 			y: 1.33,
 			z: z - .15,
@@ -903,7 +2064,7 @@ var PROPS = {
 	},
 	/** A server rack in a white hall. */
 	rack(b, _a, x, z, o) {
-		b.add(rbox$1(1.8, 2.5, 1.5, .04), o.dark ? "#2a3038" : "#eef2f5", [
+		b.add(rbox$2(1.8, 2.5, 1.5, .04), o.dark ? "#2a3038" : "#eef2f5", [
 			.25,
 			.05,
 			0,
@@ -912,7 +2073,7 @@ var PROPS = {
 			x,
 			y: 1.25,
 			z
-		}).add(rbox$1(1.6, 2.25, .04, .02), "#141b24", [
+		}).add(rbox$2(1.6, 2.25, .04, .02), "#141b24", [
 			.1,
 			.3,
 			0,
@@ -922,7 +2083,7 @@ var PROPS = {
 			y: 1.28,
 			z: z + .76
 		});
-		for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) if ((i * 7 + j * 5 + o.c * 3 + o.r) % 4) b.add(rbox$1(.12, .03, .02, .005), (i + j) % 5 ? "#bfeaff" : "#7dffb0", glow(1.8), {
+		for (let i = 0; i < 9; i++) for (let j = 0; j < 5; j++) if ((i * 7 + j * 5 + o.c * 3 + o.r) % 4) b.add(rbox$2(.12, .03, .02, .005), (i + j) % 5 ? "#bfeaff" : "#7dffb0", glow(1.8), {
 			x: x - .6 + j * .3,
 			y: .35 + i * .23,
 			z: z + .785
@@ -934,7 +2095,7 @@ var PROPS = {
 			y: .28,
 			z
 		});
-		for (let i = 0; i < 9; i++) b.add(rbox$1(.12, .95, .03, .03), i % 2 ? "#3f7a4a" : "#5a9a5a", CLOTH$1, {
+		for (let i = 0; i < 9; i++) b.add(rbox$2(.12, .95, .03, .03), i % 2 ? "#3f7a4a" : "#5a9a5a", CLOTH$1, {
 			x: x + Math.cos(i * 2.4) * .17,
 			y: .95,
 			z: z + Math.sin(i * 2.4) * .17,
@@ -944,26 +2105,26 @@ var PROPS = {
 		});
 	},
 	desk(b, _a, x, z, o) {
-		b.add(rbox$1(1.7, .08, .9, .03), o.white ? "#e8ecef" : "#7a6246", o.white ? CERAMIC : WOOD, {
+		b.add(rbox$2(1.7, .08, .9, .03), o.white ? "#e8ecef" : "#7a6246", o.white ? CERAMIC : WOOD, {
 			x,
 			y: .78,
 			z
 		});
-		for (const s of [-.75, .75]) b.add(rbox$1(.08, .76, .8, .02), o.white ? "#cfd6de" : "#5a4632", PAINT, {
+		for (const s of [-.75, .75]) b.add(rbox$2(.08, .76, .8, .02), o.white ? "#cfd6de" : "#5a4632", PAINT, {
 			x: x + s,
 			y: .38,
 			z
 		});
-		b.add(rbox$1(.6, .4, .04, .02), "#141b24", STEEL, {
+		b.add(rbox$2(.6, .4, .04, .02), "#141b24", STEEL, {
 			x: x - .3,
 			y: 1.06,
 			z: z - .2
-		}).add(rbox$1(.52, .32, .02, .01), "#7fb8d8", glow(.8), {
+		}).add(rbox$2(.52, .32, .02, .01), "#7fb8d8", glow(.8), {
 			x: x - .3,
 			y: 1.06,
 			z: z - .17
 		});
-		for (let i = 0; i < 3; i++) b.add(rbox$1(.3, .03 + i * .03, .22, .005), "#efe8d6", CLOTH$1, {
+		for (let i = 0; i < 3; i++) b.add(rbox$2(.3, .03 + i * .03, .22, .005), "#efe8d6", CLOTH$1, {
 			x: x + .45,
 			y: .84,
 			z: z - .15 + i * .2,
@@ -971,15 +2132,15 @@ var PROPS = {
 		});
 	},
 	bed(b, _a, x, z) {
-		b.add(rbox$1(1, .2, 1.9, .06), "#e8ecef", CLOTH$1, {
+		b.add(rbox$2(1, .2, 1.9, .06), "#e8ecef", CLOTH$1, {
 			x,
 			y: .72,
 			z
-		}).add(rbox$1(1, .12, 1.2, .05), "#8fc8d8", CLOTH$1, {
+		}).add(rbox$2(1, .12, 1.2, .05), "#8fc8d8", CLOTH$1, {
 			x,
 			y: .85,
 			z: z + .3
-		}).add(rbox$1(.7, .14, .36, .06), "#ffffff", CLOTH$1, {
+		}).add(rbox$2(.7, .14, .36, .06), "#ffffff", CLOTH$1, {
 			x,
 			y: .88,
 			z: z - .68
@@ -998,7 +2159,7 @@ var PROPS = {
 			x: x + .65,
 			y: .9,
 			z: z - .8
-		}).add(rbox$1(.16, .26, .06, .03), "#bfeaff", glow(.4), {
+		}).add(rbox$2(.16, .26, .06, .03), "#bfeaff", glow(.4), {
 			x: x + .65,
 			y: 1.7,
 			z: z - .8
@@ -1009,11 +2170,11 @@ var PROPS = {
 			x,
 			y: .55,
 			z
-		}).add(rbox$1(.7, .5, .14, .04), "#3a424c", PAINT, {
+		}).add(rbox$2(.7, .5, .14, .04), "#3a424c", PAINT, {
 			x,
 			y: 1.35,
 			z
-		}).add(rbox$1(.58, .38, .02, .01), "#0a2018", [
+		}).add(rbox$2(.58, .38, .02, .01), "#0a2018", [
 			.1,
 			.2,
 			0,
@@ -1022,7 +2183,7 @@ var PROPS = {
 			x,
 			y: 1.35,
 			z: z + .08
-		}).add(rbox$1(.5, .02, .02, .005), "#5dffa8", glow(2.5), {
+		}).add(rbox$2(.5, .02, .02, .005), "#5dffa8", glow(2.5), {
 			x,
 			y: 1.35,
 			z: z + .095
@@ -1040,17 +2201,17 @@ var PROPS = {
 			"#b5762a",
 			"#5a6a4a"
 		], o);
-		b.add(rbox$1(w, 2.3, 1.85, .05), c, PAINT, {
+		b.add(rbox$2(w, 2.3, 1.85, .05), c, PAINT, {
 			x: X,
 			y: 1.17,
 			z
 		});
-		for (let i = 0; i < Math.round(w / .42); i++) b.add(rbox$1(.12, 2, .06, .02), c, PAINT, {
+		for (let i = 0; i < Math.round(w / .42); i++) b.add(rbox$2(.12, 2, .06, .02), c, PAINT, {
 			x: X - w / 2 + .25 + i * .42,
 			y: 1.17,
 			z: z + .94
 		});
-		for (const s of [-1, 1]) b.add(rbox$1(.16, 2.34, .16, .02), "#23262c", STEEL, {
+		for (const s of [-1, 1]) b.add(rbox$2(.16, 2.34, .16, .02), "#23262c", STEEL, {
 			x: X + s * (w / 2 - .04),
 			y: 1.17,
 			z: z + .88
@@ -1084,20 +2245,20 @@ var PROPS = {
 			[2.4, 0],
 			[0, 2.2],
 			[2.4, 2.2]
-		]) b.add(rbox$1(.36, 6, .36, .04), o.paint ?? "#d9822a", PAINT, {
+		]) b.add(rbox$2(.36, 6, .36, .04), o.paint ?? "#d9822a", PAINT, {
 			x: x + dx,
 			y: 3,
 			z: z + dz
 		});
-		b.add(rbox$1(3, .5, 2.8, .06), o.paint ?? "#d9822a", PAINT, {
+		b.add(rbox$2(3, .5, 2.8, .06), o.paint ?? "#d9822a", PAINT, {
 			x: x + 1.2,
 			y: 6,
 			z: z + 1.1
-		}).add(rbox$1(9, .4, .6, .05), o.paint ?? "#d9822a", PAINT, {
+		}).add(rbox$2(9, .4, .6, .05), o.paint ?? "#d9822a", PAINT, {
 			x: x + 3.5,
 			y: 6.5,
 			z: z + 1.1
-		}).add(rbox$1(1, .9, 1, .1), "#26333f", [
+		}).add(rbox$2(1, .9, 1, .1), "#26333f", [
 			.1,
 			.3,
 			0,
@@ -1128,7 +2289,7 @@ var PROPS = {
 				3.2,
 				z + 1.1
 			]
-		], .03), "#15171b", RUBBER).add(rbox$1(.9, .2, .5, .05), "#23262c", STEEL, {
+		], .03), "#15171b", RUBBER).add(rbox$2(.9, .2, .5, .05), "#23262c", STEEL, {
 			x: x + 6.4,
 			y: 3.1,
 			z: z + 1.1
@@ -1158,7 +2319,7 @@ var PROPS = {
 			x: x + s,
 			y: 1.98,
 			z
-		}).add(rbox$1(.3, .7, .14, .08), "#b8c8d4", CHROME, {
+		}).add(rbox$2(.3, .7, .14, .08), "#b8c8d4", CHROME, {
 			x: x + s,
 			y: 1.5,
 			z
@@ -1196,7 +2357,7 @@ var PROPS = {
 			y: 1.05,
 			z,
 			rx: Math.PI / 2 - .5
-		}).add(rbox$1(.68, .05, .06, .02), o.color ?? "#d6452e", PAINT, {
+		}).add(rbox$2(.68, .05, .06, .02), o.color ?? "#d6452e", PAINT, {
 			x,
 			y: 1.05,
 			z,
@@ -1236,7 +2397,7 @@ var PROPS = {
 		});
 	},
 	ice(b, _a, x, z, o) {
-		for (let i = 0; i < 5; i++) b.add(rbox$1(.7 - i * .08, .6 + i * .37 % .6, .6, .08), "#bfe6f4", [
+		for (let i = 0; i < 5; i++) b.add(rbox$2(.7 - i * .08, .6 + i * .37 % .6, .6, .08), "#bfe6f4", [
 			.08,
 			.1,
 			.12,
@@ -1262,7 +2423,7 @@ var PROPS = {
 		});
 	},
 	exit(b, a, x, z, o) {
-		b.add(rbox$1(1.9, .06, 1.9, .02), "#1d2026", STEEL, {
+		b.add(rbox$2(1.9, .06, 1.9, .02), "#1d2026", STEEL, {
 			x,
 			y: .02,
 			z
@@ -1283,7 +2444,7 @@ var PROPS = {
 		text(a, o.text ?? "", x, 2, z + .08, o, 2, .6);
 	},
 	neon(_b, a, x, z, o) {
-		a.group.add(sign({
+		a.group.add(sign$1({
 			text: o.text,
 			sub: o.sub,
 			color: o.color ?? "#ff4fa0",
@@ -1293,16 +2454,16 @@ var PROPS = {
 		a.group.add(halo(4, o.halo ?? "#5a1a3a", x, o.y ?? 2.3, z + 1.2));
 	},
 	sofa(b, _a, x, z) {
-		b.add(rbox$1(1.8, .42, .85, .1), "#7a4a3a", CLOTH$1, {
+		b.add(rbox$2(1.8, .42, .85, .1), "#7a4a3a", CLOTH$1, {
 			x,
 			y: .3,
 			z
-		}).add(rbox$1(1.8, .6, .24, .1), "#7a4a3a", CLOTH$1, {
+		}).add(rbox$2(1.8, .6, .24, .1), "#7a4a3a", CLOTH$1, {
 			x,
 			y: .72,
 			z: z - .36
 		});
-		for (const s of [-.84, .84]) b.add(rbox$1(.22, .62, .85, .08), "#6a3f32", CLOTH$1, {
+		for (const s of [-.84, .84]) b.add(rbox$2(.22, .62, .85, .08), "#6a3f32", CLOTH$1, {
 			x: x + s,
 			y: .4,
 			z
@@ -1314,14 +2475,14 @@ var PROPS = {
 			x: x + .1,
 			y: .9,
 			z: z + .2
-		}).add(rbox$1(.5, .12, .5, .02), "#b8452f", PAINT, {
+		}).add(rbox$2(.5, .12, .5, .02), "#b8452f", PAINT, {
 			x: x - .55,
 			y: .88,
 			z: z + .2
 		});
 	},
 	wreck(b, _a, x, z, o) {
-		for (let i = 0; i < 7; i++) b.add(rbox$1(.5 + i % 3 * .2, .16, .4, .04), pick([
+		for (let i = 0; i < 7; i++) b.add(rbox$2(.5 + i % 3 * .2, .16, .4, .04), pick([
 			"#c9ced6",
 			"#8a8f99",
 			"#5a636e"
@@ -1335,7 +2496,8 @@ var PROPS = {
 			ry: i,
 			rz: .3 * (i % 3 - 1)
 		});
-	}
+	},
+	...TOWN
 };
 // src/arenas.ts
 /** Places to fight in, one per kind of area. Same size and same walls as the storm drain, so the cameras already fit. Built the first time they are needed. */
@@ -1602,40 +2764,40 @@ function build$1(name) {
 	const k = LOOKS[name];
 	const g = new Group();
 	const b = new PropBuilder();
-	b.add(rbox$1(26, .3, 26, .02), k.floor, k.shine, {
+	b.add(rbox$2(26, .3, 26, .02), k.floor, k.shine, {
 		y: -.17,
 		z: 2
 	});
-	for (let i = -6; i <= 6; i++) b.add(rbox$1(.03, .012, 24, .003), "#1b1d22", DULL, {
+	for (let i = -6; i <= 6; i++) b.add(rbox$2(.03, .012, 24, .003), "#1b1d22", DULL, {
 		x: i * 2,
 		y: -.012,
 		z: 2
 	});
 	for (let i = -3; i <= 3; i++) {
 		const wall = name === "dock" && i % 2 ? "#2f5a72" : k.wall;
-		b.add(rbox$1(3.9, 7, 1, .08), wall, k.stuff, {
+		b.add(rbox$2(3.9, 7, 1, .08), wall, k.stuff, {
 			x: i * 4,
 			y: 3.5,
 			z: -9.5
-		}).add(rbox$1(.6, 7.4, 1.4, .08), k.post, k.stuff, {
+		}).add(rbox$2(.6, 7.4, 1.4, .08), k.post, k.stuff, {
 			x: i * 4 + 2,
 			y: 3.7,
 			z: -9.3
-		}).add(rbox$1(3.9, 7, 1, .08), wall, k.stuff, {
+		}).add(rbox$2(3.9, 7, 1, .08), wall, k.stuff, {
 			x: i * 4,
 			y: 3.5,
 			z: 13
 		});
-		for (const s of [-1, 1]) b.add(rbox$1(1, 7, 3.9, .08), wall, k.stuff, {
+		for (const s of [-1, 1]) b.add(rbox$2(1, 7, 3.9, .08), wall, k.stuff, {
 			x: s * 11.6,
 			y: 3.5,
 			z: i * 4 + 2
-		}).add(rbox$1(1.4, 7.4, .6, .08), k.post, k.stuff, {
+		}).add(rbox$2(1.4, 7.4, .6, .08), k.post, k.stuff, {
 			x: s * 11.4,
 			y: 3.7,
 			z: i * 4
 		});
-		if (name === "dock") for (let j = -4; j <= 4; j++) b.add(rbox$1(.1, 6.4, .1, .02), wall, k.stuff, {
+		if (name === "dock") for (let j = -4; j <= 4; j++) b.add(rbox$2(.1, 6.4, .1, .02), wall, k.stuff, {
 			x: i * 4 + j * .42,
 			y: 3.4,
 			z: -8.95
@@ -1651,14 +2813,14 @@ function build$1(name) {
 		.4,
 		7.6
 	]) {
-		b.add(rbox$1(1.5, .12, .14, .04), k.lamp, glow(4.5), {
+		b.add(rbox$2(1.5, .12, .14, .04), k.lamp, glow(4.5), {
 			x,
 			y: 5.6,
 			z: -8.85
 		});
 		g.add(halo(5, k.halo, x, 5.4, -8.5));
 	}
-	for (const s of [-1, 1]) for (const z of [-5, 3]) b.add(rbox$1(.14, .12, 1.4, .04), k.lamp, glow(4.5), {
+	for (const s of [-1, 1]) for (const z of [-5, 3]) b.add(rbox$2(.14, .12, 1.4, .04), k.lamp, glow(4.5), {
 		x: s * 10.95,
 		y: 4.8,
 		z
@@ -1680,7 +2842,7 @@ function build$1(name) {
 	});
 	const m = b.build(k.rim, .12);
 	m.receiveShadow = true;
-	g.add(m, sign({
+	g.add(m, sign$1({
 		text: k.sign[0],
 		sub: k.sign[1],
 		color: "#d6a531",
@@ -1717,7 +2879,7 @@ var T$1 = E.tables;
 var drone = () => {
 	const r = new Rig();
 	r.joint("hips", null, 0, 1.75, 0).joint("torso", "hips", 0, 0, 0).joint("head", "torso", 0, -.14, .2);
-	r.add("torso", rbox$1(.6, .26, .74, .1), "#dfe5ea", PAINT).add("torso", rbox$1(.64, .07, .5, .03), "#2a3038", STEEL, { y: .02 }).add("torso", rbox$1(.2, .05, .3, .02), "#ffc75a", glow(1.4), {
+	r.add("torso", rbox$2(.6, .26, .74, .1), "#dfe5ea", PAINT).add("torso", rbox$2(.64, .07, .5, .03), "#2a3038", STEEL, { y: .02 }).add("torso", rbox$2(.2, .05, .3, .02), "#ffc75a", glow(1.4), {
 		y: .15,
 		z: -.1
 	});
@@ -1780,27 +2942,27 @@ var badge = () => {
 	const r = new Rig();
 	const W = "#eef2f5";
 	r.joint("hips", null, 0, .98, 0).joint("torso", "hips", 0, .12, 0).joint("head", "torso", 0, .86, .02);
-	r.add("hips", rbox$1(.42, .24, .32, .08), "#2a3038", STEEL).add("torso", rbox$1(.72, .7, .42, .14), W, CERAMIC, { y: .4 }).add("torso", rbox$1(.5, .2, .34, .08), "#2a3038", STEEL, { y: .02 }).add("torso", rbox$1(.2, .26, .03, .02), "#ffc75a", glow(1), {
+	r.add("hips", rbox$2(.42, .24, .32, .08), "#2a3038", STEEL).add("torso", rbox$2(.72, .7, .42, .14), W, CERAMIC, { y: .4 }).add("torso", rbox$2(.5, .2, .34, .08), "#2a3038", STEEL, { y: .02 }).add("torso", rbox$2(.2, .26, .03, .02), "#ffc75a", glow(1), {
 		x: .17,
 		y: .52,
 		z: .22
-	}).add("torso", rbox$1(.72, .05, .44, .02), "#3f8fb0", glow(1.2), { y: .24 });
-	r.add("head", cyl$1(.08, .1, .12, 12), "#2a3038", STEEL, { y: -.06 }).add("head", rbox$1(.36, .4, .34, .14), W, CERAMIC, { y: .2 }).add("head", rbox$1(.28, .1, .04, .03), "#0e1a24", STEEL, {
+	}).add("torso", rbox$2(.72, .05, .44, .02), "#3f8fb0", glow(1.2), { y: .24 });
+	r.add("head", cyl$1(.08, .1, .12, 12), "#2a3038", STEEL, { y: -.06 }).add("head", rbox$2(.36, .4, .34, .14), W, CERAMIC, { y: .2 }).add("head", rbox$2(.28, .1, .04, .03), "#0e1a24", STEEL, {
 		y: .22,
 		z: .17
-	}).add("head", rbox$1(.2, .03, .03, .01), "#7fe8ff", glow(3), {
+	}).add("head", rbox$2(.2, .03, .03, .01), "#7fe8ff", glow(3), {
 		y: .22,
 		z: .19
 	});
 	r.both((s, n) => {
 		r.joint(`arm${n}`, "torso", s * .46, .62, 0).joint(`fore${n}`, `arm${n}`, s * .02, -.36, 0).joint(`leg${n}`, "hips", s * .15, -.08, 0).joint(`foot${n}`, `leg${n}`, 0, -.44, 0);
-		r.add(`arm${n}`, ball$1(.13, 14), W, CERAMIC).add(`arm${n}`, cyl$1(.07, .065, .34, 12), "#2a3038", STEEL, { y: -.18 }).add(`fore${n}`, cyl$1(.09, .075, .34, 14), W, CERAMIC, { y: -.17 }).add(`fore${n}`, rbox$1(.11, .13, .13, .04), "#2a3038", RUBBER, { y: -.4 });
-		r.add(`leg${n}`, cyl$1(.09, .08, .42, 12), "#2a3038", STEEL, { y: -.2 }).add(`foot${n}`, cyl$1(.1, .085, .4, 14), W, CERAMIC, { y: -.2 }).add(`foot${n}`, rbox$1(.18, .1, .32, .04), "#2a3038", RUBBER, {
+		r.add(`arm${n}`, ball$1(.13, 14), W, CERAMIC).add(`arm${n}`, cyl$1(.07, .065, .34, 12), "#2a3038", STEEL, { y: -.18 }).add(`fore${n}`, cyl$1(.09, .075, .34, 14), W, CERAMIC, { y: -.17 }).add(`fore${n}`, rbox$2(.11, .13, .13, .04), "#2a3038", RUBBER, { y: -.4 });
+		r.add(`leg${n}`, cyl$1(.09, .08, .42, 12), "#2a3038", STEEL, { y: -.2 }).add(`foot${n}`, cyl$1(.1, .085, .4, 14), W, CERAMIC, { y: -.2 }).add(`foot${n}`, rbox$2(.18, .1, .32, .04), "#2a3038", RUBBER, {
 			y: -.43,
 			z: .05
 		});
 	});
-	r.add("foreL", rbox$1(.08, .86, .6, .04), "#cfe6f2", [
+	r.add("foreL", rbox$2(.08, .86, .6, .04), "#cfe6f2", [
 		.15,
 		.1,
 		.15,
@@ -1809,7 +2971,7 @@ var badge = () => {
 		x: -.12,
 		y: -.24,
 		z: .08
-	}).add("foreL", rbox$1(.02, .5, .36, .01), "#3f8fb0", glow(.8), {
+	}).add("foreL", rbox$2(.02, .5, .36, .01), "#3f8fb0", glow(.8), {
 		x: -.17,
 		y: -.22,
 		z: .08
@@ -1828,8 +2990,8 @@ var badge = () => {
 var icebreaker = () => {
 	const r = new Rig();
 	r.joint("hips", null, 0, .8, 0).joint("torso", "hips", 0, .2, 0).joint("head", "torso", 0, .8, .2);
-	r.add("hips", rbox$1(.9, .3, .6, .08), "#2a3038", STEEL).add("torso", rbox$1(1.4, .9, .9, .12), "#3a6a8a", PAINT, { y: .42 }).add("torso", rbox$1(1.44, .12, .94, .04), "#e8e2d0", PAINT, { y: .12 });
-	for (const s of [-1, 1]) r.add("torso", rbox$1(.86, 1.2, .12, .04), "#c9d6de", CHROME, {
+	r.add("hips", rbox$2(.9, .3, .6, .08), "#2a3038", STEEL).add("torso", rbox$2(1.4, .9, .9, .12), "#3a6a8a", PAINT, { y: .42 }).add("torso", rbox$2(1.44, .12, .94, .04), "#e8e2d0", PAINT, { y: .12 });
+	for (const s of [-1, 1]) r.add("torso", rbox$2(.86, 1.2, .12, .04), "#c9d6de", CHROME, {
 		x: s * .36,
 		y: .3,
 		z: .72,
@@ -1839,7 +3001,7 @@ var icebreaker = () => {
 		x: -.4,
 		y: 1.05,
 		z: -.2
-	}).add("head", rbox$1(.52, .34, .4, .08), "#2a3038", STEEL, { y: .14 }).add("head", rbox$1(.38, .07, .03, .02), "#8fe6ff", glow(3), {
+	}).add("head", rbox$2(.52, .34, .4, .08), "#2a3038", STEEL, { y: .14 }).add("head", rbox$2(.38, .07, .03, .02), "#8fe6ff", glow(3), {
 		y: .16,
 		z: .21
 	});
@@ -1852,7 +3014,7 @@ var icebreaker = () => {
 			z: .05,
 			rx: Math.PI
 		});
-		r.add(`leg${n}`, cyl$1(.14, .13, .32, 14), "#2a3038", STEEL, { y: -.15 }).add(`foot${n}`, rbox$1(.4, .32, .6, .06), "#3a6a8a", PAINT, {
+		r.add(`leg${n}`, cyl$1(.14, .13, .32, 14), "#2a3038", STEEL, { y: -.15 }).add(`foot${n}`, rbox$2(.4, .32, .6, .06), "#3a6a8a", PAINT, {
 			y: -.2,
 			z: .06
 		});
@@ -1864,7 +3026,7 @@ var tagger = () => {
 	badge().dispose();
 	const q = new Rig();
 	q.joint("hips", null, 0, .9, 0).joint("torso", "hips", 0, .1, 0).joint("head", "torso", 0, .62, .06);
-	q.add("hips", ball$1(.2, 14), "#2a3038", STEEL).add("torso", rbox$1(.5, .56, .4, .12), "#e0b428", PAINT, { y: .3 }).add("torso", ring$1(.24, .07, 22), "#f4efe2", CERAMIC, {
+	q.add("hips", ball$1(.2, 14), "#2a3038", STEEL).add("torso", rbox$2(.5, .56, .4, .12), "#e0b428", PAINT, { y: .3 }).add("torso", ring$1(.24, .07, 22), "#f4efe2", CERAMIC, {
 		y: .34,
 		z: -.28
 	}).add("torso", cyl$1(.22, .22, .12, 22), "#f4efe2", CERAMIC, {
@@ -1872,23 +3034,23 @@ var tagger = () => {
 		z: -.28,
 		rx: Math.PI / 2
 	});
-	q.add("head", rbox$1(.4, .26, .5, .08), "#e0b428", PAINT, { y: .12 }).add("head", rbox$1(.24, .06, .1, .02), "#ff4a3a", glow(2.8), {
+	q.add("head", rbox$2(.4, .26, .5, .08), "#e0b428", PAINT, { y: .12 }).add("head", rbox$2(.24, .06, .1, .02), "#ff4a3a", glow(2.8), {
 		y: .06,
 		z: .26
-	}).add("head", rbox$1(.3, .07, .03, .02), "#0e1a24", STEEL, {
+	}).add("head", rbox$2(.3, .07, .03, .02), "#0e1a24", STEEL, {
 		y: .18,
 		z: .25
 	});
 	q.both((s, n) => {
 		q.joint(`arm${n}`, "torso", s * .32, .46, 0).joint(`fore${n}`, `arm${n}`, 0, -.3, 0).joint(`leg${n}`, "hips", s * .17, -.06, 0).joint(`foot${n}`, `leg${n}`, 0, -.42, 0);
-		q.add(`arm${n}`, ball$1(.1, 12), "#2a3038", STEEL).add(`arm${n}`, cyl$1(.05, .05, .28, 10), "#8a8f99", CHROME, { y: -.15 }).add(`fore${n}`, rbox$1(.16, .3, .2, .05), "#e0b428", PAINT, { y: -.16 }).add(`fore${n}`, rbox$1(.12, .1, .26, .03), "#2a3038", STEEL, {
+		q.add(`arm${n}`, ball$1(.1, 12), "#2a3038", STEEL).add(`arm${n}`, cyl$1(.05, .05, .28, 10), "#8a8f99", CHROME, { y: -.15 }).add(`fore${n}`, rbox$2(.16, .3, .2, .05), "#e0b428", PAINT, { y: -.16 }).add(`fore${n}`, rbox$2(.12, .1, .26, .03), "#2a3038", STEEL, {
 			y: -.32,
 			z: .1
-		}).add(`fore${n}`, rbox$1(.1, .02, .18, .005), "#f4efe2", CERAMIC, {
+		}).add(`fore${n}`, rbox$2(.1, .02, .18, .005), "#f4efe2", CERAMIC, {
 			y: -.36,
 			z: .28
 		});
-		q.add(`leg${n}`, cyl$1(.05, .05, .4, 10), "#8a8f99", CHROME, { y: -.2 }).add(`foot${n}`, cyl$1(.055, .04, .36, 10), "#8a8f99", CHROME, { y: -.18 }).add(`foot${n}`, rbox$1(.16, .08, .3, .03), "#2a3038", RUBBER, {
+		q.add(`leg${n}`, cyl$1(.05, .05, .4, 10), "#8a8f99", CHROME, { y: -.2 }).add(`foot${n}`, cyl$1(.055, .04, .36, 10), "#8a8f99", CHROME, { y: -.18 }).add(`foot${n}`, rbox$2(.16, .08, .3, .03), "#2a3038", RUBBER, {
 			y: -.37,
 			z: .06
 		});
@@ -1899,18 +3061,18 @@ var tagger = () => {
 var reefer = () => {
 	const r = new Rig();
 	r.joint("hips", null, 0, .5, 0).joint("torso", "hips", 0, 0, 0).joint("head", "torso", 0, .86, .04);
-	r.add("torso", rbox$1(.62, .86, .56, .09), "#dfe8ec", PAINT, { y: .44 }).add("torso", rbox$1(.54, .5, .04, .02), "#c9d6de", CERAMIC, {
+	r.add("torso", rbox$2(.62, .86, .56, .09), "#dfe8ec", PAINT, { y: .44 }).add("torso", rbox$2(.54, .5, .04, .02), "#c9d6de", CERAMIC, {
 		y: .34,
 		z: .28
 	}).add("torso", cyl$1(.018, .018, .3, 8), "#8a8f99", CHROME, {
 		x: .22,
 		y: .36,
 		z: .32
-	}).add("torso", rbox$1(.56, .05, .05, .02), "#8fe6ff", glow(2), {
+	}).add("torso", rbox$2(.56, .05, .05, .02), "#8fe6ff", glow(2), {
 		y: .66,
 		z: .27
 	});
-	r.add("head", rbox$1(.4, .2, .34, .06), "#2a3038", STEEL, { y: .1 }).add("head", cyl$1(.05, .05, .04, 12), "#8fe6ff", glow(3), {
+	r.add("head", rbox$2(.4, .2, .34, .06), "#2a3038", STEEL, { y: .1 }).add("head", cyl$1(.05, .05, .04, 12), "#8fe6ff", glow(3), {
 		x: -.09,
 		y: .11,
 		z: .17,
@@ -1923,8 +3085,8 @@ var reefer = () => {
 	});
 	r.both((s, n) => {
 		r.joint(`arm${n}`, "torso", s * .36, .62, 0).joint(`fore${n}`, `arm${n}`, 0, -.24, 0).joint(`leg${n}`, "hips", s * .18, 0, 0).joint(`foot${n}`, `leg${n}`, 0, -.24, 0);
-		r.add(`arm${n}`, cyl$1(.045, .045, .24, 10), "#8a8f99", CHROME, { y: -.12 }).add(`fore${n}`, rbox$1(.13, .26, .15, .04), "#5aa0c0", PAINT, { y: -.14 }).add(`fore${n}`, cyl$1(.05, .03, .14, 10), "#cfeeff", glow(1.2), { y: -.32 });
-		r.add(`leg${n}`, cyl$1(.05, .05, .24, 10), "#8a8f99", CHROME, { y: -.12 }).add(`foot${n}`, rbox$1(.17, .12, .28, .04), "#2a3038", RUBBER, {
+		r.add(`arm${n}`, cyl$1(.045, .045, .24, 10), "#8a8f99", CHROME, { y: -.12 }).add(`fore${n}`, rbox$2(.13, .26, .15, .04), "#5aa0c0", PAINT, { y: -.14 }).add(`fore${n}`, cyl$1(.05, .03, .14, 10), "#cfeeff", glow(1.2), { y: -.32 });
+		r.add(`leg${n}`, cyl$1(.05, .05, .24, 10), "#8a8f99", CHROME, { y: -.12 }).add(`foot${n}`, rbox$2(.17, .12, .28, .04), "#2a3038", RUBBER, {
 			y: -.18,
 			z: .04
 		});
@@ -1935,12 +3097,12 @@ var reefer = () => {
 var loader = (paint, trim, eye, mark = "") => () => {
 	const r = new Rig();
 	r.joint("hips", null, 0, .72, 0).joint("torso", "hips", 0, .16, 0).joint("head", "torso", 0, .86, .12);
-	r.add("hips", rbox$1(.62, .24, .46, .08), "#2a3038", STEEL).add("torso", rbox$1(.95, .8, .62, .12), paint, PAINT, { y: .4 }).add("torso", rbox$1(.97, .13, .64, .04), trim, PAINT, { y: .14 }).add("torso", rbox$1(.5, .52, .05, .03), "#e8e2d0", CERAMIC, {
+	r.add("hips", rbox$2(.62, .24, .46, .08), "#2a3038", STEEL).add("torso", rbox$2(.95, .8, .62, .12), paint, PAINT, { y: .4 }).add("torso", rbox$2(.97, .13, .64, .04), trim, PAINT, { y: .14 }).add("torso", rbox$2(.5, .52, .05, .03), "#e8e2d0", CERAMIC, {
 		x: 0,
 		y: .46,
 		z: .32
 	});
-	for (let i = 0; i < 6; i++) r.add("torso", rbox$1(.3 + i * 7 % 4 * .035, .018, .01, .002), "#4a4640", RUBBER, {
+	for (let i = 0; i < 6; i++) r.add("torso", rbox$2(.3 + i * 7 % 4 * .035, .018, .01, .002), "#4a4640", RUBBER, {
 		x: -.03,
 		y: .66 - i * .075,
 		z: .35
@@ -1950,7 +3112,7 @@ var loader = (paint, trim, eye, mark = "") => () => {
 		y: .98,
 		z: -.18
 	});
-	r.add("head", rbox$1(.5, .28, .38, .08), trim, PAINT, { y: .12 }).add("head", rbox$1(.4, .12, .03, .02), "#0e1a24", STEEL, {
+	r.add("head", rbox$2(.5, .28, .38, .08), trim, PAINT, { y: .12 }).add("head", rbox$2(.4, .12, .03, .02), "#0e1a24", STEEL, {
 		y: .13,
 		z: .2
 	});
@@ -1958,7 +3120,7 @@ var loader = (paint, trim, eye, mark = "") => () => {
 		x: s * .1,
 		y: .13,
 		z: .21
-	}).add("head", rbox$1(.03, .2, .03, .01), "#2a3038", STEEL, {
+	}).add("head", rbox$2(.03, .2, .03, .01), "#2a3038", STEEL, {
 		x: s * .27,
 		y: .24,
 		z: -.05
@@ -1969,18 +3131,18 @@ var loader = (paint, trim, eye, mark = "") => () => {
 	});
 	r.both((s, n) => {
 		r.joint(`arm${n}`, "torso", s * .6, .62, 0).joint(`fore${n}`, `arm${n}`, s * .03, -.38, 0).joint(`leg${n}`, "hips", s * .24, -.06, 0).joint(`foot${n}`, `leg${n}`, 0, -.3, 0);
-		r.add(`arm${n}`, ball$1(.15, 14), trim, PAINT).add(`arm${n}`, cyl$1(.08, .08, .36, 12), "#8a8f99", CHROME, { y: -.19 }).add(`fore${n}`, rbox$1(.2, .4, .22, .06), paint, PAINT, { y: -.19 });
-		for (const k of [-1, 1]) r.add(`fore${n}`, rbox$1(.05, .05, .42, .015), "#c9ced6", CHROME, {
+		r.add(`arm${n}`, ball$1(.15, 14), trim, PAINT).add(`arm${n}`, cyl$1(.08, .08, .36, 12), "#8a8f99", CHROME, { y: -.19 }).add(`fore${n}`, rbox$2(.2, .4, .22, .06), paint, PAINT, { y: -.19 });
+		for (const k of [-1, 1]) r.add(`fore${n}`, rbox$2(.05, .05, .42, .015), "#c9ced6", CHROME, {
 			x: k * .06,
 			y: -.42,
 			z: .14
 		});
-		r.add(`leg${n}`, cyl$1(.1, .09, .3, 12), "#2a3038", STEEL, { y: -.14 }).add(`foot${n}`, rbox$1(.28, .26, .5, .06), paint, PAINT, {
+		r.add(`leg${n}`, cyl$1(.1, .09, .3, 12), "#2a3038", STEEL, { y: -.14 }).add(`foot${n}`, rbox$2(.28, .26, .5, .06), paint, PAINT, {
 			y: -.2,
 			z: .06
 		});
 	});
-	r.add("foreL", rbox$1(.05, .12, .08, .02), "#c98a5a", RUBBER, {
+	r.add("foreL", rbox$2(.05, .12, .08, .02), "#c98a5a", RUBBER, {
 		x: -.13,
 		y: -.1
 	});
@@ -2009,7 +3171,7 @@ var octet = () => {
 	];
 	for (let i = 0; i < 8; i++) {
 		const a = i / 8 * Math.PI * 2;
-		r.add("torso", rbox$1(.3, .8, .16, .04), [
+		r.add("torso", rbox$2(.3, .8, .16, .04), [
 			"#c9ced6",
 			"#8a6a3c",
 			"#3f6a5a",
@@ -2019,7 +3181,7 @@ var octet = () => {
 			y: .62,
 			z: Math.cos(a) * .76,
 			ry: a
-		}).add("torso", rbox$1(.16, .05, .04, .01), col[i], glow(2.4), {
+		}).add("torso", rbox$2(.16, .05, .04, .01), col[i], glow(2.4), {
 			x: Math.sin(a) * .86,
 			y: .86,
 			z: Math.cos(a) * .86,
@@ -2041,7 +3203,7 @@ var octet = () => {
 	r.both((s, n) => {
 		r.joint(`arm${n}`, "torso", s * .95, 1, 0).joint(`fore${n}`, `arm${n}`, s * .05, -.72, 0).joint(`leg${n}`, "hips", s * .42, -.2, 0).joint(`foot${n}`, `leg${n}`, 0, -.6, 0);
 		r.add(`arm${n}`, ball$1(.24, 16), "#7a2f2a", PAINT).add(`arm${n}`, cyl$1(.12, .12, .68, 14), "#8a8f99", CHROME, { y: -.35 }).add(`fore${n}`, cyl$1(.2, .16, .66, 18), "#3f6a5a", PAINT, { y: -.32 }).add(`fore${n}`, ball$1(.24, 16), "#d9b45a", CHROME, { y: -.78 });
-		r.add(`leg${n}`, cyl$1(.16, .14, .6, 14), "#5a636e", STEEL, { y: -.28 }).add(`foot${n}`, cyl$1(.2, .17, .5, 16), "#7a2f2a", PAINT, { y: -.22 }).add(`foot${n}`, rbox$1(.44, .18, .66, .06), "#3a2a2a", RUBBER, {
+		r.add(`leg${n}`, cyl$1(.16, .14, .6, 14), "#5a636e", STEEL, { y: -.28 }).add(`foot${n}`, cyl$1(.2, .17, .5, 16), "#7a2f2a", PAINT, { y: -.22 }).add(`foot${n}`, rbox$2(.44, .18, .66, .06), "#3a2a2a", RUBBER, {
 			y: -.5,
 			z: .08
 		});
@@ -2462,8 +3624,8 @@ function boltz() {
 	const BROWN = "#5a4330";
 	const r = new Rig();
 	r.joint("hips", null, 0, .62, 0).joint("torso", "hips", 0, .1, 0).joint("head", "torso", 0, 1, .04);
-	r.add("hips", rbox$1(.62, .22, .5, .06), "#33363c", STEEL);
-	r.add("torso", rbox$1(.86, .92, .58, .1), BEIGE, PAINT, { y: .46 }).add("torso", rbox$1(.7, .4, .05, .03), BROWN, PAINT, {
+	r.add("hips", rbox$2(.62, .22, .5, .06), "#33363c", STEEL);
+	r.add("torso", rbox$2(.86, .92, .58, .1), BEIGE, PAINT, { y: .46 }).add("torso", rbox$2(.7, .4, .05, .03), BROWN, PAINT, {
 		y: .54,
 		z: .29
 	});
@@ -2480,7 +3642,7 @@ function boltz() {
 			rx: Math.PI / 2
 		});
 	});
-	for (let i = 0; i < 6; i++) r.add("torso", rbox$1(.07, .05, .03, .01), [
+	for (let i = 0; i < 6; i++) r.add("torso", rbox$2(.07, .05, .03, .01), [
 		"#ff5a4a",
 		"#ffc75a",
 		"#7dffb0",
@@ -2492,7 +3654,7 @@ function boltz() {
 		y: .24,
 		z: .3
 	});
-	for (let i = 0; i < 5; i++) r.add("torso", rbox$1(.5, .025, .02, .006), "#3a2c20", RUBBER, {
+	for (let i = 0; i < 5; i++) r.add("torso", rbox$2(.5, .025, .02, .006), "#3a2c20", RUBBER, {
 		y: .06 + i * .03,
 		z: .295
 	});
@@ -2509,21 +3671,21 @@ function boltz() {
 		y: .93,
 		z: .33
 	}).add("torso", cyl$1(.09, .11, .16, 12), "#7d828c", STEEL, { y: .98 });
-	r.add("head", rbox$1(.78, .6, .56, .1), BEIGE, PAINT, { y: .34 }).add("head", rbox$1(.56, .44, .06, .06), "#101814", CERAMIC, {
+	r.add("head", rbox$2(.78, .6, .56, .1), BEIGE, PAINT, { y: .34 }).add("head", rbox$2(.56, .44, .06, .06), "#101814", CERAMIC, {
 		x: -.06,
 		y: .35,
 		z: .27
-	}).add("head", rbox$1(.5, .38, .03, .05), "#0f4a34", glow(.7), {
+	}).add("head", rbox$2(.5, .38, .03, .05), "#0f4a34", glow(.7), {
 		x: -.06,
 		y: .35,
 		z: .295
 	});
-	for (const x of [-.17, .05]) r.add("head", rbox$1(.075, .13, .02, .012), "#9dffc4", glow(3), {
+	for (const x of [-.17, .05]) r.add("head", rbox$2(.075, .13, .02, .012), "#9dffc4", glow(3), {
 		x,
 		y: .39,
 		z: .312
 	});
-	r.add("head", rbox$1(.18, .025, .02, .008), "#9dffc4", glow(2.4), {
+	r.add("head", rbox$2(.18, .025, .02, .008), "#9dffc4", glow(2.4), {
 		x: -.06,
 		y: .235,
 		z: .312
@@ -2553,10 +3715,10 @@ function boltz() {
 			y: -.1 - i * .075,
 			rx: Math.PI / 2
 		});
-		r.add(`fore${n}`, ball$1(.08, 10), "#33363c", STEEL).add(`fore${n}`, cyl$1(.075, .06, .36, 12), BEIGE, PAINT, { y: -.19 }).add(`fore${n}`, rbox$1(.14, .12, .16, .04), "#33363c", STEEL, { y: -.42 });
+		r.add(`fore${n}`, ball$1(.08, 10), "#33363c", STEEL).add(`fore${n}`, cyl$1(.075, .06, .36, 12), BEIGE, PAINT, { y: -.19 }).add(`fore${n}`, rbox$2(.14, .12, .16, .04), "#33363c", STEEL, { y: -.42 });
 		r.mark(`tip${n}`, `fore${n}`, 0, s > 0 ? -.55 : -.45, s > 0 ? 1.05 : .15);
 		r.joint(`leg${n}`, "hips", s * .2, -.06, 0).joint(`foot${n}`, `leg${n}`, 0, -.26, 0);
-		r.add(`leg${n}`, cyl$1(.07, .07, .28, 10), "#9aa0ab", CHROME, { y: -.12 }).add(`foot${n}`, cyl$1(.06, .08, .2, 10), "#33363c", STEEL, { y: -.1 }).add(`foot${n}`, rbox$1(.24, .12, .42, .05), BROWN, PAINT, {
+		r.add(`leg${n}`, cyl$1(.07, .07, .28, 10), "#9aa0ab", CHROME, { y: -.12 }).add(`foot${n}`, cyl$1(.06, .08, .2, 10), "#33363c", STEEL, { y: -.1 }).add(`foot${n}`, rbox$2(.24, .12, .42, .05), BROWN, PAINT, {
 			y: -.23,
 			z: .06
 		});
@@ -5430,158 +6592,6 @@ var SONGS = {
 		]
 	}
 };
-var Grid = class {
-	w;
-	h;
-	deep = 1.6;
-	/** Water up or down. */
-	high = true;
-	opened = /* @__PURE__ */ new Set();
-	down = /* @__PURE__ */ new Set();
-	blocks;
-	names = /* @__PURE__ */ new Map();
-	def;
-	constructor(def) {
-		this.def = def;
-		this.h = def.rows.length;
-		this.w = Math.max(...def.rows.map((r) => r.length));
-		def.rows.forEach((row, r) => [...row].forEach((ch, c) => {
-			if (/[A-Za-z]/.test(ch) && !this.names.has(ch)) this.names.set(ch, {
-				c,
-				r
-			});
-		}));
-		this.blocks = (def.blocks ?? []).map((b) => ({
-			id: b.id,
-			raft: !!b.raft,
-			...this.cell(b.id)
-		}));
-	}
-	ch(c, r) {
-		return this.def.rows[r]?.[c] ?? " ";
-	}
-	cell(id) {
-		const p = this.names.get(id);
-		if (!p) throw new Error(`No place ${id}`);
-		return { ...p };
-	}
-	at(id) {
-		const p = this.cell(id);
-		return {
-			x: p.c * 2,
-			z: p.r * 2
-		};
-	}
-	of(x, z) {
-		return {
-			c: Math.round(x / 2),
-			r: Math.round(z / 2)
-		};
-	}
-	kind(c, r) {
-		const k = this.ch(c, r);
-		if (k === " ") return "void";
-		if (k === "#") return "wall";
-		if (k === "~" || this.def.deep?.includes(k)) return "deep";
-		return k === "^" ? "ramp" : "floor";
-	}
-	block(id) {
-		return this.blocks.find((b) => b.id === id);
-	}
-	blockAt(c, r) {
-		return this.blocks.find((b) => b.c === c && b.r === r);
-	}
-	resetBlock(id) {
-		Object.assign(this.block(id), this.cell(id));
-	}
-	passable(c, r) {
-		const k = this.kind(c, r);
-		if (k === "void" || k === "wall") return false;
-		const ch = this.ch(c, r);
-		if (this.def.solid?.includes(ch)) return false;
-		if (this.def.gates?.includes(ch) && !this.opened.has(ch)) return false;
-		const b = this.blockAt(c, r);
-		if (b) return b.raft && this.high;
-		return !(this.high && (k === "deep" || k === "ramp"));
-	}
-	/** Ground height at a point. */
-	height(x, z) {
-		const { c, r } = this.of(x, z);
-		const k = this.kind(c, r);
-		if (k === "deep") return this.high && this.blockAt(c, r) ? 0 : -this.deep;
-		if (k === "ramp") return -this.deep * Math.max(0, Math.min(1, ((r + .5) * 2 - z) / 2));
-		return 0;
-	}
-	/** Can someone standing at height `y` be here? */
-	fits(x, z, y, rad = .42) {
-		for (const dx of [-rad, rad]) for (const dz of [-rad, rad]) {
-			const p = this.of(x + dx, z + dz);
-			if (!this.passable(p.c, p.r) || Math.abs(this.height(x + dx, z + dz) - y) > .55) return false;
-		}
-		return true;
-	}
-	/** Can you step from one tile to the next? */
-	step(a, b) {
-		if (!this.passable(b.c, b.r)) return false;
-		const e = .02;
-		const mx = (a.c + b.c) / 2 * 2;
-		const mz = (a.r + b.r) / 2 * 2;
-		const dx = (b.c - a.c) * e;
-		const dz = (b.r - a.r) * e;
-		if (this.kind(b.c, b.r) === "ramp" && a.c !== b.c) return false;
-		if (this.kind(a.c, a.r) === "ramp" && a.c !== b.c) return false;
-		return Math.abs(this.height(mx - dx, mz - dz) - this.height(mx + dx, mz + dz)) < .3;
-	}
-	path(from, to) {
-		const key = (p) => p.r * this.w + p.c;
-		const prev = /* @__PURE__ */ new Map([[key(from), null]]);
-		const q = [from];
-		for (let p = q.shift(); p; p = q.shift()) {
-			if (p.c === to.c && p.r === to.r) {
-				const out = [];
-				for (let n = p; n; n = prev.get(key(n)) ?? null) out.unshift(n);
-				return out;
-			}
-			for (const [a, d] of [
-				[0, -1],
-				[1, 0],
-				[0, 1],
-				[-1, 0]
-			]) {
-				const n = {
-					c: p.c + a,
-					r: p.r + d
-				};
-				if (!prev.has(key(n)) && this.step(p, n)) {
-					prev.set(key(n), p);
-					q.push(n);
-				}
-			}
-		}
-		return null;
-	}
-	/** Moves a block one tile, with the person holding it. Returns where that person ends up, or null if something is in the way. */
-	shove(id, who, dc, dr) {
-		const b = this.block(id);
-		if (b.raft && this.high) return null;
-		const to = {
-			c: b.c + dc,
-			r: b.r + dr
-		};
-		const me = {
-			c: who.c + dc,
-			r: who.r + dr
-		};
-		const same = (p, q) => p.c === q.c && p.r === q.r;
-		const ok = (p) => this.kind(p.c, p.r) === this.kind(b.c, b.r) && (same(p, b) || this.passable(p.c, p.r));
-		if (same(to, who)) {
-			if (!ok(me)) return null;
-		} else if (!ok(to)) return null;
-		b.c = to.c;
-		b.r = to.r;
-		return me;
-	}
-};
 // src/Area.ts
 var CONCRETE = [
 	.6,
@@ -5687,8 +6697,54 @@ var LOOK = {
 		rim: "#8fb8ff",
 		lamp: "#ffb469",
 		open: true
+	},
+	town: {
+		floor: [
+			"#cfc4b4",
+			"#c8bcab",
+			"#d5cbbc"
+		],
+		wall: "#5f7f46",
+		high: 1,
+		pipe: false,
+		rim: "#ffd9a8",
+		lamp: "#ffd9a0",
+		open: true
 	}
 };
+/** The ground of a town, by the sign on the map. */
+var PAVE = {
+	".": [
+		"#cfc4b4",
+		"#c6baa9",
+		"#d5cbbc"
+	],
+	",": [
+		"#7d9a52",
+		"#789450",
+		"#83a058"
+	],
+	":": [
+		"#75716e",
+		"#716d6a",
+		"#797572"
+	],
+	_: [
+		"#c99a78",
+		"#c2916e",
+		"#d0a384"
+	],
+	"-": [
+		"#d3bd95",
+		"#cdb58b",
+		"#d8c4a0"
+	]
+};
+/** Tiles along one side of a section, and how close you have to be: built at once, built in good time, and taken away again. All in metres. */
+var SIDE = 8;
+var NOW = 18;
+var SOON = 36;
+var GONE = 48;
 /** Turns a map drawn with letters into a place you can walk around in. */
 var Area = class {
 	def;
@@ -5704,6 +6760,12 @@ var Area = class {
 	water = null;
 	waterY = 0;
 	ripple = null;
+	sections = [];
+	/** Where a section puts its things while it is being built. */
+	into = null;
+	/** Puts the props of one tile down. For a big place this is called again each time a section comes back. */
+	dresser = null;
+	raiser = null;
 	look;
 	constructor(def, outdoors, theme = outdoors ? "street" : "tunnel", tall = TALL) {
 		this.def = def;
@@ -5712,20 +6774,150 @@ var Area = class {
 		this.tall = tall;
 		this.look = LOOK[theme];
 		this.grid = new Grid(def);
-		this.shell();
+		if (def.sections) for (let r = 0; r < this.grid.h; r += SIDE) for (let c = 0; c < this.grid.w; c += SIDE) this.sections.push({
+			c,
+			r,
+			group: null,
+			tall: [],
+			job: null,
+			half: null
+		});
+		else this.shell();
+	}
+	/** Metres from a point to the nearest edge of a section. */
+	away(s, x, z) {
+		const e = SIDE * 2;
+		const x0 = s.c * 2 - 1;
+		const z0 = s.r * 2 - 1;
+		return Math.hypot(Math.max(x0 - x, 0, x - x0 - e), Math.max(z0 - z, 0, z - z0 - e));
+	}
+	/** Builds what is close and clears away what is far. Nothing you are about to reach waits; the rest gets a few thousandths of a second a frame, so walking never stutters. */
+	near(x, z, all = false) {
+		let next = null;
+		let best = SOON;
+		for (const s of this.sections) {
+			const d = this.away(s, x, z);
+			if (d > GONE) {
+				if (s.group || s.job) this.unmake(s);
+				continue;
+			}
+			if (s.group) continue;
+			if (d < NOW || all && d < SOON) this.make(s);
+			else if (d < best) {
+				best = d;
+				next = s;
+			}
+		}
+		if (next) this.make(next, 3);
+	}
+	/** Works on a section, for as many milliseconds as it may take. */
+	make(s, ms = 1e400) {
+		s.job ??= this.steps(s);
+		const t = performance.now();
+		while (!s.job.next().done) if (performance.now() - t > ms) return;
+		s.job = null;
+	}
+	*steps(s) {
+		const group = s.half = new Group();
+		const props = new PropBuilder();
+		const g = this.grid;
+		const a = Object.create(this, {
+			group: { value: group },
+			props: { value: props },
+			into: { value: s }
+		});
+		const c1 = Math.min(g.w, s.c + SIDE);
+		const r1 = Math.min(g.h, s.r + SIDE);
+		for (let r = s.r; r < r1; r++) {
+			a.shell(s.c, r, c1, r + 1);
+			yield;
+		}
+		for (let r = s.r; r < r1; r++) for (let c = s.c; c < c1; c++) if (/[A-Za-z]/.test(this.def.rows[r][c])) {
+			this.dresser?.(a, c, r);
+			yield;
+		}
+		for (const h of this.def.houses ?? []) if (h.c >= s.c && h.c < c1 && h.r >= s.r && h.r < r1) {
+			this.raiser?.(a, h);
+			yield;
+		}
+		const m = props.build(this.look.rim, .12);
+		m.castShadow = m.receiveShadow = true;
+		group.add(m);
+		s.group = group;
+		s.half = null;
+		this.group.add(group);
+	}
+	unmake(s) {
+		for (const g of [s.group, s.half]) if (g) scrap(g);
+		s.group = s.half = s.job = null;
+		s.tall = [];
+	}
+	/** Adds something tall. It is drawn from its own foot, so it can duck. */
+	raise(b, x, y, z, w, h, d, kids = []) {
+		const m = b.build(this.look.rim, .14);
+		m.castShadow = m.receiveShadow = true;
+		m.position.set(x, y, z);
+		if (kids.length) m.add(...kids);
+		this.group.add(m);
+		this.into?.tall.push({
+			m,
+			lo: [
+				x - w / 2,
+				y,
+				z - d / 2
+			],
+			hi: [
+				x + w / 2,
+				y + h,
+				z + d / 2
+			],
+			k: 1
+		});
+	}
+	/** Tall things between the camera and any of these points duck, and come back up when you have passed. */
+	duck(eye, to, dt) {
+		for (const s of this.sections) for (const t of s.tall) {
+			const want = to.some((p) => crosses(t, [
+				eye.x,
+				eye.y,
+				eye.z
+			], p)) ? 0 : 1;
+			if (t.k === want) continue;
+			t.k += Math.sign(want - t.k) * Math.min(Math.abs(want - t.k), dt * 5);
+			t.m.scale.y = Math.max(.01, t.k * t.k * (3 - 2 * t.k));
+			t.m.visible = t.k > .02;
+		}
 	}
 	/** How high the wall or the big prop on a tile stands, for the camera. */
 	top(c, r) {
 		const g = this.grid;
 		const k = g.kind(c, r);
 		const flat = (a, d) => ["wall", "void"].includes(g.kind(a, d));
-		if (k === "wall") return this.outdoors ? .7 : !flat(c, r - 1) || !flat(c - 1, r - 1) || !flat(c + 1, r - 1) ? .55 : this.look.high;
+		if (k === "wall") return this.theme === "town" ? this.def.rows[r][c] === "%" ? 1 : 1.1 : this.outdoors ? .7 : !flat(c, r - 1) || !flat(c - 1, r - 1) || !flat(c + 1, r - 1) ? .55 : this.look.high;
 		if (k === "void") return 0;
 		const b = g.blockAt(c, r);
 		if (b) return b.raft ? .2 : 1.7;
-		return this.tall[this.def.solid?.includes(this.def.rows[r][c]) ? this.def.rows[r][c] : ""] ?? 0;
+		return this.tall[this.def.solid?.includes(this.def.rows[r][c]) && !g.empty.has(this.def.rows[r][c]) ? this.def.rows[r][c] : ""] ?? 0;
 	}
-	shell() {
+	/** What a tile of a town is paved with. Under a tree or a bench it is what lies next to it. */
+	pave(c, r) {
+		for (const [a, d] of [
+			[0, 0],
+			[1, 0],
+			[-1, 0],
+			[0, 1],
+			[0, -1],
+			[2, 0],
+			[-2, 0],
+			[0, 2],
+			[0, -2]
+		]) {
+			const k = this.def.rows[r + d]?.[c + a];
+			if (k && PAVE[k]) return k;
+		}
+		return ",";
+	}
+	shell(c0 = 0, r0 = 0, c1 = this.grid.w, r1 = this.grid.h) {
 		const g = this.grid;
 		const b = this.props;
 		const { floor: tone, wall, lamp, pipe } = this.look;
@@ -5746,11 +6938,57 @@ var Area = class {
 			0,
 			1
 		] : CONCRETE;
-		for (let r = 0; r < g.h; r++) for (let c = 0; c < g.w; c++) {
+		for (let r = r0; r < r1; r++) for (let c = c0; c < c1; c++) {
 			const k = g.kind(c, r);
 			const x = c * 2;
 			const z = r * 2;
 			if (k === "void") continue;
+			if (this.theme === "town" && k !== "deep") {
+				if (this.def.rows[r][c] === "%") continue;
+				if (k === "wall") {
+					b.add(rbox$2(2.06, 1.25, 1.5, .3), (c + r) % 2 ? "#5f7f46" : "#587842", [
+						.95,
+						0,
+						0,
+						.6
+					], {
+						x,
+						y: .55,
+						z
+					});
+					continue;
+				}
+				const p = this.pave(c, r);
+				b.add(new PlaneGeometry(2, 2), p === "," ? PAVE[p][0] : PAVE[p][(c * 7 + r * 13) % 3], [
+					.85,
+					0,
+					0,
+					p === "," ? .3 : .7
+				], {
+					x,
+					y: 0,
+					z,
+					rx: -Math.PI / 2
+				});
+				if (p === ":") {
+					for (const [a, d] of [
+						[0, 1],
+						[0, -1],
+						[1, 0],
+						[-1, 0]
+					]) if (this.def.rows[r + d]?.[c + a] && this.pave(c + a, r + d) !== ":") b.add(rbox$2(a ? .18 : 2, .14, d ? .18 : 2, .03), "#e2dacc", [
+						.8,
+						0,
+						0,
+						.6
+					], {
+						x: x + a,
+						y: 0,
+						z: z + d
+					});
+				}
+				continue;
+			}
 			if (k === "wall") {
 				if (![
 					[0, 1],
@@ -5764,12 +7002,12 @@ var Area = class {
 				].some(([a, d]) => !["wall", "void"].includes(g.kind(c + a, r + d)))) continue;
 				const h = this.top(c, r);
 				const open = h < 1;
-				b.add(rbox$1(2, h + 2, 2, .07), wall, WALL, {
+				b.add(rbox$2(2, h + 2, 2, .07), wall, WALL, {
 					x,
 					y: h / 2 - 1,
 					z
 				});
-				if (!this.outdoors && !pipe && !open && !["wall", "void"].includes(g.kind(c, r + 1)) && c % 3 === 0) b.add(rbox$1(1.1, .07, .08, .03), lamp, glow(this.theme === "hall" ? 3 : 4), {
+				if (!this.outdoors && !pipe && !open && !["wall", "void"].includes(g.kind(c, r + 1)) && c % 3 === 0) b.add(rbox$2(1.1, .07, .08, .03), lamp, glow(this.theme === "hall" ? 3 : 4), {
 					x,
 					y: Math.min(2.75, h - .3),
 					z: z + 1.06
@@ -5785,12 +7023,12 @@ var Area = class {
 						y: 2.05,
 						z: z + 1.1,
 						rz: Math.PI / 2
-					}).add(rbox$1(2, .22, .12, .04), "#6a665e", CONCRETE, {
+					}).add(rbox$2(2, .22, .12, .04), "#6a665e", CONCRETE, {
 						x,
 						y: .12,
 						z: z + 1.03
 					});
-					if (c % 3 === 0) b.add(rbox$1(.42, .16, .14, .04), lamp, glow(5), {
+					if (c % 3 === 0) b.add(rbox$2(.42, .16, .14, .04), lamp, glow(5), {
 						x,
 						y: 2.75,
 						z: z + 1.08
@@ -5813,7 +7051,7 @@ var Area = class {
 				continue;
 			}
 			if (k === "ramp") {
-				b.add(rbox$1(2, .3, Math.hypot(2, g.deep), .03), "#5a564f", CONCRETE, {
+				b.add(rbox$2(2, .3, Math.hypot(2, g.deep), .03), "#5a564f", CONCRETE, {
 					x,
 					y: -g.deep / 2 - .15,
 					z,
@@ -5822,7 +7060,7 @@ var Area = class {
 				continue;
 			}
 			const y = k === "deep" ? -g.deep : 0;
-			b.add(rbox$1(2, .4, 2, .025), tone[(c * 7 + r * 13) % 3], (c * 5 + r * 3) % 4 === 0 || k === "deep" ? this.theme === "hall" ? FLOOR : WET : FLOOR, {
+			b.add(rbox$2(2, .4, 2, .025), tone[(c * 7 + r * 13) % 3], (c * 5 + r * 3) % 4 === 0 || k === "deep" ? this.theme === "hall" ? FLOOR : WET : FLOOR, {
 				x,
 				y: y - .2,
 				z
@@ -5834,12 +7072,17 @@ var Area = class {
 					[1, 0],
 					[-1, 0]
 				]) if (g.kind(c + a, r + d) === "floor") {
-					b.add(rbox$1(a ? .14 : 2, g.deep, d ? .14 : 2, .02), "#46433e", CONCRETE, {
+					b.add(rbox$2(a ? .14 : 2, g.deep, d ? .14 : 2, .02), "#46433e", CONCRETE, {
 						x: x + a * 1.02,
 						y: -g.deep / 2 - .02,
 						z: z + d * 1.02
 					});
-					b.add(rbox$1(a ? .16 : 2, .03, d ? .16 : 2, .01), "#c79a1c", PAINT, {
+					if (this.theme === "town") b.add(rbox$2(a ? .45 : 2, .2, d ? .45 : 2, .07), "#b8ab9b", CONCRETE, {
+						x: x + a * 1.2,
+						y: .04,
+						z: z + d * 1.2
+					});
+					else b.add(rbox$2(a ? .16 : 2, .03, d ? .16 : 2, .01), "#c79a1c", PAINT, {
 						x: x + a * 1.1,
 						y: .012,
 						z: z + d * 1.1
@@ -5850,7 +7093,7 @@ var Area = class {
 	}
 	/** A small painted sign on something. */
 	label(text, x, y, z, color = "#ffc75a", w = 1.5) {
-		this.group.add(sign({
+		this.group.add(sign$1({
 			text,
 			color,
 			w,
@@ -5861,8 +7104,8 @@ var Area = class {
 	addBlock(id, raft) {
 		const b = new PropBuilder();
 		if (raft) {
-			b.add(rbox$1(1.86, .5, 1.86, .08), "#8a6a3c", PAINT, { y: .25 });
-			for (let i = 0; i < 5; i++) b.add(rbox$1(1.9, .1, .32, .03), "#a27f4a", PAINT, {
+			b.add(rbox$2(1.86, .5, 1.86, .08), "#8a6a3c", PAINT, { y: .25 });
+			for (let i = 0; i < 5; i++) b.add(rbox$2(1.9, .1, .32, .03), "#a27f4a", PAINT, {
 				y: .55,
 				z: -.74 + i * .37
 			});
@@ -5872,13 +7115,13 @@ var Area = class {
 				rx: Math.PI / 2
 			});
 		} else {
-			b.add(rbox$1(1.72, 1.2, 1.72, .1), "#b5521f", PAINT, { y: .62 }).add(rbox$1(1.78, .16, 1.78, .05), "#2a2d33", STEEL, { y: .12 }).add(rbox$1(1.78, .16, 1.78, .05), "#2a2d33", STEEL, { y: 1.12 });
+			b.add(rbox$2(1.72, 1.2, 1.72, .1), "#b5521f", PAINT, { y: .62 }).add(rbox$2(1.78, .16, 1.78, .05), "#2a2d33", STEEL, { y: .12 }).add(rbox$2(1.78, .16, 1.78, .05), "#2a2d33", STEEL, { y: 1.12 });
 			for (const [x, z] of [
 				[0, .87],
 				[0, -.87],
 				[.87, 0],
 				[-.87, 0]
-			]) b.add(rbox$1(x ? .06 : .7, .12, z ? .06 : .7, .03), "#ffc75a", glow(.8), {
+			]) b.add(rbox$2(x ? .06 : .7, .12, z ? .06 : .7, .03), "#ffc75a", glow(.8), {
 				x,
 				y: .72,
 				z
@@ -5900,7 +7143,7 @@ var Area = class {
 			.35,
 			1.2,
 			2.1
-		]) b.add(rbox$1(1.9, .14, .18, .04), "#c79a1c", PAINT, { y });
+		]) b.add(rbox$2(1.9, .14, .18, .04), "#c79a1c", PAINT, { y });
 		const m = b.build("#ffb06a", .3);
 		m.position.set(p.x, 0, p.z);
 		m.castShadow = true;
@@ -5909,18 +7152,19 @@ var Area = class {
 	}
 	addPlate(id) {
 		const p = this.grid.at(id);
-		this.props.add(rbox$1(1.8, .05, 1.8, .02), "#23262c", STEEL, {
+		this.props.add(rbox$2(1.8, .05, 1.8, .02), "#23262c", STEEL, {
 			x: p.x,
 			y: .015,
 			z: p.z
 		});
-		const m = new PropBuilder().add(rbox$1(1.5, .14, 1.5, .05), "#ff8a2b", glow(.9)).build("#ff8a2b", .2);
+		const m = new PropBuilder().add(rbox$2(1.5, .14, 1.5, .05), "#ff8a2b", glow(.9)).build("#ff8a2b", .2);
 		m.position.set(p.x, .07, p.z);
 		m.receiveShadow = true;
 		this.group.add(m);
 		this.plates.set(id, m);
 	}
 	finish() {
+		if (this.def.sections) this.props.add(rbox$2(.1, .1, .1, .01), "#000000", PAINT, { y: -5 });
 		const m = this.props.build(this.look.rim, this.outdoors ? .16 : .1);
 		m.castShadow = m.receiveShadow = true;
 		this.group.add(m);
@@ -5981,14 +7225,40 @@ var Area = class {
 		for (const [id, m] of this.gates) m.position.y = this.grid.opened.has(id) ? -2.05 : 0;
 	}
 	dispose() {
-		this.group.traverse((o) => {
-			if (!(o instanceof Mesh)) return;
-			o.geometry.dispose();
-			for (const m of [o.material].flat()) m.dispose();
-		});
-		this.group.removeFromParent();
+		for (const s of this.sections) this.unmake(s);
+		scrap(this.group);
 	}
 };
+/** Takes something away and gives its memory back, with the pictures that were made for its signs. */
+function scrap(g) {
+	g.traverse((o) => {
+		if (!(o instanceof Mesh)) return;
+		o.geometry.dispose();
+		for (const m of [o.material].flat()) {
+			if (o.userData.own) m.map?.dispose();
+			m.dispose();
+		}
+	});
+	g.removeFromParent();
+}
+/** Does the line between two points go through the box around something tall? */
+function crosses(t, a, b) {
+	let lo = 0;
+	let hi = 1;
+	for (let i = 0; i < 3; i++) {
+		const d = b[i] - a[i];
+		const pad = i === 1 ? .2 : .35;
+		if (Math.abs(d) < 1e-6) {
+			if (a[i] < t.lo[i] - pad || a[i] > t.hi[i] + pad) return false;
+			continue;
+		}
+		const p = (t.lo[i] - pad - a[i]) / d;
+		const q = (t.hi[i] + pad - a[i]) / d;
+		lo = Math.max(lo, Math.min(p, q));
+		hi = Math.min(hi, Math.max(p, q));
+	}
+	return lo < hi;
+}
 // src/lines.ts
 var L = {
 	open: [
@@ -6454,7 +7724,7 @@ var ring = (r, t, seg = 22, arc) => {
 var cable = (p, r = .025) => fine ? cable$1(p, r) : strap(p, r, r, max$1(3, Math.round(p.length * 1.1)));
 /** A plain box is enough from across the street. */
 var rbox = (w, h, d, r = .05) => {
-	if (fine) return rbox$1(w, h, d, r);
+	if (fine) return rbox$2(w, h, d, r);
 	const [x, y, z] = [
 		w / 2,
 		h / 2,
@@ -13673,7 +14943,7 @@ var folk = {
 	u: ["TOWN4", { face: 2.6 }]
 };
 /** People and errands that are there both times you are in the market. */
-function town(t) {
+function town$1(t) {
 	t.look("g", "Talk", L1.sock);
 	t.look("f", "Talk", () => t.has("soup") && !t.has("memfish") ? L1.memFish : L1.fish, { then: () => {
 		if (t.has("soup")) t.set("memfish");
@@ -13762,7 +15032,7 @@ var CH1 = [
 		rain: true,
 		map: {
 			rows: MARKET,
-			solid: SOLID
+			solid: SOLID.replace("t", "")
 		},
 		props: marketProps,
 		people: folk,
@@ -13776,7 +15046,7 @@ var CH1 = [
 		async play(t) {
 			await t.open();
 			await t.first(L1.arrive);
-			town(t);
+			town$1(t);
 			t.look("N", "Talk", L1.nadia1);
 			t.look("e", "Talk", L1.pete0);
 			t.spot("A", "Talk", async () => {
@@ -13951,7 +15221,7 @@ var CH1 = [
 		help: (t) => !t.has("planned") ? "Everybody is at Linh's cart." : !t.has("seal") ? "Pete is in the back room, top right. His lamp doesn't work." : "The service road is at the bottom, next to the van.",
 		async play(t) {
 			await t.open();
-			town(t);
+			town$1(t);
 			t.dog("t", .5);
 			t.look("N", "Talk", [
 				["NADIA", "You found him! He's got one white foot! Does he do tricks?"],
@@ -16512,10 +17782,401 @@ var CH2 = [
 		}
 	}
 ];
+// src/chapters/ch3.ts
+var W = 64;
+var H = 44;
+var HOUSES = [
+	{
+		c: 3,
+		r: 3,
+		w: 4,
+		h: 4,
+		wall: "#f0d9b8",
+		roof: "#8a5a4a"
+	},
+	{
+		c: 13,
+		r: 3,
+		w: 4,
+		h: 4,
+		wall: "#cfe0dc",
+		roof: "#5f6f78"
+	},
+	{
+		c: 19,
+		r: 3,
+		w: 5,
+		h: 4,
+		wall: "#f3e6cf",
+		roof: "#7d5a4c"
+	},
+	{
+		c: 27,
+		r: 3,
+		w: 10,
+		h: 4,
+		kind: "hall",
+		wall: "#efe4d2",
+		roof: "#6f8f8a",
+		text: "COMMONS HALL"
+	},
+	{
+		c: 40,
+		r: 3,
+		w: 5,
+		h: 4,
+		wall: "#e8c9b8",
+		roof: "#6a5a68"
+	},
+	{
+		c: 47,
+		r: 3,
+		w: 4,
+		h: 4,
+		wall: "#dfe6c8",
+		roof: "#7d5a4c"
+	},
+	{
+		c: 56,
+		r: 3,
+		w: 4,
+		h: 4,
+		wall: "#f0d9b8",
+		roof: "#5f6f78",
+		floors: 1
+	},
+	{
+		c: 2,
+		r: 12,
+		w: 6,
+		h: 4,
+		kind: "shop",
+		wall: "#dfe9ea",
+		text: "CLINIC"
+	},
+	{
+		c: 13,
+		r: 12,
+		w: 5,
+		h: 4,
+		kind: "shop",
+		wall: "#f0d0b0",
+		text: "BREAD"
+	},
+	{
+		c: 19,
+		r: 12,
+		w: 5,
+		h: 4,
+		kind: "shop",
+		wall: "#d8dcc0",
+		text: "SHOES",
+		floors: 2
+	},
+	{
+		c: 40,
+		r: 12,
+		w: 6,
+		h: 4,
+		kind: "shop",
+		wall: "#d0dfe8",
+		text: "FRIENDS",
+		floors: 2
+	},
+	{
+		c: 47,
+		r: 12,
+		w: 4,
+		h: 4,
+		kind: "shop",
+		wall: "#ecc8c0",
+		text: "FLOWERS"
+	},
+	{
+		c: 55,
+		r: 11,
+		w: 7,
+		h: 13,
+		kind: "works",
+		wall: "#f1f4f5",
+		text: "THE FRIEND WORKS"
+	},
+	{
+		c: 13,
+		r: 25,
+		w: 4,
+		h: 4,
+		front: "N",
+		wall: "#e0d0e4",
+		roof: "#5f6f78"
+	},
+	{
+		c: 19,
+		r: 25,
+		w: 5,
+		h: 4,
+		front: "N",
+		wall: "#f3e6cf",
+		roof: "#8a5a4a"
+	},
+	{
+		c: 39,
+		r: 25,
+		w: 5,
+		h: 4,
+		front: "N",
+		wall: "#cfe0dc",
+		roof: "#7d5a4c"
+	},
+	{
+		c: 46,
+		r: 25,
+		w: 4,
+		h: 4,
+		front: "N",
+		wall: "#f0d9b8",
+		roof: "#6a5a68"
+	},
+	{
+		c: 36,
+		r: 34,
+		w: 4,
+		h: 4,
+		wall: "#dfe6c8",
+		roof: "#8a5a4a"
+	},
+	{
+		c: 43,
+		r: 34,
+		w: 4,
+		h: 4,
+		wall: "#f6efdf",
+		roof: "#5f6f78",
+		text: "43"
+	},
+	{
+		c: 55,
+		r: 34,
+		w: 5,
+		h: 4,
+		wall: "#e8c9b8",
+		roof: "#7d5a4c"
+	},
+	{
+		c: 55,
+		r: 27,
+		w: 5,
+		h: 3,
+		front: "N",
+		wall: "#cfe0dc",
+		roof: "#8a5a4a",
+		floors: 1
+	}
+];
+function town() {
+	const g = Array.from({ length: H }, () => Array(W).fill(","));
+	const fill = (c, r, w, h, ch) => {
+		for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) if (g[y]?.[x] !== void 0) g[y][x] = ch;
+	};
+	const put = (ch, ...at) => {
+		for (const [c, r] of at) {
+			if (!g[r]?.[c] || g[r][c] === "%") throw new Error(`town: ${ch} at ${c},${r}`);
+			g[r][c] = ch;
+		}
+	};
+	fill(1, 16, 54, 7, ".");
+	fill(1, 18, 54, 3, ":");
+	fill(1, 8, 61, 2, "-");
+	fill(1, 31, 61, 2, "-");
+	fill(9, 8, 3, 34, ".");
+	fill(10, 8, 1, 34, ":");
+	fill(52, 8, 2, 34, ".");
+	fill(30, 23, 4, 20, ".");
+	fill(31, 23, 2, 20, ":");
+	fill(25, 7, 14, 9, "_");
+	fill(25, 10, 14, 6, "_");
+	fill(0, 0, W, 1, "#");
+	fill(0, 43, W, 1, "#");
+	fill(0, 0, 1, H, "#");
+	fill(63, 0, 1, H, "#");
+	fill(1, 34, 8, 8, "-");
+	fill(3, 35, 4, 5, "~");
+	for (const h of HOUSES) fill(h.c, h.r, h.w, h.h, "%");
+	for (const h of HOUSES) if (!h.kind || h.kind === "home") {
+		const y = h.front === "N" ? h.r - 1 : h.r + h.h;
+		for (let x = h.c; x < h.c + h.w; x++) if (g[y][x] === ",") g[y][x] = "-";
+	}
+	for (const c of [
+		3,
+		7,
+		14,
+		20,
+		27,
+		36,
+		41,
+		47
+	]) put("P", [c, 17]);
+	for (const c of [
+		5,
+		12,
+		17,
+		23,
+		40,
+		44,
+		50
+	]) put("t", [c, 21]);
+	for (const c of [
+		15,
+		21,
+		42,
+		48
+	]) put("s", [c, 21]);
+	for (const c of [
+		16,
+		22,
+		43,
+		49
+	]) put("u", [c, 17]);
+	put("T", [27, 10], [36, 10], [27, 14], [36, 14]);
+	put("P", [29, 11], [34, 11]);
+	put("s", [28, 12], [35, 12]);
+	fill(31, 12, 3, 3, "F");
+	put("P", [9, 13], [9, 24], [9, 36], [52, 13], [52, 26], [52, 36], [30, 27], [33, 34], [30, 39], [18, 30], [42, 30], [16, 10], [44, 10], [22, 10]);
+	for (const c of [
+		2,
+		5,
+		14,
+		20,
+		23,
+		41,
+		46,
+		50,
+		58
+	]) put("t", [c, 10]);
+	for (const c of [18, 46]) for (const r of [
+		12,
+		13,
+		14,
+		15
+	]) if (g[r][c] === ",") put("h", [c, r]);
+	for (const [a, b] of [[12, 25], [38, 51]]) for (let c = a; c <= b; c++) if (c % 7 !== 1) put("f", [c, 30]);
+	for (const c of [
+		12,
+		18,
+		25,
+		38,
+		45,
+		51
+	]) for (const r of [
+		25,
+		26,
+		27,
+		28,
+		29
+	]) if (g[r][c] === ",") put("f", [c, r]);
+	put("t", [14, 29], [23, 29], [40, 29], [49, 29], [27, 25], [28, 29], [36, 26], [35, 29]);
+	put("l", [15, 23], [21, 23], [41, 23], [48, 23], [38, 39], [45, 39], [57, 39]);
+	for (let r = 34; r <= 41; r += 2) for (let c = 13; c <= 27; c += 2) put("o", [c, r]);
+	put("s", [28, 35], [28, 39]);
+	for (const c of [
+		35,
+		41,
+		48,
+		51
+	]) for (const r of [
+		34,
+		35,
+		36,
+		37
+	]) if (g[r][c] === ",") put("h", [c, r]);
+	put("t", [37, 41], [42, 41], [47, 41], [50, 40], [56, 41], [60, 40], [61, 33], [61, 28]);
+	put("G", [3, 27], [4, 27], [5, 27]);
+	put("s", [2, 29], [6, 29], [2, 41], [7, 41]);
+	put("t", [1, 25], [7, 25], [1, 30], [8, 30], [1, 33], [8, 33], [8, 38], [2, 24]);
+	put("u", [4, 24], [6, 24]);
+	put("C", [12, 19], [13, 19]);
+	put("A", [30, 41], [31, 41], [32, 41], [33, 41]);
+	g[43][31] = g[43][32] = "D";
+	g[0][60] = "D";
+	put("w", [29, 24], [8, 23], [51, 23]);
+	return g.map((r) => r.join(""));
+}
+var TOWN3 = {
+	id: "c3town",
+	end: "home",
+	chapter: 3,
+	where: "Main Street (empty)",
+	theme: "town",
+	music: "market",
+	lively: 0,
+	map: {
+		rows: town(),
+		solid: "PtTsuhflFGCDwo",
+		sections: true,
+		houses: HOUSES,
+		marks: {
+			S: [31, 39],
+			home: [45, 38],
+			works: [54, 19],
+			seam: [60, 1]
+		}
+	},
+	props: {
+		P: "post",
+		t: "tree",
+		T: ["tree", {}],
+		o: "fruit",
+		s: "seat",
+		u: "tub",
+		h: "hedge",
+		f: "picket",
+		l: "letterbox",
+		F: "fountain",
+		G: "swings",
+		C: "car",
+		D: "shut",
+		w: ["way", { text: "MAIN ST" }],
+		A: ["arch", { text: "COMMONS" }]
+	},
+	try: {
+		lvl: 9,
+		xp: 0,
+		kits: 3,
+		text: "The empty town, to try the size and speed. No people or story yet"
+	},
+	help: () => "Try the square, the orchard, the pond and the lane behind the shops.",
+	async play(t) {
+		await t.open("S", Math.PI);
+		let n = 0;
+		let from = performance.now();
+		let on = true;
+		const tick = () => {
+			if (!on || !t.s.on) return;
+			n++;
+			const s = (performance.now() - from) / 1e3;
+			if (s >= 1) {
+				t.goal(`Empty town: walk around. Smoothness ${Math.round(n / s)} (60 is great, under 30 is choppy)`);
+				n = 0;
+				from = performance.now();
+			}
+			requestAnimationFrame(tick);
+		};
+		tick();
+		t.goal("Empty town: walk around");
+		const leave = async () => {
+			t.set("left");
+		};
+		t.spot("home", "Back to the menu", leave, { reach: 2.2 });
+		await t.until(() => t.has("left"));
+		on = false;
+	}
+};
 // src/chapters/index.ts
 /** Every part of every chapter, in order. */
 var PARTS = [...CH1, ...CH2];
-var partOf = (id) => PARTS.find((p) => p.id === id);
+/** Pieces that can be tried from level select but are not in the story yet, and can't be saved in. */
+var DRAFTS = [TOWN3];
+var partOf = (id) => [...PARTS, ...DRAFTS].find((p) => p.id === id);
 // src/Walker.ts
 var { sin, max, min, PI } = Math;
 /** A person in the world. Give it a position; it works out how to walk there convincingly. */
@@ -16670,6 +18331,7 @@ var Tale = class {
 		})).find((p) => this.grid.step(c, p)) ?? c;
 		s.put(two, by.c, by.r, face);
 		s.area.settle();
+		s.area.near(s.me.pos.x, s.me.pos.z, true);
 		E.app.snd.play(def.music);
 		E.app.snd.intensity = def.lively ?? 0;
 		s.weather(def.rain ? .05 : .008);
@@ -16681,7 +18343,9 @@ var Tale = class {
 	dress() {
 		const { s, def } = this;
 		const a = s.area;
-		def.map.rows.forEach((row, r) => [...row].forEach((ch, c) => {
+		const rows = def.map.rows;
+		const put = (a, c, r) => {
+			const ch = rows[r][c];
 			const p = def.props?.[ch];
 			if (!p) return;
 			const [name, o] = typeof p === "string" ? [p, {}] : p;
@@ -16693,8 +18357,39 @@ var Tale = class {
 				r,
 				first: this.grid.cell(ch).c === c && this.grid.cell(ch).r === r
 			});
-		}));
+		};
+		if (def.map.sections) {
+			a.dresser = put;
+			a.raiser = house;
+		} else rows.forEach((row, r) => [...row].forEach((_, c) => put(a, c, r)));
+		for (const ch of def.map.solid ?? "") if (!def.props?.[ch] && !def.people?.[ch] && !def.map.blocks?.some((b) => b.id === ch) && !(ch === "v" && def.props?.V)) this.grid.empty.add(ch);
 		for (const [ch, [who, o]] of Object.entries(def.people ?? {})) this.person(ch, who, o);
+	}
+	spots = /* @__PURE__ */ new Map();
+	/** Somebody or something is on this letter from now on. Whoever stood there takes a step aside. */
+	taken(at) {
+		if (!this.grid.empty.delete(at)) return;
+		for (const w of [this.s.me, this.s.pal]) this.aside(w);
+	}
+	aside(w) {
+		const g = this.grid;
+		if (g.fits(w.pos.x, w.pos.z, w.pos.y)) return;
+		const c = this.s.cell(w);
+		const out = [
+			[0, 0],
+			[0, 1],
+			[1, 0],
+			[-1, 0],
+			[0, -1],
+			[1, 1],
+			[-1, 1],
+			[1, -1],
+			[-1, -1]
+		].map(([a, d]) => ({
+			c: c.c + a,
+			r: c.r + d
+		})).find((p) => g.passable(p.c, p.r));
+		if (out) this.s.put(w, out.c, out.r, w.heading);
 	}
 	person(at, who, o = {}) {
 		const p = this.grid.at(at);
@@ -16702,12 +18397,14 @@ var Tale = class {
 		if (o.sit !== void 0) w.sit = true;
 		w.place(p.x, o.y ?? o.sit ?? 0, p.z, o.face ?? 0);
 		this.people.set(who, w);
+		this.stand(who, at);
 		this.s.extras.push(w);
 		E.app.stage.scene.add(w.rig.root);
 		return w;
 	}
 	/** Biscuit, sitting. */
 	dog(at, face = 0) {
+		this.stand(`dog ${at}`, at);
 		const r = E.tables.robots.hound();
 		const p = this.grid.at(at);
 		r.root.scale.setScalar(.62);
@@ -16719,6 +18416,7 @@ var Tale = class {
 	pets = [];
 	/** What is left of TALLYMAN. */
 	wreck(at) {
+		this.taken(at);
 		const r = E.tables.robots.tallyman();
 		const p = this.grid.at(at);
 		r.root.scale.setScalar(.62);
@@ -16727,10 +18425,26 @@ var Tale = class {
 		this.s.area.group.add(r.root);
 		this.pets.push(r);
 	}
+	stand(who, at) {
+		this.spots.set(who, at);
+		if (this.def.map.solid?.includes(at) && !this.def.props?.[at]) this.grid.folk.set(at, {
+			...this.grid.at(at),
+			r: .36
+		});
+		this.taken(at);
+	}
+	/** The place somebody stood is free again, unless something is built on it. */
+	leave(who) {
+		const at = this.spots.get(who);
+		if (at) this.grid.folk.delete(at);
+		if (at && !this.def.props?.[at] && this.def.map.solid?.includes(at)) this.grid.empty.add(at);
+		this.spots.delete(who);
+	}
 	gone(who) {
 		const w = this.people.get(who);
 		if (!w) return;
 		this.people.delete(who);
+		this.leave(who);
 		this.s.extras = this.s.extras.filter((e) => e !== w);
 		w.rig.dispose();
 	}
@@ -16867,7 +18581,10 @@ var Tale = class {
 	move(who, at, face = 0) {
 		const w = this.people.get(who);
 		const p = this.grid.at(at);
-		w?.place(p.x, 0, p.z, face);
+		if (!w) return;
+		this.leave(who);
+		w.place(p.x, 0, p.z, face);
+		this.stand(who, at);
 	}
 	/** A choice. With a friend you both pick, and it counts when you agree. */
 	async choose(id, ask, options) {
@@ -16993,12 +18710,12 @@ var Tale = class {
 					l.push(m);
 				};
 				if (water.includes(ch)) {
-					put(new PropBuilder().add(rbox$1(1.98, .05, 1.98, .02), "#0b3f58", [
+					put(new PropBuilder().add(rbox$2(1.98, .05, 1.98, .02), "#0b3f58", [
 						.05,
 						.35,
 						.6,
 						0
-					], { y: .02 }).add(rbox$1(1.5, .02, .05, .01), "#3f93b8", [
+					], { y: .02 }).add(rbox$2(1.5, .02, .05, .01), "#3f93b8", [
 						.1,
 						.2,
 						.5,
@@ -17007,7 +18724,7 @@ var Tale = class {
 						x: .1,
 						y: .05,
 						z: (c + r) % 3 * .4 - .4
-					}).add(rbox$1(.9, .02, .04, .01), "#3f93b8", [
+					}).add(rbox$2(.9, .02, .04, .01), "#3f93b8", [
 						.1,
 						.2,
 						.5,
@@ -17017,22 +18734,22 @@ var Tale = class {
 						y: .05,
 						z: .6
 					}), "#5ab8e0", shut);
-					put(new PropBuilder().add(rbox$1(1.96, .1, 1.96, .03), "#cfe9f5", [
+					put(new PropBuilder().add(rbox$2(1.96, .1, 1.96, .03), "#cfe9f5", [
 						.18,
 						.05,
 						.4,
 						.1
-					], { y: .03 }).add(rbox$1(1.1, .012, .03, .004), "#8fc4dc", PAINT, {
+					], { y: .03 }).add(rbox$2(1.1, .012, .03, .004), "#8fc4dc", PAINT, {
 						y: .085,
 						ry: .7 + c
-					}).add(rbox$1(.7, .012, .03, .004), "#8fc4dc", PAINT, {
+					}).add(rbox$2(.7, .012, .03, .004), "#8fc4dc", PAINT, {
 						x: .3,
 						y: .085,
 						z: -.4,
 						ry: 2.2 + r
 					}), "#ffffff", open);
 				} else {
-					const b = new PropBuilder().add(rbox$1(1.96, 2, 1.4, .24), "#a9d8ec", [
+					const b = new PropBuilder().add(rbox$2(1.96, 2, 1.4, .24), "#a9d8ec", [
 						.16,
 						.05,
 						.5,
@@ -17065,7 +18782,7 @@ var Tale = class {
 						z
 					});
 					put(b, "#dff6ff", shut);
-					put(new PropBuilder().add(rbox$1(1.5, .02, 1, .01), "#1f4a5c", [
+					put(new PropBuilder().add(rbox$2(1.5, .02, 1, .01), "#1f4a5c", [
 						.05,
 						.3,
 						.5,
@@ -17127,7 +18844,7 @@ var Tale = class {
 		for (const ch of letters) g.opened.has(ch) ? g.opened.delete(ch) : g.opened.add(ch);
 		for (const w of [this.s.me, this.s.pal]) {
 			const c = this.s.cell(w);
-			if (g.passable(c.c, c.r)) continue;
+			if (g.roomy(c.c, c.r)) continue;
 			const out = [
 				[0, 1],
 				[0, -1],
@@ -17149,13 +18866,14 @@ var Tale = class {
 	/** A breaker box: a lever that flips fences. */
 	breaker(at, flips, o = {}) {
 		this.wiring.set(at, flips);
+		this.taken(at);
 		const p = this.grid.at(at);
 		const b = new PropBuilder();
-		b.add(rbox$1(.9, 1.5, .5, .06), "#5b6a5e", PAINT, {
+		b.add(rbox$2(.9, 1.5, .5, .06), "#5b6a5e", PAINT, {
 			x: p.x,
 			y: .75,
 			z: p.z
-		}).add(rbox$1(.6, .7, .06, .03), "#1b2026", STEEL, {
+		}).add(rbox$2(.6, .7, .06, .03), "#1b2026", STEEL, {
 			x: p.x,
 			y: .95,
 			z: p.z + .26
@@ -17169,7 +18887,7 @@ var Tale = class {
 			q.position.set(p.x, 0, p.z);
 			this.s.area.group.add(q);
 		}
-		const m = this.under.size ? new PropBuilder().add(ring$1(.38, .05, 24), "#3f8fd0", PAINT).add(rbox$1(.7, .06, .05, .02), "#3f8fd0", PAINT).add(rbox$1(.06, .7, .05, .02), "#3f8fd0", PAINT).build("#8fd0ff", .4) : new PropBuilder().add(rbox$1(.09, .55, .09, .03), o.color ?? "#d6452e", PAINT, { y: .24 }).add(cyl$1(.07, .07, .3, 10), o.color ?? "#d6452e", PAINT, {
+		const m = this.under.size ? new PropBuilder().add(ring$1(.38, .05, 24), "#3f8fd0", PAINT).add(rbox$2(.7, .06, .05, .02), "#3f8fd0", PAINT).add(rbox$2(.06, .7, .05, .02), "#3f8fd0", PAINT).build("#8fd0ff", .4) : new PropBuilder().add(rbox$2(.09, .55, .09, .03), o.color ?? "#d6452e", PAINT, { y: .24 }).add(cyl$1(.07, .07, .3, 10), o.color ?? "#d6452e", PAINT, {
 			y: .5,
 			rz: Math.PI / 2
 		}).build("#ffb06a", .4);
@@ -17793,17 +19511,17 @@ var Skyline = class {
 			q.position.set(px, h / 2 - 1, pz);
 			this.group.add(q);
 			this.lamp(id, m, 2.1, 1);
-			shell.add(rbox$1(w + .3, h + .4, 3, .05), "#0c1019", STEEL, {
+			shell.add(rbox$2(w + .3, h + .4, 3, .05), "#0c1019", STEEL, {
 				x: px,
 				y: h / 2 - .9,
 				z: pz - 1.7
 			});
 		});
-		shell.add(rbox$1(13, 9, 4, .1), "#39424f", PAINT, {
+		shell.add(rbox$2(13, 9, 4, .1), "#39424f", PAINT, {
 			x: -13,
 			y: 3.5,
 			z: -2.4
-		}).add(rbox$1(5, 13, 4, .1), "#434d5b", PAINT, {
+		}).add(rbox$2(5, 13, 4, .1), "#434d5b", PAINT, {
 			x: -13,
 			y: 5.5,
 			z: -2.2
@@ -17815,7 +19533,7 @@ var Skyline = class {
 		for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) this.window("hospital", "#ffe2ad", .9, .9, -14.3 + c * 1.3, 1.6 + r * 1.75, -.14);
 		this.window("hospital", "#ff3a3a", .8, 2.6, -13, 9.4, -.1);
 		this.window("hospital", "#ff3a3a", 2.6, .8, -13, 9.4, -.09);
-		const hs = sign({
+		const hs = sign$1({
 			text: "SABLE POINT GENERAL",
 			color: "#ff8f8f",
 			w: 7,
@@ -17824,7 +19542,7 @@ var Skyline = class {
 		this.group.add(hs);
 		this.lamp("hospital", hs.material, 1.5, 1);
 		this.glowing("hospital", "#7a4a28", 16, -13, 5, .3);
-		shell.add(rbox$1(17, 11, 5, .1), "#151a24", STEEL, {
+		shell.add(rbox$2(17, 11, 5, .1), "#151a24", STEEL, {
 			x: 12,
 			y: 4.5,
 			z: -3
@@ -17840,7 +19558,7 @@ var Skyline = class {
 			rx: Math.PI / 2
 		});
 		for (let r = 0; r < 11; r++) for (let c = 0; c < 4; c++) this.window("hall", r % 3 === 1 ? "#8ff0ff" : "#dff6ff", 3.7, .16, 5.7 + c * 4.2, .9 + r * .8, -.44, 0);
-		const es = sign({
+		const es = sign$1({
 			text: "ELEVEN",
 			color: "#49e2ff",
 			w: 6,
@@ -17849,7 +19567,7 @@ var Skyline = class {
 		this.group.add(es);
 		this.lamp("hall", es.material, 2, 0);
 		this.glowing("hall", "#1f6f86", 24, 12, 6, .3, 0);
-		shell.add(rbox$1(90, 3, 1, .05), "#0a0d14", PAINT, {
+		shell.add(rbox$2(90, 3, 1, .05), "#0a0d14", PAINT, {
 			y: -1.4,
 			z: .6
 		});
@@ -17857,12 +19575,12 @@ var Skyline = class {
 			x: -32 + i * 8,
 			y: 2.6,
 			z: 3
-		}).add(rbox$1(1.6, .1, .1, .02), "#1d232e", STEEL, {
+		}).add(rbox$2(1.6, .1, .1, .02), "#1d232e", STEEL, {
 			x: -32 + i * 8,
 			y: 5.2,
 			z: 3
 		});
-		shell.add(rbox$1(.05, .05, .05, .01), "#fff", glow(1), { y: -3 });
+		shell.add(rbox$2(.05, .05, .05, .01), "#fff", glow(1), { y: -3 });
 		const m = shell.build("#4a6fae", .35);
 		m.material.fog = false;
 		this.group.add(m);
@@ -17934,7 +19652,7 @@ var WHERE = {
 	gate: "The sluice room",
 	door: "The last door",
 	won: "The hand switch",
-	...Object.fromEntries(PARTS.map((p) => [p.id, p.where]))
+	...Object.fromEntries([...PARTS, ...DRAFTS].map((p) => [p.id, p.where]))
 };
 /** What a player has when they get to each part, for level select. */
 var TRY = {
@@ -17968,12 +19686,13 @@ var TRY = {
 		kits: 3,
 		text: "The hand switch and the ending"
 	},
-	...Object.fromEntries(PARTS.map((p) => [p.id, p.try]))
+	...Object.fromEntries([...PARTS, ...DRAFTS].map((p) => [p.id, p.try]))
 };
 var CHAPTERS = [
 	"Prologue: Lights Out",
 	"Chapter 1: Brownout",
-	"Chapter 2: Thaw"
+	"Chapter 2: Thaw",
+	"Chapter 3: Commons"
 ];
 /** How high props stand, so the camera only climbs over the ones that hide somebody. */
 var TOP = {
@@ -17999,6 +19718,19 @@ var TOP = {
 	wreck: 1,
 	container: 2.6,
 	van: 2.4,
+	tree: .9,
+	fruit: .9,
+	hedge: .9,
+	picket: .9,
+	post: .4,
+	seat: .7,
+	tub: .9,
+	letterbox: 1.1,
+	fountain: 1.9,
+	swings: .6,
+	way: .4,
+	car: 1.5,
+	shut: 2.6,
 	shelf: 2.2,
 	rack: 2.2,
 	transformer: 2.4,
@@ -18205,7 +19937,8 @@ var Story = class {
 	}
 	/** Level select: every part of the story that is built, with a borrowed squad. Nothing here touches the save. */
 	levels() {
-		return STAGES.flatMap((at, i) => [...i === 0 || chapterOf(STAGES[i - 1]) !== chapterOf(at) ? [$("h3", "chap", CHAPTERS[chapterOf(at)])] : [], btn("fight level", () => this.open("try", at), $("em", "", String(i + 1)), $("div", "", $("b", "", WHERE[at]), $("span", "", TRY[at].text)), $("small", "", `Squad level ${TRY[at].lvl}`))]);
+		const all = [...STAGES, ...DRAFTS.map((p) => p.id)];
+		return all.flatMap((at, i) => [...i === 0 || chapterOf(all[i - 1]) !== chapterOf(at) ? [$("h3", "chap", `${CHAPTERS[chapterOf(at)]}${STAGES.includes(at) ? "" : " (being built)"}`)] : [], btn("fight level", () => this.open("try", at), $("em", "", String(i + 1)), $("div", "", $("b", "", WHERE[at]), $("span", "", TRY[at].text)), $("small", "", `Squad level ${TRY[at].lvl}`))]);
 	}
 	/** Who you play in level select. */
 	tryAs = "mags";
@@ -18231,7 +19964,7 @@ var Story = class {
 	noSlot = false;
 	/** In level select: is this game not in a slot yet? */
 	get loose() {
-		return this.on && this.trying;
+		return this.on && this.trying && STAGES.includes(this.save.at);
 	}
 	/** Level select turns into a real game, in an empty slot. Gives back the slot, or 0 when all are full. */
 	keepTry() {
@@ -18418,8 +20151,9 @@ var Story = class {
 	/** Builds the place a part of a chapter happens in. */
 	stage(t) {
 		const { def } = t;
-		const open = def.theme === "street" || def.theme === "dock";
-		place(open ? "street" : "tunnel");
+		const town = def.theme === "town";
+		const open = def.theme === "street" || def.theme === "dock" || town;
+		place(town ? "town" : open ? "street" : "tunnel");
 		this.clear();
 		this.tale = t;
 		this.plateIds = [];
@@ -18431,7 +20165,8 @@ var Story = class {
 		})));
 		this.me = new Walker(this.save.who === "mags" ? mags() : teo());
 		this.pal = new Walker(this.save.who === "mags" ? teo() : mags());
-		if (open) {
+		if (town) area.group.add(horizon(area.grid.w, area.grid.h));
+		else if (open) {
 			this.sky = new Skyline(area.grid.w, -26);
 			area.group.add(this.sky.group);
 		}
@@ -18594,6 +20329,12 @@ var Story = class {
 			if (this.save.at === "yard") await this.yard();
 			await this.drain();
 			if (!await this.ending()) return;
+		}
+		const draft = DRAFTS.find((p) => p.id === this.save.at);
+		if (draft) {
+			await draft.play(new Tale(this, draft));
+			E.app.menu();
+			return;
 		}
 		for (let i = PARTS.findIndex((p) => p.id === this.save.at); i >= 0 && i < PARTS.length; i++) {
 			const p = PARTS[i];
@@ -19339,7 +21080,7 @@ var Story = class {
 		if (before.length) await this.talk(before);
 		await this.fight(def.id, who, text);
 		hideArenas();
-		place(this.area.look.open ? "street" : "tunnel");
+		place(this.area.theme === "town" ? "town" : this.area.look.open ? "street" : "tunnel");
 	}
 	async fight(id, who, text, before = []) {
 		if (before.length) {
@@ -19623,19 +21364,19 @@ var Story = class {
 		at("V", (x, z) => {
 			const X = x + 1;
 			const Z = z + .9;
-			b.add(rbox$1(4, 1.9, 2, .25), "#d8dde4", PAINT, {
+			b.add(rbox$2(4, 1.9, 2, .25), "#d8dde4", PAINT, {
 				x: X,
 				y: 1.45,
 				z: Z
-			}).add(rbox$1(1.2, 1.2, 1.9, .25), "#c4cad3", PAINT, {
+			}).add(rbox$2(1.2, 1.2, 1.9, .25), "#c4cad3", PAINT, {
 				x: X + 2.3,
 				y: 1.05,
 				z: Z
-			}).add(rbox$1(4.02, .28, 2.04, .05), "#e14a7d", PAINT, {
+			}).add(rbox$2(4.02, .28, 2.04, .05), "#e14a7d", PAINT, {
 				x: X,
 				y: 1.2,
 				z: Z
-			}).add(rbox$1(.06, .6, 1.5, .03), "#26333f", [
+			}).add(rbox$2(.06, .6, 1.5, .03), "#26333f", [
 				.1,
 				.3,
 				0,
@@ -19656,16 +21397,16 @@ var Story = class {
 				y: .42,
 				z: Z + dz
 			});
-			for (const dz of [-.6, .6]) b.add(rbox$1(.05, .16, .26, .03), "#fff3cf", glow(5), {
+			for (const dz of [-.6, .6]) b.add(rbox$2(.05, .16, .26, .03), "#fff3cf", glow(5), {
 				x: X + 2.92,
 				y: .85,
 				z: Z + dz
 			});
-			b.add(rbox$1(.16, 1.6, .16, .03), "#b5521f", PAINT, {
+			b.add(rbox$2(.16, 1.6, .16, .03), "#b5521f", PAINT, {
 				x: X - 1.7,
 				y: 3,
 				z: Z
-			}).add(rbox$1(1.7, .14, .16, .03), "#b5521f", PAINT, {
+			}).add(rbox$2(1.7, .14, .16, .03), "#b5521f", PAINT, {
 				x: X - 2.3,
 				y: 3.75,
 				z: Z
@@ -19694,7 +21435,7 @@ var Story = class {
 		at("P", (x, z) => {
 			const X = x + 1;
 			const Z = z + 1;
-			b.add(rbox$1(3.7, .3, 3.5, .06), "#5a5d62", [
+			b.add(rbox$2(3.7, .3, 3.5, .06), "#5a5d62", [
 				.7,
 				0,
 				0,
@@ -19740,15 +21481,15 @@ var Story = class {
 				y: .95,
 				z: Z,
 				ry: Math.PI / 2
-			}).add(rbox$1(.7, .5, .1, .03), "#22262c", STEEL, {
+			}).add(rbox$2(.7, .5, .1, .03), "#22262c", STEEL, {
 				x: X,
 				y: 1.35,
 				z: Z + 1.12
-			}).add(rbox$1(.5, .3, .05, .02), "#3a0f0a", glow(.4), {
+			}).add(rbox$2(.5, .3, .05, .02), "#3a0f0a", glow(.4), {
 				x: X,
 				y: 1.38,
 				z: Z + 1.18
-			}).add(rbox$1(.5, .3, .7, .06), "#a83226", PAINT, {
+			}).add(rbox$2(.5, .3, .7, .06), "#a83226", PAINT, {
 				x: X + 1.5,
 				y: .47,
 				z: Z + 1.35,
@@ -19761,12 +21502,12 @@ var Story = class {
 				y: 1.2,
 				z
 			});
-			b.add(rbox$1(2, 1.3, .12, .04), "#3a2c20", PAINT, {
+			b.add(rbox$2(2, 1.3, .12, .04), "#3a2c20", PAINT, {
 				x,
 				y: 1.6,
 				z
 			});
-			for (let i = 0; i < 10; i++) b.add(rbox$1(.3, .38, .02, .005), [
+			for (let i = 0; i < 10; i++) b.add(rbox$2(.3, .38, .02, .005), [
 				"#e8e2d0",
 				"#d8d2c0",
 				"#f0d890"
@@ -19781,7 +21522,7 @@ var Story = class {
 				z: z + .075,
 				rz: i * 7 % 5 * .05 - .1
 			});
-			a.group.add(sign({
+			a.group.add(sign$1({
 				text: "LIGHTS OUT 6 TO 9",
 				sub: "THANK YOU FOR COMPUTING",
 				color: "#ffd45a",
@@ -19791,11 +21532,11 @@ var Story = class {
 			}, x, 2.7, z + .05, 1));
 		});
 		at("E", (x, z) => {
-			b.add(rbox$1(1.5, 2.3, 1.1, .12), "#1d3b52", PAINT, {
+			b.add(rbox$2(1.5, 2.3, 1.1, .12), "#1d3b52", PAINT, {
 				x,
 				y: 1.17,
 				z
-			}).add(rbox$1(.95, 1.4, .06, .04), "#bfeaff", glow(1.3), {
+			}).add(rbox$2(.95, 1.4, .06, .04), "#bfeaff", glow(1.3), {
 				x: x - .17,
 				y: 1.45,
 				z: z + .55
@@ -19809,11 +21550,11 @@ var Story = class {
 				y: 1.02 + r * .42,
 				z: z + .62
 			});
-			b.add(rbox$1(.8, .22, .08, .03), "#0a0d12", RUBBER, {
+			b.add(rbox$2(.8, .22, .08, .03), "#0a0d12", RUBBER, {
 				x: x - .17,
 				y: .42,
 				z: z + .55
-			}).add(rbox$1(.16, .24, .05, .02), "#49e2ff", glow(2.6), {
+			}).add(rbox$2(.16, .24, .05, .02), "#49e2ff", glow(2.6), {
 				x: x + .52,
 				y: 1.5,
 				z: z + .56
@@ -19822,11 +21563,11 @@ var Story = class {
 		});
 		at("K", (x, z) => {
 			const X = x + 1;
-			b.add(rbox$1(3.7, 1.9, 1.9, .12), "#7a4a26", PAINT, {
+			b.add(rbox$2(3.7, 1.9, 1.9, .12), "#7a4a26", PAINT, {
 				x: X - .1,
 				y: 1.35,
 				z
-			}).add(rbox$1(1, 1.3, 1.8, .2), "#8d9199", PAINT, {
+			}).add(rbox$2(1, 1.3, 1.8, .2), "#8d9199", PAINT, {
 				x: X + 2.1 - .4,
 				y: .95,
 				z
@@ -19841,7 +21582,7 @@ var Story = class {
 				y: .33,
 				z: z + dz
 			});
-			a.group.add(sign({
+			a.group.add(sign$1({
 				text: "ON ITS WAY",
 				color: "#ffc75a",
 				w: 2.4,
@@ -19849,7 +21590,7 @@ var Story = class {
 			}, X - .2, 1.6, z + .98, .7));
 		});
 		at("C", (x, z) => {
-			b.add(rbox$1(1.1, 1.9, .8, .06), "#5b6a5e", PAINT, {
+			b.add(rbox$2(1.1, 1.9, .8, .06), "#5b6a5e", PAINT, {
 				x,
 				y: .95,
 				z
@@ -19858,7 +21599,7 @@ var Story = class {
 				y: 1.35,
 				z: z + .42,
 				rx: Math.PI / 2
-			}).add(rbox$1(.04, .2, .02, .005), "#a83226", PAINT, {
+			}).add(rbox$2(.04, .2, .02, .005), "#a83226", PAINT, {
 				x,
 				y: 1.4,
 				z: z + .48,
@@ -19878,7 +21619,7 @@ var Story = class {
 				x: x + 1.25,
 				y: .86,
 				z: z + .2
-			}).add(rbox$1(1, .36, .8, .06), "#6a4a2c", PAINT, {
+			}).add(rbox$2(1, .36, .8, .06), "#6a4a2c", PAINT, {
 				x,
 				y: .2,
 				z
@@ -19904,7 +21645,7 @@ var Story = class {
 				y: .16,
 				z
 			});
-			for (let i = 0; i < 4; i++) b.add(rbox$1(1.3, .03, .07, .01), "#1b1e24", STEEL, {
+			for (let i = 0; i < 4; i++) b.add(rbox$2(1.3, .03, .07, .01), "#1b1e24", STEEL, {
 				x,
 				y: .1,
 				z: z - .45 + i * .3
@@ -19950,7 +21691,7 @@ var Story = class {
 		a.addPlate("q");
 		for (const id of ["X", "x"]) {
 			const p = g.at(id);
-			b.add(rbox$1(.6, 1.2, .4, .05), "#5b6a5e", PAINT, {
+			b.add(rbox$2(.6, 1.2, .4, .05), "#5b6a5e", PAINT, {
 				x: p.x,
 				y: .6,
 				z: p.z
@@ -19965,7 +21706,7 @@ var Story = class {
 			});
 		}
 		const gp = g.at("G");
-		a.group.add(sign({
+		a.group.add(sign$1({
 			text: "BOTH PLATES",
 			sub: "BOTH WORKERS. NOBODY ALONE.",
 			color: "#ffc75a",
@@ -19982,30 +21723,30 @@ var Story = class {
 			run: this.words("sign", () => L.gateSign, () => this.count("gateSign"))
 		});
 		const l = g.at("L");
-		b.add(rbox$1(.9, 2, .7, .05), "#3b5a6e", PAINT, {
+		b.add(rbox$2(.9, 2, .7, .05), "#3b5a6e", PAINT, {
 			x: l.x,
 			y: 1,
 			z: l.z - .4
-		}).add(rbox$1(.3, .12, .03, .01), "#e8e2d0", PAINT, {
+		}).add(rbox$2(.3, .12, .03, .01), "#e8e2d0", PAINT, {
 			x: l.x,
 			y: 1.6,
 			z: l.z - .03
-		}).add(rbox$1(.05, .2, .05, .01), "#aab2bd", CHROME, {
+		}).add(rbox$2(.05, .2, .05, .01), "#aab2bd", CHROME, {
 			x: l.x + .32,
 			y: 1,
 			z: l.z - .02
 		});
 		this.read("L", "locker", "Open", L.locker);
 		const k = g.at("k");
-		b.add(rbox$1(1, .7, .7, .06), "#d8dde4", PAINT, {
+		b.add(rbox$2(1, .7, .7, .06), "#d8dde4", PAINT, {
 			x: k.x - .2,
 			y: .35,
 			z: k.z
-		}).add(rbox$1(.1, .36, .03, .01), "#d6452e", glow(.8), {
+		}).add(rbox$2(.1, .36, .03, .01), "#d6452e", glow(.8), {
 			x: k.x - .2,
 			y: .38,
 			z: k.z + .36
-		}).add(rbox$1(.36, .1, .03, .01), "#d6452e", glow(.8), {
+		}).add(rbox$2(.36, .1, .03, .01), "#d6452e", glow(.8), {
 			x: k.x - .2,
 			y: .38,
 			z: k.z + .36
@@ -20028,11 +21769,11 @@ var Story = class {
 			y: 1.35,
 			z: y.z
 		});
-		const wheel = new PropBuilder().add(ring$1(.6, .07, 28), "#d6452e", PAINT, { rx: Math.PI / 2 }).add(rbox$1(1.15, .07, .09, .02), "#d6452e", PAINT).add(rbox$1(.09, .07, 1.15, .02), "#d6452e", PAINT).build("#ffb06a", .4);
+		const wheel = new PropBuilder().add(ring$1(.6, .07, 28), "#d6452e", PAINT, { rx: Math.PI / 2 }).add(rbox$2(1.15, .07, .09, .02), "#d6452e", PAINT).add(rbox$2(.09, .07, 1.15, .02), "#d6452e", PAINT).build("#ffb06a", .4);
 		wheel.position.set(y.x, 1.5, y.z);
 		a.group.add(wheel);
 		this.wheel = wheel;
-		a.group.add(sign({
+		a.group.add(sign$1({
 			text: "SLUICE",
 			sub: "DOWN: WALK. UP: FLOAT.",
 			color: "#49e2ff",
@@ -20064,7 +21805,7 @@ var Story = class {
 			top: 1.7
 		});
 		const m = g.at("m");
-		a.group.add(sign({
+		a.group.add(sign$1({
 			text: "PAGE 1",
 			color: "#e8e2d0",
 			w: .7,
@@ -20076,11 +21817,11 @@ var Story = class {
 			when: () => !g.high
 		});
 		const z = g.at("Z");
-		b.add(rbox$1(1.7, 2.3, .3, .06), "#33383f", STEEL, {
+		b.add(rbox$2(1.7, 2.3, .3, .06), "#33383f", STEEL, {
 			x: z.x,
 			y: 1.55,
 			z: z.z - 2.85
-		}).add(rbox$1(1.1, .5, .3, .06), "#5a4330", PAINT, {
+		}).add(rbox$2(1.1, .5, .3, .06), "#5a4330", PAINT, {
 			x: z.x,
 			y: .25,
 			z: z.z
@@ -20101,26 +21842,26 @@ var Story = class {
 				z.z - 2.9
 			]
 		], .07), "#111", RUBBER);
-		for (const s of [-1, 1]) b.add(rbox$1(.16, .5, .14, .03), "#c98a3a", CHROME, {
+		for (const s of [-1, 1]) b.add(rbox$2(.16, .5, .14, .03), "#c98a3a", CHROME, {
 			x: z.x + s * .4,
 			y: 2.2,
 			z: z.z - 2.62
-		}).add(rbox$1(.16, .3, .14, .03), "#c98a3a", CHROME, {
+		}).add(rbox$2(.16, .3, .14, .03), "#c98a3a", CHROME, {
 			x: z.x + s * .4,
 			y: 1.1,
 			z: z.z - 2.62
 		});
-		a.group.add(sign({
+		a.group.add(sign$1({
 			text: "BY HAND ONLY",
 			color: "#ffc75a",
 			w: 1.7,
 			h: .4,
 			box: true
 		}, z.x, 2.95, z.z - 2.6, 1));
-		const lever = new PropBuilder().add(rbox$1(.09, 1.1, .09, .02), "#c98a3a", CHROME, {
+		const lever = new PropBuilder().add(rbox$2(.09, 1.1, .09, .02), "#c98a3a", CHROME, {
 			x: -.4,
 			y: .5
-		}).add(rbox$1(.09, 1.1, .09, .02), "#c98a3a", CHROME, {
+		}).add(rbox$2(.09, 1.1, .09, .02), "#c98a3a", CHROME, {
 			x: .4,
 			y: .5
 		}).add(cyl$1(.08, .08, 1.3, 14), "#d6452e", PAINT, {
@@ -20590,6 +22331,19 @@ var Story = class {
 	}
 	follow(snap = false) {
 		const p = this.me.pos;
+		if (this.area?.def.sections) {
+			E.app.cam.to([
+				p.x,
+				p.y + 8.8,
+				p.z + 11.6
+			], [
+				p.x,
+				p.y + 1,
+				p.z - 2.6
+			], 35, 4.5);
+			if (snap) this.snap();
+			return;
+		}
 		const d = 12.5;
 		E.app.cam.to([
 			p.x,
@@ -20646,6 +22400,7 @@ var Story = class {
 		this.plates();
 		this.tale?.frame(t, dt);
 		a.update(t, dt);
+		if (a.sections.length) this.wide(a, dt);
 		this.sky?.update(t, dt);
 		for (const w of [
 			me,
@@ -20688,6 +22443,45 @@ var Story = class {
 		}
 		if (this.solo && this.log.ahead("go")) this.next?.();
 		if (this.shared) this.sendKey.classList.toggle("hide", !this.free || this.busy || !this.canSend());
+	}
+	/** A big place: builds the sections you walk towards, and ducks the houses you walk behind. */
+	wide(a, dt) {
+		const { me, pal, about } = this;
+		a.near(me.pos.x, me.pos.z);
+		const p = me.pos;
+		const to = [me, pal].flatMap((w) => [[
+			w.pos.x,
+			.3,
+			w.pos.z
+		], [
+			w.pos.x,
+			1.6,
+			w.pos.z
+		]]);
+		if (about) to.push([
+			about.x,
+			.5,
+			about.z
+		], [
+			about.x,
+			1.6,
+			about.z
+		]);
+		if (!this.watch) for (const [x, z] of [
+			[-4, 0],
+			[4, 0],
+			[-8, -1],
+			[8, -1],
+			[0, 2.2],
+			[-3, 2],
+			[3, 2]
+		]) to.push([
+			p.x + x,
+			.2,
+			p.z + z
+		]);
+		a.duck(E.app.stage.camera.position, to, dt);
+		for (const w of this.extras) w.rig.root.visible = Math.hypot(w.pos.x - p.x, w.pos.z - p.z) < 34;
 	}
 	/** After half a minute without progress, a nudge towards the answer. */
 	help2() {

@@ -6,7 +6,8 @@ import { TILE, type Cell, type GridDef } from '../Grid';
 import type { Line } from '../lines';
 import type { Story } from '../Story';
 import { Walker } from '../Walker';
-import type { Theme } from '../Area';
+import type { Area, Theme } from '../Area';
+import { house } from '../town';
 import { CAST } from '../cast';
 import { PROPS } from '../props';
 
@@ -84,6 +85,7 @@ export class Tale {
     const by = [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, d]) => ({ c: c.c + a, r: c.r + d })).find((p) => this.grid.step(c, p)) ?? c;
     s.put(two, by.c, by.r, face);
     s.area!.settle();
+    s.area!.near(s.me.pos.x, s.me.pos.z, true);
     E.app.snd.play(def.music);
     E.app.snd.intensity = def.lively ?? 0;
     s.weather(def.rain ? 0.05 : 0.008);
@@ -96,15 +98,32 @@ export class Tale {
     const { s, def } = this;
     const a = s.area!;
     const rows = def.map.rows;
-    rows.forEach((row, r) => [...row].forEach((ch, c) => {
+    const put = (a: Area, c: number, r: number): void => {
+      const ch = rows[r][c];
       const p = def.props?.[ch];
       if (!p) return;
       const [name, o] = typeof p === 'string' ? [p, {}] : p;
       const f = PROPS[name];
       if (!f) throw new Error(`No prop ${name}`);
       f(a.props, a, c * TILE, r * TILE, { ...o, c, r, first: this.grid.cell(ch).c === c && this.grid.cell(ch).r === r });
-    }));
+    };
+    if (def.map.sections) { a.dresser = put; a.raiser = house; } else rows.forEach((row, r) => [...row].forEach((_, c) => put(a, c, r)));
+    // a place somebody only comes to later is not in your way yet (a small v is the rest of the van)
+    for (const ch of def.map.solid ?? '') if (!def.props?.[ch] && !def.people?.[ch] && !def.map.blocks?.some((b) => b.id === ch) && !(ch === 'v' && def.props?.V)) this.grid.empty.add(ch);
     for (const [ch, [who, o]] of Object.entries(def.people ?? {})) this.person(ch, who, o);
+  }
+  private spots = new Map<string, string>();
+  /** Somebody or something is on this letter from now on. Whoever stood there takes a step aside. */
+  private taken(at: string): void {
+    if (!this.grid.empty.delete(at)) return;
+    for (const w of [this.s.me, this.s.pal]) this.aside(w);
+  }
+  private aside(w: Walker): void {
+    const g = this.grid;
+    if (g.fits(w.pos.x, w.pos.z, w.pos.y)) return;
+    const c = this.s.cell(w);
+    const out = [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, d]) => ({ c: c.c + a, r: c.r + d })).find((p) => g.passable(p.c, p.r));
+    if (out) this.s.put(w, out.c, out.r, w.heading);
   }
   person(at: string, who: string, o: { sit?: number; face?: number; y?: number } = {}): Walker {
     const p = this.grid.at(at);
@@ -112,19 +131,28 @@ export class Tale {
     if (o.sit !== undefined) w.sit = true;
     w.place(p.x, o.y ?? o.sit ?? 0, p.z, o.face ?? 0);
     this.people.set(who, w);
+    this.stand(who, at);
     this.s.extras.push(w);
     E.app.stage.scene.add(w.rig.root);
     return w;
   }
   /** Biscuit, sitting. */
-  dog(at: string, face = 0): void { const r = E.tables.robots.hound() as Rig; const p = this.grid.at(at); r.root.scale.setScalar(0.62); r.root.position.set(p.x, -0.12, p.z); r.root.rotation.set(-0.32, face, 0, 'YXZ'); this.s.area!.group.add(r.root); this.pets.push(r); }
+  dog(at: string, face = 0): void { this.stand(`dog ${at}`, at); const r = E.tables.robots.hound() as Rig; const p = this.grid.at(at); r.root.scale.setScalar(0.62); r.root.position.set(p.x, -0.12, p.z); r.root.rotation.set(-0.32, face, 0, 'YXZ'); this.s.area!.group.add(r.root); this.pets.push(r); }
   private pets: Rig[] = [];
   /** What is left of TALLYMAN. */
-  wreck(at: string): void { const r = E.tables.robots.tallyman() as Rig; const p = this.grid.at(at); r.root.scale.setScalar(0.62); r.root.position.set(p.x + 1, 0.3, p.z); r.root.rotation.set(0, 0.6, 1.45); this.s.area!.group.add(r.root); this.pets.push(r); }
+  wreck(at: string): void { this.taken(at); const r = E.tables.robots.tallyman() as Rig; const p = this.grid.at(at); r.root.scale.setScalar(0.62); r.root.position.set(p.x + 1, 0.3, p.z); r.root.rotation.set(0, 0.6, 1.45); this.s.area!.group.add(r.root); this.pets.push(r); }
+  private stand(who: string, at: string): void {
+    this.spots.set(who, at);
+    if (this.def.map.solid?.includes(at) && !this.def.props?.[at]) this.grid.folk.set(at, { ...this.grid.at(at), r: 0.36 });
+    this.taken(at);
+  }
+  /** The place somebody stood is free again, unless something is built on it. */
+  private leave(who: string): void { const at = this.spots.get(who); if (at) this.grid.folk.delete(at); if (at && !this.def.props?.[at] && this.def.map.solid?.includes(at)) this.grid.empty.add(at); this.spots.delete(who); }
   gone(who: string): void {
     const w = this.people.get(who);
     if (!w) return;
     this.people.delete(who);
+    this.leave(who);
     this.s.extras = this.s.extras.filter((e) => e !== w);
     w.rig.dispose();
   }
@@ -202,7 +230,7 @@ export class Tale {
     await s.wait(0.3);
   }
   /** Somebody goes and stands somewhere else. */
-  move(who: string, at: string, face = 0): void { const w = this.people.get(who); const p = this.grid.at(at); w?.place(p.x, 0, p.z, face); }
+  move(who: string, at: string, face = 0): void { const w = this.people.get(who); const p = this.grid.at(at); if (!w) return; this.leave(who); w.place(p.x, 0, p.z, face); this.stand(who, at); }
   /** A choice. With a friend you both pick, and it counts when you agree. */
   async choose(id: string, ask: string, options: string[]): Promise<number> {
     const { s } = this;
@@ -319,7 +347,7 @@ export class Tale {
     // nobody is caught in one that comes on
     for (const w of [this.s.me, this.s.pal]) {
       const c = this.s.cell(w);
-      if (g.passable(c.c, c.r)) continue;
+      if (g.roomy(c.c, c.r)) continue;
       const out = [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([a, d]) => ({ c: c.c + a, r: c.r + d })).find((p) => g.passable(p.c, p.r));
       if (out) this.s.put(w, out.c, out.r, w.heading);
     }
@@ -330,6 +358,7 @@ export class Tale {
   /** A breaker box: a lever that flips fences. */
   breaker(at: string, flips: string, o: { label?: string; when?: () => boolean; then?: Handler; color?: string } = {}): void {
     this.wiring.set(at, flips);
+    this.taken(at);
     const p = this.grid.at(at);
     const b = new PropBuilder();
     b.add(rbox(0.9, 1.5, 0.5, 0.06), '#5b6a5e', PAINT, { x: p.x, y: 0.75, z: p.z }).add(rbox(0.6, 0.7, 0.06, 0.03), '#1b2026', STEEL, { x: p.x, y: 0.95, z: p.z + 0.26 });

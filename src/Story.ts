@@ -8,7 +8,7 @@ import { closeUp, mags, sal as salRig, teo } from './heroes';
 import { boltz } from './people';
 import { CAST } from './cast';
 import { hideArenas } from './arenas';
-import { PARTS, partOf } from './chapters';
+import { DRAFTS, PARTS, partOf } from './chapters';
 import { Tale } from './chapters/tale';
 import { Coop } from './coop';
 import { LocalLog, RoomLog, type Ev, type Log, type Pos } from './net';
@@ -16,11 +16,12 @@ import type { Room } from './Room';
 import { frameShot, type Seen } from './shot';
 import { fresh, Saves, STAGES as ORDER, type At, type Hero, type Save } from './Saves';
 import { Skyline } from './Skyline';
+import { horizon } from './town';
 import { Walker } from './Walker';
 
 interface Spot { id: string; x: number; z: number; reach: number; label: string; run: () => Promise<void> | void; when?: () => boolean; goal?: () => boolean; top?: number }
 
-const WHERE: Record<string, string> = { yard: 'The pump yard', drain: 'The storm drain', gate: 'The sluice room', door: 'The last door', won: 'The hand switch', ...Object.fromEntries(PARTS.map((p) => [p.id, p.where])) };
+const WHERE: Record<string, string> = { yard: 'The pump yard', drain: 'The storm drain', gate: 'The sluice room', door: 'The last door', won: 'The hand switch', ...Object.fromEntries([...PARTS, ...DRAFTS].map((p) => [p.id, p.where])) };
 /** What a player has when they get to each part, for level select. */
 const TRY: Record<string, { lvl: number; xp: number; kits: number; text: string }> = {
   yard: { lvl: 1, xp: 0, kits: 1, text: 'Walking, talking and the blackout' },
@@ -28,11 +29,11 @@ const TRY: Record<string, { lvl: number; xp: number; kits: number; text: string 
   gate: { lvl: 1, xp: 55, kits: 3, text: 'Water puzzle, then two Repo Hounds' },
   door: { lvl: 2, xp: 60, kits: 3, text: 'The fight with BOLTZ' },
   won: { lvl: 3, xp: 30, kits: 3, text: 'The hand switch and the ending' },
-  ...Object.fromEntries(PARTS.map((p) => [p.id, p.try])),
+  ...Object.fromEntries([...PARTS, ...DRAFTS].map((p) => [p.id, p.try])),
 };
-const CHAPTERS = ['Prologue: Lights Out', 'Chapter 1: Brownout', 'Chapter 2: Thaw'];
+const CHAPTERS = ['Prologue: Lights Out', 'Chapter 1: Brownout', 'Chapter 2: Thaw', 'Chapter 3: Commons'];
 /** How high props stand, so the camera only climbs over the ones that hide somebody. */
-const TOP: Record<string, number> = { '': 0.6, desk: 0.8, table: 0.8, chair: 0.8, bed: 0.7, cone: 0.4, bollard: 0.7, fire: 0.9, plant: 1, net: 0.8, lamp: 0.4, crate: 1.4, barrel: 1, ice: 1.2, monitor: 1.1, console: 1.4, bench: 0.7, hatch: 0.5, exit: 0.3, wreck: 1, container: 2.6, van: 2.4, shelf: 2.2, rack: 2.2, transformer: 2.4, crane: 2.6 };
+const TOP: Record<string, number> = { '': 0.6, desk: 0.8, table: 0.8, chair: 0.8, bed: 0.7, cone: 0.4, bollard: 0.7, fire: 0.9, plant: 1, net: 0.8, lamp: 0.4, crate: 1.4, barrel: 1, ice: 1.2, monitor: 1.1, console: 1.4, bench: 0.7, hatch: 0.5, exit: 0.3, wreck: 1, container: 2.6, van: 2.4, tree: 0.9, fruit: 0.9, hedge: 0.9, picket: 0.9, post: 0.4, seat: 0.7, tub: 0.9, letterbox: 1.1, fountain: 1.9, swings: 0.6, way: 0.4, car: 1.5, shut: 2.6, shelf: 2.2, rack: 2.2, transformer: 2.4, crane: 2.6 };
 const chapterOf = (at: At): number => partOf(at)?.chapter ?? 0;
 const FIGHTS: Record<string, FightDef> = {
   first: { id: 'first', name: 'Repo Hound', blurb: '', foes: ['hound'], level: 1, bpm: 118, music: 'drip', place: 'drain' },
@@ -165,7 +166,8 @@ export class Story {
   }
   /** Level select: every part of the story that is built, with a borrowed squad. Nothing here touches the save. */
   levels(): HTMLElement[] {
-    return ORDER.flatMap((at, i) => [...(i === 0 || chapterOf(ORDER[i - 1]) !== chapterOf(at) ? [$('h3', 'chap', CHAPTERS[chapterOf(at)])] : []), btn('fight level', () => this.open('try', at), $('em', '', String(i + 1)), $('div', '', $('b', '', WHERE[at]), $('span', '', TRY[at].text)), $('small', '', `Squad level ${TRY[at].lvl}`))]);
+    const all = [...ORDER, ...DRAFTS.map((p) => p.id)];
+    return all.flatMap((at, i) => [...(i === 0 || chapterOf(all[i - 1]) !== chapterOf(at) ? [$('h3', 'chap', `${CHAPTERS[chapterOf(at)]}${ORDER.includes(at) ? '' : ' (being built)'}`)] : []), btn('fight level', () => this.open('try', at), $('em', '', String(i + 1)), $('div', '', $('b', '', WHERE[at]), $('span', '', TRY[at].text)), $('small', '', `Squad level ${TRY[at].lvl}`))]);
   }
   /** Who you play in level select. */
   tryAs: Hero = 'mags';
@@ -185,7 +187,7 @@ export class Story {
   }
   noSlot = false;
   /** In level select: is this game not in a slot yet? */
-  get loose(): boolean { return this.on && this.trying; }
+  get loose(): boolean { return this.on && this.trying && ORDER.includes(this.save.at); }
   /** Level select turns into a real game, in an empty slot. Gives back the slot, or 0 when all are full. */
   keepTry(): number {
     const n = this.saves.free();
@@ -316,8 +318,9 @@ export class Story {
   /** Builds the place a part of a chapter happens in. */
   stage(t: Tale): void {
     const { def } = t;
-    const open = def.theme === 'street' || def.theme === 'dock';
-    place(open ? 'street' : 'tunnel');
+    const town = def.theme === 'town';
+    const open = def.theme === 'street' || def.theme === 'dock' || town;
+    place(town ? 'town' : open ? 'street' : 'tunnel');
     this.clear();
     this.tale = t;
     this.plateIds = [];
@@ -326,7 +329,8 @@ export class Story {
     const area = (this.area = new Area({ ...def.map }, open, def.theme, Object.fromEntries([...(def.map.solid ?? '')].map((c) => { const q = def.props?.[c]; return [c, def.people?.[c] ? 1.6 : TOP[typeof q === 'string' ? q : q?.[0] ?? ''] ?? 1.9]; }))));
     this.me = new Walker(this.save.who === 'mags' ? mags() : teo());
     this.pal = new Walker(this.save.who === 'mags' ? teo() : mags());
-    if (open) { this.sky = new Skyline(area.grid.w, -26); area.group.add(this.sky.group); }
+    if (town) area.group.add(horizon(area.grid.w, area.grid.h));
+    else if (open) { this.sky = new Skyline(area.grid.w, -26); area.group.add(this.sky.group); }
     E.app.stage.scene.add(area.group, this.me.rig.root, this.pal.rig.root);
     t.dress();
     area.finish();
@@ -414,6 +418,9 @@ export class Story {
       await this.drain();
       if (!(await this.ending())) return;
     }
+    // a piece that isn't in the story yet, from level select
+    const draft = DRAFTS.find((p) => p.id === this.save.at);
+    if (draft) { await draft.play(new Tale(this, draft)); return void E.app.menu(); }
     for (let i = PARTS.findIndex((p) => p.id === this.save.at); i >= 0 && i < PARTS.length; i++) {
       const p = PARTS[i];
       if (i === 0 || PARTS[i - 1].chapter !== p.chapter) {
@@ -913,7 +920,7 @@ export class Story {
     if (before.length) await this.talk(before);
     await this.fight(def.id, who, text);
     hideArenas();
-    place(this.area!.look.open ? 'street' : 'tunnel');
+    place(this.area!.theme === 'town' ? 'town' : this.area!.look.open ? 'street' : 'tunnel');
   }
   async fight(id: string, who: string, text: string, before: readonly Line[] = []): Promise<void> {
     if (before.length) {
@@ -1515,6 +1522,8 @@ export class Story {
 
   follow(snap = false): void {
     const p = this.me.pos;
+    // in a town you look along the street, not down on the roofs
+    if (this.area?.def.sections) { E.app.cam.to([p.x, p.y + 8.8, p.z + 11.6], [p.x, p.y + 1, p.z - 2.6], 35, 4.5); if (snap) this.snap(); return; }
     const d = 12.5;
     E.app.cam.to([p.x, p.y + d * 0.8, p.z + d * 0.62], [p.x, p.y + 0.6, p.z - 1.9], 35, 4.5);
     if (snap) this.snap();
@@ -1561,6 +1570,7 @@ export class Story {
     this.plates();
     this.tale?.frame(t, dt);
     a.update(t, dt);
+    if (a.sections.length) this.wide(a, dt);
     this.sky?.update(t, dt);
     for (const w of [me, pal, ...this.extras, ...(this.boltz ? [this.boltz] : [])]) w.update(t, dt);
     for (const [i, r] of this.beasts.entries()) { r.rot('head', Math.sin(t * 2 + i) * 0.1, Math.sin(t * 1.3 + i * 2) * 0.2); r.rot('jaw', 0.15 + Math.max(0, Math.sin(t * 5 + i)) * 0.2); }
@@ -1588,6 +1598,18 @@ export class Story {
     if (this.trip && this.free && !this.busy && this.trip.f()) { this.go(this.trip.s); this.trip = null; }
     if (this.solo && this.log.ahead('go')) this.next?.();
     if (this.shared) this.sendKey.classList.toggle('hide', !this.free || this.busy || !this.canSend());
+  }
+  /** A big place: builds the sections you walk towards, and ducks the houses you walk behind. */
+  wide(a: Area, dt: number): void {
+    const { me, pal, about } = this;
+    a.near(me.pos.x, me.pos.z);
+    const p = me.pos;
+    const to: [number, number, number][] = [me, pal].flatMap((w) => [[w.pos.x, 0.3, w.pos.z], [w.pos.x, 1.6, w.pos.z]] as [number, number, number][]);
+    if (about) to.push([about.x, 0.5, about.z], [about.x, 1.6, about.z]);
+    // while you walk you also want to see where you are going
+    if (!this.watch) for (const [x, z] of [[-4, 0], [4, 0], [-8, -1], [8, -1], [0, 2.2], [-3, 2], [3, 2]]) to.push([p.x + x, 0.2, p.z + z]);
+    a.duck(E.app.stage.camera.position, to, dt);
+    for (const w of this.extras) w.rig.root.visible = Math.hypot(w.pos.x - p.x, w.pos.z - p.z) < 34;
   }
   /** After half a minute without progress, a nudge towards the answer. */
   help2(): string {

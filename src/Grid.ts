@@ -12,7 +12,14 @@ export interface GridDef {
   solid?: string;
   blocks?: { id: string; raft?: boolean }[];
   gates?: string;
+  /** Names for places, when a big map runs out of letters. */
+  marks?: Record<string, [c: number, r: number]>;
+  /** Buildings. They stand on `%` tiles. */
+  houses?: House[];
+  /** A big place: built in sections, and only the ones near you exist. */
+  sections?: boolean;
 }
+export interface House { c: number; r: number; w: number; h: number; front?: 'S' | 'N'; kind?: 'home' | 'shop' | 'hall' | 'works'; wall?: string; roof?: string; trim?: string; text?: string; floors?: number }
 
 export class Grid {
   readonly w: number;
@@ -22,6 +29,10 @@ export class Grid {
   high = true;
   readonly opened = new Set<string>();
   readonly down = new Set<string>();
+  /** Solid letters with nobody there right now: somebody comes later, or has left. You can walk through. */
+  readonly empty = new Set<string>();
+  /** Somebody stands on this letter. To walk past they are as wide as a person, not as wide as the tile. Paths and boxes still go round. */
+  readonly folk = new Map<string, { x: number; z: number; r: number }>();
   readonly blocks: Block[];
   private readonly names = new Map<string, Cell>();
 
@@ -32,6 +43,7 @@ export class Grid {
     this.h = def.rows.length;
     this.w = Math.max(...def.rows.map((r) => r.length));
     def.rows.forEach((row, r) => [...row].forEach((ch, c) => { if (/[A-Za-z]/.test(ch) && !this.names.has(ch)) this.names.set(ch, { c, r }); }));
+    for (const [id, [c, r]] of Object.entries(def.marks ?? {})) this.names.set(id, { c, r });
     this.blocks = (def.blocks ?? []).map((b) => ({ id: b.id, raft: !!b.raft, ...this.cell(b.id) }));
   }
   private ch(c: number, r: number): string { return this.def.rows[r]?.[c] ?? ' '; }
@@ -45,7 +57,7 @@ export class Grid {
   kind(c: number, r: number): Kind {
     const k = this.ch(c, r);
     if (k === ' ') return 'void';
-    if (k === '#') return 'wall';
+    if (k === '#' || k === '%') return 'wall';
     if (k === '~' || this.def.deep?.includes(k)) return 'deep';
     return k === '^' ? 'ramp' : 'floor';
   }
@@ -57,7 +69,7 @@ export class Grid {
     const k = this.kind(c, r);
     if (k === 'void' || k === 'wall') return false;
     const ch = this.ch(c, r);
-    if (this.def.solid?.includes(ch)) return false;
+    if (this.def.solid?.includes(ch) && !this.empty.has(ch)) return false;
     if (this.def.gates?.includes(ch) && !this.opened.has(ch)) return false;
     const b = this.blockAt(c, r);
     if (b) return b.raft && this.high;
@@ -71,12 +83,15 @@ export class Grid {
     if (k === 'ramp') return -this.deep * Math.max(0, Math.min(1, ((r + 0.5) * TILE - z) / TILE));
     return 0;
   }
+  /** Free, or only somebody standing on it. */
+  roomy(c: number, r: number): boolean { return this.passable(c, r) || (this.folk.has(this.ch(c, r)) && !this.blockAt(c, r) && this.kind(c, r) === 'floor'); }
   /** Can someone standing at height `y` be here? */
   fits(x: number, z: number, y: number, rad = 0.42): boolean {
     for (const dx of [-rad, rad]) for (const dz of [-rad, rad]) {
       const p = this.of(x + dx, z + dz);
-      if (!this.passable(p.c, p.r) || Math.abs(this.height(x + dx, z + dz) - y) > 0.55) return false;
+      if (!this.roomy(p.c, p.r) || Math.abs(this.height(x + dx, z + dz) - y) > 0.55) return false;
     }
+    for (const f of this.folk.values()) if (Math.hypot(f.x - x, f.z - z) < f.r + rad) return false;
     return true;
   }
   /** Can you step from one tile to the next? */
@@ -92,6 +107,8 @@ export class Grid {
     return Math.abs(this.height(mx - dx, mz - dz) - this.height(mx + dx, mz + dz)) < 0.3;
   }
   path(from: Cell, to: Cell): Cell[] | null {
+    // right up against somebody counts as standing next to them
+    if (!this.passable(to.c, to.r) && this.roomy(to.c, to.r)) to = [[0, 1], [1, 0], [-1, 0], [0, -1]].map(([a, d]) => ({ c: to.c + a, r: to.r + d })).find((p) => this.passable(p.c, p.r)) ?? to;
     const key = (p: Cell): number => p.r * this.w + p.c;
     const prev = new Map<number, Cell | null>([[key(from), null]]);
     const q = [from];

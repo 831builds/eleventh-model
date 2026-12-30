@@ -9,17 +9,18 @@ const out = `node_modules/.paper-${process.pid}.mjs`;
 fs.writeFileSync(`src/.paper-${process.pid}.ts`, "export * from './chapters'; export { Grid } from './Grid';");
 const b = await rolldown({ input: `src/.paper-${process.pid}.ts`, plugins: [stub], external: [], shimMissingExports: true, logLevel: 'silent' });
 await b.write({ file: out, format: 'esm' }); await b.close(); fs.rmSync(`src/.paper-${process.pid}.ts`);
-const { PARTS, Grid } = await import(pathToFileURL(out).href); fs.rmSync(out);
+const { PARTS: BUILT, DRAFTS, Grid } = await import(pathToFileURL(out).href); fs.rmSync(out);
+const PARTS = [...BUILT, ...DRAFTS];
 let bad = 0;
 const no = (part, s) => { bad++; console.log(`  NOT OK ${part}: ${s}`); };
 /** Runs a part's script with a stand-in for the game, and writes down what it asks for. */
 async function script(def, yes) {
-  const got = { breakers: {}, fences: '', gates: [], doors: [], boxes: {}, spots: [], prowl: [], fights: [], lines: 0, words: 0, panels: 0, zones: [] };
+  const got = { breakers: {}, fences: '', gates: [], doors: [], boxes: {}, spots: [], prowl: [], fights: [], lines: 0, words: 0, panels: 0, zones: [], stood: '' };
   const flags = new Set(), handlers = [];
   const say = async (l) => { for (const [, t] of l) { got.lines++; got.words += t.split(/\s+/).length; if (t.length > 235) no(def.id, `line too long (${t.length}): ${t.slice(0, 50)}`); } };
   const t = {
     def, s: { dark: { classList: { add() {}, remove() {} } }, wait: async () => {}, shared: false, flashHint() {}, show() {}, save: { who: 'mags', seen: [], kits: 1 }, human: false }, cells: 9, kits: 1, hunted: 0, people: new Map(),
-    has: (f) => flags.has(f), set: (f) => flags.add(f), kit() {}, pay: () => true, open: async () => {}, person() {}, gone() {}, dog() {}, wreck() {}, live: () => true, door(id) { got.doors.push(id); },  move() {}, up: async () => {}, unlock: (g) => flags.add(`open:${g}`), dress() {}, flip() {}, goal: (_t, s) => { if (s) got.spots.push([s, 2.6]); },
+    has: (f) => flags.has(f), set: (f) => flags.add(f), kit() {}, pay: () => true, open: async () => {}, person(at) { got.stood += at; }, gone() {}, dog(at) { got.stood += at; }, wreck(at) { got.stood += at; }, live: () => true, door(id) { got.doors.push(id); },  move(_w, at) { got.stood += at; }, up: async () => {}, unlock: (g) => flags.add(`open:${g}`), dress() {}, flip() {}, goal: (_t, s) => { if (s) got.spots.push([s, 2.6]); },
     spot(at, _l, f, o = {}) { got.spots.push([at, o.reach ?? 2.6, o.x ?? 0, o.z ?? 0]); handlers.push([o.id ?? at, f, o]); }, look(at, _l, l, o = {}) { got.spots.push([at, o.reach ?? 2.6]); handlers.push([o.id ?? at, async () => { await say(typeof l === 'function' ? l() : l); o.then?.(); }, o]); },
     zone(id, hit, f) { got.zones.push(hit); handlers.push([id, f, {}, 1]); }, zoneAt(id, at, f, near = 1) { got.spots.push([at, near * 2 + 0.1]); handlers.push([id, f, {}, 1]); },
     say, first: say, choose: async (id, _a, o) => { if (/^buy/.test(id)) return 1; return yes ? 0 : o.length - 1; }, fight: async (id, o) => { got.fights.push([id, o.foes]); if (o.before) await say(o.before); await say([[o.who, o.text]]); },
@@ -61,6 +62,10 @@ for (const def of PARTS.filter((p) => !only || only.startsWith('--') || p.id ===
   rows.forEach((r, i) => { if (r.length !== w) no(def.id, `row ${i} is ${r.length} wide, not ${w}`); });
   for (const ch of (def.map.solid ?? '')) if (!rows.some((r) => r.includes(ch))) no(def.id, `solid ${ch} is not on the map`);
   for (const ch of Object.keys(def.props ?? {})) if (!rows.some((r) => r.includes(ch))) no(def.id, `prop ${ch} is not on the map`);
+  // you can squeeze past people, but never past them to somewhere you should not be yet
+  { const flood = (soft) => { const g = new Grid(def.map), who = Object.keys(def.people ?? {}).filter((ch) => !def.props?.[ch]); const ok = (c, r) => g.passable(c, r) || (soft && who.includes(def.map.rows[r]?.[c])); const q = [g.cell('S')], sn = new Set([q[0].r * 99 + q[0].c]); for (const a of q) for (const [x, y] of D) { const n = { c: a.c + x, r: a.r + y }, k = n.r * 99 + n.c; if (!sn.has(k) && ok(n.c, n.r)) { sn.add(k); q.push(n); } } return [...sn].filter((k) => g.passable(k % 99, Math.floor(k / 99))).length; }; if (flood(true) > flood(false)) no(def.id, 'you can get past somebody to a place that is shut'); }
+  // nothing invisible in your way: every solid letter is a thing, or somebody who comes to stand there
+  for (const ch of (def.map.solid ?? '')) if (!def.props?.[ch] && !def.people?.[ch] && !(def.map.blocks ?? []).some((b) => b.id === ch) && !(ch === 'v' && def.props?.V) && !got.breakers[ch] && !(got.stood + other.stood).includes(ch)) no(def.id, `solid ${ch} blocks the way, but there is nothing to see`);
   const plates = got.gates.map(([, g]) => g);
   // boxes first: can each one get onto a plate of its gate, with only the gates before it open?
   got.gates.forEach(([ps, gate], i) => {

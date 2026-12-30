@@ -1,5 +1,6 @@
 /** Things that stand around. A chapter's map says which letter is which. Each one builds itself into the area's one mesh. */
 import type { Area } from './Area';
+import { TOWN } from './town';
 import { ball, cable, CERAMIC, CHROME, cyl, glow, halo, PAINT, type PropBuilder, rbox, ring, RUBBER, sign, STEEL, type Stuff } from './engine';
 
 type O = Record<string, any> & { c: number; r: number; first: boolean };
@@ -163,4 +164,5 @@ export const PROPS: Record<string, Prop> = {
   sofa(b, _a, x, z) { b.add(rbox(1.8, 0.42, 0.85, 0.1), '#7a4a3a', CLOTH, { x, y: 0.3, z }).add(rbox(1.8, 0.6, 0.24, 0.1), '#7a4a3a', CLOTH, { x, y: 0.72, z: z - 0.36 }); for (const s of [-0.84, 0.84]) b.add(rbox(0.22, 0.62, 0.85, 0.08), '#6a3f32', CLOTH, { x: x + s, y: 0.4, z }); },
   stamp(b, a, x, z, o) { PROPS.desk(b, a, x, z, o); b.add(cyl(0.05, 0.07, 0.16, 12), '#6a3f22', WOOD, { x: x + 0.1, y: 0.9, z: z + 0.2 }).add(rbox(0.5, 0.12, 0.5, 0.02), '#b8452f', PAINT, { x: x - 0.55, y: 0.88, z: z + 0.2 }); },
   wreck(b, _a, x, z, o) { for (let i = 0; i < 7; i++) b.add(rbox(0.5 + (i % 3) * 0.2, 0.16, 0.4, 0.04), pick(['#c9ced6', '#8a8f99', '#5a636e'], { ...o, c: o.c + i }), PAINT, { x: x + Math.cos(i * 1.7) * 0.5, y: 0.1 + i * 0.09, z: z + Math.sin(i * 2.1) * 0.45, ry: i, rz: 0.3 * (i % 3 - 1) }); },
+  ...TOWN,
 };

@@ -6,14 +6,16 @@ import * as THREE from 'three';
 import { E, softenWith, texture } from './engine';
 import { TILE, type Grid } from './Grid';
 
-export type Ground = 'asphalt' | 'concrete' | 'planks' | 'pavers' | 'vinyl' | 'raised' | 'steel' | 'carpet' | 'gravel' | 'tiles' | 'terrazzo';
-export type Wall = 'brick' | 'concrete' | 'ribbed' | 'clean' | 'plaster' | 'steel' | 'panel' | 'cold' | 'fence';
+export type Ground = 'asphalt' | 'concrete' | 'planks' | 'pavers' | 'vinyl' | 'raised' | 'steel' | 'carpet' | 'gravel' | 'tiles' | 'terrazzo' | 'grass';
+export type Wall = 'brick' | 'concrete' | 'ribbed' | 'clean' | 'plaster' | 'steel' | 'panel' | 'cold' | 'fence' | 'home';
 export interface Skin {
   ground: Ground; floor: string; dirt: string; wet: number; wear: number;
   wall: Wall; tint: string; cap: string; trim: string;
   hemi: [string, number]; key: [string, number]; fog: [string, number]; lamp: number;
   /** How strong painted light is here. */
   lit: number;
+  /** What the cut tops of the walls look like. Almost black, unless a place is too cheerful for that. */
+  top?: string;
   /** What lies outside the fence. */
   out?: string;
 }
@@ -35,6 +37,7 @@ export const SKINS: Record<string, Skin> = {
   office: skin({ ground: 'carpet', floor: '#6d5f57', dirt: '#3a302a', wet: 0, wear: 0.15, wall: 'panel', tint: '#cfc6b4', cap: '#0f1114', trim: '#8a6a48', hemi: ['#bfc6cc', 0.45], key: ['#ffeed2', 0.7], fog: ['#0c0e11', 0.01], lamp: 12, lit: 2.8 }),
   crane: skin({ lit: 5, ground: 'steel', floor: '#5b626a', dirt: '#1e2226', wet: 0.7, wear: 1, wall: 'steel', tint: '#c07a34', cap: '#0c0f13', trim: '#d9822a', hemi: ['#7f9cc4', 0.5], key: ['#b7cdf0', 1], fog: ['#0a1119', 0.013] }),
   ship: skin({ ground: 'steel', floor: '#5f4b44', dirt: '#1f1613', wet: 0.6, wear: 1, wall: 'steel', tint: '#7d8f86', cap: '#0c0c0e', trim: '#8a5f3c', hemi: ['#86a0b0', 0.4], key: ['#bcd6e6', 0.65], fog: ['#080c10', 0.017], lit: 3.4 }),
+  home: skin({ lit: 3.2, ground: 'planks', floor: '#b8895c', dirt: '#8a6440', wet: 0, wear: 0.05, wall: 'home', top: '#c9b594', tint: '#f3e6cc', cap: '#2a221c', trim: '#fbf6ea', hemi: ['#fff0dc', 0.75], key: ['#ffdca8', 1.25], fog: ['#1a1410', 0.008], lamp: 8 }),
   hold: skin({ ground: 'steel', floor: '#46535c', dirt: '#141b20', wet: 0.5, wear: 1, wall: 'steel', tint: '#6f8894', cap: '#090d11', trim: '#6fa9c4', hemi: ['#7fa8c8', 0.4], key: ['#b4dcf4', 0.6], fog: ['#07101a', 0.02], lit: 3.2 }),
 };
 
@@ -131,6 +134,13 @@ const GROUND: Record<Ground, [number, number, number, (c: Ctx, r: () => number) 
     for (let j = 0; j < 4; j++) for (let i = 0; i < 4; i++) { c.fillStyle = grey((i + j) % 2 ? 122 : 134); c.fillRect(i * 128, j * 128, 128, 128); for (let k = 0; k < 42; k++) { c.fillStyle = grey(100 + r() * 60, 0.3); (i + j) % 2 ? c.fillRect(i * 128 + r() * 126, j * 128, 1.6, 128) : c.fillRect(i * 128, j * 128 + r() * 126, 128, 1.6); } }
     grain(c, 512, 512, r, 34);
   }],
+  grass: [3, 0.95, 2.2, (c, r) => {
+    c.fillStyle = grey(112); c.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 70; i++) { const x = r() * 512, y = r() * 512, s = 20 + r() * 60; const g = c.createRadialGradient(x, y, 0, x, y, s); g.addColorStop(0, grey(r() < 0.5 ? 92 : 146, 0.4)); g.addColorStop(1, grey(128, 0)); c.fillStyle = g; round(512, 512, (a, b) => { c.save(); c.translate(a, b); c.fillRect(x - s, y - s, s * 2, s * 2); c.restore(); }); }
+    c.lineCap = 'round';
+    for (let i = 0; i < 5200; i++) { const x = r() * 512, y = r() * 512, t = -1.57 + (r() - 0.5) * 1.5, l = 6 + r() * 12; c.strokeStyle = grey(78 + r() * 108, 0.62); c.lineWidth = 1 + r() * 1.5; round(512, 512, (a, b) => { if (x + a < -20 || x + a > 532 || y + b < -20 || y + b > 532) return; c.beginPath(); c.moveTo(x + a, y + b); c.lineTo(x + a + Math.cos(t) * l, y + b + Math.sin(t) * l); c.stroke(); }); }
+    grain(c, 512, 512, r, 12);
+  }],
   gravel: [2.4, 0.92, 3, (c, r) => {
     c.fillStyle = grey(70); c.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 2600; i++) { const x = r() * 512, y = r() * 512, s = 4 + r() * 8, t = r() * 3, v = 84 + r() * 100, q = 0.6 + r() * 0.35; round(512, 512, (a, b) => { if (x + a < -14 || x + a > 526 || y + b < -14 || y + b > 526) return; c.fillStyle = grey(44, 0.6); c.beginPath(); c.ellipse(x + a + 1, y + b + 2, s, s * q, t, 0, 7); c.fill(); c.fillStyle = grey(v); c.beginPath(); c.ellipse(x + a, y + b, s, s * q, t, 0, 7); c.fill(); }); }
@@ -172,6 +182,13 @@ const WALLS: Record<Exclude<Wall, 'fence'>, [number, number, (c: Ctx, r: () => n
     for (let i = 0; i < 6; i++) { c.fillStyle = 'rgba(60,76,80,.45)'; c.fillRect(i * 170.6, 0, 2, 362); }
     for (let i = 0; i < 50; i++) { c.fillStyle = 'rgba(40,40,40,.18)'; c.fillRect(r() * 1024, 400 + r() * 80, 8 + r() * 40, 1 + r() * 2); }
     grain(c, 1024, 512, r, 5);
+  }],
+  home: [0.7, 0.5, (c, r) => {
+    // warm paint, a white rail, and white boards under it. Not a mark on it.
+    c.fillStyle = '#f7efdf'; c.fillRect(0, 0, 1024, 512); for (let i = 0; i < 1024; i += 64) { c.fillStyle = 'rgba(214,170,120,.16)'; c.fillRect(i, 0, 32, 330); }
+    c.fillStyle = '#fffdf6'; c.fillRect(0, 330, 1024, 182); c.fillStyle = 'rgba(120,96,70,.35)'; c.fillRect(0, 342, 1024, 3);
+    for (let i = 0; i < 1024; i += 42.67) { c.fillStyle = 'rgba(120,96,70,.28)'; c.fillRect(i, 346, 2.5, 146); }
+    c.fillStyle = 'rgba(120,96,70,.35)'; c.fillRect(0, 490, 1024, 3); grain(c, 1024, 512, r, 4);
   }],
   plaster: [0.8, 0.9, (c, r) => {
     c.fillStyle = '#efe6d2'; c.fillRect(0, 0, 1024, 512); blots(c, r, 60, 0.3);
@@ -314,6 +331,24 @@ export function shade(p: Painter, solid: (c: number, r: number) => number): void
 /* ---------------------------------------------------------------- materials ---- */
 const LIGHT = `vec2 lq = (vW.xz - uLitBox.xy) / uLitBox.zw; vec3 lit = texture2D(uLit, vec2(lq.x, 1.0 - lq.y)).rgb * uLitOn;`;
 const MOVE = '#include <project_vertex>\nvW = (modelMatrix * vec4(transformed, 1.0)).xyz;';
+const laid = new Map<string, THREE.MeshStandardMaterial>();
+/** The ground of a town: one surface for every tile of a kind, with no seams between them. Kept for as long as the game runs. */
+export function paveMat(ground: Ground): THREE.MeshStandardMaterial {
+  const old = laid.get(ground);
+  if (old) return old;
+  const [size, rough, deep, draw] = GROUND[ground];
+  const [det, nor] = pair(`g-${ground}`, 512, 512, '#808080', draw, deep, false);
+  const m = new THREE.MeshStandardMaterial({ map: det, normalMap: nor, normalScale: new THREE.Vector2(0.7, 0.7), roughness: rough, metalness: 0, vertexColors: true });
+  m.onBeforeCompile = (s) => {
+    s.uniforms.uSize = { value: 1 / size };
+    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;\nuniform float uSize;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvMapUv = position.xz * uSize; vNormalMapUv = vMapUv * vec2(1.0, -1.0);').replace('#include <project_vertex>', MOVE);
+    // slow, wide changes of tone, so a whole lawn is never one flat color
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <map_fragment>', 'vec2 w = vW.xz; float slow = sin(w.x * 0.31 + sin(w.y * 0.23) * 1.7) * sin(w.y * 0.27 + sin(w.x * 0.19) * 2.1) * 0.5 + sin(w.x * 0.83 + w.y * 0.61) * sin(w.y * 0.97 - w.x * 0.37) * 0.25; diffuseColor.rgb *= mix(vec3(1.0), texture2D(map, vMapUv).rgb * 2.0, 0.85) * (1.0 + slow * 0.2);');
+  };
+  m.customProgramCacheKey = () => 'pave';
+  laid.set(ground, m);
+  return m;
+}
 /** The floor. */
 export function floorMat(p: Painter): THREE.MeshStandardMaterial {
   const [size, rough, deep, draw] = GROUND[p.s.ground];

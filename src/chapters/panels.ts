@@ -172,3 +172,47 @@ export function votes(start: number[], names: string[], done: (ok: boolean) => v
   (el as any).solve = (): void => { for (let m = 0; m < 256; m++) { const s = new Set(yes); for (let i = 0; i < 8; i++) if (m >> i & 1) for (const k of [i, (i + 1) % 8, (i + 7) % 8]) s.has(k) ? s.delete(k) : s.add(k); if (s.size === 8) { for (let i = 0; i < 8; i++) if (m >> i & 1) keys[i].click(); return; } } };
   return el;
 }
+
+/** A game of checkers that is almost over. One move takes two. `r * 8 + c`, row 0 is her side. */
+export function checkers(done: (ok: boolean) => void): HTMLElement {
+  const at = (r: number, c: number): number => r * 8 + c;
+  let mine = new Set<number>();
+  let hers = new Set<number>();
+  let held = -1;
+  let took = 0;
+  const say = $('p', 'answer', '');
+  const set = (): void => { mine = new Set([at(5, 2), at(6, 5), at(7, 0), at(6, 7)]); hers = new Set([at(4, 3), at(2, 5), at(1, 2), at(0, 7), at(2, 1), at(5, 6)]); held = -1; took = 0; };
+  /** Where a piece can go: over one of hers, or one step up when it has not taken anything yet. */
+  const ways = (i: number): { to: number; over: number }[] => {
+    const r = Math.floor(i / 8);
+    const c = i % 8;
+    const out: { to: number; over: number }[] = [];
+    for (const s of [-1, 1]) {
+      const n = at(r - 1, c + s);
+      if (r < 1 || c + s < 0 || c + s > 7) continue;
+      if (!mine.has(n) && !hers.has(n)) { if (!took) out.push({ to: n, over: -1 }); } else if (hers.has(n) && r > 1 && c + 2 * s >= 0 && c + 2 * s < 8) { const j = at(r - 2, c + 2 * s); if (!mine.has(j) && !hers.has(j)) out.push({ to: j, over: n }); }
+    }
+    return out;
+  };
+  const keys = Array.from({ length: 64 }, (_, i) => btn('', () => {
+    if (mine.has(i) && !took) { held = i; tick(); return draw(); }
+    const w = held < 0 ? undefined : ways(held).find((q) => q.to === i);
+    if (!w) return tick(false);
+    mine.delete(held);
+    mine.add(i);
+    if (w.over >= 0) { hers.delete(w.over); took++; }
+    held = i;
+    tick();
+    if (took && ways(i).some((q) => q.over >= 0)) { say.textContent = 'You can jump again.'; return draw(); }
+    draw();
+    if (took > 1) { E.app.snd.ui('heal'); setTimeout(() => done(true), 700); return; }
+    say.textContent = took ? 'That takes one. There is a move that takes two. Try again.' : 'That is a safe move. There is one that takes two. Try again.';
+    setTimeout(() => { set(); draw(); }, 1500);
+  }));
+  const draw = (): void => { const to = held < 0 ? [] : ways(held).map((q) => q.to); keys.forEach((k, i) => { k.className = `sq${(Math.floor(i / 8) + (i % 8)) % 2 ? ' dark' : ''}${mine.has(i) ? ' mine' : hers.has(i) ? ' hers' : ''}${i === held ? ' held' : ''}${to.includes(i) ? ' to' : ''}`; }); };
+  set();
+  draw();
+  const el = $('div', 'puzzle', $('div', 'say', $('h2', '', 'Your move'), $('p', '', 'You are the white pieces and you move up. Tap one of yours, then the square to go to. Jump over a red one to take it.'), say), $('div', 'checkers', ...keys));
+  (el as any).solve = (): void => { set(); keys[at(5, 2)].click(); keys[at(3, 4)].click(); keys[at(1, 6)].click(); };
+  return el;
+}

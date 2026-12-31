@@ -134,6 +134,7 @@ exec(compile(pathlib.Path('patch_menu.py').read_text(), 'patch_menu.py', 'exec')
 exec(compile(pathlib.Path('patch_combat.py').read_text(encoding='utf8'), 'patch_combat.py', 'exec'))
 exec(compile(pathlib.Path('patch_music.py').read_text(encoding='utf8'), 'patch_music.py', 'exec'))
 exec(compile(pathlib.Path('patch_look.py').read_text(encoding='utf8'), 'patch_look.py', 'exec'))
+exec(compile(pathlib.Path('patch_ch3.py').read_text(encoding='utf8'), 'patch_ch3.py', 'exec'))
 
 # leaving the story asks first, and says how long ago the last checkpoint was
 sub('''              let n = o;

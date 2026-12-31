@@ -17,6 +17,8 @@ Each part of a chapter is one entry in `src/chapters/chN.ts`: a map drawn in let
 - `node tests/peek.mjs` holds a finger on every skill in a fight and checks the card that explains it.
 - `node tests/balance.mjs "badge+tagger+hound@8" 3 easy,medium,hard` plays that fight at level 8 as a new, an average and a good player.
 
+Chapter 3 adds: `t.stroll(id, lines, hit)` for a talk that runs while you keep walking (each phone reads it at its own speed; call `await t.finish()` before a must-see scene so no line is lost), `t.overhear(id, at, lines)` for people talking to each other, `marks` in the map for named places where people can stand, `meet` on a fight so the enemies are in the picture while they talk, `light` for real daylight, `t.every(f)` for things that move by themselves, and `t.apart` and `t.off` for staging. New people are in `src/cast3.ts`, enemies in `src/foes3.ts` with `patch_ch3.py`, props in `src/props3.ts`. `src/chapters/ch3.lines.ts` is made from the script: never edit it by hand.
+
 ## How places look
 - `src/look.ts`: skins (floor, walls, fences, light and fog of a kind of place), the big painted floor, and lamps painted into one picture that every surface looks up (`patch_look.py` teaches the shared material to do that).
 - `src/clutter.ts`: props that do nothing, and what hangs on walls. `src/dressing.ts`: one entry per part with its skin, floor paint and list of props.

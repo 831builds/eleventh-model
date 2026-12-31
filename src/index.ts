@@ -1,6 +1,7 @@
 import { E, drainSet, place } from './engine';
 import { arena, hideArenas, showArena } from './arenas';
 import './foes';
+import './foes3';
 import { boltz } from './people';
 import { Room } from './Room';
 import { SONGS } from './songs';

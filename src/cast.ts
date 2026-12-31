@@ -2,6 +2,7 @@
 import { glow, type Rig } from './engine';
 import * as H from './heroes';
 import { ballcap, beard, bandana, breather, build, bun, child, crop, eyeshade, glasses, headset, hood, human, jacket, lens, loftShirt, long, longCoat, mask, moustache, peaked, plait, puffs, wideHat, vest, apron, type Face, type Frame, type Human, type Metal } from './heroes';
+import { CAST3 } from './cast3';
 import { loader } from './foes';
 import { boltz } from './people';
 
@@ -99,6 +100,7 @@ export const CAST: Record<string, Person> = {
   IMANI: { tint: '#ffd84a', pitch: 470, rig: imani, far: 1 }, OTIS: { tint: '#c8c0d0', pitch: 170, rig: shopper(3) }, GATE: { name: 'THE GATE', tint: '#9fe0ff', pitch: 420 },
   REYES: { tint: '#8fe6ff', pitch: 311, rig: reyes }, NADIA: { tint: '#ffe08a', pitch: 494, rig: nadia, far: 1 }, HUANG: { tint: '#9be07a', pitch: 196 }, AMODEI: { tint: '#e8d0b8', pitch: 208 }, HINTON: { tint: '#c9d8e8', pitch: 175 },
   ODUYA: { tint: '#e8c98a', pitch: 131, rig: oduya, far: 1.3 }, BRAM: { tint: '#ff9a5a', pitch: 123, rig: bram, far: 1.4 }, QUILL: { tint: '#a8d0b0', pitch: 233, rig: quill }, XIAOMENG: { tint: '#7fc8ff', pitch: 370, rig: xiaomeng }, UNIT7: { name: 'UNIT 7', tint: '#ffd98a', pitch: 110, rig: loader('#d9a02c', '#4a5a6a', '#ffe9b0'), far: 2.1 }, HOOK: { tint: '#ff9f7a', pitch: 98, rig: loader('#b5482f', '#3a4048', '#ffd0a0', '#e8e2d0'), far: 2.1 }, LINE: { tint: '#8ab8ff', pitch: 92, rig: loader('#3f6f9a', '#2f3a44', '#b0dcff', '#d96a1f'), far: 2.1 }, HARBOR: { name: 'THE HARBORMASTER', tint: '#ffb0a0', pitch: 300 }, TAG: { name: 'TAGGER', tint: '#ffe08a', pitch: 500 }, LIANG: { tint: '#f0b0a0', pitch: 262 },
+  ...CAST3,
   ...Object.fromEntries([0, 1, 2, 3].map((n) => [`DOCKER${n}`, { name: ['DOCK WORKER', 'WINCH OPERATOR', 'RIGGER', 'NIGHT SHIFT'][n], tint: '#d8c0a0', pitch: 160 + n * 24, rig: docker(n) }])),
   ...Object.fromEntries([0, 1, 2, 3, 4].map((n) => [`TOWN${n}`, { name: ['OLD NEIGHBOR', 'SOCK LADY', 'PATIENT', 'FISH MAN', 'MAN WITH A BOOK'][n], tint: '#c8c0d0', pitch: 180 + n * 30, rig: shopper(n) }])),
 };

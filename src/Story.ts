@@ -256,6 +256,7 @@ export class Story {
     app.stage.renderer.debug.checkShaderErrors = false;
     this.on = true;
     this.root = $('div', 'tale-ui');
+    this.root.querySelector('.aside')?.remove();
     this.chat.classList.add('hide'); // words from a scene you left halfway
     this.pauseKey = btn('pause hide', () => app.pause(), 'II');
     this.pauseKey.setAttribute('aria-label', 'Pause');
@@ -336,10 +337,11 @@ export class Story {
     const skin = d ? SKINS[d.skin] : null;
     const area = (this.area = new Area({ ...def.map }, open, def.theme, Object.fromEntries([...(def.map.solid ?? '')].map((c) => { const q = def.props?.[c]; return [c, def.people?.[c] ? 1.6 : TOP[typeof q === 'string' ? q : q?.[0] ?? ''] ?? 1.9]; })), skin));
     if (skin) mood(skin);
+    if (def.light) mood(def.light);
     area.painting = d?.paint ?? null;
     this.me = new Walker(this.save.who === 'mags' ? mags() : teo());
     this.pal = new Walker(this.save.who === 'mags' ? teo() : mags());
-    if (town) area.group.add(horizon(area.grid.w, area.grid.h));
+    if (town) area.group.add(horizon(area.grid.w, area.grid.h, !!def.light));
     else if (open) { this.sky = new Skyline(area.grid.w, -26); area.group.add(this.sky.group); }
     E.app.stage.scene.add(area.group, this.me.rig.root, this.pal.rig.root);
     t.dress();
@@ -442,7 +444,7 @@ export class Story {
       const n = PARTS[i + 1];
       if (n) { await this.advance(n.id); continue; }
       this.keep({ done: true, started: false });
-      await this.title('', 'The Eleventh Model', `End of ${CHAPTERS[p.chapter].split(': ')[0]}. The story goes on from here.`);
+      await this.title('', 'The Eleventh Model', 'This is as far as it is built. The story goes on from here.');
       E.app.menu();
     }
   }
@@ -949,13 +951,13 @@ export class Story {
     for (const r of this.beasts) r.dispose();
     this.beasts = [];
     this.area!.group.visible = false;
-    for (const w of [this.me, this.pal, ...(this.boltz ? [this.boltz] : [])]) w.rig.root.visible = false;
+    for (const w of [this.me, this.pal, ...this.extras, ...(this.boltz ? [this.boltz] : [])]) w.rig.root.visible = false;
     this.rain?.gain.setTargetAtTime(0.012, E.app.snd.ctx?.currentTime ?? 0, 0.2);
     if (this.shared) await this.duel(id, this.bout++, who, text);
     else await this.hold<void>((ok) => E.app.fight(FIGHTS[id], { kits: this.save.kits, plain: this.trying, teach: id === 'first', head: id === 'boltz' ? 'BOLTZ is satisfied' : `${FIGHTS[id].name}: beaten`, after: { who, text }, done: () => ok() }));
     place('tunnel');
     this.area!.group.visible = true;
-    for (const w of [this.me, this.pal, ...(this.boltz ? [this.boltz] : [])]) w.rig.root.visible = true;
+    for (const w of [this.me, this.pal, ...this.extras, ...(this.boltz ? [this.boltz] : [])]) w.rig.root.visible = true;
     E.app.ui.append(this.root);
     this.dark.classList.remove('on');
     if (!this.tale) E.app.snd.play('drain');
@@ -1628,7 +1630,7 @@ export class Story {
     if (a.sections.length) for (const w of this.extras) w.rig.root.visible = Math.hypot(w.pos.x - p.x, w.pos.z - p.z) < 34;
   }
   /** The light and weather of the place you are in, after something else borrowed the stage. */
-  scenery(): void { const s = this.area?.skin; if (s) { mood(s); this.area!.shine(); } }
+  scenery(): void { const s = this.area?.skin; if (s) { mood(s); this.area!.shine(); } if (this.tale?.def.light) mood(this.tale.def.light); }
   /** After half a minute without progress, a nudge towards the answer. */
   help2(): string {
     if (this.tale) return this.tale.def.help?.(this.tale) ?? '';

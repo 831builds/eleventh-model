@@ -68,7 +68,7 @@ export function house(a: Area, h: House): void {
     u.add(at(w + 0.2, t + 0.2, 0.1, 0), trim, WALL, { x: fx, y: py, z: fz }).add(at(w, t, 0.08, 0), lit ? '#ffd48a' : '#7fa0b4', lit ? glow(0.75) : GLASS, { x: gx, y: py, z: gz }).add(at(0.05, t, 0.1, 0), trim, WALL, { x: gx, y: py, z: gz }).add(at(w + 0.34, 0.08, 0.24, 0), trim, WALL, { x: fx, y: py - t / 2 - 0.12, z: fz });
     if (shut) for (const q of [-1, 1]) { const k = q * (w / 2 + 0.28); u.add(at(0.3, t + 0.12, 0.08, 0), shut, WALL, side ? { x: fx, y: py, z: pz + k } : { x: px + k, y: py, z: fz }); }
   };
-  const accent = ['#6d8f96', '#8a5f56', '#6f8060', '#7a6a8c', '#b08a4e'][Math.floor(dice(h.c, h.r, 1) * 5)];
+  const accent = h.door ?? ['#6d8f96', '#8a5f56', '#6f8060', '#7a6a8c', '#b08a4e'][Math.floor(dice(h.c, h.r, 1) * 5)];
   const front = face * D / 2;
   const n = Math.max(2, Math.floor(W / 2.3));
   if (kind === 'home') {
@@ -239,14 +239,14 @@ export const TOWN: Record<string, Prop> = {
 };
 
 /** The edge of the world: an evening sky with seams in it, and grass that goes on underneath. */
-export function horizon(w: number, h: number): THREE.Group {
+export function horizon(w: number, h: number, real = false): THREE.Group {
   const g = new THREE.Group();
   const c = document.createElement('canvas');
   c.width = 1024;
   c.height = 512;
   const x = c.getContext('2d')!;
   const l = x.createLinearGradient(0, 0, 0, 512);
-  for (const [k, q] of [[0, '#5c79b0'], [0.35, '#a99ab4'], [0.6, '#eaa57e'], [0.82, '#ffcf8a'], [1, '#ffe7b4']] as const) l.addColorStop(k, q);
+  for (const [k, q] of real ? ([[0, '#6f9fd0'], [0.5, '#a9c8e0'], [0.85, '#dfe8ea'], [1, '#eef0e8']] as const) : ([[0, '#5c79b0'], [0.35, '#a99ab4'], [0.6, '#eaa57e'], [0.82, '#ffcf8a'], [1, '#ffe7b4']] as const)) l.addColorStop(k, q);
   x.fillStyle = l;
   x.fillRect(0, 0, 1024, 512);
   // long flat clouds, lit from below
@@ -254,16 +254,18 @@ export function horizon(w: number, h: number): THREE.Group {
     const y = 60 + dice(i, 1) * 330;
     const len = 60 + dice(i, 2) * 190;
     const px = dice(i, 3) * 1024;
-    for (const [dy, tone] of [[0, 'rgba(255,214,170,.17)'], [5, 'rgba(220,120,110,.13)']] as const) for (const off of [-1024, 0, 1024]) { x.fillStyle = tone; x.beginPath(); x.ellipse(px + off, y + dy, len, 5 + dice(i, 4) * 9, 0, 0, 7); x.fill(); }
+    for (const [dy, tone] of (real ? [[0, 'rgba(255,255,255,.2)'], [5, 'rgba(190,205,220,.16)']] : [[0, 'rgba(255,214,170,.17)'], [5, 'rgba(220,120,110,.13)']]) as [number, string][]) for (const off of [-1024, 0, 1024]) { x.fillStyle = tone; x.beginPath(); x.ellipse(px + off, y + dy, len, 5 + dice(i, 4) * 9, 0, 0, 7); x.fill(); }
   }
   // hills
-  for (const [base, tone, k] of [[452, '#b98a86', 1], [474, '#94767c', 2], [494, '#7a6a62', 3]] as const) { x.fillStyle = tone; x.beginPath(); x.moveTo(0, 512); for (let i = 0; i <= 1024; i += 8) x.lineTo(i, base - Math.sin((i / 1024) * Math.PI * 2 * k + k) * 13 - Math.sin((i / 1024) * Math.PI * 2 * (k * 3)) * 6); x.lineTo(1024, 512); x.fill(); }
+  for (const [base, tone, k] of (real ? [[452, '#9fb0b8', 1], [474, '#8a9e94', 2], [494, '#7f9468', 3]] : [[452, '#b98a86', 1], [474, '#94767c', 2], [494, '#7a6a62', 3]]) as [number, string, number][]) { x.fillStyle = tone; x.beginPath(); x.moveTo(0, 512); for (let i = 0; i <= 1024; i += 8) x.lineTo(i, base - Math.sin((i / 1024) * Math.PI * 2 * k + k) * 13 - Math.sin((i / 1024) * Math.PI * 2 * (k * 3)) * 6); x.lineTo(1024, 512); x.fill(); }
   // the seams, if you look
+  if (!real) {
   x.strokeStyle = 'rgba(255,255,255,.13)';
   for (let i = 0; i <= 1024; i += 128) { x.beginPath(); x.moveTo(i + 0.5, 0); x.lineTo(i + 0.5, 512); x.stroke(); }
   for (let i = 0; i <= 512; i += 102.4) { x.beginPath(); x.moveTo(0, i); x.lineTo(1024, i); x.stroke(); }
   x.fillStyle = 'rgba(120,190,255,.16)';
   x.fillRect(641, 205, 126, 101);
+  }
   const map = texture(c);
   const W = w * TILE;
   const H = h * TILE;
@@ -279,7 +281,7 @@ export function horizon(w: number, h: number): THREE.Group {
   wall(H + 60, W + 24, H / 2, -Math.PI / 2, false);
   // four strips, not one sheet: a pond is lower than the grass
   for (const [w0, h0, px, pz] of [[W + 80, 40, W / 2, -21], [W + 80, 40, W / 2, H + 19], [40, H, -21, H / 2 - 1], [40, H, W + 19, H / 2 - 1]]) {
-    const q = new THREE.Mesh(new THREE.PlaneGeometry(w0, h0), new THREE.MeshStandardMaterial({ color: '#7d9a52', roughness: 1 }));
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(w0, h0), new THREE.MeshStandardMaterial({ color: '#5f7d38', roughness: 1 }));
     q.rotation.x = -Math.PI / 2;
     q.position.set(px, -0.01, pz);
     g.add(q);

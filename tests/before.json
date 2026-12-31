@@ -97,5 +97,53 @@
   "strike=0",
   "sunday",
   "cells:36"
+ ],
+ "c3road": [
+  "frontgate=0",
+  "strike=0",
+  "sunday",
+  "tallyman",
+  "fedhospital",
+  "cells:40"
+ ],
+ "c3town": [
+  "frontgate=0",
+  "strike=0",
+  "sunday",
+  "tallyman",
+  "fedhospital",
+  "cells:40",
+  "glad",
+  "gated",
+  "inside"
+ ],
+ "c3house": [
+  "frontgate=0",
+  "strike=0",
+  "sunday",
+  "tallyman",
+  "fedhospital",
+  "cells:40",
+  "glad",
+  "gated",
+  "inside",
+  "pam",
+  "home43"
+ ],
+ "c3day": [
+  "frontgate=0",
+  "strike=0",
+  "sunday",
+  "tallyman",
+  "fedhospital",
+  "cells:40",
+  "glad",
+  "gated",
+  "inside",
+  "pam",
+  "home43",
+  "hung",
+  "out43",
+  "junie=0"
  ]
 }

@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { cyl, E, ripple, glow, PAINT, PropBuilder, rbox, sign, STEEL, type Stuff } from './engine';
 import { CLUTTER, dice, HANGS, LOOSE, skinName } from './clutter';
-import { SKINS, base, floorMat, lightOn, linkMat, Painter, shade, wallMat, type Skin } from './look';
+import { SKINS, base, floorMat, lightOn, linkMat, Painter, paveMat, shade, wallMat, type Ground, type Skin } from './look';
 import { Grid, TILE, type Cell, type GridDef, type House } from './Grid';
 
 const CONCRETE: Stuff = [0.6, 0.04, 0, 1];
@@ -20,7 +20,8 @@ const LOOK: Record<Theme, { floor: string[]; wall: string; high: number; pipe: b
   town: { floor: ['#cfc4b4', '#c8bcab', '#d5cbbc'], wall: '#5f7f46', high: 1, pipe: false, rim: '#ffd9a8', lamp: '#ffd9a0', open: true },
 };
 /** The ground of a town, by the sign on the map. */
-const PAVE: Record<string, string[]> = { '.': ['#cfc4b4', '#c6baa9', '#d5cbbc'], ',': ['#7d9a52', '#789450', '#83a058'], ':': ['#75716e', '#716d6a', '#797572'], _: ['#c99a78', '#c2916e', '#d0a384'], '-': ['#d3bd95', '#cdb58b', '#d8c4a0'] };
+const PAVE: Record<string, string[]> = { '.': ['#a89d8e', '#a4998a', '#aca193'], ',': ['#5f7d38', '#5f7d38', '#5f7d38'], ':': ['#55524f', '#55524f', '#55524f'], _: ['#b07a58', '#ab7553', '#b57f5d'], '-': ['#a58a62', '#a58a62', '#a58a62'] };
+const LAID: Record<string, Ground> = { '.': 'tiles', ',': 'grass', ':': 'asphalt', _: 'pavers', '-': 'gravel' };
 
 /** Something tall that ducks when it stands between you and the camera. The box is in world metres. */
 export interface Tall { m: THREE.Mesh; lo: [number, number, number]; hi: [number, number, number]; k: number; low: number }
@@ -60,6 +61,8 @@ export class Area {
   private links = 0;
   private lamps: THREE.Texture | null = null;
 
+  /** The builder for one kind of ground, while a section is being made. */
+  private soil?: (p: string) => PropBuilder;
   readonly look: (typeof LOOK)[Theme];
   constructor(readonly def: GridDef, private outdoors: boolean, readonly theme: Theme = outdoors ? 'street' : 'tunnel', private high: Record<string, number> = TALL, readonly skin: Skin | null = null) {
     this.look = LOOK[theme];
@@ -111,7 +114,7 @@ export class Area {
         // a bright edge along the cut, so you can read where the wall runs
         b.add(new THREE.BoxGeometry(a ? 0.1 : TILE, 0.05, d ? 0.1 : TILE), s.trim, [0.6, 0, 0, 0.3], { x: x + a * 0.95, y: h + 0.01, z: z + d * 0.95 });
       }
-      b.add(new THREE.PlaneGeometry(TILE, TILE), '#050608', [1, 0, 0, 0], { x, y: h, z, rx: -Math.PI / 2 });
+      b.add(new THREE.PlaneGeometry(TILE, TILE), s.top ?? '#050608', [1, 0, 0, 0], { x, y: h, z, rx: -Math.PI / 2 });
     }
   }
   /** Things on the walls, and loose things on the ground beside them. */
@@ -190,7 +193,9 @@ export class Area {
     const props = new PropBuilder();
     const g = this.grid;
     // the same area, but everything it is given ends up in this section
-    const a = Object.create(this, { group: { value: group }, props: { value: props }, into: { value: s } }) as Area;
+    const soils = new Map<string, PropBuilder>();
+    const soil = (p: string): PropBuilder => { let q = soils.get(p); if (!q) soils.set(p, (q = new PropBuilder())); return q; };
+    const a = Object.create(this, { group: { value: group }, props: { value: props }, into: { value: s }, soil: { value: soil } }) as Area;
     const c1 = Math.min(g.w, s.c + SIDE);
     const r1 = Math.min(g.h, s.r + SIDE);
     for (let r = s.r; r < r1; r++) { a.shell(s.c, r, c1, r + 1); yield; }
@@ -199,6 +204,7 @@ export class Area {
     const m = props.build(this.look.rim, 0.12);
     m.castShadow = m.receiveShadow = true;
     group.add(m);
+    for (const [p, b] of soils) { const q = b.build('#000000', 0); (q.material as THREE.Material).dispose(); q.material = paveMat(LAID[p]); q.receiveShadow = true; q.userData.kept = true; group.add(q); }
     s.group = group;
     s.half = null;
     this.group.add(group);
@@ -290,7 +296,7 @@ export class Area {
         if (k === 'wall') { b.add(rbox(TILE + 0.06, 1.25, 1.5, 0.3), (c + r) % 2 ? '#5f7f46' : '#587842', [0.95, 0, 0, 0.6], { x, y: 0.55, z }); continue; }
         // flat, so a whole town of it costs next to nothing
         const p = this.pave(c, r);
-        b.add(new THREE.PlaneGeometry(TILE, TILE), p === ',' ? PAVE[p][0] : PAVE[p][(c * 7 + r * 13) % 3], [0.85, 0, 0, p === ',' ? 0.3 : 0.7], { x, y: 0, z, rx: -Math.PI / 2 });
+        (this.soil?.(p) ?? b).add(new THREE.PlaneGeometry(TILE, TILE), p === ',' ? PAVE[p][0] : PAVE[p][(c * 7 + r * 13) % 3], [0.85, 0, 0, p === ',' ? 0.3 : 0.7], { x, y: 0, z, rx: -Math.PI / 2 });
         // a kerb where the road starts
         if (p === ':') for (const [a, d] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) if (this.def.rows[r + d]?.[c + a] && this.pave(c + a, r + d) !== ':') b.add(rbox(a ? 0.18 : TILE, 0.14, d ? 0.18 : TILE, 0.03), '#e2dacc', [0.8, 0, 0, 0.6], { x: x + a, y: 0, z: z + d });
         continue;
@@ -430,6 +436,7 @@ function scrap(g: THREE.Object3D): void {
   g.traverse((o) => {
     if (!(o instanceof THREE.Mesh)) return;
     o.geometry.dispose();
+    if (o.userData.kept) return;
     for (const m of [o.material].flat() as THREE.Material[]) {
       if (o.userData.own) (m as THREE.MeshBasicMaterial).map?.dispose();
       for (const t of (m.userData.own ?? []) as THREE.Texture[]) t.dispose();

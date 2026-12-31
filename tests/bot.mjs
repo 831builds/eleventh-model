@@ -80,7 +80,7 @@ export async function bot({ part, last, role = '', limit = 840 }) {
     await pic(`gate-${grp.gate}`); return true;
   };
   // `Continue` loads the saved robots, so the level a squad has by now goes on after it
-  if (!role) { $('.fight.tale').click(); await sleep(50); E.lend(({ c1market: 3, c1low: 3, c1plan: 5, c1lot: 5, c1sub: 7, c1hosp: 8, c1flats: 8, c1cold: 9, c1dock: 10, c2gate: 10, c2stack: 11, c2cust: 12, c2d14: 12, c2office: 13, c2meet: 13, c2crane: 14, c2ship: 14, c2hold: 15, c2raid: 15 })[part] ?? 9, 0); }
+  if (!role) { $('.fight.tale').click(); await sleep(50); E.lend(({ c1market: 3, c1low: 3, c1plan: 5, c1lot: 5, c1sub: 7, c1hosp: 8, c1flats: 8, c1cold: 9, c1dock: 10, c2gate: 10, c2stack: 11, c2cust: 12, c2d14: 12, c2office: 13, c2meet: 13, c2crane: 14, c2ship: 14, c2hold: 15, c2raid: 15, c3road: 16, c3town: 16, c3house: 16, c3day: 16 })[part] ?? 9, 0); }
   const t0 = E.app.clock.now(); const T0 = performance.now(); let err = '', lastText = '', lastF = null, talks = 0, still = performance.now(), key = '';
   try {
     while (true) {

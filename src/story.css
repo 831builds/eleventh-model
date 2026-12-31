@@ -607,3 +607,77 @@ h3.sect:not(:first-child) {
 
 /* the corners of a place are a little darker, so the eye goes to the middle */
 .tale-ui::before { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 46%, transparent 52%, #04060ab0 100%); }
+/* two people talking while you walk: smaller, and never in the way of your thumbs */
+.aside {
+  position: absolute;
+  left: 50%;
+  bottom: var(--b);
+  transform: translate(-50%);
+  width: min(430px, 48%);
+  background: #070b14c4;
+  border-left: 3px solid var(--c, var(--cy));
+  border-radius: 0 5px 5px 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 9px;
+  align-items: center;
+  padding: 5px 12px 6px 6px;
+  font-size: 14.5px;
+  line-height: 1.22;
+}
+.aside.plain {
+  grid-template-columns: 1fr;
+  padding-left: 11px;
+}
+.aside img {
+  width: 44px;
+  height: 44px;
+  border-radius: 4px;
+  display: block;
+}
+.aside b {
+  color: var(--c, var(--cy));
+  font-size: 11.5px;
+  display: block;
+}
+.talking .nudge {
+  bottom: calc(var(--b) + 92px);
+}
+.checkers {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  grid-template-rows: repeat(8, 1fr);
+  width: min(264px, 72vh);
+  aspect-ratio: 1;
+  border: 4px solid #6a4a30;
+  border-radius: 4px;
+}
+.checkers .sq {
+  all: unset;
+  background: #e2cfa8;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+.checkers .dark {
+  background: #7a4a34;
+}
+.checkers .mine:after,
+.checkers .hers:after {
+  content: "";
+  width: 74%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #f6f0e2;
+  box-shadow: 0 2px 0 #b9ae96, inset 0 0 0 3px #d8ccb2;
+}
+.checkers .hers:after {
+  background: #cf3f34;
+  box-shadow: 0 2px 0 #7f2019, inset 0 0 0 3px #a82e25;
+}
+.checkers .held:after {
+  outline: 3px solid var(--gold);
+}
+.checkers .to {
+  background: #b98a3c;
+}

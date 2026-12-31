@@ -1,7 +1,11 @@
 /** Places to fight in, one per kind of area. Same size and same walls as the storm drain, so the cameras already fit. Built the first time they are needed. */
 import * as THREE from 'three';
+import type { House } from './Grid';
 import { cyl, E, glow, halo, PAINT, place, PropBuilder, rbox, sign, STEEL, type Stuff } from './engine';
 import { PROPS } from './props';
+import { horizon, house } from './town';
+import { mood } from './engine';
+import { paveMat, type Ground } from './look';
 
 interface Look { wall: string; post: string; stuff: Stuff; floor: string; shine: Stuff; lamp: string; halo: string; rim: string; sign: [string, string]; props: [string, number, number, Record<string, unknown>?][]; hemi: string; key: string }
 const DULL: Stuff = [0.62, 0.05, 0, 1];
@@ -36,9 +40,46 @@ function build(name: string): THREE.Group {
   E.app.stage.scene.add(g);
   return g;
 }
-export const arena = (name: string): boolean => name in LOOKS;
+/** Fights in the open: a piece of road, what grows next to it, and the sky of that place. */
+export const DAY = { hemi: ['#dbe8f4', 1.25], key: ['#fff1d8', 2.7], fog: ['#c3d4df', 0.007], lamp: 0 } as { hemi: [string, number]; key: [string, number]; fog: [string, number]; lamp: number };
+const OPEN: Record<string, { ground: string; road: string[]; props: [string, number, number, Record<string, unknown>?][]; town?: boolean }> = {
+  orchard: { ground: '#5f7d38', road: ['#a58a62', '#a08660', '#aa8f66'], props: [...[-14, -10.4, -7, 7, 10.4, 14].flatMap((x) => [-8.6, -4.4, 0, 4.4].filter((z) => Math.abs(x) > 8 || z < -4).map((z) => ['fruit', x, z] as [string, number, number])), ['bin', -6.4, -6], ['ladder', 5.4, -6.4], ['windfall', -7, -1], ['windfall', 7.4, 0], ['tuft', -5.4, -4], ['tuft', 5.6, -3], ['tuft', -8.6, 2.4], ['bin', 8.6, 1.4, { few: true }]] },
+  mainst: { town: true, ground: '#5f7d38', road: ['#55524f', '#524f4c', '#585552'], props: [['post', -5.6, -6], ['post', 5.6, -6], ['tub', -7.6, -6.2], ['tub', 7.8, -6.2], ['tree', -10.4, -4.8], ['tree', 10.4, -4.8], ['seat', 0, -6.6], ['blooms', -3.2, -7], ['hedge', -11, 2], ['hedge', 11, 2], ['letterbox', 9, 0.6]] },
+};
+function outside(name: string): THREE.Group {
+  const k = OPEN[name];
+  const g = new THREE.Group();
+  const b = new PropBuilder();
+  const soils = new Map<Ground, PropBuilder>();
+  const flat = (w: number, d: number, x: number, z: number, c: string, y: number, s: Ground): void => { if (!soils.has(s)) soils.set(s, new PropBuilder()); soils.get(s)!.add(new THREE.PlaneGeometry(w, d), c, [0.9, 0, 0, 0.6], { x, y, z, rx: -Math.PI / 2 }); };
+  flat(80, 60, 0, 0, k.ground, -0.05, 'grass');
+  for (let i = -20; i < 20; i++) for (let j = -3; j < 5; j++) { const c = k.road[Math.abs(i * 7 + j * 13) % 3]; if (k.town) flat(2, 2, i * 2 + 1, j * 2, c, 0, 'asphalt'); else if (i >= -3 && i < 3) for (const q of [j, j - 8, j + 8]) flat(2, 2, i * 2 + 1, q * 2, c, 0, 'gravel'); }
+  if (k.town) { for (let i = -20; i < 20; i++) flat(1.96, 2.6, i * 2 + 1, -7.4, ['#a89d8e', '#a4998a', '#aca193'][Math.abs(i) % 3], 0.01, 'tiles'); b.add(rbox(80, 0.16, 0.2, 0.03), '#e2dacc', DULL, { y: 0.02, z: -6.1 }); }
+  const raise = (u: PropBuilder, x: number, y: number, z: number, _w: number, _h: number, _d: number, kids: THREE.Object3D[] = []): void => { const m = u.build('#ffe0b0', 0.12); m.castShadow = m.receiveShadow = true; m.position.set(x, y, z); if (kids.length) m.add(...kids); g.add(m); };
+  const area = { group: g, label: (): void => {}, raise, props: b, def: { rows: Array.from({ length: 40 }, (_, r) => Array.from({ length: 80 }, (_, c) => `${r}.${c}`)) } } as any;
+  k.props.forEach(([p, x, z, o], i) => PROPS[p](b, area, x, z, { ...(o ?? {}), c: i * 3 + 1, r: i, first: true } as any));
+  // two shops and a home across the street
+  if (k.town) for (const h of [{ c: -10, r: -8, w: 5, h: 4, kind: 'shop', wall: '#d8dcc0', text: 'SHOES', floors: 2 }, { c: -4, r: -8, w: 6, h: 4, kind: 'shop', wall: '#d0dfe8', text: 'HATS', floors: 2 }, { c: 3, r: -8, w: 4, h: 4, kind: 'shop', wall: '#ecc8c0', text: 'FLOWERS' }, { c: 8, r: -9, w: 5, h: 4, wall: '#f0d9b8', roof: '#5f6f78' }, { c: -16, r: -9, w: 5, h: 4, wall: '#cfe0dc', roof: '#7d5a4c' }] as House[]) house(area, h);
+  const m = b.build('#ffe0b0', 0.1);
+  for (const [s, q] of soils) { const f = q.build('#000000', 0); (f.material as THREE.Material).dispose(); f.material = paveMat(s); f.receiveShadow = true; g.add(f); }
+  m.receiveShadow = true;
+  const sky = horizon(20, 20, !k.town);
+  sky.position.set(-19, 0, -18);
+  g.add(m, sky);
+  E.app.stage.scene.add(g);
+  return g;
+}
+export const arena = (name: string): boolean => name in LOOKS || name in OPEN;
 export function hideArenas(): void { for (const g of sets.values()) g.visible = false; }
 export function showArena(name: string): void {
+  if (name in OPEN) {
+    if (!sets.has(name)) sets.set(name, outside(name));
+    place('town');
+    if (!OPEN[name].town) mood(DAY);
+    hideArenas();
+    sets.get(name)!.visible = true;
+    return;
+  }
   if (!sets.has(name)) sets.set(name, build(name));
   place('drain');
   const s = E.app.stage;

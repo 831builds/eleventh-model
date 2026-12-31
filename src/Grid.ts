@@ -22,7 +22,7 @@ export interface GridDef {
   sections?: boolean;
 }
 export type More = [prop: string, c: number, r: number, o?: Record<string, any>];
-export interface House { c: number; r: number; w: number; h: number; front?: 'S' | 'N'; kind?: 'home' | 'shop' | 'hall' | 'works'; wall?: string; roof?: string; trim?: string; text?: string; floors?: number }
+export interface House { c: number; r: number; w: number; h: number; /** The colour of the front door. */ door?: string; front?: 'S' | 'N'; kind?: 'home' | 'shop' | 'hall' | 'works'; wall?: string; roof?: string; trim?: string; text?: string; floors?: number }
 
 export class Grid {
   readonly w: number;
@@ -37,6 +37,8 @@ export class Grid {
   /** Somebody stands on this letter. To walk past they are as wide as a person, not as wide as the tile. Paths and boxes still go round. */
   private readonly full = new Set<number>();
   readonly folk = new Map<string, { x: number; z: number; r: number }>();
+  /** Tiles where somebody stands whose place is a name and not a letter. */
+  readonly stood = new Map<string, number>();
   readonly blocks: Block[];
   private readonly names = new Map<string, Cell>();
 
@@ -72,7 +74,7 @@ export class Grid {
 
   passable(c: number, r: number): boolean {
     const k = this.kind(c, r);
-    if (k === 'void' || k === 'wall' || this.full.has(r * this.w + c)) return false;
+    if (k === 'void' || k === 'wall' || this.full.has(r * this.w + c) || (this.stood.size && [...this.stood.values()].includes(r * this.w + c))) return false;
     const ch = this.ch(c, r);
     if (this.def.solid?.includes(ch) && !this.empty.has(ch)) return false;
     if (this.def.gates?.includes(ch) && !this.opened.has(ch)) return false;
@@ -91,7 +93,7 @@ export class Grid {
   /** Free, or only somebody standing on it. */
   /** Something that is only there to look at stands here. */
   taken(c: number, r: number): boolean { return this.full.has(r * this.w + c); }
-  roomy(c: number, r: number): boolean { return this.passable(c, r) || (this.folk.has(this.ch(c, r)) && !this.blockAt(c, r) && this.kind(c, r) === 'floor'); }
+  roomy(c: number, r: number): boolean { return this.passable(c, r) || ((this.folk.has(this.ch(c, r)) || [...this.stood.values()].includes(r * this.w + c)) && !this.full.has(r * this.w + c) && !this.blockAt(c, r) && this.kind(c, r) === 'floor'); }
   /** Can someone standing at height `y` be here? */
   fits(x: number, z: number, y: number, rad = 0.42): boolean {
     for (const dx of [-rad, rad]) for (const dz of [-rad, rad]) {

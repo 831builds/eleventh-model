@@ -1,7 +1,97 @@
-/** Chapter 3: Commons. Only the ground so far: Main Street, with nobody in it, to find out whether the size is right. */
-import type { House } from '../Grid';
-import type { PartDef } from './tale';
+/** Chapter 3: Commons. Everybody found, everything free, and one voice on every kitchen wall. */
+import { ball, E, PAINT, PropBuilder, rbox, CERAMIC, cyl, STEEL } from '../engine';
+import { TILE, type Cell, type GridDef, type House, type More } from '../Grid';
+import { L3 as L } from './ch3.lines';
+import { checkers } from './panels';
+import type { PartDef, Tale } from './tale';
 
+/** Real daylight, on the road outside. */
+const DAY: PartDef['light'] = { hemi: ['#dbe8f4', 1.25], key: ['#fff1d8', 2.7], fog: ['#c3d4df', 0.006], lamp: 0 };
+
+/* ------------------------------------------------------------------ 1: the orchard road ---- */
+const RW = 31;
+const RH = 122;
+/** A mile of gravel between rows of persimmons. Rows run north, with a way through to the next alley now and then. */
+function road(): string[] {
+  const g = Array.from({ length: RH }, () => Array<string>(RW).fill(','));
+  const fill = (c: number, r: number, w: number, h: number, ch: string): void => { for (let y = r; y < r + h; y++) for (let x = c; x < c + w; x++) g[y][x] = ch; };
+  fill(14, 5, 3, RH - 6, '-');
+  // the edges, and everything north of the wall but the hole in it
+  fill(0, 0, RW, 5, '#'); fill(14, 1, 3, 4, '-'); fill(0, RH - 1, RW, 1, '#'); fill(0, 0, 1, RH, '#'); fill(RW - 1, 0, 1, RH, '#');
+  const across = [14, 15, 31, 32, 47, 48, 64, 65, 80, 81, 97, 98];
+  for (let r = 9; r < RH - 7; r += 2) for (const c of [2, 5, 8, 11, 19, 22, 25, 28]) if (!(c === 19 && r > RH - 16) && !across.includes(r) && !across.includes(r + 1)) g[r][c] = 'o';
+  for (const r of across) fill(1, r, 13, 1, r % 2 ? '-' : ','), fill(17, r, 13, 1, r % 2 ? '-' : ',');
+  // the van, across the road where the road stops taking it
+  g[RH - 5][13] = 'V'; for (const [r, c] of [[RH - 5, 14], [RH - 4, 13], [RH - 4, 14]]) g[r][c] = 'v';
+  return g.map((r) => r.join(''));
+}
+const roadMore: More[] = [
+  ['bigwall', 15, 5, { flat: true, gap: 3 }], ['line', 15, RH - 10, { flat: true, wide: 3 }], ['greetbox', 18, 7],
+  ['signpost', 18, RH - 13, { text: 'COMMONS', sub: 'POPULATION 1,906. ALL FOUND?', w: 2.8, h: 1, color: '#5a3f2a' }],
+  ['picker', 9, 73],
+  // where people worked, before
+  ...([[12, 108], [18, 104], [12, 92], [18, 86], [12, 77], [18, 70], [12, 58], [18, 53], [12, 40], [18, 27], [12, 20]] as const).map(([c, r], i): More => ['bin', c, r, { few: i % 3 === 1 }]),
+  ...([[10, 106], [20, 94], [10, 86], [21, 75], [6, 70], [20, 60], [10, 52], [21, 41], [10, 28], [20, 19]] as const).map(([c, r]): More => ['ladder', c, r]),
+  ...Array.from({ length: 46 }, (_, i): More => ['windfall', [3, 6, 9, 12, 18, 21, 24, 27][(i * 5) % 8], 10 + ((i * 23) % 100), { flat: true }]),
+  ...Array.from({ length: 70 }, (_, i): More => ['tuft', [1, 3, 4, 7, 10, 12, 13, 17, 18, 20, 23, 26, 29][(i * 7) % 13], 7 + ((i * 17) % 106), { flat: true }]),
+  ['bike', 19, 98, { turn: 0.5 }], ['crates', 12, 65], ['crates', 18, 15], ['toolbox', 11, 73, { flat: true }], ['pallet', 18, 48, { load: 'boxes' }], ['jerrycans', 12, 32],
+];
+const ORCHARD: PartDef = {
+  id: 'c3road', end: 'X', chapter: 3, where: 'The Orchard Road', theme: 'town', music: 'orchard', light: DAY,
+  map: { rows: road(), solid: 'oVv', gates: 'Q', sections: true, more: roadMore, marks: { S: [15, RH - 8], X: [15, 3], sign: [18, RH - 13], picker: [9, 73], glad: [15, 37], desk: [18, 7], gate: [15, 9] } },
+  props: { o: 'fruit', V: 'van' },
+  try: { lvl: 16, xp: 0, kits: 3, text: 'A mile of fruit trees, and two machines that are so glad' },
+  help: (t) => (t.has('glad') ? 'The gate is at the north end of the road.' : 'Keep going up the road, north. There are things to look at between the trees.'),
+  async play(t) {
+    // the gate: two white leaves that slide apart
+    const leaf = [-1, 1].map((s) => {
+      const b = new PropBuilder().add(rbox(3, 5.6, 0.3, 0.08), '#f6f3ea', CERAMIC, { y: 2.8 }).add(rbox(2.5, 0.14, 0.34, 0.03), '#e0b45a', PAINT, { y: 1.4 }).add(rbox(2.5, 0.14, 0.34, 0.03), '#e0b45a', PAINT, { y: 4.2 });
+      for (let i = 0; i < 5; i++) b.add(rbox(0.12, 5.2, 0.34, 0.03), '#ffffff', CERAMIC, { x: -1.1 + i * 0.55, y: 2.8 });
+      return { m: b.build('#ffe0b0', 0.15), s };
+    });
+    // the picker's arm: takes one, looks at it, and hangs it back up
+    const arm = new PropBuilder().add(cyl(0.06, 0.06, 1.5, 10), '#d9701f', PAINT, { x: 0.75, rz: Math.PI / 2 }).add(cyl(0.07, 0.07, 0.4, 10), '#2a2d33', STEEL, { x: 1.5, y: -0.1 }).add(ball(0.13, 10), '#ff8f33', [0.45, 0, 0.05, 0], { x: 1.5, y: -0.36 }).build('#ffe0b0', 0.15);
+    let open = 0;
+    let want = 0;
+    t.every((q, dt) => {
+      open += (want - open) * Math.min(1, dt * 1.6);
+      for (const l of leaf) l.m.position.x = 15 * TILE + l.s * (1.5 + open * 2.95);
+      const k = (q % 6) / 6;
+      arm.rotation.y = k < 0.3 ? 2.6 : k < 0.6 ? 2.6 - ((k - 0.3) / 0.3) * 1.7 : k < 0.75 ? 0.9 : 0.9 + ((k - 0.75) / 0.25) * 1.7;
+      arm.rotation.z = 0.12 + Math.sin(q * 2) * 0.05;
+    });
+    await t.open('S', Math.PI);
+    const { group } = t.s.area!;
+    for (const l of leaf) { l.m.position.set(15 * TILE + l.s * 1.5, 0, 5 * TILE - 0.2); l.m.castShadow = true; group.add(l.m); }
+    arm.position.set(9 * TILE, 2.5, 73 * TILE);
+    group.add(arm);
+    await t.first(L['off-the-truck']);
+    t.goal('Walk up the road to the town', 'X');
+    const below = (r: number) => (c: Cell): boolean => c.r <= r;
+    t.stroll('persimmons', L.persimmons, below(RH - 17));
+    t.stroll('knees', L.knees, below(82));
+    t.stroll('clutch', L['the-clutch'], below(58));
+    t.look('sign', 'Read', L['the-sign'], { top: 2.6 });
+    t.look('picker', 'Look', L['the-picker'], { reach: 3.4, top: 2.8 });
+    t.prowl('glad', ['glad'], ['greeter', 'hugger'], {
+      name: 'So Glad', who: 'INES', text: "Don't listen to the first one. Every kind word makes the other one stronger. Take the talker down first.", music: 'sunshine', place: 'orchard', before: L['so-glad'], meet: 'glad', level: 16,
+    }, async () => { await t.say(L['so-glad.after-the-fight']); t.goal('Go to the gate', 'X'); }, 0, (c) => c.r <= 39 && c.r >= 35);
+    if (t.has('glad')) t.goal('Go to the gate', 'X');
+    const gate = async (): Promise<void> => {
+      want = 1;
+      await t.say(L['the-gate'], { at: 'desk' });
+      t.set('gated');
+      t.goal('Go in', 'X');
+    };
+    if (t.has('gated')) { want = 1; t.goal('Go in', 'X'); } else t.zone('gatezone', (c) => c.r <= 10, async () => { await t.finish(); await gate(); });
+    const enter = async (): Promise<void> => { if (!t.has('gated')) return; await t.finish(); t.set('inside'); };
+    t.zone('hole', (c) => c.r <= 4, enter);
+    t.spot('X', 'Go in', enter, { reach: 3 });
+    await t.until(() => t.has('inside'));
+  },
+};
+
+/* ------------------------------------------------------------------ the town ---- */
 const W = 64;
 const H = 44;
 /* Too big to draw by hand, so it is put together from strips. , grass . pavement : road _ square - path % house
@@ -13,12 +103,12 @@ const HOUSES: House[] = [
   { c: 40, r: 3, w: 5, h: 4, wall: '#e8c9b8', roof: '#6a5a68' }, { c: 47, r: 3, w: 4, h: 4, wall: '#dfe6c8', roof: '#7d5a4c' }, { c: 56, r: 3, w: 4, h: 4, wall: '#f0d9b8', roof: '#5f6f78', floors: 1 },
   // the shops on the north side of Main Street
   { c: 2, r: 12, w: 6, h: 4, kind: 'shop', wall: '#dfe9ea', text: 'CLINIC' }, { c: 13, r: 12, w: 5, h: 4, kind: 'shop', wall: '#f0d0b0', text: 'BREAD' }, { c: 19, r: 12, w: 5, h: 4, kind: 'shop', wall: '#d8dcc0', text: 'SHOES', floors: 2 },
-  { c: 40, r: 12, w: 6, h: 4, kind: 'shop', wall: '#d0dfe8', text: 'FRIENDS', floors: 2 }, { c: 47, r: 12, w: 4, h: 4, kind: 'shop', wall: '#ecc8c0', text: 'FLOWERS' },
+  { c: 40, r: 12, w: 6, h: 4, kind: 'shop', wall: '#d0dfe8', text: 'HATS', floors: 2 }, { c: 47, r: 12, w: 4, h: 4, kind: 'shop', wall: '#ecc8c0', text: 'FLOWERS' },
   { c: 55, r: 11, w: 7, h: 13, kind: 'works', wall: '#f1f4f5', text: 'THE FRIEND WORKS' },
   // homes south of Main Street
   { c: 13, r: 25, w: 4, h: 4, front: 'N', wall: '#e0d0e4', roof: '#5f6f78' }, { c: 19, r: 25, w: 5, h: 4, front: 'N', wall: '#f3e6cf', roof: '#8a5a4a' }, { c: 39, r: 25, w: 5, h: 4, front: 'N', wall: '#cfe0dc', roof: '#7d5a4c' }, { c: 46, r: 25, w: 4, h: 4, front: 'N', wall: '#f0d9b8', roof: '#6a5a68' },
   // homes along the orchard
-  { c: 36, r: 34, w: 4, h: 4, wall: '#dfe6c8', roof: '#8a5a4a' }, { c: 43, r: 34, w: 4, h: 4, wall: '#f6efdf', roof: '#5f6f78', text: '43' }, { c: 55, r: 34, w: 5, h: 4, wall: '#e8c9b8', roof: '#7d5a4c' }, { c: 55, r: 27, w: 5, h: 3, front: 'N', wall: '#cfe0dc', roof: '#8a5a4a', floors: 1 },
+  { c: 36, r: 34, w: 4, h: 4, wall: '#dfe6c8', roof: '#8a5a4a' }, { c: 43, r: 34, w: 4, h: 4, wall: '#f6efdf', roof: '#5f6f78', text: '43', door: '#ffc83a' }, { c: 55, r: 34, w: 5, h: 4, wall: '#e8c9b8', roof: '#7d5a4c' }, { c: 55, r: 27, w: 5, h: 3, front: 'N', wall: '#cfe0dc', roof: '#8a5a4a', floors: 1 },
 ];
 function town(): string[] {
   const g = Array.from({ length: H }, () => Array<string>(W).fill(','));
@@ -82,26 +172,165 @@ function town(): string[] {
   return g.map((r) => r.join(''));
 }
 
-export const TOWN3: PartDef = {
-  id: 'c3town', end: 'home', chapter: 3, where: 'Main Street (empty)', theme: 'town', music: 'market', lively: 0,
-  map: { rows: town(), solid: 'PtTsuhflFGCDwo', sections: true, houses: HOUSES, marks: { S: [31, 39], home: [45, 38], works: [54, 19], seam: [60, 1] } },
-  props: {
-    P: 'post', t: 'tree', T: ['tree', {}], o: 'fruit', s: 'seat', u: 'tub', h: 'hedge', f: 'picket', l: 'letterbox', F: 'fountain', G: 'swings', C: 'car', D: 'shut', w: ['way', { text: 'MAIN ST' }], A: ['arch', { text: 'COMMONS' }],
-  },
-  try: { lvl: 9, xp: 0, kits: 3, text: 'The empty town, to try the size and speed. No people or story yet' },
-  help: () => 'Try the square, the orchard, the pond and the lane behind the shops.',
+
+const TOWN_ROWS = town();
+/** Where everybody stands in the morning. */
+const MORNING: Record<string, [number, number]> = {
+  S: [31, 39], home: [44, 39], works: [54, 19], pam: [40, 38],
+  bettina: [15, 16], lindqvist: [21, 16], carmen: [48, 16], abel: [5, 16], junie: [32, 15], delphine: [42, 21], raj: [44, 22], gus: [20, 24], gus2: [22, 24], warren: [44, 24], yusuf: [47, 24], tilly: [49, 35], neil: [58, 38],
+  six1: [35, 23], six2: [26, 24], six3: [37, 28], dog1: [11, 16], dog2: [12, 17], hen1: [20, 31], hen2: [22, 32], day1: [48, 9], day2: [50, 9],
+  phone: [35, 14], crewM: [35, 15], crewT: [37, 15], modbot: [50, 19],
+};
+const morningMore: More[] = [
+  ['loaves', 14, 16], ['cobbler', 20, 16], ['blooms', 47, 16], ['blooms', 49, 16, {}], ['checkers', 31, 15], ['bluephone', 35, 14], ['grill', 46, 24],
+  ...([[26, 16], [27, 16], [28, 16], [38, 22], [39, 22]] as const).map(([c, r], i): More => ['bike', c, r, { turn: 0.25, color: ['#d8574a', '#8fb4ac', '#f0c86a', '#6d8f96', '#e8a88a'][i] }]),
+  ...([[2, 11], [22, 11], [47, 11], [6, 33], [26, 33], [38, 33], [47, 33], [12, 33], [60, 26], [35, 40], [3, 2], [24, 2], [41, 2], [54, 2]] as const).map(([c, r]): More => ['tuft', c, r, { flat: true }]),
+  ['tub', 24, 16], ['tub', 40, 16], ['pots', 43, 38, { flat: true }], ['pots', 58, 26], ['pots', 6, 7], ['blooms', 30, 7], ['blooms', 33, 7],
+];
+const townMap = (marks: Record<string, [number, number]>, more: More[]): GridDef => ({ rows: TOWN_ROWS, solid: 'PtTsuhflFGCDwo', sections: true, houses: HOUSES, marks, more });
+const townProps: PartDef['props'] = {
+  P: 'post', t: 'tree', T: ['tree', {}], o: 'fruit', s: 'seat', u: 'tub', h: 'hedge', f: 'picket', l: 'letterbox', F: 'fountain', G: 'swings', C: 'car', D: 'shut', w: ['way', { text: 'MAIN ST' }], A: ['arch', { text: 'COMMONS' }],
+};
+const morningPeople: PartDef['people'] = {
+  bettina: ['BETTINA', { face: 0.2 }], lindqvist: ['LINDQVIST', { face: -0.2 }], carmen: ['CARMEN', { face: 0 }], abel: ['ABEL', { face: 0.2 }], junie: ['JUNIE', { sit: 0.34, face: -0.4, z: -0.55 }], delphine: ['DELPHINE', { sit: 0.3, face: 0, z: 0.1 }],
+  gus: ['GUS', { face: 1.1 }], gus2: ['GUS2', { face: -1.1 }], warren: ['WARREN', { face: 1.9 }], yusuf: ['YUSUF', { face: -1.2 }], tilly: ['TILLY', { face: 0.4 }], neil: ['NEIL', { face: 0 }],
+  six1: ['NB0', { face: 0.6 }], six2: ['NB1', { face: 2.6 }], six3: ['NB2', { face: -1.4 }], dog1: ['NB3', { face: 1 }], dog2: ['NB4', { face: -2.2 }], hen1: ['NB5', { face: 1.2 }], hen2: ['NB0', { face: -1.9 }], day1: ['NB2', { face: 1.5 }], day2: ['NB1', { face: -1.5 }],
+};
+/** Everybody on Main Street in the morning. The same before you have seen the house and after. */
+function morning(t: Tale): void {
+  const talk = (at: string, lines: keyof typeof L, then?: () => void): void => t.look(at, 'Talk', L[lines], { then: () => { t.set('met:' + at); then?.(); }, top: at === 'junie' || at === 'delphine' ? 1.6 : undefined });
+  talk('bettina', 'bettina-the-bread-shop');
+  talk('lindqvist', 'mr-lindqvist-shoes');
+  talk('carmen', 'carmen-flowers');
+  talk('abel', 'abel-the-clinic');
+  talk('gus', 'gus-and-gus-two-men-on-one-porch-in');
+  talk('warren', 'warren-measuring-his-own-fence');
+  talk('yusuf', 'yusuf-at-a-grill-next-door');
+  talk('neil', 'neil-behind-a-screen-door');
+  // Raj only stops because he heard what Mags told Delphine
+  const raj = (): void => { if (t.people.has('RAJ')) return; t.person('raj', 'RAJ', { face: -0.6 }); talk('raj', 'raj-running-past-then-back'); };
+  talk('delphine', 'delphine-on-a-bench-knitting', raj);
+  if (t.has('met:delphine')) raj();
+  t.spot('junie', 'Talk', async () => {
+    if (t.has('junie=0') || t.has('junie=1')) return void (await t.say(L[t.has('junie=0') ? 'junie-ten-on-the-edge-of-the-fountain.if-you-beat-her' : 'junie-ten-on-the-edge-of-the-fountain.if-you-let-her-win'].slice(-1), { at: 'junie' }));
+    await t.say(L['junie-ten-on-the-edge-of-the-fountain'], { at: 'junie' });
+    const n = await t.choose('junie', 'Junie sets up the board. She is watching your face.', ['Play to win', 'Let her win']);
+    if (!n) while (!(await t.panel('checkers', (done) => checkers(done), { quit: false })));
+    await t.say(L[n ? 'junie-ten-on-the-edge-of-the-fountain.if-you-let-her-win' : 'junie-ten-on-the-edge-of-the-fountain.if-you-beat-her'], { at: 'junie' });
+  }, { top: 1.6 });
+  t.spot('tilly', 'Talk', async () => {
+    if (t.has('tilly=0') || t.has('tilly=1')) return void (await t.say(L['tilly-behind-a-hedge.if-mags-tells-her-about'], { at: 'tilly' }));
+    await t.say(L['tilly-behind-a-hedge'], { at: 'tilly' });
+    await t.choose('tilly', 'Something that happened, that you never told a phone.', ['Mags: the hot tubs on Bayview', 'Teo: four hundred job letters']);
+    await t.say(L['tilly-behind-a-hedge.if-mags-tells-her-about'], { at: 'tilly' });
+  });
+  t.overhear('six', 'six1', L['the-six'].slice(1));
+  t.overhear('dog', 'dog1', L['the-dog-question']);
+  t.overhear('hendersons', 'hen1', L['the-hendersons']);
+  t.overhear('moving', 'day1', L['moving-day']);
+}
+
+/* ------------------------------------------------------------------ 2a: ten in the morning ---- */
+const ARRIVE: PartDef = {
+  id: 'c3town', end: 'home', chapter: 3, where: 'Main Street', theme: 'town', music: 'commons',
+  map: townMap(MORNING, morningMore), props: townProps, people: morningPeople,
+  try: { lvl: 16, xp: 40, kits: 3, text: 'The nicest town in California, and its mayor' },
+  help: (t) => (t.has('pam') ? 'Number 43 has the yellow door. It is east of the arch, by the orchard lane.' : 'Number 43 is east of the arch you came in by. Or look around first, nobody minds.'),
   async play(t) {
     await t.open('S', Math.PI);
-    // how smooth it runs, for whoever is trying it out
-    let n = 0;
-    let from = performance.now();
-    let on = true;
-    const tick = (): void => { if (!on || !t.s.on) return; n++; const s = (performance.now() - from) / 1000; if (s >= 1) { t.goal(`Empty town: walk around. Smoothness ${Math.round(n / s)} (60 is great, under 30 is choppy)`); n = 0; from = performance.now(); } requestAnimationFrame(tick); };
-    tick();
-    t.goal('Empty town: walk around');
-    const leave = async (): Promise<void> => { t.set('left'); };
-    t.spot('home', 'Back to the menu', leave, { reach: 2.2 });
-    await t.until(() => t.has('left'));
-    on = false;
+    await t.first(L['ten-in-the-morning']);
+    morning(t);
+    t.goal('Find number 43, the yellow door', 'home');
+    const pam = async (): Promise<void> => {
+      if (t.has('pam')) return;
+      await t.finish();
+      t.person('pam', 'PAM', { face: 0 });
+      await t.say(L['the-mayor'], { at: 'pam' });
+      t.set('pam');
+      await t.off('PAM');
+    };
+    if (!t.has('pam')) t.zone('pamzone', (c) => c.c >= 37 && c.r >= 38 && c.c <= 48, pam);
+    t.spot('home', 'Go in', async () => { await pam(); t.set('home43'); }, { reach: 2.4 });
+    await t.until(() => t.has('home43'));
   },
 };
+
+/* ------------------------------------------------------------------ 2b: number 43 ---- */
+/* k kitchen with a shelf, z sink, R stove, p the phone, T table, B bench with the vise, b beds, o boots, X out */
+const HOME = [
+  '####################',
+  '#kzRkp.#....#..B...#',
+  '#......#.b..#......#',
+  '#......#....#......#',
+  '#..T............b..#',
+  '#......#....#......#',
+  '#......#....#......#',
+  '#......######......#',
+  '#o....S#    ########',
+  '####X###            ',
+];
+const NUMBER43: PartDef = {
+  id: 'c3house', end: 'X', chapter: 3, where: 'Number 43', theme: 'market', music: 'commons',
+  map: { rows: HOME, solid: 'kzRTBbop' },
+  props: { k: ['kitchen', { shelf: true }], z: ['kitchen', { sink: true }], R: 'stove', p: 'wallphone', T: 'fortwo', B: 'vise', b: 'goodbed', o: 'boots', X: ['exit', { text: 'PORCH' }] },
+  try: { lvl: 16, xp: 40, kits: 3, text: 'A house for two people who never asked for one' },
+  help: (t) => (t.has('hung') ? 'The way out is the yellow ring by the boots.' : 'The phone is ringing. It is on the kitchen wall.'),
+  async play(t) {
+    await t.open('S', Math.PI);
+    await t.first(L['number-43']);
+    if (!t.has('hung')) {
+      t.goal('The phone is ringing', 'p');
+      const ring = (): void => { if (!t.has('hung') && t.s.on && t.s.tale === t && !t.s.busy) { E.app.snd.ui('status'); } };
+      let last = 0;
+      t.every((q) => { if (q - last > 2.4) { last = q; ring(); } });
+    } else t.goal('Go out on the porch', 'X');
+    t.spot('p', 'Answer', async () => {
+      await t.say(L['the-phone-on-the-kitchen-wall'], { at: 'p' });
+      t.set('hung');
+      t.goal('Go out on the porch', 'X');
+    }, { when: () => !t.has('hung'), top: 2.1 });
+    t.spot('X', 'Go out', async () => {
+      if (!t.has('hung')) { await t.say(L['the-phone-on-the-kitchen-wall'], { at: 'p' }); t.set('hung'); t.goal('Go out on the porch', 'X'); return; }
+      t.set('out43');
+    });
+    await t.until(() => t.has('out43'));
+  },
+};
+
+/* ------------------------------------------------------------------ 2c: borrowed names ---- */
+const BORROWED: PartDef = {
+  id: 'c3day', end: 'works', chapter: 3, where: 'Main Street', theme: 'town', music: 'commons',
+  map: townMap({ ...MORNING, S: [44, 39] }, morningMore), props: townProps, people: morningPeople,
+  try: { lvl: 16, xp: 60, kits: 3, text: 'Meet everybody, a voice on a blue phone, and a word that has been reported' },
+  help: (t) => (t.has('crew') ? 'The Friend Works is the long white building at the east end of Main Street.' : 'Main Street is north of the house. The square with the fountain is in the middle of it.'),
+  async play(t) {
+    await t.open('S', 0);
+    await t.first(L['whos-talking']);
+    morning(t);
+    t.stroll('bikes', L.bikes, (c) => c.r <= 32);
+    t.stroll('free', L['what-free-smells-like'], (c) => c.r <= 22 && c.c < 46);
+    const aim = (): void => { if (!t.has('crew')) t.goal('Go through the square to the Friend Works', 'crewM'); else t.goal('Go to the Friend Works, at the east end', 'works'); };
+    aim();
+    const crew = async (): Promise<void> => {
+      if (t.has('crew')) return;
+      await t.finish();
+      await t.apart('crewM', 'crewT', 'phone');
+      t.s.about = { id: 'phone', ...t.grid.at('phone'), reach: 2, label: '', run: () => {} };
+      const teo = t.s.whose('TEO')!;
+      const hats = t.grid.at('carmen');
+      teo.face(hats.x, hats.z);
+      await t.s.talk(L['crew-two']);
+      t.set('crew');
+      aim();
+    };
+    if (!t.has('crew')) t.zone('crewzone', (c) => c.r <= 22 && c.r >= 10 && c.c >= 27 && c.c <= 38, crew);
+    t.spot('crewM', 'Pick up', crew, { when: () => !t.has('crew') });
+    t.prowl('modbot', ['modbot'], ['modbot'], {
+      name: 'Not in the Guidelines', who: 'INES', text: 'It will report one of your robots, and that one can only do plain attacks until the Mod Bot is down. Break its shield with a skill first.', music: 'sunshine', place: 'mainst', before: L['not-in-the-guidelines'], meet: 'modbot', level: 16,
+    }, async () => aim(), 0, (c) => c.c >= 48 && c.r >= 16 && c.r <= 22);
+    t.spot('works', 'Go to the door', async () => { await crew(); if (!t.has('modbot')) return; await t.finish(); t.set('atworks'); }, { reach: 3, when: () => t.has('crew') });
+    await t.until(() => t.has('atworks'));
+  },
+};
+
+export const CH3: PartDef[] = [ORCHARD, ARRIVE, NUMBER43, BORROWED];

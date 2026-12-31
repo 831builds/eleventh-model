@@ -263,7 +263,21 @@ const raid: Dress = {
     ['flood', 3, 1], ['flood', 16, 1], ['flood', 12, 1], ['pallet', 1, 10, { load: 'wrap' }], ['pallet', 2, 10, { load: 'boxes' }], ['pallet', 24, 10, { load: 'sacks' }], ['ropes', 7, 7, { flat: true }], ['ropes', 19, 7, { flat: true }], ['forklift', 4, 9, { w: 2 }], ['tires', 1, 5], ['tires', 26, 5], ['reel', 26, 8], ['jersey', 8, 10], ['jersey', 9, 10], ['jersey', 18, 10], ['jersey', 19, 10], ['cargo', 22, 10], ['generator', 26, 10], ['spool', 11, 7, { flat: true }], ['reel', 1, 8],
   ],
 };
+const home: Dress = {
+  skin: 'home',
+  paint(p) {
+    p.rug(3.4, 6.2, 5.4, 4.2, '#8fb4ac', '#fbf3e2'); p.rug(16, 4.6, 4.4, 5, '#e8a88a', '#fbf3e2'); p.rug(27, 5.6, 5.4, 6, '#c9a45a', '#fbf3e2');
+    // the sun comes in through every window, always at the same slant
+    for (const x of [6, 18, 27.5, 34]) { p.line([[x - 0.3, 2], [x + 1.6, 5.4]], '#ffe2a8', 1.1, 0.3); p.light(x + 0.6, 3.4, 4.4, '#ffc878', 0.9); }
+    p.light(6, 9, 6, '#ffcf90', 0.8); p.light(30, 10, 7, '#ffcf90', 0.7); p.light(18, 10, 6, '#ffcf90', 0.6);
+  },
+  more: [
+    ['sunny', 6, 1, { flat: true }], ['sunny', 9, 1, { flat: true }], ['sunny', 14, 1, { flat: true }], ['sunny', 18, 1, { flat: true }],
+    ['floorlamp', 8, 1], ['shelf', 10, 1], ['pots', 11, 6], ['sofa2', 8, 6, { w: 2, color: '#7fa39a' }], ['pots', 1, 7], ['shelf', 13, 1], ['floorlamp', 18, 1], ['bike', 13, 7, { flat: true, color: '#ffc83a' }], ['toolbox', 14, 2, { flat: true }], ['pots', 18, 7], ['chair', 13, 5], ['workdesk', 17, 1], ['pots', 6, 6],
+  ],
+};
 export const DRESS: Record<string, Dress> = {
+  c3house: home,
   yard, drain, c1market: market, c1low: low, c1plan: market, c1lot: lot, c1sub: sub, c1hosp: ward, c1flats: flats, c1cold: cold, c1dock: dock,
   c2gate: gate, c2stack: stack, c2cust: cust, c2d14: d14, c2office: office, c2meet: gate, c2crane: crane, c2ship: ship, c2hold: hold, c2raid: raid,
 };

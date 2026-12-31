@@ -5750,6 +5750,23 @@ var CBT = (() => {
     }
   }
 
+  // kind words: the strongest friend is powered up and mended a little. Alone, it talks itself into a shield.
+  function gift(s, id) {
+    let ev = [],
+      me = lS(s, id),
+      l = uS(s, `foe`).filter((e) => e !== me).sort((a, b) => b.hp - a.hp);
+    if (!l.length) return (me.shield || ((me.shield = 1), ev.push({ e: `status`, id, s: `shield` })), ev);
+    let t = l[0],
+      n = Math.min(t.max - t.hp, Math.round(t.max * 0.08));
+    ((t.status.power = 2), ev.push({ e: `status`, id: t.id, s: `power` }));
+    n > 0 && ((t.hp += n), ev.push({ e: `heal`, id: t.id, n }));
+    return ev;
+  }
+  // the one who shut you up is gone
+  function unmute(s) {
+    if (uS(s, `foe`).some((e) => MOVES[e.kind].some((m) => m.mute))) return;
+    for (let u of s.units) u.muted && ((u.muted = !1), (u.jammed = 0));
+  }
   // one hit reaches one robot
   function take(f, e, id, how, hit) {
     let s = f.s,
@@ -5759,6 +5776,7 @@ var CBT = (() => {
     if (how === `hit`) {
       (hS(s, foe, u, e.strike.power * hit.p, void 0, ev),
         e.strike.grab && u.hp > 0 && ((u.jammed = 3), ev.push({ e: `jam`, id })),
+        e.strike.mute && u.hp > 0 && ((u.jammed = 9), (u.muted = !0), ev.push({ e: `jam`, id })),
         u.robot === `jack` && load(u, 1),
         u.robot === `patch` && (u.charge = 0),
         ((d) => d && d.hp > 0 && load(d, 1))(s.units.find((e) => e.robot === `dolly`)),
@@ -6002,6 +6020,8 @@ var CBT = (() => {
     // every hit answered, at least one of them with a parry, or a clean run of jumps: hit back
     let sums = new Map([...hist].map(([e, t]) => [e, t]));
     await f.counter(e, sums);
+    m.gift && !f.s.over && lS(f.s, e.foe).hp > 0 && f.apply(gift(f.s, e.foe, m.gift), null);
+    unmute(f.s);
     for (let e of who) (e.tell.to(0, f.t, 0.1), e.turn.to(0, f.t, 0.1), m.far || e.back(f.t));
     (f.hud.say(null), await f.clock.wait(0.4), f.props.clear());
   }
@@ -6129,6 +6149,7 @@ var CBT = (() => {
   }
   // end of a round
   function round(f) {
+    unmute(f.s);
     let ev = [];
     for (let u of f.s.units) {
       if (u.side === `squad` && u.hp > 0 && !u.hurt && wears(u, `spare`) && u.hp < u.max) {

@@ -23,23 +23,26 @@ export interface PartDef {
   map: GridDef;
   /** Which letter is which prop, and who stands where. */
   props?: Record<string, string | [string, Record<string, unknown>]>;
-  people?: Record<string, [who: string, opts?: { sit?: number; face?: number; y?: number }]>;
+  people?: Record<string, [who: string, opts?: Stand]>;
   /** Song while walking, and how much of the band plays. */
   music: string;
   lively?: number;
   rain?: boolean;
   /** For level select: what the squad has by now. */
+  /** Real daylight, for places that are not under the painted sky. */
+  light?: { hemi: [string, number]; key: [string, number]; fog: [string, number]; lamp: number };
   try: { lvl: number; xp: number; kits: number; text: string };
   /** After half a minute of nothing, a nudge. */
   help?: (t: Tale) => string;
   play: (t: Tale) => Promise<void>;
 }
 
-interface Prowler { id: string; rig: Rig; way: { x: number; z: number }[]; leg: number; k: number; speed: number; kinds: string[]; wait: number; more: Rig[] }
+export interface Stand { sit?: number; face?: number; y?: number; x?: number; z?: number }
+interface Prowler { line?: (c: Cell) => boolean; near?: number; id: string; rig: Rig; way: { x: number; z: number }[]; leg: number; k: number; speed: number; kinds: string[]; wait: number; more: Rig[] }
 /** Experience for beating one of each. */
-const XP: Record<string, number> = { hound: 25, drone: 25, badge: 35, tagger: 35, reefer: 25, icebreaker: 50, lockjaw: 55, tallyman: 130, octet: 180 };
+const XP: Record<string, number> = { hound: 25, drone: 25, badge: 35, tagger: 35, reefer: 25, icebreaker: 50, lockjaw: 55, tallyman: 130, octet: 180, greeter: 40, hugger: 60, modbot: 90 };
 type Handler = (by: Walker) => Promise<void> | void;
-export interface Bout { name: string; foes: string[]; who: string; text: string; music?: string; place?: string; before?: readonly Line[]; level?: number }
+export interface Bout { name: string; foes: string[]; who: string; text: string; music?: string; place?: string; before?: readonly Line[]; level?: number; /** The enemies step up to this place first, so you see who is talking. */ meet?: string }
 
 export class Tale {
   private on = new Map<string, Handler>();
@@ -127,8 +130,10 @@ export class Tale {
     const out = [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].map(([a, d]) => ({ c: c.c + a, r: c.r + d })).find((p) => g.passable(p.c, p.r));
     if (out) this.s.put(w, out.c, out.r, w.heading);
   }
-  person(at: string, who: string, o: { sit?: number; face?: number; y?: number } = {}): Walker {
+  person(at: string, who: string, o: Stand = {}): Walker {
     const p = this.grid.at(at);
+    p.x += o.x ?? 0;
+    p.z += o.z ?? 0;
     const w = new Walker(CAST[who].rig!());
     if (o.sit !== undefined) w.sit = true;
     w.place(p.x, o.y ?? o.sit ?? 0, p.z, o.face ?? 0);
@@ -146,10 +151,12 @@ export class Tale {
   private stand(who: string, at: string): void {
     this.spots.set(who, at);
     if (this.def.map.solid?.includes(at) && !this.def.props?.[at]) this.grid.folk.set(at, { ...this.grid.at(at), r: 0.36 });
+    const { marks } = this.def.map;
+    if (marks?.[at]) { this.grid.folk.set(at, { ...this.grid.at(at), r: 0.36 }); this.grid.stood.set(at, marks[at][1] * this.grid.w + marks[at][0]); for (const w of [this.s.me, this.s.pal]) this.aside(w); }
     this.taken(at);
   }
   /** The place somebody stood is free again, unless something is built on it. */
-  private leave(who: string): void { const at = this.spots.get(who); if (at) this.grid.folk.delete(at); if (at && !this.def.props?.[at] && this.def.map.solid?.includes(at)) this.grid.empty.add(at); this.spots.delete(who); }
+  private leave(who: string): void { const at = this.spots.get(who); if (at) { this.grid.folk.delete(at); this.grid.stood.delete(at); } if (at && !this.def.props?.[at] && this.def.map.solid?.includes(at)) this.grid.empty.add(at); this.spots.delete(who); }
   gone(who: string): void {
     const w = this.people.get(who);
     if (!w) return;
@@ -231,6 +238,19 @@ export class Tale {
     s.dark.classList.remove('on');
     await s.wait(0.3);
   }
+  /** Somebody leaves, behind a short blink of the lights. */
+  async off(who: string): Promise<void> { const { s } = this; s.dark.classList.add('on'); await s.wait(0.3); this.gone(who); s.dark.classList.remove('on'); await s.wait(0.25); }
+  /** Puts Mags on one place and Teo on another, both looking at a third. */
+  async apart(mags: string, teo: string, at: string): Promise<void> {
+    const { s } = this;
+    const p = this.grid.at(at);
+    s.dark.classList.add('on');
+    await s.wait(0.3);
+    for (const [who, to] of [['MAGS', mags], ['TEO', teo]]) { const w = s.whose(who)!; const c = this.grid.cell(to); s.put(w, c.c, c.r, 0); w.face(p.x, p.z); }
+    s.follow(true);
+    s.dark.classList.remove('on');
+    await s.wait(0.3);
+  }
   /** Somebody goes and stands somewhere else. */
   move(who: string, at: string, face = 0): void { const w = this.people.get(who); const p = this.grid.at(at); if (!w) return; this.leave(who); w.place(p.x, 0, p.z, face); this.stand(who, at); }
   /** A choice. With a friend you both pick, and it counts when you agree. */
@@ -262,21 +282,49 @@ export class Tale {
   async fight(id: string, b: Bout): Promise<void> {
     const def: FightDef = { tier: b.level ?? this.def.try.lvl, id, name: b.name, blurb: '', foes: b.foes, level: b.level ?? this.def.try.lvl, bpm: 120, music: b.music ?? 'brownout', place: b.place ?? { street: 'yard', tunnel: 'drain' }[this.def.theme as string] ?? this.def.theme };
     E.tables.xp[id] ??= b.foes.reduce((n, k) => n + (XP[k] ?? 30), 0);
+    if (b.meet) await this.faceOff(b.meet, b.foes.slice(0, 2));
     await this.s.battle(def, b.who, b.text, b.before ?? []);
+    this.s.about = null;
     const song = this.def.music;
     E.app.snd.play(song);
     E.app.snd.intensity = this.def.lively ?? 0;
   }
+  /** Out in the open: they stand side by side in front of you, and they are in the picture while they talk. */
+  private async faceOff(at: string, kinds: string[]): Promise<void> {
+    const { s } = this;
+    const p = this.grid.at(at);
+    const c = this.grid.cell(at);
+    const spots = [[0, 1], [1, 1], [-1, 1], [0, 2], [1, 2]].map(([a, d]) => ({ c: c.c + a, r: c.r + d })).filter((q) => this.grid.passable(q.c, q.r));
+    s.dark.classList.add('on');
+    await s.wait(0.3);
+    s.duo().forEach((w, i) => { s.put(w, spots[i].c, spots[i].r, Math.PI); w.face(p.x, p.z); });
+    s.beasts = kinds.map((k, i) => {
+      const r = E.tables.robots[k]() as Rig;
+      r.root.position.set(p.x + (kinds.length > 1 ? (i ? 1.9 : 0) : 0.6), 0, p.z + 0.3);
+      r.root.rotation.y = 0.15 - i * 0.3;
+      r.root.scale.setScalar(0.9);
+      // arms open
+      if (k === 'greeter' || k === 'hugger') for (const [n, q] of [['L', -1], ['R', 1]] as const) r.rot(`arm${n}`, -0.5, 0, q * 1.05);
+      s.area!.group.add(r.root);
+      return r;
+    });
+    s.about = { id: at, x: p.x + 0.6, z: p.z + 0.7, reach: 2, label: '', run: () => {} };
+    s.follow(true);
+    E.app.snd.glint(s.now + 0.1, true);
+    s.dark.classList.remove('on');
+    await s.wait(0.5);
+  }
   /** An enemy that walks a round. Touch it and the fight starts; beat it and it stays gone. */
-  prowl(id: string, way: string, kinds: string[], b: Omit<Bout, 'foes'>, after?: Handler, speed = 1.7): void {
+  prowl(id: string, way: string | string[], kinds: string[], b: Omit<Bout, 'foes'>, after?: Handler, speed = 1.7, line?: (c: Cell) => boolean): void {
     if (this.has(id)) return;
     const pts = [...way].map((ch) => this.grid.at(ch));
     const make = (k: string): Rig => { const r = E.tables.robots[k]() as Rig; r.root.scale.setScalar(k === 'lockjaw' ? 0.72 : 0.78); this.s.area!.group.add(r.root); return r; };
     const [rig, ...more] = kinds.slice(0, 2).map(make);
-    this.prowlers.push({ id, rig, more, way: pts, leg: 0, k: 0, speed, kinds, wait: 0 });
+    this.prowlers.push({ line, id, rig, more, way: pts, leg: 0, k: 0, speed, kinds, wait: 0 });
     this.on.set(id, async (by) => {
       const p = this.prowlers.find((q) => q.id === id);
       if (!p) return;
+      await this.finish();
       this.s.gather(by);
       E.app.snd.glint(this.s.now + 0.1, true);
       await this.s.wait(0.5);
@@ -411,9 +459,76 @@ export class Tale {
     try { for (;;) { const e = await s.event(); if (e.k === 'panel' && e.id === id) return e.ok === 1; } } finally { box.remove(); }
   }
 
+  /* ---- talking while you walk ---- */
+  private talks: { id: string; hit: (c: Cell) => boolean; lines: readonly Line[]; at?: { x: number; z: number } }[] = [];
+  private queue: { id: string; lines: readonly Line[]; at?: { x: number; z: number } }[] = [];
+  private i = 0;
+  private left = 0;
+  private strip: HTMLElement | null = null;
+  private shown = '';
+  /** A talk the two of them have while you keep walking. Each phone reads it at its own speed. */
+  stroll(id: string, lines: readonly Line[], hit: (c: Cell) => boolean): void { if (!this.has(`walk:${id}`)) this.talks.push({ id, lines, hit }); }
+  /** Two people talking to each other. You hear it when you pass, and it stops when you walk off. */
+  overhear(id: string, at: string, lines: readonly Line[], reach = 6.5): void { const p = this.grid.at(at); this.talks.push({ id, lines, at: p, hit: (c) => Math.hypot(c.c * TILE - p.x, c.r * TILE - p.z) < reach }); }
+  /** Before a scene, whatever they were still saying is said, so no line gets lost. */
+  async finish(): Promise<void> {
+    if (this.s.shared) return;
+    const rest = this.queue.filter((q) => !q.at).flatMap((q, n) => (n ? [...q.lines] : q.lines.slice(this.i)));
+    this.queue = [];
+    this.i = this.left = 0;
+    this.hush();
+    const { about } = this.s;
+    this.s.about = null;
+    if (rest.length) await this.s.talk(rest);
+    this.s.about = about;
+  }
+  private hush(): void { this.strip?.classList.add('hide'); this.s.root.classList.remove('talking'); this.shown = ''; }
+  private chatter(dt: number): void {
+    const { s } = this;
+    if (!s.free || s.busy || s.log.fast) return void (this.shown && this.hush());
+    const c = s.cell(s.me);
+    for (const q of this.talks.filter((q) => q.hit(c))) {
+      this.talks = this.talks.filter((k) => k !== q);
+      // somebody else's talk waits for nobody, and doesn't wait in line either
+      if (q.at && this.queue.length) { this.talks.push(q); continue; }
+      this.queue.push(q);
+      if (!q.at) this.set(`walk:${q.id}`);
+    }
+    const q = this.queue[0];
+    if (!q) return void (this.shown && this.hush());
+    if (q.at && Math.hypot(q.at.x - s.me.pos.x, q.at.z - s.me.pos.z) > 11) { this.queue.shift(); this.i = 0; return; }
+    const [who, text] = q.lines[this.i];
+    const key = `${q.id}${this.i}`;
+    if (this.shown !== key) {
+      if (!this.strip) { this.strip = $('div', 'aside'); this.strip.addEventListener('pointerdown', (e) => { e.stopPropagation(); this.left = 0; }); }
+      if (!this.strip.isConnected) s.root.append(this.strip);
+      this.shown = key;
+      this.left = 1.1 + text.length * 0.047;
+      const face = s.faces.get(who);
+      const im = $('img') as HTMLImageElement;
+      if (face) im.src = face;
+      im.alt = '';
+      this.strip.style.setProperty('--c', CAST[who]?.tint ?? '#9fb0cc');
+      this.strip.className = `aside${face ? '' : ' plain'}`;
+      this.strip.replaceChildren(...(face ? [im] : []), $('div', '', ...(who ? [$('b', '', CAST[who]?.name ?? who)] : []), text));
+      s.root.classList.add('talking');
+      s.whose(who)?.gesture(s.now);
+      s.blip(who, text.length);
+    }
+    this.left -= dt;
+    if (this.left <= 0 && ++this.i >= q.lines.length) { this.queue.shift(); this.i = 0; }
+  }
+  private ticks: ((t: number, dt: number) => void)[] = [];
+  /** Something that moves by itself for as long as you are here. */
+  every(f: (t: number, dt: number) => void): void { this.ticks.push(f); }
+
   /* ---- every frame ---- */
   frame(t: number, dt: number): void {
     const { s } = this;
+    this.chatter(dt);
+    for (const f of this.ticks) f(t, dt);
+    // a street full of people: only those near you are drawn
+    if (this.people.size > 8) for (const w of this.people.values()) w.rig.root.visible = Math.hypot(w.pos.x - s.me.pos.x, w.pos.z - s.me.pos.z) < 27;
     const g = this.grid;
     for (const p of this.prowlers) {
       const a = p.way[p.leg % p.way.length];
@@ -439,7 +554,7 @@ export class Tale {
         r.rot('head', Math.sin(t * 2 + i) * 0.1, Math.sin(t * 1.3 + i * 2) * 0.35);
         for (const [n, k] of [['legFL', 0], ['legBR', 0], ['legFR', 1], ['legBL', 1], ['legL', 0], ['legR', 1]] as const) r.rot(n, Math.sin(t * 8 + k * Math.PI) * (p.wait > 0 ? 0 : 0.4));
       }
-      if (s.free && !s.busy && !s.log.fast && Math.hypot(q.x - s.me.pos.x, q.z - s.me.pos.z) < 1.7) { s.scene(); s.go(p.id); }
+      if (s.free && !s.busy && !s.log.fast && (Math.hypot(q.x - s.me.pos.x, q.z - s.me.pos.z) < 1.7 || p.line?.(s.cell(s.me)))) { s.scene(); s.go(p.id); }
     }
     if (s.free && !s.busy) { const c = s.cell(s.me); const z = this.zones.find((q) => q.hit(c)); if (z) { s.scene(); s.go(z.id); } }
     for (const q of this.groups) {
@@ -456,6 +571,6 @@ export class Tale {
     if (!this.under.size) for (const l of this.fences.values()) for (const m of l) if (m.visible) m.position.y = Math.sin(t * 40 + m.position.x) * 0.008;
     void this.marks;
   }
-  close(): void { for (const p of [...this.prowlers]) this.drop(p); for (const r of this.pets) r.dispose(); this.pets = []; }
+  close(): void { this.strip?.remove(); this.s.root.classList.remove('talking'); for (const p of [...this.prowlers]) this.drop(p); for (const r of this.pets) r.dispose(); this.pets = []; }
 }
 export { halo };

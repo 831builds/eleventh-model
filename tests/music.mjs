@@ -1,11 +1,11 @@
-// Renders every song without playing it, and checks that it is in time, in key and not too loud. node tests/music.mjs [folder for wav files]
+// Renders every song without playing it, and checks that it is in time, in key and not too loud. node tests/music.mjs [folder for wav files, or -] [group, like 1/3]
 import assert from 'node:assert/strict'; import fs from 'node:fs';
 import { boot } from './boot.mjs';
 import { SONGS } from '../src/songs.ts';
-const dir = process.argv[2];
+const dir = process.argv[2] === '-' ? undefined : process.argv[2], [part, of] = (process.argv[3] ?? '1/1').split('/').map(Number);
 const { p, errs, end } = await boot(640, 320);
 let bad = 0;
-for (const [name, q] of Object.entries(SONGS)) {
+for (const [name, q] of Object.entries(SONGS).filter((_, i) => i % of === part - 1)) {
   assert(q.bpm <= 142, `${name} is too fast to parry`);
   let strong = 0, inside = 0;
   for (const part of q.parts) {

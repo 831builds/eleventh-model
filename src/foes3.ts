@@ -71,11 +71,11 @@ const mirror = (): Rig => {
 };
 Object.assign(T.robots, { yesman, mirror, greeter: greeter(true), hugger: greeter(false), modbot });
 Object.assign(T.foes, {
-  yesman: { kind: 'yesman', name: 'Yes-Man', hull: 360, output: 44, guard: 6, reach: 2.4 },
-  mirror: { kind: 'mirror', name: 'Mirror Kid', hull: 330, output: 56, guard: 6, reach: 2 },
+  yesman: { kind: 'yesman', name: 'Yes-Man', hull: 270, output: 28, guard: 6, reach: 2.4 },
+  mirror: { kind: 'mirror', name: 'Mirror Kid', hull: 230, output: 34, guard: 6, reach: 2 },
   greeter: { kind: 'greeter', name: 'Greeter', hull: 250, output: 34, guard: 4, reach: 2.4 },
-  hugger: { kind: 'hugger', name: 'Greeter', hull: 520, output: 62, guard: 6, reach: 2.2 },
-  modbot: { kind: 'modbot', name: 'Mod Bot', hull: 820, output: 84, guard: 12, reach: 2.4, shield: 1 },
+  hugger: { kind: 'hugger', name: 'Greeter', hull: 420, output: 48, guard: 6, reach: 2.2 },
+  modbot: { kind: 'modbot', name: 'Mod Bot', hull: 600, output: 74, guard: 12, reach: 2.4, shield: 1 },
 });
 Object.assign(T.body, { yesman: { r: 0.55, h: 2.1, w: 0.9, t: 2.4 }, mirror: { r: 0.42, h: 1.4, w: 0.7, t: 1.7 }, greeter: { r: 0.55, h: 1.9, w: 0.9, t: 2.2 }, hugger: { r: 0.6, h: 2, w: 1.1, t: 2.3 }, modbot: { r: 0.6, h: 2.1, w: 1, t: 2.5 } });
 Object.assign(T.lead, { yesman: 0.32, mirror: 0.3, greeter: 0.3, hugger: 0.34, modbot: 0.32 });

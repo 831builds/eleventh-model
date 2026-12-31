@@ -9333,16 +9333,16 @@ Object.assign(T$2.foes, {
 	yesman: {
 		kind: "yesman",
 		name: "Yes-Man",
-		hull: 360,
-		output: 44,
+		hull: 270,
+		output: 28,
 		guard: 6,
 		reach: 2.4
 	},
 	mirror: {
 		kind: "mirror",
 		name: "Mirror Kid",
-		hull: 330,
-		output: 56,
+		hull: 230,
+		output: 34,
 		guard: 6,
 		reach: 2
 	},
@@ -9357,16 +9357,16 @@ Object.assign(T$2.foes, {
 	hugger: {
 		kind: "hugger",
 		name: "Greeter",
-		hull: 520,
-		output: 62,
+		hull: 420,
+		output: 48,
 		guard: 6,
 		reach: 2.2
 	},
 	modbot: {
 		kind: "modbot",
 		name: "Mod Bot",
-		hull: 820,
-		output: 84,
+		hull: 600,
+		output: 74,
 		guard: 12,
 		reach: 2.4,
 		shield: 1
@@ -12905,12 +12905,12 @@ var SONGS = {
 			]
 		],
 		pad: {
-			vol: .024,
+			vol: .034,
 			cut: 900
 		},
-		bass: v("square", 420, .2, .8),
-		arp: v("sine", 5200, .11, .7, { oct: 12 }),
-		lead: v("sine", 5200, .1, .8),
+		bass: v("square", 420, .29, .8),
+		arp: v("sine", 5200, .16, .7, { oct: 12 }),
+		lead: v("sine", 5200, .15, .8),
 		parts: [
 			{
 				drums: ["m...w...m...w...", "h.h.h.h.h.h.h.h."],

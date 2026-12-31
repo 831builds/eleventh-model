@@ -39,6 +39,6 @@ const work = async () => {
   if (errs.length) console.log(errs.slice(0, 2));
   await end();
 };
-await Promise.all([work(), work(), work(), work()]);
+await Promise.all(Array.from({ length: Math.min(4, jobs.length) }, work));
 rows.sort((a, b) => names.indexOf(a.fight) - names.indexOf(b.fight) || a.difficulty.localeCompare(b.difficulty) || Object.keys(SKILL).indexOf(a.player) - Object.keys(SKILL).indexOf(b.player));
 console.table(rows);

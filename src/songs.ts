@@ -127,7 +127,7 @@ export const SONGS: Record<string, Song> = {
   /* The Friend Works: a music box with a belt drive. It means well. */
   assembly: {
     calm: true, bpm: 112, chords: [[41, 60, 65, 69], [38, 57, 62, 65], [43, 58, 62, 67], [36, 58, 64, 67]],
-    pad: { vol: 0.024, cut: 900 }, bass: v('square', 420, 0.2, 0.8), arp: v('sine', 5200, 0.11, 0.7, { oct: 12 }), lead: v('sine', 5200, 0.1, 0.8),
+    pad: { vol: 0.034, cut: 900 }, bass: v('square', 420, 0.29, 0.8), arp: v('sine', 5200, 0.16, 0.7, { oct: 12 }), lead: v('sine', 5200, 0.15, 0.8),
     parts: [
       { drums: ['m...w...m...w...', 'h.h.h.h.h.h.h.h.'], bass: '0...2...0...2...', arp: '1.2.3.2.1.2.3.2.' },
       { drums: ['m...w...m...w.w.', 'h.h.h.h.h.h.h.h.'], bass: '0...2...0...2...', arp: '1.2.3.2.1.2.3.2.', lead: [[0, 81, 2], [4, 84, 2], [8, 89, 4], [16, 86, 2], [20, 81, 2], [24, 77, 4], [32, 79, 2], [36, 82, 2], [40, 86, 4], [48, 84, 2], [52, 82, 2], [56, 79, 5]] },

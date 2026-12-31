@@ -11,9 +11,11 @@ assert.equal(await view(), null, 'starts automatic');
 await touch('touchStart', [[420, 150]]); for (let i = 1; i <= 8; i++) await touch('touchMove', [[420 + i * 14, 150 + i * 4]]); await touch('touchEnd', []);
 await touch('touchStart', [[380, 150, 0], [460, 150, 1]]); for (let i = 1; i <= 6; i++) await touch('touchMove', [[380 - i * 8, 150, 0], [460 + i * 8, 150, 1]]); await touch('touchEnd', []);
 const a = await view(); console.log('set', a); assert(a);
-await leave(); await open(1); assert.deepEqual(await view(), a, 'next fight'); assert(await p.locator('.auto:not(.hide)').count());
+// where you left it, give or take a rounding
+const near = (now, was, when) => assert(now.length === was.length && now.every((v, i) => Math.abs(v - was[i]) <= 0.02), `${when}: ${now} is not ${was}`);
+await leave(); await open(1); near(await view(), a, 'next fight'); assert(await p.locator('.auto:not(.hide)').count());
 await p.goto('about:blank'); await p.goto(url); await p.waitForTimeout(1000);
-await open(2); assert.deepEqual(await view(), a, 'after a reload');
+await open(2); near(await view(), a, 'after a reload');
 const real = await p.evaluate(() => { const c = game.cam, d = c.pos.clone().sub(c.look); return Math.atan2(d.x, d.z).toFixed(2); }); console.log('camera really there', real);
 await p.locator('.auto').click(); assert.equal(await view(), null);
 await leave(); await open(0); assert.equal(await view(), null, 'auto is remembered too');

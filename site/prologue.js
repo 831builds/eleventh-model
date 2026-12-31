@@ -26586,9 +26586,9 @@ var MORNING = {
 	hen2: [22, 32],
 	day1: [48, 9],
 	day2: [50, 9],
-	phone: [35, 14],
-	crewM: [35, 15],
-	crewT: [37, 15],
+	phone: [34, 13],
+	crewM: [34, 14],
+	crewT: [35, 15],
 	modbot: [50, 19]
 };
 var morningMore = [
@@ -26620,8 +26620,8 @@ var morningMore = [
 	],
 	[
 		"bluephone",
-		35,
-		14
+		34,
+		13
 	],
 	[
 		"grill",

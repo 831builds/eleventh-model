@@ -179,10 +179,10 @@ const MORNING: Record<string, [number, number]> = {
   S: [31, 39], home: [44, 39], works: [54, 19], pam: [40, 38],
   bettina: [15, 16], lindqvist: [21, 16], carmen: [48, 16], abel: [5, 16], junie: [32, 15], delphine: [42, 21], raj: [44, 22], gus: [20, 24], gus2: [22, 24], warren: [44, 24], yusuf: [47, 24], tilly: [49, 35], neil: [58, 38],
   six1: [35, 23], six2: [26, 24], six3: [37, 28], dog1: [11, 16], dog2: [12, 17], hen1: [20, 31], hen2: [22, 32], day1: [48, 9], day2: [50, 9],
-  phone: [35, 14], crewM: [35, 15], crewT: [37, 15], modbot: [50, 19],
+  phone: [34, 13], crewM: [34, 14], crewT: [35, 15], modbot: [50, 19],
 };
 const morningMore: More[] = [
-  ['loaves', 14, 16], ['cobbler', 20, 16], ['blooms', 47, 16], ['blooms', 49, 16, {}], ['checkers', 31, 15], ['bluephone', 35, 14], ['grill', 46, 24],
+  ['loaves', 14, 16], ['cobbler', 20, 16], ['blooms', 47, 16], ['blooms', 49, 16, {}], ['checkers', 31, 15], ['bluephone', 34, 13], ['grill', 46, 24],
   ...([[26, 16], [27, 16], [28, 16], [38, 22], [39, 22]] as const).map(([c, r], i): More => ['bike', c, r, { turn: 0.25, color: ['#d8574a', '#8fb4ac', '#f0c86a', '#6d8f96', '#e8a88a'][i] }]),
   ...([[2, 11], [22, 11], [47, 11], [6, 33], [26, 33], [38, 33], [47, 33], [12, 33], [60, 26], [35, 40], [3, 2], [24, 2], [41, 2], [54, 2]] as const).map(([c, r]): More => ['tuft', c, r, { flat: true }]),
   ['tub', 24, 16], ['tub', 40, 16], ['pots', 43, 38, { flat: true }], ['pots', 58, 26], ['pots', 6, 7], ['blooms', 30, 7], ['blooms', 33, 7],

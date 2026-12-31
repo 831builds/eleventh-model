@@ -96,7 +96,7 @@ export const SONGS: Record<string, Song> = {
   /* Chapter 3, the road in: one guitar, outdoors, early */
   orchard: {
     calm: true, bpm: 86, chords: [[38, 62, 66, 69], [35, 59, 62, 66], [43, 59, 62, 67], [45, 57, 61, 64]],
-    pad: { vol: 0.02, cut: 700 }, bass: v('triangle', 420, 0.24, 5), arp: v('triangle', 2300, 0.09, 2.2, { oct: 0 }), lead: v('triangle', 2600, 0.07, 1),
+    pad: { vol: 0.036, cut: 700 }, bass: v('triangle', 420, 0.36, 5), arp: v('triangle', 2300, 0.15, 2.2, { oct: 0 }), lead: v('triangle', 2600, 0.11, 1),
     parts: [
       { drums: ['................'], bass: '0.......2.......', arp: '1...2...3...2...' },
       { drums: ['................'], bass: '0.......2.......', arp: '1.2.3...2.3.2...', lead: [[0, 78, 6], [8, 76, 6], [16, 74, 10], [32, 71, 6], [40, 74, 6], [48, 73, 12]] },
@@ -106,7 +106,7 @@ export const SONGS: Record<string, Song> = {
   /* Commons, exploring: an ice-cream van that is very sure of itself. Every fourth bar one note is a little wrong. */
   commons: {
     calm: true, bpm: 100, swing: 0.14, chords: [[36, 60, 64, 67], [45, 60, 64, 69], [41, 60, 65, 69], [43, 59, 62, 67]],
-    pad: { vol: 0.016, cut: 1100 }, bass: v('triangle', 620, 0.26, 2.2), arp: v('sine', 4200, 0.07, 1.4, { oct: 12 }), lead: v('sine', 4600, 0.075, 0.9, { oct: 0 }),
+    pad: { vol: 0.03, cut: 1100 }, bass: v('triangle', 620, 0.44, 2.2), arp: v('sine', 4200, 0.12, 1.4, { oct: 12 }), lead: v('sine', 4600, 0.12, 0.9, { oct: 0 }),
     parts: [
       { drums: ['w.......w.......'], bass: '0...2...0...2...', arp: '1...2...3...2...' },
       { drums: ['w.......w.......', 'b...............'], bass: '0...2...0...2...', arp: '1.2.3.2.1.2.3.2.', lead: [[0, 84, 3], [4, 88, 3], [8, 91, 6], [16, 88, 3], [20, 84, 3], [24, 81, 6], [32, 84, 3], [36, 89, 3], [40, 88, 6], [48, 86, 3], [52, 83, 3], [56, 80, 7]] },

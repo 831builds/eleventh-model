@@ -11658,12 +11658,12 @@ var SONGS = {
 			]
 		],
 		pad: {
-			vol: .02,
+			vol: .036,
 			cut: 700
 		},
-		bass: v("triangle", 420, .24, 5),
-		arp: v("triangle", 2300, .09, 2.2, { oct: 0 }),
-		lead: v("triangle", 2600, .07, 1),
+		bass: v("triangle", 420, .36, 5),
+		arp: v("triangle", 2300, .15, 2.2, { oct: 0 }),
+		lead: v("triangle", 2600, .11, 1),
 		parts: [
 			{
 				drums: ["................"],
@@ -11777,12 +11777,12 @@ var SONGS = {
 			]
 		],
 		pad: {
-			vol: .016,
+			vol: .03,
 			cut: 1100
 		},
-		bass: v("triangle", 620, .26, 2.2),
-		arp: v("sine", 4200, .07, 1.4, { oct: 12 }),
-		lead: v("sine", 4600, .075, .9, { oct: 0 }),
+		bass: v("triangle", 620, .44, 2.2),
+		arp: v("sine", 4200, .12, 1.4, { oct: 12 }),
+		lead: v("sine", 4600, .12, .9, { oct: 0 }),
 		parts: [
 			{
 				drums: ["w.......w......."],

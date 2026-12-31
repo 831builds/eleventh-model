@@ -5527,7 +5527,7 @@ var CBT = (() => {
         });
         if (v.end) break;
         (hit(v.n, v.g, void 0, v.w), await Promise.all(jobs));
-        v.n === last && f.say(c, v.w === `perfect` ? `PERFECT` : v.w === `good` ? `GOOD` : `MISS`, v.w === `miss` ? `hurt` : `word`);
+        v.n === last && f.say(c, v.w === `perfect` || flat(f) ? `PERFECT` : v.w === `good` ? `GOOD` : `MISS`, v.w === `miss` && !flat(f) ? `hurt` : `word`);
       }
     } else if (bot || f.auto) {
       await f.clock.until(go + 0.95);
@@ -5550,8 +5550,8 @@ var CBT = (() => {
         p = play(f, id, o);
       game = f.game;
       game = await p;
-      if (!game.many) (hit(0, game.grade), f.say(c, game.grade === `perfect` ? `PERFECT` : game.grade === `good` ? `GOOD` : game.why || `MISS`, game.grade === `miss` ? `hurt` : `word`));
-      else stop || f.say(c, game.grade === `perfect` ? `PERFECT` : game.grade === `good` ? `GOOD` : `OFF BEAT`, game.grade === `miss` ? `hurt` : `word`);
+      if (!game.many) (hit(0, game.grade), f.say(c, game.grade === `perfect` || flat(f) ? `PERFECT` : game.grade === `good` ? `GOOD` : game.why || `MISS`, game.grade === `miss` && !flat(f) ? `hurt` : `word`));
+      else stop || f.say(c, game.grade === `perfect` || flat(f) ? `PERFECT` : game.grade === `good` ? `GOOD` : `OFF BEAT`, game.grade === `miss` && !flat(f) ? `hurt` : `word`);
     }
     await Promise.all(jobs);
     co && !far1 && co.put(base + sent, { end: 1 });
@@ -5750,6 +5750,7 @@ var CBT = (() => {
     }
   }
 
+  const flat = (f) => f.s.units.some((e) => e.kind === `yesman` && e.hp > 0);
   // kind words: the strongest friend is powered up and mended a little. Alone, it talks itself into a shield.
   function gift(s, id) {
     let ev = [],
@@ -5766,6 +5767,24 @@ var CBT = (() => {
   function unmute(s) {
     if (uS(s, `foe`).some((e) => MOVES[e.kind].some((m) => m.mute))) return;
     for (let u of s.units) u.muted && ((u.muted = !1), (u.jammed = 0));
+  }
+  // a copy of the last thing you did, with the same feeling in the thumb
+  function echo(s) {
+    let l = s.last,
+      u = l && s.units.find((e) => e.id === l.unit);
+    if (!u) return null;
+    let big = /^s/.test(l.kind),
+      of = l.kind === `merge` ? `merge` : l.kind === `kit` ? `kit` : u.robot,
+      name = `Your ${ { merge: `Merge`, kit: `Repair Kit` }[of] ?? eC(u, l.kind).name }`,
+      one = {
+        jack: big ? { power: 0.6, make: () => [{ g: 3.5 }, { g: 1.5 }, { g: 2.5, p: 1.5, hold: 0.6 }] } : { power: 0.9, make: () => [{ g: 4, hold: 0.7 }] },
+        kettle: big ? { far: !0, power: 0.55, make: () => [{ g: 3, k: `shot`, fly: 0.9 }, { g: 1, k: `shot`, fly: 0.9 }, { g: 1.5, k: `shot`, fly: 1.35, arc: 2.6 }] } : { far: !0, power: 0.9, make: () => [{ g: 4.5, k: `beam`, beep: 1 }] },
+        patch: big ? { power: 1.1, make: () => [{ g: 5, fake: 1.05 }] } : { power: 0.4, make: () => [{ g: 3 }, { g: 0.75 }, { g: 0.75 }] },
+        dolly: big ? { all: !0, far: !0, power: 0.5, make: () => [{ g: 2.5, k: `stomp` }, { g: 2.5, k: `stomp` }] } : { power: 0.8, make: () => [{ g: 3 }, { g: 1.5, k: `wave` }] },
+        merge: { all: !0, far: !0, power: 0.6, make: () => [{ g: 2.5, k: `stomp` }, { g: 2, k: `stomp` }, { g: 2, k: `stomp` }] },
+        kit: { far: !0, power: 0.2, make: () => [{ g: 4, k: `shot`, fly: 1.35, arc: 2.6 }] },
+      }[of];
+    return build(s, { id: `echo`, name, ...one });
   }
   // one hit reaches one robot
   function take(f, e, id, how, hit) {
@@ -6288,7 +6307,7 @@ var CBT = (() => {
     pain(n, hp, ev) {
       return hp <= 0 && wears(n, `wind`) && !n.windUsed ? ((n.windUsed = !0), ev.push({ e: `wind`, id: n.id }), 1) : Math.max(0, hp);
     },
-    holds, unpeek, show: (stage) => card?.draw(stage),
+    holds, unpeek, echo, flat, show: (stage) => card?.draw(stage),
     edge, guarded, cook, bot, tune, HARD, GROW, WORDS,
   };
 })();
@@ -7938,6 +7957,7 @@ function sC(e, t) {
     r = [];
   if (n.hp <= 0 || n.stalled || e.over) return { how: `skip`, plan: t, ev: r };
   let { strike: i } = t;
+  n.kind === `mirror` && (i = CBT.echo(e) ?? i);
   if (
     (i.special && n.status.lock && (i = CBT.build(e, CBT.MOVES[n.kind][0])), !n.boss && n.status.lock && (i = CBT.shorter(i)),
     n.status.overflow)
@@ -8433,6 +8453,7 @@ var rw = {
       return Math.min(3, e ? (e.phase ?? 1) + 1 : t ? 3 : 2);
     }
     async perform(e, t) {
+      this.s.last = { unit: e.unit, kind: e.kind };
       let n = lS(this.s, e.unit),
         r = this.a(e.unit);
       if (
@@ -8500,8 +8521,8 @@ var rw = {
       return (
         this.say(
           e,
-          l === `perfect` ? `PERFECT` : l === `good` ? `GOOD` : s === null ? `TOO LATE` : u < 0 ? `EARLY` : `LATE`,
-          l === `miss` ? `hurt` : `word`,
+          l === `perfect` || CBT.flat(this) ? `PERFECT` : l === `good` ? `GOOD` : s === null ? `TOO LATE` : u < 0 ? `EARLY` : `LATE`,
+          l === `miss` && !CBT.flat(this) ? `hurt` : `word`,
         ),
         l
       );

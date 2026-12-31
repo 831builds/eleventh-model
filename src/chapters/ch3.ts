@@ -2,7 +2,8 @@
 import { ball, E, PAINT, PropBuilder, rbox, CERAMIC, cyl, STEEL } from '../engine';
 import { TILE, type Cell, type GridDef, type House, type More } from '../Grid';
 import { L3 as L } from './ch3.lines';
-import { checkers } from './panels';
+import { checkers, levers, sorter, voiceLock, type Belt } from './panels';
+import { faces } from '../props3';
 import type { PartDef, Tale } from './tale';
 
 /** Real daylight, on the road outside. */
@@ -333,4 +334,240 @@ const BORROWED: PartDef = {
   },
 };
 
-export const CH3: PartDef[] = [ORCHARD, ARRIVE, NUMBER43, BORROWED];
+/* ------------------------------------------------------------------ 3: the Friend Works ---- */
+/* First floor. b bodies, k belts, 1 2 3 the sorters, e the camera, E and D doors, X the stairs, S where you come in */
+const FACES = [
+  '##############################',
+  '#bbbbbbbbbbbbbbbbbb..#.......#',
+  '#....................#.......#',
+  '#...................r#.......#',
+  '#..kkkkkkkkkkkkkkk...#.......#',
+  '#....................D.....X.#',
+  '#....................#.......#',
+  '#...................q#.......#',
+  '#..kkkkkkkkkkkkkkk...#.......#',
+  '#....................#########',
+  '#....................#        ',
+  '#...................p#        ',
+  '#..kkkkkkkkkkkkkkk...#        ',
+  '#....................#        ',
+  '#....................#        ',
+  '##########E##########         ',
+  '#...................#         ',
+  '#...................#         ',
+  '#.........S.........#         ',
+  '#####################         ',
+].map((r) => r.padEnd(30));
+const BELTS: Record<string, Belt> = {
+  p: {
+    faces: ['Likes boats. Interrupts.', "Doesn't mind silence.", 'Never sleeps.', 'Likes boats. Listens.'],
+    orders: [['Harold, 71', 'Sails on Sundays. Hates being talked over.', 3], ['Dot, 58', 'Talks in her sleep. Wants somebody to answer.', 2], ['Sam, 34', 'Wants to be left alone, with somebody there.', 1]],
+  },
+  q: {
+    faces: ['Plays cards. Wins.', 'Knows horses. Says no.', 'Likes food. Flatters.', "Hasn't heard it before.", 'Plays cards. Badly.', 'Likes food. Honest.'],
+    orders: [['Irene, 80', 'Tells the same story every night.', 3], ['Paul, 45', "Cooks for two. Can't stand compliments.", 5], ['The twins, 9', 'Want somebody who loses.', 4], ['Mo, 62', 'Bets. Must not be encouraged.', 1]],
+  },
+  r: {
+    faces: ['Loud. Keeps secrets.', 'Loves mornings. Pushes.', 'Disagrees on Tuesdays.', 'Loves mornings. Lets you sleep.', "Loud. Can't keep a thing to itself.", 'Agrees on Tuesdays.'],
+    orders: [['Leon, 29', 'Wants to run at five. Has never got up at five.', 1], ['Bea, 77', 'Deaf in one ear. Lives for gossip.', 4], ['Ray, 51', "Wants to hear that he's wrong. Once a week is plenty.", 2]],
+  },
+};
+const FIRST: PartDef = {
+  id: 'c3faces', end: 'X', chapter: 3, where: 'The Friend Works', theme: 'hall', music: 'assembly',
+  map: { rows: FACES, solid: 'bkpqr', gates: 'ED', marks: { w1: [2, 10], w2: [18, 10], w3: [18, 6], w4: [2, 6], cam: [12, 16], in: [10, 13] } },
+  props: { b: 'bodies', k: 'belt', p: ['sorter', { text: '1' }], q: ['sorter', { text: '2' }], r: ['sorter', { text: '3' }], X: ['exit', { text: 'STAIRS' }] },
+  try: { lvl: 17, xp: 0, kits: 3, text: 'Three belts of faces, and a wall of people without one' },
+  help: (t) => (['p', 'q', 'r'].every((b) => t.has(`belt:${b}`)) ? 'The door to the stairs is on the right, halfway up.' : 'Each belt has a sorter at its right end. Read both tickets: what the person wants, and what the face is like.'),
+  async play(t) {
+    await t.open('S', Math.PI);
+    t.door('E');
+    t.door('D');
+    // the belts never stop
+    const rows = [4, 8, 12].map((r, i) => { const m = faces(26); m.rotation.x = -0.5; m.position.set(7.4, 1.16, r * TILE); t.s.area!.group.add(m); return { m, v: i % 2 ? -0.34 : 0.42 }; });
+    t.every((q) => { for (const b of rows) b.m.position.x = 7.4 + (((q * b.v) % 1) + 1) % 1; });
+    if (!t.has('todd')) { await t.say(L['todd-from-facilities'], { at: 'cam' }); t.set('todd'); }
+    t.unlock('E');
+    const left = (): string[] => ['p', 'q', 'r'].filter((b) => !t.has(`belt:${b}`));
+    const aim = (): void => { const l = left(); if (!l.length) { t.unlock('D'); t.goal('Take the stairs', 'X'); } else t.goal(t.has('faces') ? `Match the faces to the bodies (${3 - l.length} of 3)` : 'Go in', t.has('faces') ? l[0] : 'in'); };
+    aim();
+    const look = async (): Promise<void> => { if (t.has('faces')) return; await t.say(L['first-floor-faces']); t.set('faces'); aim(); };
+    if (!t.has('faces')) t.zone('facezone', (c) => c.r <= 13, look);
+    t.spot('in', 'Look', look, { when: () => !t.has('faces') });
+    for (const [b, n] of [['p', 1], ['q', 2], ['r', 3]] as const) t.spot(b, 'Sort', async () => {
+      if (!(await t.panel(`belt${b}`, (done) => sorter(`Belt ${n}`, BELTS[b], done)))) return;
+      t.set(`belt:${b}`);
+      aim();
+    }, { when: () => t.has('faces') && !t.has(`belt:${b}`), top: 2.1 });
+    const bout = { who: 'INES', music: 'sunshine', place: 'factory', level: 17 } as const;
+    t.prowl('floor1a', ['w1', 'w2'], ['modbot', 'greeter'], { ...bout, name: 'Quality Control', text: 'The kind one makes the Mod Bot stronger. Take the kind one down first.' }, undefined, 1.7, (c) => c.r <= 10 && c.r >= 7 && c.c >= 15 && c.c <= 20);
+    t.prowl('floor1b', ['w3', 'w4'], ['hugger', 'greeter', 'greeter'], { ...bout, name: 'Two Kind Words', text: 'Two of them are talking now. Everything they say goes to the one with the arms.' }, undefined, 1.7, (c) => c.r <= 6 && c.r >= 3 && c.c >= 15 && c.c <= 20);
+    t.spot('X', 'Go up', async () => { t.set('up1'); }, { when: () => !left().length });
+    await t.until(() => t.has('up1'));
+  },
+};
+
+/* Second floor. L the levers, a n c the friends, G the door they open, H the stairs that stick */
+const LEVERS = [
+  '##############################',
+  '#..LLLLLL....#.........#.....#',
+  '#............#.........#.....#',
+  '#............#.........#...X.#',
+  '#............#.........#.....#',
+  '#..a.n.c.....#.........#.....#',
+  '#............G.........#.....#',
+  '#............#.........#.....#',
+  '#............#.........#.....#',
+  '#.......S....####.######..####',
+  '##############...............#',
+  '             #...............#',
+  '             #...............#',
+  '             #...............#',
+  '             #################',
+];
+const SECOND: PartDef = {
+  id: 'c3levers', end: 'X', chapter: 3, where: 'The second floor', theme: 'hall', music: 'assembly',
+  map: { rows: LEVERS, solid: 'Lanc', gates: 'G', marks: { pull: [5, 2], w1: [15, 12], w2: [27, 12], w3: [20, 2], w4: [20, 7], todd: [25, 5] } },
+  props: { L: 'levers', X: ['exit', { text: 'STAIRS' }] },
+  people: { a: ['FRIEND', { sit: 0.12, face: -0.2 }], n: ['NINE', { sit: 0.12, face: 0 }], c: ['FRIEND3', { sit: 0.12, face: 0.2 }] },
+  try: { lvl: 17, xp: 40, kits: 3, text: 'Six levers, three fans, and one friend who tells you the truth' },
+  help: (t) => (t.has('levers') ? 'The stairs are past the long hall, on the right.' : t.has('nine') ? 'Try four levers and listen to Nine-Seventeen: how many belong, and how many are in the right place. He is never wrong. The others are never anything else.' : 'The levers are on the wall at the back.'),
+  async play(t) {
+    await t.open('S', Math.PI);
+    t.door('G');
+    if (t.has('levers')) t.unlock('G');
+    const aim = (): void => t.goal(t.has('levers') ? 'Find the stairs to the third floor' : t.has('nine') ? 'Pull four levers in the right order' : 'Look at the levers', t.has('levers') ? 'X' : 'pull');
+    aim();
+    const scene = async (): Promise<void> => { if (t.has('nine')) return; await t.say(L['second-floor-the-levers'], { at: 'n' }); t.set('nine'); aim(); };
+    if (!t.has('nine')) t.zone('leverzone', (c) => c.r <= 6 && c.c <= 12, scene);
+    t.spot('pull', 'Pull', async () => {
+      await scene();
+      if (!(await t.panel('levers', (done) => levers(917, done)))) return;
+      t.set('levers');
+      t.unlock('G');
+      E.app.snd.impact(t.s.now, 0.9, 'jack');
+      aim();
+    }, { when: () => !t.has('levers'), reach: 3.2, top: 2.6 });
+    let asked = 0;
+    t.look('n', 'Ask', () => (t.has('levers') ? L['nineseventeen-helps'].slice(2) : L['nineseventeen-helps'].slice(asked++ % 2, 1 + ((asked - 1) % 2))), { when: () => t.has('nine'), top: 1.6 });
+    t.stroll('dreams', L['work-dreams'], (c) => c.c >= 14);
+    t.stroll('tires', L['over-the-tire-shop'], (c) => c.r >= 10);
+    const bout = { who: 'INES', music: 'sunshine', place: 'factory', level: 17 } as const;
+    t.prowl('floor2a', ['w3', 'w4'], ['modbot', 'hugger'], { ...bout, name: 'Second Shift', text: 'A Mod Bot and a big one. If the Mod Bot shuts somebody up, get rid of it first.' }, undefined, 1.7, (c) => c.r <= 9 && c.r >= 7 && c.c >= 15 && c.c <= 19);
+    t.prowl('floor2b', ['w1', 'w2'], ['yesman', 'greeter'], { ...bout, name: 'Very Good Work', text: "The one in pink will tell your robots every swing was perfect. Don't listen. Look at the numbers." }, undefined, 1.7, (c) => c.r >= 10 && c.c >= 20);
+    if (!t.has('metTodd')) t.zone('toddzone', (c) => c.c >= 24 && c.r <= 8, async () => {
+      await t.finish();
+      t.person('todd', 'TODD', { face: 0 });
+      await t.say(L['the-real-todd'], { at: 'todd' });
+      t.set('metTodd');
+      await t.off('TODD');
+    });
+    t.spot('X', 'Lift the handle', async () => { if (!t.has('metTodd')) return; await t.finish(); t.set('up2'); }, { when: () => t.has('levers') });
+    await t.until(() => t.has('up2'));
+  },
+};
+
+/* Third floor. h shelves, d the D shelf, v the lock, D the door, K the black phone, X the freight lift */
+const VOICES = [
+  '##############################',
+  '#....................#.......#',
+  '#..hhhhhh...hhhhhh...#.......#',
+  '#....................#...K...#',
+  '#....................#.......#',
+  '#..hhhhhh...hhdhhh..v#.......#',
+  '#....................D.......#',
+  '#....................#.......#',
+  '#..hhhhhh...hhhhhh...#.......#',
+  '#....................#.....X.#',
+  '#....................#########',
+  '#..hhhhhh...hhhhhh...#        ',
+  '#....................#        ',
+  '#.S..................#        ',
+  '######################        ',
+];
+const TUNES = [[2, 5, 3, 6, 4, 7, 3, 1], [2, 5, 3, 6, 7, 4, 3, 1], [1, 3, 7, 6, 4, 6, 3, 2], [2, 5, 6, 3, 4, 7, 1, 3], [6, 4, 3, 5, 2, 4, 6, 7]];
+const TUNES2 = [[7, 2, 6, 3, 5, 1, 4, 4], [7, 3, 6, 2, 5, 1, 4, 5], [4, 6, 2, 7, 3, 5, 1, 4], [7, 2, 5, 3, 6, 1, 4, 4], [1, 4, 5, 3, 6, 2, 7, 4], [7, 2, 6, 3, 5, 4, 1, 4]];
+const THIRD: PartDef = {
+  id: 'c3voices', end: 'X', chapter: 3, where: 'The third floor', theme: 'hall', music: 'hush',
+  map: { rows: VOICES, solid: 'hdvK', gates: 'D', marks: { row: [14, 6], door: [16, 6], line: [25, 4] } },
+  props: { h: 'voices', d: ['voices', { gap: true, text: 'D' }], v: 'ear', K: 'blackphone', X: ['exit', { text: 'FREIGHT LIFT' }] },
+  try: { lvl: 17, xp: 80, kits: 3, text: 'Nineteen hundred voices in small gray boxes, and one question' },
+  help: (t) => (t.has('asked') ? 'The freight lift is in the corner of the phone room.' : t.has('lock') ? 'The black phone is on the back wall of the next room.' : t.has('dshelf') ? 'The lock is by the door on the right. It wants to hear two people from the staff list.' : 'The shelves have letters. D is in the second row, on the right.'),
+  async play(t) {
+    await t.open('S', Math.PI);
+    t.door('D');
+    if (t.has('lock')) t.unlock('D');
+    // when you walk past, they murmur
+    let next = 0;
+    const { snd } = E.app;
+    t.every((q) => {
+      if (q < next || !snd.ok() || t.s.busy) return;
+      next = q + 0.5 + Math.random() * 1.1;
+      const c = t.s.cell(t.s.me);
+      if (c.c > 20) return;
+      const f = 130 + Math.random() * 190;
+      for (let i = 0; i < 3 + Math.floor(Math.random() * 5); i++) snd.tone(snd.sfx, f * (1 + (Math.random() - 0.5) * 0.24), snd.ctx.currentTime + i * 0.11, 0.09, 0.022, 'triangle');
+    });
+    await t.first(L['third-floor-voices']);
+    const aim = (): void => t.goal(...((t.has('asked') ? ['Take the freight lift down', 'X'] : t.has('lock') ? ['Ask one question', 'K'] : t.has('dshelf') ? ['Get the door to listen', 'v'] : ['Look along the shelves for D', 'd']) as [string, string]));
+    aim();
+    t.spot('d', 'Read the label', async () => {
+      await t.apart('door', 'row', 'd');
+      const mags = t.s.whose('MAGS')!;
+      const d = t.grid.at('v');
+      mags.face(d.x, d.z);
+      t.s.about = { id: 'd', ...t.grid.at('d'), reach: 2, label: '', run: () => {} };
+      await t.s.talk(L['whats-on-the-d-shelf']);
+      t.set('dshelf');
+      aim();
+    }, { when: () => !t.has('dshelf'), top: 2.7 });
+    t.spot('v', 'Let it listen', async () => {
+      if (!(await t.panel('voice', (done) => voiceLock([
+        { who: 'Todd', right: 1, pick: ['voicemail, 40 seconds', 'staff party, 2027', 'wedding video, uncle', 'somebody on hold', 'a choir, second row'], tune: TUNES },
+        { who: 'Marguerite', right: 5, pick: ['training video', 'a birthday, off camera', 'answering machine', 'radio call-in, 2021', 'a lullaby', 'complaint to the city'], tune: TUNES2 },
+      ], done)))) return;
+      t.set('lock');
+      t.unlock('D');
+      aim();
+    }, { when: () => t.has('dshelf') && !t.has('lock'), top: 2 });
+    t.spot('K', 'Pick up', async () => { await t.say(L['one-question'], { at: 'K' }); t.set('asked'); aim(); }, { when: () => !t.has('asked'), top: 2.3 });
+    t.spot('X', 'Go down', async () => { t.set('down3'); }, { when: () => t.has('asked') });
+    await t.until(() => t.has('down3'));
+  },
+};
+
+/* The loading floor. B people in boxes, T tanks, X the way out */
+const LOADING = [
+  '############################',
+  '#BBBB......X.......BBBBB.TT#',
+  '#..........................#',
+  '#B.........................#',
+  '#B........................B#',
+  '#.........................B#',
+  '#..........................#',
+  '#B.........................#',
+  '#B........................B#',
+  '#.........................B#',
+  '#..........................#',
+  '#TT..........S.........BBBB#',
+  '############################',
+];
+const DOCK: PartDef = {
+  id: 'c3load', end: 'X', chapter: 3, where: 'The loading floor', theme: 'hall', music: 'assembly',
+  map: { rows: LOADING, solid: 'BT', marks: { three: [13, 6], nine: [15, 9] } },
+  props: { B: 'boxed', T: 'vat', X: ['exit', { text: 'MAIN STREET' }] },
+  try: { lvl: 17, xp: 110, kits: 3, text: 'A Yes-Man, a Mirror Kid, and somebody who wants a hug' },
+  help: (t) => (t.has('dockfight') ? 'The big door at the back goes out to Main Street.' : 'The way out is at the back. They are in the way.'),
+  async play(t) {
+    await t.open('S', Math.PI);
+    const friend = (): void => { if (!t.people.has('NINE')) t.person('nine', 'NINE', { face: Math.PI }); };
+    t.goal('Get out by the loading door', 'X');
+    t.prowl('dockfight', ['three'], ['yesman', 'mirror', 'hugger'], {
+      name: 'The Loading Floor', who: 'INES', text: 'The kid copies whatever you did last. Finish your turn with something small, and it only has something small to copy.', music: 'sunshine', place: 'factory', level: 17, meet: 'three', before: L['before-the-fight-on-the-loading-floor'],
+    }, async () => { friend(); await t.say(L['before-the-fight-on-the-loading-floor.after-the-fight'], { at: 'nine' }); t.set('ninecomes'); }, 0, (c) => c.r <= 7);
+    if (t.has('dockfight')) friend();
+    t.spot('X', 'Go out', async () => { if (t.has('dockfight')) t.set('outworks'); });
+    await t.until(() => t.has('outworks'));
+  },
+};
+
+export const CH3: PartDef[] = [ORCHARD, ARRIVE, NUMBER43, BORROWED, FIRST, SECOND, THIRD, DOCK];

@@ -216,3 +216,111 @@ export function checkers(done: (ok: boolean) => void): HTMLElement {
   (el as any).solve = (): void => { set(); keys[at(5, 2)].click(); keys[at(3, 4)].click(); keys[at(1, 6)].click(); };
   return el;
 }
+
+/** One belt of the Friend Works: tap a face, then the body it belongs to. There are more faces than bodies. */
+export interface Belt { faces: string[]; orders: [who: string, wants: string, face: number][] }
+export function sorter(title: string, belt: Belt, done: (ok: boolean) => void): HTMLElement {
+  const on: (number | null)[] = belt.orders.map(() => null);
+  let held: number | null = null;
+  let over = false;
+  const say = $('p', 'answer', '');
+  const faces = belt.faces.map((t, i) => btn('ticket', () => { if (over) return; const was = on.indexOf(i); if (was >= 0) on[was] = null; held = held === i ? null : i; tick(); draw(); }, t));
+  const bodies = belt.orders.map(([who, wants], i) => btn('order', () => {
+    if (over) return;
+    if (held === null) { if (on[i] === null) return tick(false); on[i] = null; } else { on[i] = held; held = null; }
+    tick();
+    draw();
+  }, $('b', '', who), $('span', '', wants), $('em', '')));
+  const draw = (): void => {
+    faces.forEach((k, i) => { k.classList.toggle('main', held === i); k.classList.toggle('used', on.includes(i)); });
+    bodies.forEach((k, i) => { const f = on[i]; k.querySelector('em')!.textContent = f === null ? 'No face yet' : belt.faces[f]; k.classList.toggle('has', f !== null); k.classList.toggle('ask', held !== null && f === null); });
+    if (on.includes(null)) { say.textContent = held === null ? 'Tap a face.' : 'Now tap the body it belongs to.'; return; }
+    const right = on.filter((f, i) => f === belt.orders[i][2]).length;
+    if (right === on.length) { over = true; E.app.snd.ui('heal'); say.textContent = 'Shift complete. Thank you, Todd.'; setTimeout(() => done(true), 1300); } else { tick(false); say.textContent = `${right} of ${on.length} would get along. Tap a body to take its face off again.`; }
+  };
+  draw();
+  const el = $('div', 'puzzle sorter', $('div', 'say', $('h2', '', title), say, $('div', 'tickets', ...faces)), $('div', 'orders', ...bodies));
+  (el as any).solve = (): void => { on.fill(null); held = null; belt.orders.forEach(([, , f], i) => { faces[f].click(); bodies[i].click(); }); };
+  return el;
+}
+
+/** Six levers, four of them in the right order. The friends cheer for everything. Nine-Seventeen counts. */
+export function levers(seed: number, done: (ok: boolean) => void): HTMLElement {
+  const NAMES = ['Red', 'Orange', 'Yellow', 'Green', 'Blue', 'Purple'];
+  const TONE = ['#d8453a', '#e8a13a', '#e8d64a', '#4fae5a', '#3f86c8', '#8a5fb0'];
+  const CHEER = ['Oh, great choice!', 'You are so careful.', "Yes! I'd have done exactly the same.", 'Going right for that one!', 'Look at you!', 'That is a wonderful lever.'];
+  // the secret never has the green one in it: that's the sprinklers
+  const bag = [0, 1, 2, 4, 5];
+  let s = seed >>> 0;
+  const secret: number[] = [];
+  while (secret.length < 4) { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; secret.push(...bag.splice(Math.floor((s / 4294967296) * bag.length), 1)); }
+  let now: number[] = [];
+  let n = 0;
+  let over = false;
+  const cheer = $('p', 'cheer', 'Three friends lean forward. They love it already.');
+  const list = $('div', 'tries');
+  const slots = $('div', 'slots');
+  const keys = NAMES.map((t, i) => { const k = btn('lever', () => pull(i), $('i'), $('span', '', t)); k.style.setProperty('--c', TONE[i]); return k; });
+  const dots = (l: number[]): HTMLElement[] => Array.from({ length: 4 }, (_, i) => { const d = $('i', l[i] === undefined ? 'none' : ''); if (l[i] !== undefined) d.style.setProperty('--c', TONE[l[i]]); return d; });
+  const draw = (): void => { keys.forEach((k, i) => k.classList.toggle('used', now.includes(i))); slots.replaceChildren(...dots(now)); };
+  const NUM = ['None', 'One', 'Two', 'Three', 'Four'];
+  const pull = (i: number): void => {
+    if (over || now.includes(i)) return;
+    now.push(i);
+    E.app.snd.impact(E.app.clock.now(), 0.35);
+    cheer.textContent = `"${CHEER[n++ % CHEER.length]}"`;
+    if (now.length < 4) return draw();
+    const belong = now.filter((k) => secret.includes(k)).length;
+    const placed = now.filter((k, j) => secret[j] === k).length;
+    const sprinklers = now.includes(3);
+    list.prepend($('div', 'try', $('span', 'dots', ...dots(now)), $('span', '', placed === 4 ? 'Yes. That one.' : `${NUM[belong]} of those ${belong === 1 ? 'belongs' : 'belong'}. ${NUM[placed]} in the right place.${sprinklers ? ' And you turned on the sprinklers.' : ''}`)));
+    while (list.children.length > 5) list.lastChild!.remove();
+    if (placed === 4) { over = true; draw(); E.app.snd.ui('heal'); setTimeout(() => done(true), 1300); return; }
+    E.app.snd.noise(E.app.snd.sfx, E.app.snd.ctx.currentTime, 0.7, 0.2, 1800, 'bandpass', 0.7, 500);
+    now = [];
+    draw();
+  };
+  draw();
+  const el = $('div', 'puzzle levers', $('div', 'say', $('h2', '', 'Four levers, in order'), $('p', '', 'The door opens for four of these six, pulled in the right order. No lever twice.'), cheer, slots, $('div', 'six', ...keys)), $('div', 'nine', $('b', '', 'NINE-SEVENTEEN'), list));
+  (el as any).solve = (): void => { now = []; secret.forEach((k) => pull(k)); };
+  return el;
+}
+
+/** A lock that wants to hear somebody. Every voice is a row of notes: play them, look at them, and find the same one. */
+export function voiceLock(rounds: { who: string; pick: string[]; right: number; tune: number[][] }[], done: (ok: boolean) => void): HTMLElement {
+  let r = 0;
+  let over = false;
+  const say = $('p', 'answer', '');
+  const head = $('p', '');
+  const play = (t: number[], row: HTMLElement): void => {
+    const { snd } = E.app;
+    if (snd.ok()) t.forEach((h, i) => snd.tone(snd.sfx, 150 + h * 34, snd.ctx.currentTime + i * 0.13, 0.12, 0.13, 'triangle'));
+    [...row.querySelectorAll('i')].forEach((b, i) => { b.animate([{ opacity: 0.45 }, { opacity: 1 }, { opacity: 0.45 }], { duration: 260, delay: i * 130 }); });
+  };
+  const wave = (t: number[]): HTMLElement => $('span', 'wave', ...t.map((h) => { const b = $('i'); b.style.height = `${12 + h * 9}%`; return b; }));
+  const sample = $('div', 'sample');
+  const boxes = $('div', 'boxes');
+  const draw = (): void => {
+    const q = rounds[r];
+    head.textContent = `"Say something, ${q.who}." Tap a box to hear it. Tap it again to hold it up to the lock.`;
+    const w = wave(q.tune[q.right]);
+    sample.replaceChildren($('b', '', `${q.who}, on file`), btn('voice', () => play(q.tune[q.right], w), w));
+    let heard = -1;
+    boxes.replaceChildren(...q.pick.map((name, i) => {
+      const v = wave(q.tune[i]);
+      const k = btn('voice', () => {
+        if (over) return;
+        if (heard !== i) { heard = i; [...boxes.children].forEach((c, j) => c.classList.toggle('main', j === i)); say.textContent = `The label says: ${name}.`; return play(q.tune[i], v); }
+        if (i !== q.right) { tick(false); heard = -1; say.textContent = '"I\'m sorry, you don\'t sound like yourself today."'; return; }
+        E.app.snd.ui('heal');
+        r++;
+        if (r === rounds.length) { over = true; say.textContent = '"There you are."'; setTimeout(() => done(true), 1100); } else { say.textContent = '"Thank you. One more, please."'; draw(); }
+      }, $('small', '', name), v);
+      return k;
+    }));
+  };
+  draw();
+  const el = $('div', 'puzzle lock', $('div', 'say', $('h2', '', 'The door is listening'), head, say, sample), boxes);
+  (el as any).solve = (): void => { for (let i = 0; i < 9 && !over; i++) { const k = boxes.children[rounds[r].right] as HTMLElement; k.click(); (boxes.children[rounds[Math.min(r, rounds.length - 1)].right] as HTMLElement).click(); } };
+  return el;
+}

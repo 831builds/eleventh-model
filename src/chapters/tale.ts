@@ -40,7 +40,7 @@ export interface PartDef {
 export interface Stand { sit?: number; face?: number; y?: number; x?: number; z?: number }
 interface Prowler { line?: (c: Cell) => boolean; near?: number; id: string; rig: Rig; way: { x: number; z: number }[]; leg: number; k: number; speed: number; kinds: string[]; wait: number; more: Rig[] }
 /** Experience for beating one of each. */
-const XP: Record<string, number> = { hound: 25, drone: 25, badge: 35, tagger: 35, reefer: 25, icebreaker: 50, lockjaw: 55, tallyman: 130, octet: 180, greeter: 40, hugger: 60, modbot: 90 };
+const XP: Record<string, number> = { hound: 25, drone: 25, badge: 35, tagger: 35, reefer: 25, icebreaker: 50, lockjaw: 55, tallyman: 130, octet: 180, greeter: 40, hugger: 60, modbot: 90, yesman: 80, mirror: 70 };
 type Handler = (by: Walker) => Promise<void> | void;
 export interface Bout { name: string; foes: string[]; who: string; text: string; music?: string; place?: string; before?: readonly Line[]; level?: number; /** The enemies step up to this place first, so you see who is talking. */ meet?: string }
 
@@ -282,7 +282,7 @@ export class Tale {
   async fight(id: string, b: Bout): Promise<void> {
     const def: FightDef = { tier: b.level ?? this.def.try.lvl, id, name: b.name, blurb: '', foes: b.foes, level: b.level ?? this.def.try.lvl, bpm: 120, music: b.music ?? 'brownout', place: b.place ?? { street: 'yard', tunnel: 'drain' }[this.def.theme as string] ?? this.def.theme };
     E.tables.xp[id] ??= b.foes.reduce((n, k) => n + (XP[k] ?? 30), 0);
-    if (b.meet) await this.faceOff(b.meet, b.foes.slice(0, 2));
+    if (b.meet) await this.faceOff(b.meet, b.foes.slice(0, 3));
     await this.s.battle(def, b.who, b.text, b.before ?? []);
     this.s.about = null;
     const song = this.def.music;
@@ -300,7 +300,7 @@ export class Tale {
     s.duo().forEach((w, i) => { s.put(w, spots[i].c, spots[i].r, Math.PI); w.face(p.x, p.z); });
     s.beasts = kinds.map((k, i) => {
       const r = E.tables.robots[k]() as Rig;
-      r.root.position.set(p.x + (kinds.length > 1 ? (i ? 1.9 : 0) : 0.6), 0, p.z + 0.3);
+      r.root.position.set(p.x + (kinds.length > 1 ? [0, 1.9, -1.8][i] : 0.6), 0, p.z + 0.3);
       r.root.rotation.y = 0.15 - i * 0.3;
       r.root.scale.setScalar(0.9);
       // arms open
@@ -308,6 +308,9 @@ export class Tale {
       s.area!.group.add(r.root);
       return r;
     });
+    // the one that claps, claps
+    const fan = s.beasts[kinds.indexOf('yesman')];
+    if (fan) this.every((q) => { if (!s.beasts.includes(fan)) return; const k = Math.abs(Math.sin(q * 7)); for (const [n, d] of [['L', 1], ['R', -1]] as const) { fan.rot(`arm${n}`, -1.0, 0, d * -0.1); fan.rot(`fore${n}`, -0.75, 0, d * (0.62 - k * 0.55)); } fan.rot('head', Math.sin(q * 3.5) * 0.08, 0); });
     s.about = { id: at, x: p.x + 0.6, z: p.z + 0.7, reach: 2, label: '', run: () => {} };
     s.follow(true);
     E.app.snd.glint(s.now + 0.1, true);
@@ -319,7 +322,7 @@ export class Tale {
     if (this.has(id)) return;
     const pts = [...way].map((ch) => this.grid.at(ch));
     const make = (k: string): Rig => { const r = E.tables.robots[k]() as Rig; r.root.scale.setScalar(k === 'lockjaw' ? 0.72 : 0.78); this.s.area!.group.add(r.root); return r; };
-    const [rig, ...more] = kinds.slice(0, 2).map(make);
+    const [rig, ...more] = kinds.slice(0, pts.length > 1 ? 2 : 3).map(make);
     this.prowlers.push({ line, id, rig, more, way: pts, leg: 0, k: 0, speed, kinds, wait: 0 });
     this.on.set(id, async (by) => {
       const p = this.prowlers.find((q) => q.id === id);

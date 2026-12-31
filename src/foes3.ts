@@ -36,16 +36,50 @@ const modbot = (): Rig => {
   r.add('foreR', cyl(0.05, 0.05, 0.16, 12), '#6a3f22', PAINT, { y: -0.42 }).add('foreR', rbox(0.3, 0.09, 0.22, 0.02), '#6a3f22', PAINT, { y: -0.53 }).add('foreR', rbox(0.28, 0.03, 0.2, 0.008), '#c8344c', glow(0.5), { y: -0.59 }).add('foreL', rbox(0.3, 0.38, 0.03, 0.01), '#f4f0e4', CERAMIC, { y: -0.36, z: 0.12, rx: -0.4 });
   return r.mark('tipL', 'foreL', 0, -0.4, 0.2).mark('tipR', 'foreR', 0, -0.6, 0).mark('core', 'torso', 0, 0.5, 0.25).mark('top', 'head', 0, 0.75, 0).build('#cfd8e0', 0.5);
 };
-Object.assign(T.robots, { greeter: greeter(true), hugger: greeter(false), modbot });
+/** A Yes-Man: a pink dinner jacket, a grille for a grin, and hands made for clapping. */
+const yesman = (): Rig => {
+  const r = new Rig();
+  const J = '#f7a8b8';
+  r.joint('hips', null, 0, 0.94, 0).joint('torso', 'hips', 0, 0.1, 0).joint('head', 'torso', 0, 0.94, 0.03);
+  r.add('hips', rbox(0.44, 0.24, 0.32, 0.1), '#3a3440', PAINT).add('torso', cyl(0.36, 0.26, 0.78, 24, 0.08), J, PAINT, { y: 0.4 }).add('torso', rbox(0.2, 0.62, 0.06, 0.02), '#ffffff', CERAMIC, { y: 0.46, z: 0.3 });
+  for (const s of [-1, 1]) r.add('torso', rbox(0.13, 0.5, 0.05, 0.02), '#d87a90', PAINT, { x: s * 0.13, y: 0.52, z: 0.32, rz: s * 0.24 }).add('torso', cyl(0.02, 0.1, 0.13, 4, 0.004), '#c8344c', PAINT, { x: s * 0.06, y: 0.76, z: 0.34, rz: s * Math.PI / 2 });
+  r.add('head', rbox(0.5, 0.52, 0.42, 0.2), '#fdf6f0', CERAMIC, { y: 0.26 }).add('head', rbox(0.4, 0.15, 0.05, 0.05), '#ffffff', glow(1.1), { y: 0.13, z: 0.2 });
+  for (let i = 0; i < 6; i++) r.add('head', rbox(0.012, 0.14, 0.02, 0.003), '#3a3440', RUBBER, { x: -0.15 + i * 0.06, y: 0.13, z: 0.228 });
+  for (const s of [-1, 1]) r.add('head', ring(0.06, 0.018, 16, Math.PI), '#3a3440', RUBBER, { x: s * 0.12, y: 0.33, z: 0.21 }).add('head', ball(0.05, 10), '#ffb0be', PAINT, { x: s * 0.2, y: 0.22, z: 0.18, sz: 0.4 });
+  r.add('head', rbox(0.46, 0.12, 0.38, 0.06), '#3a3440', PAINT, { y: 0.55 });
+  r.both((s, n) => {
+    r.joint(`arm${n}`, 'torso', s * 0.44, 0.7, 0).joint(`fore${n}`, `arm${n}`, s * 0.02, -0.38, 0).joint(`leg${n}`, 'hips', s * 0.14, -0.08, 0).joint(`foot${n}`, `leg${n}`, 0, -0.42, 0);
+    r.add(`arm${n}`, ball(0.13, 14), J, PAINT).add(`arm${n}`, cyl(0.08, 0.075, 0.36, 14), J, PAINT, { y: -0.18 }).add(`fore${n}`, cyl(0.085, 0.09, 0.34, 14), J, PAINT, { y: -0.16 }).add(`fore${n}`, rbox(0.3, 0.36, 0.13, 0.06), '#ffffff', CERAMIC, { y: -0.5 });
+    for (let i = 0; i < 4; i++) r.add(`fore${n}`, rbox(0.06, 0.2, 0.09, 0.03), '#ffffff', CERAMIC, { x: -0.1 + i * 0.068, y: -0.74 });
+    r.add(`leg${n}`, cyl(0.1, 0.085, 0.42, 12), '#3a3440', PAINT, { y: -0.2 }).add(`foot${n}`, cyl(0.085, 0.07, 0.38, 12), '#3a3440', PAINT, { y: -0.18 }).add(`foot${n}`, rbox(0.17, 0.09, 0.34, 0.04), '#fdf6f0', CERAMIC, { y: -0.38, z: 0.06 });
+  });
+  return r.mark('tipL', 'foreL', 0, -0.6, 0.1).mark('tipR', 'foreR', 0, -0.6, 0.1).mark('core', 'torso', 0, 0.45, 0.28).mark('top', 'head', 0, 0.75, 0).build('#ffc0d0', 0.55);
+};
+/** A Mirror Kid: the size of a child, smooth as a spoon, with a mirror where the face should be. */
+const mirror = (): Rig => {
+  const r = new Rig();
+  const C = '#cfdbe4';
+  r.joint('hips', null, 0, 0.6, 0).joint('torso', 'hips', 0, 0.06, 0).joint('head', 'torso', 0, 0.56, 0.02);
+  r.add('hips', ball(0.17, 16), C, CHROME).add('torso', cyl(0.17, 0.22, 0.46, 22, 0.08), C, CHROME, { y: 0.24 }).add('torso', rbox(0.3, 0.34, 0.16, 0.06), '#ffd45a', PAINT, { y: 0.26, z: -0.22 });
+  r.add('head', cyl(0.34, 0.34, 0.1, 36, 0.03), '#8f9aa4', STEEL, { y: 0.28, rx: Math.PI / 2 }).add('head', cyl(0.29, 0.29, 0.04, 36), '#e8f6ff', [0.02, 1, 0.25, 0], { y: 0.28, z: 0.06, rx: Math.PI / 2 }).add('head', ring(0.31, 0.03, 34), '#ffd45a', PAINT, { y: 0.28, z: 0.06 });
+  r.both((s, n) => {
+    r.joint(`arm${n}`, 'torso', s * 0.25, 0.42, 0).joint(`fore${n}`, `arm${n}`, s * 0.01, -0.24, 0).joint(`leg${n}`, 'hips', s * 0.1, -0.06, 0).joint(`foot${n}`, `leg${n}`, 0, -0.24, 0);
+    r.add(`arm${n}`, ball(0.075, 12), C, CHROME).add(`arm${n}`, cyl(0.045, 0.045, 0.22, 12), C, CHROME, { y: -0.12 }).add(`fore${n}`, cyl(0.045, 0.055, 0.22, 12), C, CHROME, { y: -0.11 }).add(`fore${n}`, ball(0.085, 14), C, CHROME, { y: -0.26 });
+    r.add(`leg${n}`, cyl(0.055, 0.05, 0.24, 12), C, CHROME, { y: -0.12 }).add(`foot${n}`, cyl(0.05, 0.045, 0.22, 12), C, CHROME, { y: -0.11 }).add(`foot${n}`, rbox(0.12, 0.08, 0.22, 0.035), '#ffd45a', PAINT, { y: -0.23, z: 0.04 });
+  });
+  return r.mark('tipL', 'foreL', 0, -0.3, 0.08).mark('tipR', 'foreR', 0, -0.3, 0.08).mark('core', 'torso', 0, 0.28, 0.16).mark('top', 'head', 0, 0.75, 0).build('#dff2ff', 0.7);
+};
+Object.assign(T.robots, { yesman, mirror, greeter: greeter(true), hugger: greeter(false), modbot });
 Object.assign(T.foes, {
+  yesman: { kind: 'yesman', name: 'Yes-Man', hull: 360, output: 44, guard: 6, reach: 2.4 },
+  mirror: { kind: 'mirror', name: 'Mirror Kid', hull: 330, output: 56, guard: 6, reach: 2 },
   greeter: { kind: 'greeter', name: 'Greeter', hull: 250, output: 34, guard: 4, reach: 2.4 },
   hugger: { kind: 'hugger', name: 'Greeter', hull: 520, output: 62, guard: 6, reach: 2.2 },
   modbot: { kind: 'modbot', name: 'Mod Bot', hull: 820, output: 84, guard: 12, reach: 2.4, shield: 1 },
 });
-Object.assign(T.body, { greeter: { r: 0.55, h: 1.9, w: 0.9, t: 2.2 }, hugger: { r: 0.6, h: 2, w: 1.1, t: 2.3 }, modbot: { r: 0.6, h: 2.1, w: 1, t: 2.5 } });
-Object.assign(T.lead, { greeter: 0.3, hugger: 0.34, modbot: 0.32 });
-Object.assign(T.tough, { greeter: 1.1, hugger: 0.8, modbot: 0.8 });
-Object.assign(T.xp ?? {}, {});
+Object.assign(T.body, { yesman: { r: 0.55, h: 2.1, w: 0.9, t: 2.4 }, mirror: { r: 0.42, h: 1.4, w: 0.7, t: 1.7 }, greeter: { r: 0.55, h: 1.9, w: 0.9, t: 2.2 }, hugger: { r: 0.6, h: 2, w: 1.1, t: 2.3 }, modbot: { r: 0.6, h: 2.1, w: 1, t: 2.5 } });
+Object.assign(T.lead, { yesman: 0.32, mirror: 0.3, greeter: 0.3, hugger: 0.34, modbot: 0.32 });
+Object.assign(T.tough, { yesman: 0.9, mirror: 1, greeter: 1.1, hugger: 0.8, modbot: 0.8 });
 // `gift`: when the move is over, it says something nice, and somebody else feels better for it
 T.moves.greeter = [
   { id: 'well', name: "You're Doing So Well", far: true, gift: 'praise', make: () => [{ g: 3.5, k: 'shot', fly: 1.35, arc: 2.6 }], power: 0.6 },
@@ -62,3 +96,11 @@ T.moves.modbot = [
   { id: 'stamp', name: 'Removed', make: () => [{ g: 3.5 }, { g: 2 }], power: 0.75 },
   { id: 'appeal', name: 'Appeal Denied', arrive: 1.1, make: () => [{ g: 5, fake: 1.05, p: 1.2 }], power: 0.95 },
 ];
+// While it stands, every swing of yours is called perfect. Its own attacks keep a beat, like applause.
+T.moves.yesman = [
+  { id: 'clap', name: 'A Round of Applause', make: () => [{ g: 3.5 }, { g: 1 }, { g: 1 }, { g: 1 }], power: 0.4 },
+  { id: 'point', name: 'Great Point', far: true, gift: 'praise', make: () => [{ g: 3, k: 'shot', fly: 1.1, arc: 1.6 }, { g: 2, k: 'shot', fly: 0.7 }], power: 0.5 },
+  { id: 'ovation', name: 'Standing Ovation', all: true, far: true, special: true, make: () => [{ g: 3, k: 'stomp' }, { g: 2, k: 'stomp' }], power: 0.5 },
+];
+// It never uses this one if you did anything at all: `echo` in patch_ch3.py swaps in a copy of your last move.
+T.moves.mirror = [{ id: 'wait', name: 'Whatever You Do', make: () => [{ g: 4 }], power: 0.7 }];

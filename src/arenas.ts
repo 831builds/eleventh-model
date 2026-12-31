@@ -12,6 +12,7 @@ const DULL: Stuff = [0.62, 0.05, 0, 1];
 const LOOKS: Record<string, Look> = {
   market: { wall: '#4d4a4c', post: '#3b3533', stuff: DULL, floor: '#54463a', shine: [0.55, 0.04, 0, 1], lamp: '#ffc06a', halo: '#7a4a16', rim: '#ffb066', sign: ['LOW ROW', 'NO COOKING. NO SLEEPING. NO OPEN WIRES.'], hemi: '#b8a392', key: '#ffd9b0', props: [['stall', -7.2, -7, { goods: 'fish', text: 'EEL' }], ['stall', -1.6, -7.2, { goods: 'mix' }], ['crate', 4.4, -7.2], ['barrel', 6.8, -6.8], ['lamp', 9.2, -6.6], ['crate', -9.6, 3], ['net', 9.4, 2]] },
   hall: { wall: '#8f9aa6', post: '#6f7a86', stuff: [0.3, 0.05, 0, 0.1], floor: '#7f8a96', shine: [0.14, 0.06, 0, 0.12], lamp: '#dff6ff', halo: '#2f6a80', rim: '#bfeaff', sign: ['AISLE 11', 'PLEASE KEEP YOUR HANDS WARM'], hemi: '#8fa6bc', key: '#dcecff', props: [['rack', -8, -7.2], ['rack', -6, -7.2], ['rack', -4, -7.2], ['rack', 4, -7.2], ['rack', 6, -7.2], ['rack', 8, -7.2], ['rack', -9.6, 1], ['rack', 9.6, 1], ['plant', 1.8, -7.4]] },
+  factory: { wall: '#dfe8ea', post: '#f0a8b8', stuff: [0.35, 0.05, 0, 0.1], floor: '#b9c0c0', shine: [0.2, 0.05, 0, 0.12], lamp: '#fff4f0', halo: '#6a4a50', rim: '#ffd8e0', sign: ['THE FRIEND WORKS', 'NOBODY LEAVES ALONE'], props: [['boxed', -8.6, -7.2], ['boxed', -5.6, -7.4], ['vat', 8.8, -6.4], ['vat', 6.4, -7.2, { color: '#bfe0e8' }], ['sorter', -9.2, -1.4, { text: '7' }], ['boxed', 9.4, 0.4], ['bodies', 3, -8]], hemi: '#e4f0f4', key: '#fff0ea' },
   ship: { wall: '#6b4a3e', post: '#4a332b', stuff: [0.6, 0.6, 0, 1], floor: '#5a4038', shine: [0.5, 0.4, 0, 1], lamp: '#8fd0ff', halo: '#23506e', rim: '#8fd0ff', sign: ['HOLD 3', 'KEEP CLOSED. KEEP COLD.'], hemi: '#93a9c0', key: '#cfe6ff', props: [['pipes', -7, -7.4], ['ice', -4, -7], ['barrel', 3, -7.2], ['ice', 5.4, -7.2], ['pump', 8, -7], ['ice', -9.6, 2.6], ['crate', 9.6, 3]] },
   dock: { wall: '#7a3a2c', post: '#2f5a72', stuff: [0.55, 0.35, 0, 1], floor: '#3b4450', shine: [0.35, 0.05, 0, 0.8], lamp: '#ffb469', halo: '#7a4a16', rim: '#8fb8ff', sign: ['BERTH 40', 'ALL CONTAINERS MAY BE OPENED. BY US.'], hemi: '#8fa3c4', key: '#dbe7ff', props: [['bollard', -7, -7.2], ['crate', -4.6, -7.2], ['barrel', 2.6, -7.2], ['lamp', 6, -7], ['crate', 8.6, -6.8], ['bollard', 9.4, 3], ['barrel', -9.4, 2.4]] },
 };
@@ -88,5 +89,6 @@ export function showArena(name: string): void {
   sets.get(name)!.visible = true;
   s.hemi.color.set(LOOKS[name].hemi);
   s.key.color.set(LOOKS[name].key);
+  if (name === 'factory') { s.hemi.intensity = 0.95; s.key.intensity = 1.6; s.lamp.intensity = 14; }
   if (name === 'hall') { s.hemi.intensity = 0.8; s.key.intensity = 1.3; s.lamp.intensity = 16; }
 }

@@ -1,4 +1,5 @@
 /** Things that only exist in and around Commons. */
+import * as THREE from 'three';
 import type { Area } from './Area';
 import { ball, CERAMIC, CHROME, cyl, glow, halo, PAINT, PropBuilder, rbox, ring, RUBBER, sign, STEEL, type Stuff } from './engine';
 
@@ -130,4 +131,93 @@ export const PROPS3: Record<string, Prop> = {
   blooms(b, _a, x, z, o) { for (let i = 0; i < 4; i++) { const X = x - 0.66 + i * 0.44; const Z = z + (i % 2) * 0.24 - 0.1; b.add(cyl(0.18, 0.14, 0.36, 14), '#c9d2d8', STEEL, { x: X, y: 0.18, z: Z }); for (let k = 0; k < 6; k++) { const t = k * 1.05; b.add(ball(0.075, 7), ['#ffffff', '#f08a9a', '#ffd35a', '#c58ae0'][(i + (o.c ?? 0)) % 4], SOFT, { x: X + Math.cos(t) * 0.12, y: 0.56 + (k % 3) * 0.07, z: Z + Math.sin(t) * 0.12 }).add(cyl(0.008, 0.008, 0.3, 4), '#5f8a46', LEAF, { x: X + Math.cos(t) * 0.09, y: 0.42, z: Z + Math.sin(t) * 0.09 }); } } },
   /** A folding table with a checkerboard. */
   checkers(b, _a, x, z) { b.add(rbox(0.8, 0.05, 0.8, 0.02), '#a07a4c', WOOD, { x, y: 0.62, z }).add(cyl(0.05, 0.22, 0.6, 12), '#8a6844', WOOD, { x, y: 0.3, z }); for (let i = 0; i < 16; i++) if ((i + Math.floor(i / 4)) % 2) b.add(rbox(0.17, 0.012, 0.17, 0.002), '#7a2f28', PAINT, { x: x - 0.26 + (i % 4) * 0.174, y: 0.65, z: z - 0.26 + Math.floor(i / 4) * 0.174 }); for (let i = 0; i < 5; i++) b.add(cyl(0.06, 0.06, 0.03, 14), i % 2 ? '#2a2a2e' : '#d8453a', PAINT, { x: x - 0.26 + ((i * 3) % 4) * 0.174, y: 0.67, z: z - 0.26 + (i % 4) * 0.174 }); },
+  /* ---- the Friend Works ---- */
+  /** The camera over the front door. It has eyelashes. */
+  lashes(b, a, x, z) {
+    b.add(cyl(0.16, 0.22, 0.08, 20), '#c9d2da', STEEL, { x, y: 0.04, z }).add(cyl(0.05, 0.06, 1.5, 14), '#f0a8b8', PAINT, { x, y: 0.78, z }).add(ball(0.33, 26), '#ffffff', CERAMIC, { x, y: 1.75, z }).add(ball(0.19, 20), '#4fa9c8', glow(0.7), { x, y: 1.74, z: z + 0.2 }).add(ball(0.095, 14), '#14202a', CLEAN, { x, y: 1.74, z: z + 0.32 }).add(ball(0.03, 8), '#ffffff', glow(1), { x: x - 0.05, y: 1.8, z: z + 0.4 });
+    // a lid, and lashes long enough to notice
+    b.add(ball(0.345, 24), '#f0a8b8', PAINT, { x, y: 1.86, z: z - 0.02, sy: 0.72 });
+    for (let i = 0; i < 7; i++) b.add(rbox(0.026, 0.24, 0.026, 0.006), '#1c2229', RUBBER, { x: x - 0.27 + i * 0.09, y: 2.02 - Math.abs(i - 3) * 0.035, z: z + 0.3, rz: (3 - i) * 0.2, rx: 0.75 });
+    a.group.add(halo(1.3, '#2a6a80', x, 1.74, z + 0.45));
+  },
+  /** One tile of belt. The faces on it are hung on by the script. */
+  belt(b, a, x, z, o) {
+    const row = a.def.rows[o.r];
+    const me = row[o.c];
+    b.add(rbox(2.02, 0.16, 1.1, 0.03), '#2b3138', RUBBER, { x, y: 0.82, z }).add(rbox(2.02, 0.1, 0.1, 0.02), '#f4c9d2', PAINT, { x, y: 0.92, z: z - 0.6 }).add(rbox(2.02, 0.3, 0.1, 0.02), '#f4c9d2', PAINT, { x, y: 0.82, z: z + 0.6 });
+    for (const s of [-1, 1]) b.add(cyl(0.05, 0.05, 0.76, 10), '#aeb8c0', CHROME, { x: x + s * 0.7, y: 0.38, z: z + 0.45 }).add(cyl(0.05, 0.05, 0.76, 10), '#aeb8c0', CHROME, { x: x + s * 0.7, y: 0.38, z: z - 0.45 });
+    // a hood at each end, where they come from and where they go
+    if (row[o.c - 1] !== me || row[o.c + 1] !== me) { b.add(rbox(1.5, 1.5, 1.5, 0.16), '#eef2f5', CERAMIC, { x, y: 1.1, z }).add(rbox(1.1, 0.12, 0.04, 0.02), '#ff9fb4', glow(1.4), { x, y: 1.55, z: z + 0.76 }); a.group.add(halo(1.6, '#6a2a3a', x, 1.5, z + 0.9)); }
+  },
+  /** Bodies in a row, waiting for a face. */
+  bodies(b, _a, x, z, o) {
+    z -= 0.4;
+    for (const s of [-0.5, 0.5]) {
+      const X = x + s;
+      const c = ['#bcd8c4', '#f2d58a', '#c9bfd8', '#f0b8a8', '#b9cfd8'][(o.c * 2 + (s > 0 ? 1 : 0)) % 5];
+      b.add(rbox(0.46, 0.58, 0.26, 0.11), c, CLOTH, { x: X, y: 1.24, z }).add(rbox(0.36, 0.2, 0.24, 0.08), '#e8e2d4', CLOTH, { x: X, y: 0.88, z }).add(cyl(0.06, 0.07, 0.12, 12), '#eef2f5', CERAMIC, { x: X, y: 1.58, z }).add(cyl(0.03, 0.03, 0.05, 10), '#7dffb0', glow(1.6), { x: X, y: 1.66, z });
+      for (const q of [-1, 1]) b.add(cyl(0.055, 0.045, 0.58, 10), '#eef2f5', CERAMIC, { x: X + q * 0.28, y: 1.16, z }).add(cyl(0.085, 0.07, 0.78, 10), '#8d949c', CLOTH, { x: X + q * 0.1, y: 0.42, z });
+      b.add(rbox(0.16, 0.2, 0.01, 0.003), '#fffdf4', CLOTH, { x: X + 0.1, y: 1.2, z: z + 0.14, rz: -0.12 });
+    }
+    b.add(rbox(2, 0.07, 0.07, 0.02), '#aeb8c0', CHROME, { x, y: 1.86, z: z - 0.15 });
+  },
+  /** Where the shift is sorted: a screen, a slot and a bell. */
+  sorter(b, a, x, z, o) {
+    b.add(rbox(1.3, 0.9, 0.7, 0.08), '#eef2f5', CERAMIC, { x, y: 0.45, z }).add(rbox(1.36, 0.08, 0.78, 0.03), '#ff9fb4', PAINT, { x, y: 0.92, z }).add(rbox(0.95, 0.62, 0.08, 0.03), '#1b2a33', [0.15, 0.2, 0, 0], { x, y: 1.36, z: z - 0.2, rx: -0.2 }).add(rbox(0.86, 0.53, 0.02, 0.01), '#7fd8e8', glow(0.9), { x, y: 1.36, z: z - 0.15, rx: -0.2 }).add(ball(0.08, 14), '#e0b45a', CHROME, { x: x + 0.45, y: 1, z: z + 0.2 });
+    a.group.add(sign({ text: `BELT ${o.text ?? '1'}`, color: '#2f6f86', w: 0.8, h: 0.24, on: '#f1f4f5' } as any, x, 1.78, z - 0.2, 1), halo(1.4, '#2a6a80', x, 1.4, z + 0.2));
+  },
+  /** The wall of levers: drawn once, for six tiles. */
+  levers(b, a, x, z, o) {
+    if (!o.first) return;
+    z -= 0.75;
+    b.add(rbox(11.6, 2.2, 0.3, 0.05), '#dfe6ea', PAINT, { x: x + 5, y: 1.25, z });
+    ['#d8453a', '#e8a13a', '#e8d64a', '#4fae5a', '#3f86c8', '#8a5fb0'].forEach((c, i) => {
+      const X = x + i * 2;
+      b.add(rbox(0.5, 1.2, 0.12, 0.03), '#3a4048', STEEL, { x: X, y: 1.15, z: z + 0.2 }).add(cyl(0.05, 0.05, 0.72, 10), '#aeb8c0', CHROME, { x: X, y: 1.35, z: z + 0.42, rx: 0.5 }).add(ball(0.13, 14), c, PAINT, { x: X, y: 1.66, z: z + 0.6 }).add(rbox(0.6, 0.16, 0.04, 0.01), c, glow(0.5), { x: X, y: 2.12, z: z + 0.17 });
+      b.add(cyl(0.09, 0.09, 1.2, 12), i % 2 ? '#8fc4d4' : '#c9d2da', STEEL, { x: X + 1, y: 2.4, z: z + 0.1, rz: Math.PI / 2 });
+    });
+    a.group.add(halo(3, '#4a5a60', x + 5, 2, z + 0.6));
+  },
+  /** A white block to sit on until somebody buys you. You walk round it, it belongs to whoever sits there. */
+  plinth(b, _a, x, z) { b.add(rbox(1.1, 0.42, 0.8, 0.06), '#ffffff', CERAMIC, { x, y: 0.21, z: z - 0.12 }).add(rbox(1.12, 0.05, 0.82, 0.02), '#ff9fb4', glow(0.6), { x, y: 0.05, z: z - 0.12 }); },
+  /** The drain on two. It has been two years. */
+  drain2(b, _a, x, z) {
+    b.add(cyl(0.8, 0.8, 0.012, 26), '#7f9aa0', [0.05, 0.3, 0.05, 0], { x, y: 0.012, z }).add(cyl(0.34, 0.34, 0.03, 20), '#3a4048', STEEL, { x, y: 0.02, z }); for (let i = 0; i < 4; i++) b.add(rbox(0.5, 0.02, 0.04, 0.004), '#15181c', STEEL, { x, y: 0.04, z: z - 0.18 + i * 0.12 });
+    b.add(rbox(0.5, 0.66, 0.03, 0.01), '#f4d33a', PAINT, { x: x + 0.95, y: 0.36, z: z + 0.2, rx: -0.25 }).add(rbox(0.5, 0.66, 0.03, 0.01), '#f4d33a', PAINT, { x: x + 0.95, y: 0.36, z: z - 0.02, rx: 0.25 }).add(cyl(0.2, 0.16, 0.36, 16), '#4f86a8', PAINT, { x: x - 0.9, y: 0.18, z }).add(cyl(0.02, 0.02, 1.5, 8), '#c49a66', WOOD, { x: x - 0.95, y: 0.85, z: z - 0.05, rz: 0.16 });
+  },
+  /** A run of small gray boxes, each with a label, each with somebody's voice in it. */
+  voices(b, a, x, z, o) {
+    b.add(rbox(2.02, 2.15, 0.12, 0.02), '#dfe5e8', PAINT, { x, y: 1.08, z }); for (let y = 0; y < 5; y++) b.add(rbox(2.02, 0.05, 0.84, 0.01), '#eef2f5', PAINT, { x, y: 0.1 + y * 0.46, z });
+    for (const f of [-1, 1]) for (let y = 0; y < 4; y++) for (let i = 0; i < 6; i++) {
+      if (o.gap && f > 0 && y === 2 && i === 3) { b.add(rbox(0.22, 0.09, 0.01, 0.002), '#fffdf4', CLOTH, { x: x - 0.83 + i * 0.33, y: 0.2 + y * 0.46, z: z + 0.41 }); continue; }
+      const k = (o.c * 7 + o.r * 3 + y * 5 + i * 11) % 7;
+      b.add(new THREE.BoxGeometry(0.26, 0.28 + (k % 3) * 0.03, 0.26), k % 2 ? '#8d969c' : '#7d868c', PAINT, { x: x - 0.83 + i * 0.33, y: 0.28 + y * 0.46, z: z + f * 0.24 }).add(new THREE.BoxGeometry(0.17, 0.08, 0.01), '#fffdf4', CLOTH, { x: x - 0.83 + i * 0.33, y: 0.25 + y * 0.46, z: z + f * 0.375 });
+      if (k < 2) b.add(new THREE.BoxGeometry(0.03, 0.03, 0.02), k ? '#7dffb0' : '#ffc56a', glow(2.4), { x: x - 0.75 + i * 0.33, y: 0.36 + y * 0.46, z: z + f * 0.378 });
+    }
+    if (o.text) a.group.add(sign({ text: o.text, color: '#2f6f86', w: 0.62, h: 0.34, on: '#f1f4f5' } as any, x, 2.36, z + 0.1, 1));
+  },
+  /** A lock that listens. */
+  ear(b, a, x, z) {
+    b.add(cyl(0.08, 0.12, 1.1, 14), '#c9d2da', CHROME, { x, y: 0.55, z }).add(rbox(0.56, 0.7, 0.2, 0.1), '#eef2f5', CERAMIC, { x, y: 1.4, z }).add(ring(0.16, 0.035, 22), '#ff9fb4', glow(1.3), { x, y: 1.48, z: z + 0.11 }).add(cyl(0.12, 0.12, 0.03, 18), '#1c2229', STEEL, { x, y: 1.48, z: z + 0.1, rx: Math.PI / 2 }); a.group.add(halo(1.1, '#6a2a3a', x, 1.48, z + 0.25));
+  },
+  /** A plain black phone. No label. */
+  blackphone(b, _a, x, z) { b.add(rbox(0.5, 1.2, 0.12, 0.03), '#e4e9ec', PAINT, { x, y: 1.4, z: z - 0.94 }).add(rbox(0.32, 0.56, 0.12, 0.04), '#121417', CLEAN, { x, y: 1.5, z: z - 0.84 }).add(rbox(0.12, 0.48, 0.1, 0.04), '#1b1e22', CLEAN, { x: x - 0.05, y: 1.52, z: z - 0.75 }); for (let i = 0; i < 5; i++) b.add(ring(0.045, 0.012, 10), '#121417', RUBBER, { x: x - 0.05 + (i % 2) * 0.02, y: 1.2 - i * 0.06, z: z - 0.76 }); },
+  /** Boxes with a window in them, and somebody looking out. */
+  boxed(b, _a, x, z, o) {
+    for (let i = 0; i < 2; i++) { const X = x - 0.48 + i * 0.96; b.add(rbox(0.86, 1.9, 0.7, 0.03), i % 2 ? '#f4c9d2' : '#bfe0e8', PAINT, { x: X, y: 0.95, z }).add(rbox(0.6, 0.9, 0.02, 0.01), '#e8f4f8', [0.08, 0.2, 0.1, 0], { x: X, y: 1.25, z: z + 0.36 }).add(ball(0.15, 14), ['#e6bfa2', '#8a5a3e', '#d8a888'][(o.c + i) % 3], SOFT, { x: X, y: 1.36, z: z + 0.27 }).add(rbox(0.6, 0.18, 0.02, 0.005), '#ffffff', CLOTH, { x: X, y: 0.5, z: z + 0.36 }); for (const s of [-1, 1]) b.add(ball(0.02, 8), '#20262b', CLEAN, { x: X + s * 0.05, y: 1.38, z: z + 0.412 }); }
+  },
+  /** A tank of something pale, with a gauge. */
+  vat(b, a, x, z, o) { b.add(cyl(0.78, 0.82, 1.9, 30), '#eef2f5', CERAMIC, { x, y: 1, z }).add(cyl(0.8, 0.8, 0.5, 30), o.color ?? '#f0c4b0', glow(0.35), { x, y: 1.1, z }).add(cyl(0.5, 0.74, 0.3, 26), '#c9d2da', STEEL, { x, y: 2.05, z }).add(cyl(0.07, 0.07, 1.1, 10), '#aeb8c0', CHROME, { x: x + 0.4, y: 2.5, z }).add(cyl(0.14, 0.14, 0.05, 18), '#fffdf4', CLEAN, { x: x - 0.3, y: 1.62, z: z + 0.74, rx: Math.PI / 2 }); a.group.add(halo(1.6, '#5a3a2a', x, 1.1, z + 0.8)); },
 };
+/** Faces on a belt, a metre apart, each one about to smile. The script slides them along and starts over every metre, so it never ends. */
+export function faces(n: number): THREE.Mesh {
+  const b = new PropBuilder();
+  for (let i = 0; i < n; i++) {
+    // the same row every metre is what makes the trick work, so they differ only in ways you don't catch
+    const X = i;
+    b.add(ball(0.24, 18), '#e2b696', SOFT, { x: X, y: 0, sz: 0.42, sy: 1.22 }).add(ball(0.05, 10), '#dba98a', SOFT, { x: X, y: -0.01, z: 0.11 }).add(ring(0.07, 0.013, 14, Math.PI), '#a8453f', CLOTH, { x: X, y: -0.09, z: 0.085, rz: Math.PI });
+    for (const s of [-1, 1]) b.add(ball(0.034, 10), '#ffffff', CLEAN, { x: X + s * 0.085, y: 0.055, z: 0.082 }).add(ball(0.018, 8), '#3a5a6a', CLEAN, { x: X + s * 0.085, y: 0.055, z: 0.108 }).add(rbox(0.07, 0.014, 0.02, 0.004), '#5a3a28', CLOTH, { x: X + s * 0.085, y: 0.115, z: 0.088, rz: -s * 0.12 });
+    b.add(rbox(0.1, 0.13, 0.008, 0.002), '#fffdf4', CLOTH, { x: X + 0.2, y: -0.22, z: 0.05, rz: -0.2 });
+  }
+  return b.build('#ffd0d8', 0.2);
+}

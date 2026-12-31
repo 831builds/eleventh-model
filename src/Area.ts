@@ -250,7 +250,8 @@ export class Area {
   /** Tall things between the camera and any of these points duck, and come back up when you have passed. */
   duck(eye: THREE.Vector3, to: readonly [number, number, number][], dt: number): void {
     for (const l of [this.tall, ...this.sections.map((s) => s.tall)]) for (const t of l) {
-      const want = to.some((p) => crosses(t, [eye.x, eye.y, eye.z], p)) ? 0 : 1;
+      // what you are looking at is never in the way of itself
+      const want = to.some((p) => !(p[0] > t.lo[0] - 0.1 && p[0] < t.hi[0] + 0.1 && p[2] > t.lo[2] - 0.1 && p[2] < t.hi[2] + 0.1) && crosses(t, [eye.x, eye.y, eye.z], p)) ? 0 : 1;
       if (t.k === want) continue;
       t.k += Math.sign(want - t.k) * Math.min(Math.abs(want - t.k), dt * 5);
       t.m.scale.y = Math.max(t.low, t.k * t.k * (3 - 2 * t.k));

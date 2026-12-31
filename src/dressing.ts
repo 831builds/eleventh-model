@@ -276,7 +276,74 @@ const home: Dress = {
     ['floorlamp', 8, 1], ['shelf', 10, 1], ['pots', 11, 6], ['sofa2', 8, 6, { w: 2, color: '#7fa39a' }], ['pots', 1, 7], ['shelf', 13, 1], ['floorlamp', 18, 1], ['bike', 13, 7, { flat: true, color: '#ffc83a' }], ['toolbox', 14, 2, { flat: true }], ['pots', 18, 7], ['chair', 13, 5], ['workdesk', 17, 1], ['pots', 6, 6],
   ],
 };
+/** The factory: pink guide lines on a pale floor, warm pools of light, everything wiped. */
+const guide = (p: Painter, pts: [number, number][]): void => { const l = pts.map(([c, r]) => [c * T, r * T]) as [number, number][]; p.line(l, '#f08aa0', 0.34, 0.75); p.line(l, '#ffffff', 0.08, 0.8, [0.5, 0.5]); };
+const pools = (p: Painter, at: [number, number][], color = '#fff0e4', k = 0.6): void => { for (const [c, r] of at) p.light(c * T, r * T, 6.5, color, k); };
+/** A candy floor: every other square in a second color, from one tile to another. */
+const candy = (p: Painter, c: number, r: number, w: number, h: number, color: string, a = 0.42): void => { for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ((x + y) % 2) p.box((c + x) * T - 1, (r + y) * T - 1, T, T, color, a); };
+/** A painted square on the floor where something belongs, with its name. */
+const bay = (p: Painter, c: number, r: number, w: number, h: number, color: string, t = ''): void => { const x = c * T - 1, y = r * T - 1; p.box(x, y, w * T, h * T, color, 0.28); p.line([[x, y], [x + w * T, y], [x + w * T, y + h * T], [x, y + h * T], [x, y]], '#ffffff', 0.1, 0.6); if (t) p.text(t, x + w * T / 2, y + h * T - 0.45, 0.5, '#ffffff', 0.7); };
+const works1: Dress = {
+  skin: 'works',
+  paint(p) {
+    candy(p, 1, 15, 19, 4, '#e8b4c0'); candy(p, 22, 1, 7, 8, '#e8d0a0'); for (const r of [4, 8, 12]) bay(p, 2, r - 1, 17, 3, '#d88a9c');
+    guide(p, [[10, 18], [10, 13.4], [19, 13.4], [19, 5], [27, 5]]);
+    for (const [r, n] of [[4, '3'], [8, '2'], [12, '1']] as const) { p.hazard(5, r * T - 1.5, 30, 0.24, 0.6, '#f0a8b8', '#ffffff'); p.hazard(5, r * T + 1.26, 30, 0.24, 0.6, '#f0a8b8', '#ffffff'); p.text(n, 3.2, r * T, 2, '#f08aa0', 0.5); }
+    p.text('PLEASE SMILE', 20, 28.2, 1.1, '#f08aa0', 0.45); p.box(1, 2.6, 36, 0.12, '#f08aa0', 0.6);
+    pools(p, [[4, 2], [12, 2], [19, 4], [8, 6], [15, 6], [4, 10], [12, 10], [19, 9], [8, 14], [16, 14], [25, 4], [10, 17]], '#ffe8d8', 0.42);
+  },
+  more: [
+    ['trolley', 4, 5], ['bags', 8, 2], ['medcart', 14, 2], ['trolley', 9, 5], ['crates', 13, 9], ['medcart', 6, 9], ['stools', 19, 6], ['boxed', 4, 14], ['boxed', 5, 14], ['bodies', 16, 14], ['bodies', 17, 14], ['toolbox', 11, 2, { flat: true }], ['boxed', 23, 3], ['easel', 17, 9, { text: 'EVERY FACE\nHAS A PLACE' }], ['meeting', 24, 3, { w: 2 }],
+    ['lashes', 12, 16], ['pots', 1, 16], ['pots', 19, 16], ['bench2', 3, 18, { w: 2, color: '#f0a8b8' }], ['bench2', 15, 18, { w: 2, color: '#f0a8b8' }], ['cooler', 1, 18], ['boxed', 6, 16], ['boxed', 14, 16],
+    ['lockers', 22, 1], ['lockers', 23, 1], ['vat', 27, 1, { color: '#bfe0e8' }], ['vat', 28, 2], ['medcart', 24, 7], ['trolley', 22, 7], ['boxed', 27, 7], ['boxed', 26, 7], ['pots', 22, 3], ['easel', 25, 1, { text: 'NOBODY\nLEAVES\nALONE' }],
+    ['medcart', 19, 1], ['trolley', 1, 14], ['bags', 2, 14], ['medcart', 20, 14], ['trolley', 13, 14], ['vat', 1, 12, { color: '#f0c4b0' }], ['vat', 1, 8, { color: '#e8d0a8' }], ['vat', 1, 4, { color: '#bfe0e8' }],
+  ],
+};
+const works2: Dress = {
+  skin: 'works',
+  paint(p) {
+    candy(p, 1, 1, 12, 9, '#e8b4c0'); candy(p, 14, 1, 9, 8, '#a9d0dc'); candy(p, 24, 1, 5, 8, '#e8d0a0'); bay(p, 18, 9.6, 5, 1.6, '#d88a9c', 'WAITING'); bay(p, 14, 12.6, 3, 1.4, '#7fb4c4', 'SHIPPING');
+    guide(p, [[8, 9], [8, 6], [17, 6], [17, 11.5], [24.5, 11.5], [24.5, 3], [27, 3]]);
+    p.rug(5, 8.4, 15, 4, '#f0c0cc', '#ffffff'); p.text('ASK A FRIEND', 12.6, 15.4, 0.9, '#f08aa0', 0.5); p.hazard(2, 3.4, 18, 0.24, 0.6, '#f0a8b8', '#ffffff');
+    for (const [x, y] of [[36.6, 8.4], [38.4, 9.2], [35.6, 9.8]]) p.puddle(x, y, 1.2); p.text('2', 38, 22.4, 2.4, '#f08aa0', 0.4);
+    pools(p, [[3, 3], [9, 3], [3, 7], [10, 7], [16, 3], [20, 6], [17, 11], [22, 12], [27, 11], [26, 4]], '#ffe8d8', 0.42);
+  },
+  more: [
+    ['stools', 2, 7], ['medcart', 9, 3], ['pots', 11, 6], ['crates', 1, 6], ['trolley', 18, 1], ['bodies', 19, 8], ['bodies', 20, 8], ['cooler', 14, 7], ['meeting', 25, 13, { w: 2 }], ['vat', 14, 11, { color: '#e8d0a8' }], ['crates', 22, 13], ['bodies', 25, 10], ['easel', 18, 13, { text: 'GREAT\nCHOICE' }], ['stools', 26, 6],
+    ['plinth', 3, 5, { flat: true }], ['plinth', 5, 5, { flat: true }], ['plinth', 7, 5, { flat: true }], ['pots', 1, 1], ['vat', 11, 1, { color: '#e8d0a8' }], ['medcart', 1, 8], ['bench2', 10, 9, { w: 2, color: '#f0a8b8' }], ['filing', 1, 3], ['cooler', 12, 4], ['trolley', 11, 8],
+    ['drain2', 18, 4], ['vat', 14, 1], ['vat', 22, 1, { color: '#bfe0e8' }], ['boxed', 21, 1], ['buckets', 16, 4], ['lockers', 14, 8], ['pots', 22, 8], ['toolbox', 19, 5, { flat: true }], ['pallet', 22, 4, { load: 'boxes' }],
+    ['boxed', 14, 13], ['boxed', 15, 13], ['bodies', 19, 10], ['bodies', 20, 10], ['bodies', 21, 10], ['vat', 28, 10], ['trolley', 24, 13], ['pallet', 28, 13, { load: 'wrap' }], ['medcart', 17, 13], ['boxed', 20, 13], ['pots', 14, 10],
+    ['bench2', 27, 8, { w: 2, color: '#f0a8b8' }], ['cooler', 28, 1], ['lockers', 24, 1], ['pots', 28, 5], ['filing', 26, 1],
+  ],
+};
+const works3: Dress = {
+  skin: 'voices',
+  paint(p) {
+    for (const r of [2, 5, 8, 11]) for (const c of [3, 12]) bay(p, c, r - 0.5, 6, 2, '#4f6a74');
+    guide(p, [[2, 13], [2, 6.5], [19, 6.5], [25, 6.5], [25, 4]]);
+    [['A', 6, 2], ['C', 14.4, 2], ['H', 6, 5], ['L', 6, 8], ['P', 14.4, 8], ['S', 6, 11], ['W', 14.4, 11]].forEach(([l, c, r]) => p.text(l as string, (c as number) * T, (r as number) * T + 2.3, 1.2, '#7fa9b4', 0.55));
+    pools(p, [[2, 3], [10, 3], [19, 3], [10, 7], [19, 9], [2, 10], [10, 12], [18, 12]], '#a9d0e4', 0.5); pools(p, [[6, 3.4], [6, 6.4], [6, 9.4], [15, 9.4], [6, 12.4], [15, 12.4]], '#ffb870', 0.32); pools(p, [[14, 6.6]], '#ffd0a0', 0.8); pools(p, [[25, 3]], '#ffffff', 0.9);
+  },
+  more: [
+    ['trolley', 10, 9], ['bags', 1, 1], ['medcart', 19, 1], ['filing', 9, 1], ['filing', 10, 1, { open: true }], ['pots', 19, 13], ['trolley', 11, 13], ['stools', 10, 5], ['crates', 1, 8], ['cooler', 20, 10], ['workdesk', 13, 13], ['pallet', 6, 13, { load: 'boxes' }], ['crates', 9, 11],
+    ['bags', 11, 2], ['trolley', 19, 10], ['stools', 1, 11], ['crates', 18, 13], ['medcart', 9, 8], ['filing', 1, 4], ['filing', 1, 5], ['workdesk', 15, 13], ['chair', 23, 5], ['floorlamp', 28, 1], ['lockers', 22, 9],
+  ],
+};
+const works4: Dress = {
+  skin: 'works',
+  paint(p) {
+    candy(p, 1, 1, 26, 11, '#e8b4c0', 0.24); bay(p, 2, 3, 6, 4, '#7fb4c4', 'DOCK 1'); bay(p, 19, 3, 6, 4, '#d88a9c', 'DOCK 2'); bay(p, 3, 8, 7, 3, '#c9a45a', 'RETURNS'); bay(p, 17, 8, 8, 3, '#7fb4c4', 'READY'); p.text('12', 26, 14, 0.1, '#ffffff', 0);
+    guide(p, [[13, 11], [13, 2], [11, 2]]); for (let i = 0; i < 5; i++) { p.line([[5 + i * 9, 5], [5 + i * 9, 19]], '#7fa9b4', 0.12, 0.5); p.text(String(i + 1), 9 + i * 9, 18.4, 1.6, '#7fa9b4', 0.45); }
+    p.hazard(17, 2.6, 12, 0.4, 0.8, '#f0a8b8', '#ffffff'); tracks(p, [[11, 1], [12, 5], [14, 9]]); p.text('THIS WAY HOME', 22.6, 5.4, 1.1, '#f08aa0', 0.5);
+    pools(p, [[4, 4], [13, 3], [22, 4], [4, 9], [13, 8], [22, 9]], '#ffe8d8', 0.5);
+  },
+  more: [
+    ['boxed', 19, 6], ['boxed', 20, 6], ['boxed', 22, 5], ['boxed', 23, 5], ['boxed', 8, 3], ['boxed', 9, 3], ['pallet', 3, 3, { load: 'boxes' }], ['boxed', 3, 10], ['boxed', 4, 10], ['bodies', 6, 11], ['bodies', 7, 11], ['trolley', 9, 6], ['trolley', 16, 11], ['crates', 17, 4], ['crates', 21, 9], ['boxed', 19, 10], ['boxed', 20, 10], ['meeting', 23, 9, { w: 2 }], ['bags', 24, 3],
+    ['forklift', 5, 5, { w: 2, turn: 0.2 }], ['pallet', 9, 9, { load: 'wrap' }], ['pallet', 10, 9, { load: 'boxes' }], ['pallet', 20, 4, { load: 'wrap' }], ['pallet', 21, 4, { load: 'wrap' }], ['trolley', 18, 9], ['boxed', 5, 9], ['boxed', 6, 9], ['bags', 8, 11], ['crates', 18, 11], ['boxed', 22, 7], ['medcart', 7, 1], ['easel', 16, 1, { text: '1,906\nHAPPY\nHOMES' }], ['shutter', 9, 1, { w: 2, wide: 2, text: 'DOCK 1' }], ['litter', 14, 4, { flat: true }],
+  ],
+};
 export const DRESS: Record<string, Dress> = {
+  c3faces: works1, c3levers: works2, c3voices: works3, c3load: works4,
   c3house: home,
   yard, drain, c1market: market, c1low: low, c1plan: market, c1lot: lot, c1sub: sub, c1hosp: ward, c1flats: flats, c1cold: cold, c1dock: dock,
   c2gate: gate, c2stack: stack, c2cust: cust, c2d14: d14, c2office: office, c2meet: gate, c2crane: crane, c2ship: ship, c2hold: hold, c2raid: raid,

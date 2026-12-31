@@ -713,6 +713,40 @@ var SKINS = {
 		fog: ["#1a1410", .008],
 		lamp: 8
 	}),
+	works: skin({
+		lit: 2.6,
+		ground: "vinyl",
+		floor: "#9fb3b2",
+		dirt: "#6f8284",
+		wet: 0,
+		wear: .12,
+		wall: "clean",
+		top: "#7f9296",
+		tint: "#d6e0de",
+		cap: "#10151a",
+		trim: "#f0a8b8",
+		hemi: ["#cfe2ea", .42],
+		key: ["#ffeadf", .85],
+		fog: ["#10181c", .008],
+		lamp: 9
+	}),
+	voices: skin({
+		lit: 3.4,
+		ground: "vinyl",
+		floor: "#6f8288",
+		dirt: "#3f4e54",
+		wet: 0,
+		wear: .1,
+		wall: "clean",
+		top: "#4a5a60",
+		tint: "#a9bcc2",
+		cap: "#0b1014",
+		trim: "#7fa9b4",
+		hemi: ["#a9c8d8", .34],
+		key: ["#cfe2f0", .55],
+		fog: ["#080d11", .014],
+		lamp: 8
+	}),
 	hold: skin({
 		ground: "steel",
 		floor: "#46535c",
@@ -3544,6 +3578,14 @@ var CLUTTER = {
 /** Things with something thin on top, like a screen on a counter: the camera may look over them from this height. */
 var OVER = {
 	wallphone: .3,
+	belt: .95,
+	sorter: 1.1,
+	plinth: .4,
+	drain2: .4,
+	ear: 1,
+	blackphone: .3,
+	lashes: .3,
+	levers: .3,
 	fortwo: .8,
 	goodbed: .8,
 	boots: .4,
@@ -5230,6 +5272,7 @@ function horizon(w, h, real = false) {
 	return g;
 }
 // src/props3.ts
+/** Things that only exist in and around Commons. */
 var WOOD$1 = [
 	.8,
 	0,
@@ -5953,8 +5996,471 @@ var PROPS3 = {
 			y: .67,
 			z: z - .26 + i % 4 * .174
 		});
+	},
+	/** The camera over the front door. It has eyelashes. */
+	lashes(b, a, x, z) {
+		b.add(cyl$1(.16, .22, .08, 20), "#c9d2da", STEEL, {
+			x,
+			y: .04,
+			z
+		}).add(cyl$1(.05, .06, 1.5, 14), "#f0a8b8", PAINT, {
+			x,
+			y: .78,
+			z
+		}).add(ball$1(.33, 26), "#ffffff", CERAMIC, {
+			x,
+			y: 1.75,
+			z
+		}).add(ball$1(.19, 20), "#4fa9c8", glow(.7), {
+			x,
+			y: 1.74,
+			z: z + .2
+		}).add(ball$1(.095, 14), "#14202a", CLEAN, {
+			x,
+			y: 1.74,
+			z: z + .32
+		}).add(ball$1(.03, 8), "#ffffff", glow(1), {
+			x: x - .05,
+			y: 1.8,
+			z: z + .4
+		});
+		b.add(ball$1(.345, 24), "#f0a8b8", PAINT, {
+			x,
+			y: 1.86,
+			z: z - .02,
+			sy: .72
+		});
+		for (let i = 0; i < 7; i++) b.add(rbox$2(.026, .24, .026, .006), "#1c2229", RUBBER, {
+			x: x - .27 + i * .09,
+			y: 2.02 - Math.abs(i - 3) * .035,
+			z: z + .3,
+			rz: (3 - i) * .2,
+			rx: .75
+		});
+		a.group.add(halo(1.3, "#2a6a80", x, 1.74, z + .45));
+	},
+	/** One tile of belt. The faces on it are hung on by the script. */
+	belt(b, a, x, z, o) {
+		const row = a.def.rows[o.r];
+		const me = row[o.c];
+		b.add(rbox$2(2.02, .16, 1.1, .03), "#2b3138", RUBBER, {
+			x,
+			y: .82,
+			z
+		}).add(rbox$2(2.02, .1, .1, .02), "#f4c9d2", PAINT, {
+			x,
+			y: .92,
+			z: z - .6
+		}).add(rbox$2(2.02, .3, .1, .02), "#f4c9d2", PAINT, {
+			x,
+			y: .82,
+			z: z + .6
+		});
+		for (const s of [-1, 1]) b.add(cyl$1(.05, .05, .76, 10), "#aeb8c0", CHROME, {
+			x: x + s * .7,
+			y: .38,
+			z: z + .45
+		}).add(cyl$1(.05, .05, .76, 10), "#aeb8c0", CHROME, {
+			x: x + s * .7,
+			y: .38,
+			z: z - .45
+		});
+		if (row[o.c - 1] !== me || row[o.c + 1] !== me) {
+			b.add(rbox$2(1.5, 1.5, 1.5, .16), "#eef2f5", CERAMIC, {
+				x,
+				y: 1.1,
+				z
+			}).add(rbox$2(1.1, .12, .04, .02), "#ff9fb4", glow(1.4), {
+				x,
+				y: 1.55,
+				z: z + .76
+			});
+			a.group.add(halo(1.6, "#6a2a3a", x, 1.5, z + .9));
+		}
+	},
+	/** Bodies in a row, waiting for a face. */
+	bodies(b, _a, x, z, o) {
+		z -= .4;
+		for (const s of [-.5, .5]) {
+			const X = x + s;
+			const c = [
+				"#bcd8c4",
+				"#f2d58a",
+				"#c9bfd8",
+				"#f0b8a8",
+				"#b9cfd8"
+			][(o.c * 2 + (s > 0 ? 1 : 0)) % 5];
+			b.add(rbox$2(.46, .58, .26, .11), c, CLOTH$2, {
+				x: X,
+				y: 1.24,
+				z
+			}).add(rbox$2(.36, .2, .24, .08), "#e8e2d4", CLOTH$2, {
+				x: X,
+				y: .88,
+				z
+			}).add(cyl$1(.06, .07, .12, 12), "#eef2f5", CERAMIC, {
+				x: X,
+				y: 1.58,
+				z
+			}).add(cyl$1(.03, .03, .05, 10), "#7dffb0", glow(1.6), {
+				x: X,
+				y: 1.66,
+				z
+			});
+			for (const q of [-1, 1]) b.add(cyl$1(.055, .045, .58, 10), "#eef2f5", CERAMIC, {
+				x: X + q * .28,
+				y: 1.16,
+				z
+			}).add(cyl$1(.085, .07, .78, 10), "#8d949c", CLOTH$2, {
+				x: X + q * .1,
+				y: .42,
+				z
+			});
+			b.add(rbox$2(.16, .2, .01, .003), "#fffdf4", CLOTH$2, {
+				x: X + .1,
+				y: 1.2,
+				z: z + .14,
+				rz: -.12
+			});
+		}
+		b.add(rbox$2(2, .07, .07, .02), "#aeb8c0", CHROME, {
+			x,
+			y: 1.86,
+			z: z - .15
+		});
+	},
+	/** Where the shift is sorted: a screen, a slot and a bell. */
+	sorter(b, a, x, z, o) {
+		b.add(rbox$2(1.3, .9, .7, .08), "#eef2f5", CERAMIC, {
+			x,
+			y: .45,
+			z
+		}).add(rbox$2(1.36, .08, .78, .03), "#ff9fb4", PAINT, {
+			x,
+			y: .92,
+			z
+		}).add(rbox$2(.95, .62, .08, .03), "#1b2a33", [
+			.15,
+			.2,
+			0,
+			0
+		], {
+			x,
+			y: 1.36,
+			z: z - .2,
+			rx: -.2
+		}).add(rbox$2(.86, .53, .02, .01), "#7fd8e8", glow(.9), {
+			x,
+			y: 1.36,
+			z: z - .15,
+			rx: -.2
+		}).add(ball$1(.08, 14), "#e0b45a", CHROME, {
+			x: x + .45,
+			y: 1,
+			z: z + .2
+		});
+		a.group.add(sign$1({
+			text: `BELT ${o.text ?? "1"}`,
+			color: "#2f6f86",
+			w: .8,
+			h: .24,
+			on: "#f1f4f5"
+		}, x, 1.78, z - .2, 1), halo(1.4, "#2a6a80", x, 1.4, z + .2));
+	},
+	/** The wall of levers: drawn once, for six tiles. */
+	levers(b, a, x, z, o) {
+		if (!o.first) return;
+		z -= .75;
+		b.add(rbox$2(11.6, 2.2, .3, .05), "#dfe6ea", PAINT, {
+			x: x + 5,
+			y: 1.25,
+			z
+		});
+		[
+			"#d8453a",
+			"#e8a13a",
+			"#e8d64a",
+			"#4fae5a",
+			"#3f86c8",
+			"#8a5fb0"
+		].forEach((c, i) => {
+			const X = x + i * 2;
+			b.add(rbox$2(.5, 1.2, .12, .03), "#3a4048", STEEL, {
+				x: X,
+				y: 1.15,
+				z: z + .2
+			}).add(cyl$1(.05, .05, .72, 10), "#aeb8c0", CHROME, {
+				x: X,
+				y: 1.35,
+				z: z + .42,
+				rx: .5
+			}).add(ball$1(.13, 14), c, PAINT, {
+				x: X,
+				y: 1.66,
+				z: z + .6
+			}).add(rbox$2(.6, .16, .04, .01), c, glow(.5), {
+				x: X,
+				y: 2.12,
+				z: z + .17
+			});
+			b.add(cyl$1(.09, .09, 1.2, 12), i % 2 ? "#8fc4d4" : "#c9d2da", STEEL, {
+				x: X + 1,
+				y: 2.4,
+				z: z + .1,
+				rz: Math.PI / 2
+			});
+		});
+		a.group.add(halo(3, "#4a5a60", x + 5, 2, z + .6));
+	},
+	/** A white block to sit on until somebody buys you. You walk round it, it belongs to whoever sits there. */
+	plinth(b, _a, x, z) {
+		b.add(rbox$2(1.1, .42, .8, .06), "#ffffff", CERAMIC, {
+			x,
+			y: .21,
+			z: z - .12
+		}).add(rbox$2(1.12, .05, .82, .02), "#ff9fb4", glow(.6), {
+			x,
+			y: .05,
+			z: z - .12
+		});
+	},
+	/** The drain on two. It has been two years. */
+	drain2(b, _a, x, z) {
+		b.add(cyl$1(.8, .8, .012, 26), "#7f9aa0", [
+			.05,
+			.3,
+			.05,
+			0
+		], {
+			x,
+			y: .012,
+			z
+		}).add(cyl$1(.34, .34, .03, 20), "#3a4048", STEEL, {
+			x,
+			y: .02,
+			z
+		});
+		for (let i = 0; i < 4; i++) b.add(rbox$2(.5, .02, .04, .004), "#15181c", STEEL, {
+			x,
+			y: .04,
+			z: z - .18 + i * .12
+		});
+		b.add(rbox$2(.5, .66, .03, .01), "#f4d33a", PAINT, {
+			x: x + .95,
+			y: .36,
+			z: z + .2,
+			rx: -.25
+		}).add(rbox$2(.5, .66, .03, .01), "#f4d33a", PAINT, {
+			x: x + .95,
+			y: .36,
+			z: z - .02,
+			rx: .25
+		}).add(cyl$1(.2, .16, .36, 16), "#4f86a8", PAINT, {
+			x: x - .9,
+			y: .18,
+			z
+		}).add(cyl$1(.02, .02, 1.5, 8), "#c49a66", WOOD$1, {
+			x: x - .95,
+			y: .85,
+			z: z - .05,
+			rz: .16
+		});
+	},
+	/** A run of small gray boxes, each with a label, each with somebody's voice in it. */
+	voices(b, a, x, z, o) {
+		b.add(rbox$2(2.02, 2.15, .12, .02), "#dfe5e8", PAINT, {
+			x,
+			y: 1.08,
+			z
+		});
+		for (let y = 0; y < 5; y++) b.add(rbox$2(2.02, .05, .84, .01), "#eef2f5", PAINT, {
+			x,
+			y: .1 + y * .46,
+			z
+		});
+		for (const f of [-1, 1]) for (let y = 0; y < 4; y++) for (let i = 0; i < 6; i++) {
+			if (o.gap && f > 0 && y === 2 && i === 3) {
+				b.add(rbox$2(.22, .09, .01, .002), "#fffdf4", CLOTH$2, {
+					x: x - .83 + i * .33,
+					y: .2 + y * .46,
+					z: z + .41
+				});
+				continue;
+			}
+			const k = (o.c * 7 + o.r * 3 + y * 5 + i * 11) % 7;
+			b.add(new BoxGeometry(.26, .28 + k % 3 * .03, .26), k % 2 ? "#8d969c" : "#7d868c", PAINT, {
+				x: x - .83 + i * .33,
+				y: .28 + y * .46,
+				z: z + f * .24
+			}).add(new BoxGeometry(.17, .08, .01), "#fffdf4", CLOTH$2, {
+				x: x - .83 + i * .33,
+				y: .25 + y * .46,
+				z: z + f * .375
+			});
+			if (k < 2) b.add(new BoxGeometry(.03, .03, .02), k ? "#7dffb0" : "#ffc56a", glow(2.4), {
+				x: x - .75 + i * .33,
+				y: .36 + y * .46,
+				z: z + f * .378
+			});
+		}
+		if (o.text) a.group.add(sign$1({
+			text: o.text,
+			color: "#2f6f86",
+			w: .62,
+			h: .34,
+			on: "#f1f4f5"
+		}, x, 2.36, z + .1, 1));
+	},
+	/** A lock that listens. */
+	ear(b, a, x, z) {
+		b.add(cyl$1(.08, .12, 1.1, 14), "#c9d2da", CHROME, {
+			x,
+			y: .55,
+			z
+		}).add(rbox$2(.56, .7, .2, .1), "#eef2f5", CERAMIC, {
+			x,
+			y: 1.4,
+			z
+		}).add(ring$1(.16, .035, 22), "#ff9fb4", glow(1.3), {
+			x,
+			y: 1.48,
+			z: z + .11
+		}).add(cyl$1(.12, .12, .03, 18), "#1c2229", STEEL, {
+			x,
+			y: 1.48,
+			z: z + .1,
+			rx: Math.PI / 2
+		});
+		a.group.add(halo(1.1, "#6a2a3a", x, 1.48, z + .25));
+	},
+	/** A plain black phone. No label. */
+	blackphone(b, _a, x, z) {
+		b.add(rbox$2(.5, 1.2, .12, .03), "#e4e9ec", PAINT, {
+			x,
+			y: 1.4,
+			z: z - .94
+		}).add(rbox$2(.32, .56, .12, .04), "#121417", CLEAN, {
+			x,
+			y: 1.5,
+			z: z - .84
+		}).add(rbox$2(.12, .48, .1, .04), "#1b1e22", CLEAN, {
+			x: x - .05,
+			y: 1.52,
+			z: z - .75
+		});
+		for (let i = 0; i < 5; i++) b.add(ring$1(.045, .012, 10), "#121417", RUBBER, {
+			x: x - .05 + i % 2 * .02,
+			y: 1.2 - i * .06,
+			z: z - .76
+		});
+	},
+	/** Boxes with a window in them, and somebody looking out. */
+	boxed(b, _a, x, z, o) {
+		for (let i = 0; i < 2; i++) {
+			const X = x - .48 + i * .96;
+			b.add(rbox$2(.86, 1.9, .7, .03), i % 2 ? "#f4c9d2" : "#bfe0e8", PAINT, {
+				x: X,
+				y: .95,
+				z
+			}).add(rbox$2(.6, .9, .02, .01), "#e8f4f8", [
+				.08,
+				.2,
+				.1,
+				0
+			], {
+				x: X,
+				y: 1.25,
+				z: z + .36
+			}).add(ball$1(.15, 14), [
+				"#e6bfa2",
+				"#8a5a3e",
+				"#d8a888"
+			][(o.c + i) % 3], SOFT, {
+				x: X,
+				y: 1.36,
+				z: z + .27
+			}).add(rbox$2(.6, .18, .02, .005), "#ffffff", CLOTH$2, {
+				x: X,
+				y: .5,
+				z: z + .36
+			});
+			for (const s of [-1, 1]) b.add(ball$1(.02, 8), "#20262b", CLEAN, {
+				x: X + s * .05,
+				y: 1.38,
+				z: z + .412
+			});
+		}
+	},
+	/** A tank of something pale, with a gauge. */
+	vat(b, a, x, z, o) {
+		b.add(cyl$1(.78, .82, 1.9, 30), "#eef2f5", CERAMIC, {
+			x,
+			y: 1,
+			z
+		}).add(cyl$1(.8, .8, .5, 30), o.color ?? "#f0c4b0", glow(.35), {
+			x,
+			y: 1.1,
+			z
+		}).add(cyl$1(.5, .74, .3, 26), "#c9d2da", STEEL, {
+			x,
+			y: 2.05,
+			z
+		}).add(cyl$1(.07, .07, 1.1, 10), "#aeb8c0", CHROME, {
+			x: x + .4,
+			y: 2.5,
+			z
+		}).add(cyl$1(.14, .14, .05, 18), "#fffdf4", CLEAN, {
+			x: x - .3,
+			y: 1.62,
+			z: z + .74,
+			rx: Math.PI / 2
+		});
+		a.group.add(halo(1.6, "#5a3a2a", x, 1.1, z + .8));
 	}
 };
+/** Faces on a belt, a metre apart, each one about to smile. The script slides them along and starts over every metre, so it never ends. */
+function faces(n) {
+	const b = new PropBuilder();
+	for (let i = 0; i < n; i++) {
+		const X = i;
+		b.add(ball$1(.24, 18), "#e2b696", SOFT, {
+			x: X,
+			y: 0,
+			sz: .42,
+			sy: 1.22
+		}).add(ball$1(.05, 10), "#dba98a", SOFT, {
+			x: X,
+			y: -.01,
+			z: .11
+		}).add(ring$1(.07, .013, 14, Math.PI), "#a8453f", CLOTH$2, {
+			x: X,
+			y: -.09,
+			z: .085,
+			rz: Math.PI
+		});
+		for (const s of [-1, 1]) b.add(ball$1(.034, 10), "#ffffff", CLEAN, {
+			x: X + s * .085,
+			y: .055,
+			z: .082
+		}).add(ball$1(.018, 8), "#3a5a6a", CLEAN, {
+			x: X + s * .085,
+			y: .055,
+			z: .108
+		}).add(rbox$2(.07, .014, .02, .004), "#5a3a28", CLOTH$2, {
+			x: X + s * .085,
+			y: .115,
+			z: .088,
+			rz: -s * .12
+		});
+		b.add(rbox$2(.1, .13, .008, .002), "#fffdf4", CLOTH$2, {
+			x: X + .2,
+			y: -.22,
+			z: .05,
+			rz: -.2
+		});
+	}
+	return b.build("#ffd0d8", .2);
+}
 // src/props.ts
 /** Things that stand around. A chapter's map says which letter is which. Each one builds itself into the area's one mesh. */
 var WOOD = [
@@ -7320,6 +7826,68 @@ var LOOKS = {
 			]
 		]
 	},
+	factory: {
+		wall: "#dfe8ea",
+		post: "#f0a8b8",
+		stuff: [
+			.35,
+			.05,
+			0,
+			.1
+		],
+		floor: "#b9c0c0",
+		shine: [
+			.2,
+			.05,
+			0,
+			.12
+		],
+		lamp: "#fff4f0",
+		halo: "#6a4a50",
+		rim: "#ffd8e0",
+		sign: ["THE FRIEND WORKS", "NOBODY LEAVES ALONE"],
+		props: [
+			[
+				"boxed",
+				-8.6,
+				-7.2
+			],
+			[
+				"boxed",
+				-5.6,
+				-7.4
+			],
+			[
+				"vat",
+				8.8,
+				-6.4
+			],
+			[
+				"vat",
+				6.4,
+				-7.2,
+				{ color: "#bfe0e8" }
+			],
+			[
+				"sorter",
+				-9.2,
+				-1.4,
+				{ text: "7" }
+			],
+			[
+				"boxed",
+				9.4,
+				.4
+			],
+			[
+				"bodies",
+				3,
+				-8
+			]
+		],
+		hemi: "#e4f0f4",
+		key: "#fff0ea"
+	},
 	ship: {
 		wall: "#6b4a3e",
 		post: "#4a332b",
@@ -7821,6 +8389,11 @@ function showArena(name) {
 	sets.get(name).visible = true;
 	s.hemi.color.set(LOOKS[name].hemi);
 	s.key.color.set(LOOKS[name].key);
+	if (name === "factory") {
+		s.hemi.intensity = .95;
+		s.key.intensity = 1.6;
+		s.lamp.intensity = 14;
+	}
 	if (name === "hall") {
 		s.hemi.intensity = .8;
 		s.key.intensity = 1.3;
@@ -8660,12 +9233,119 @@ var modbot = () => {
 	});
 	return r.mark("tipL", "foreL", 0, -.4, .2).mark("tipR", "foreR", 0, -.6, 0).mark("core", "torso", 0, .5, .25).mark("top", "head", 0, .75, 0).build("#cfd8e0", .5);
 };
+/** A Yes-Man: a pink dinner jacket, a grille for a grin, and hands made for clapping. */
+var yesman = () => {
+	const r = new Rig();
+	const J = "#f7a8b8";
+	r.joint("hips", null, 0, .94, 0).joint("torso", "hips", 0, .1, 0).joint("head", "torso", 0, .94, .03);
+	r.add("hips", rbox$2(.44, .24, .32, .1), "#3a3440", PAINT).add("torso", cyl$1(.36, .26, .78, 24, .08), J, PAINT, { y: .4 }).add("torso", rbox$2(.2, .62, .06, .02), "#ffffff", CERAMIC, {
+		y: .46,
+		z: .3
+	});
+	for (const s of [-1, 1]) r.add("torso", rbox$2(.13, .5, .05, .02), "#d87a90", PAINT, {
+		x: s * .13,
+		y: .52,
+		z: .32,
+		rz: s * .24
+	}).add("torso", cyl$1(.02, .1, .13, 4, .004), "#c8344c", PAINT, {
+		x: s * .06,
+		y: .76,
+		z: .34,
+		rz: s * Math.PI / 2
+	});
+	r.add("head", rbox$2(.5, .52, .42, .2), "#fdf6f0", CERAMIC, { y: .26 }).add("head", rbox$2(.4, .15, .05, .05), "#ffffff", glow(1.1), {
+		y: .13,
+		z: .2
+	});
+	for (let i = 0; i < 6; i++) r.add("head", rbox$2(.012, .14, .02, .003), "#3a3440", RUBBER, {
+		x: -.15 + i * .06,
+		y: .13,
+		z: .228
+	});
+	for (const s of [-1, 1]) r.add("head", ring$1(.06, .018, 16, Math.PI), "#3a3440", RUBBER, {
+		x: s * .12,
+		y: .33,
+		z: .21
+	}).add("head", ball$1(.05, 10), "#ffb0be", PAINT, {
+		x: s * .2,
+		y: .22,
+		z: .18,
+		sz: .4
+	});
+	r.add("head", rbox$2(.46, .12, .38, .06), "#3a3440", PAINT, { y: .55 });
+	r.both((s, n) => {
+		r.joint(`arm${n}`, "torso", s * .44, .7, 0).joint(`fore${n}`, `arm${n}`, s * .02, -.38, 0).joint(`leg${n}`, "hips", s * .14, -.08, 0).joint(`foot${n}`, `leg${n}`, 0, -.42, 0);
+		r.add(`arm${n}`, ball$1(.13, 14), J, PAINT).add(`arm${n}`, cyl$1(.08, .075, .36, 14), J, PAINT, { y: -.18 }).add(`fore${n}`, cyl$1(.085, .09, .34, 14), J, PAINT, { y: -.16 }).add(`fore${n}`, rbox$2(.3, .36, .13, .06), "#ffffff", CERAMIC, { y: -.5 });
+		for (let i = 0; i < 4; i++) r.add(`fore${n}`, rbox$2(.06, .2, .09, .03), "#ffffff", CERAMIC, {
+			x: -.1 + i * .068,
+			y: -.74
+		});
+		r.add(`leg${n}`, cyl$1(.1, .085, .42, 12), "#3a3440", PAINT, { y: -.2 }).add(`foot${n}`, cyl$1(.085, .07, .38, 12), "#3a3440", PAINT, { y: -.18 }).add(`foot${n}`, rbox$2(.17, .09, .34, .04), "#fdf6f0", CERAMIC, {
+			y: -.38,
+			z: .06
+		});
+	});
+	return r.mark("tipL", "foreL", 0, -.6, .1).mark("tipR", "foreR", 0, -.6, .1).mark("core", "torso", 0, .45, .28).mark("top", "head", 0, .75, 0).build("#ffc0d0", .55);
+};
+/** A Mirror Kid: the size of a child, smooth as a spoon, with a mirror where the face should be. */
+var mirror = () => {
+	const r = new Rig();
+	const C = "#cfdbe4";
+	r.joint("hips", null, 0, .6, 0).joint("torso", "hips", 0, .06, 0).joint("head", "torso", 0, .56, .02);
+	r.add("hips", ball$1(.17, 16), C, CHROME).add("torso", cyl$1(.17, .22, .46, 22, .08), C, CHROME, { y: .24 }).add("torso", rbox$2(.3, .34, .16, .06), "#ffd45a", PAINT, {
+		y: .26,
+		z: -.22
+	});
+	r.add("head", cyl$1(.34, .34, .1, 36, .03), "#8f9aa4", STEEL, {
+		y: .28,
+		rx: Math.PI / 2
+	}).add("head", cyl$1(.29, .29, .04, 36), "#e8f6ff", [
+		.02,
+		1,
+		.25,
+		0
+	], {
+		y: .28,
+		z: .06,
+		rx: Math.PI / 2
+	}).add("head", ring$1(.31, .03, 34), "#ffd45a", PAINT, {
+		y: .28,
+		z: .06
+	});
+	r.both((s, n) => {
+		r.joint(`arm${n}`, "torso", s * .25, .42, 0).joint(`fore${n}`, `arm${n}`, s * .01, -.24, 0).joint(`leg${n}`, "hips", s * .1, -.06, 0).joint(`foot${n}`, `leg${n}`, 0, -.24, 0);
+		r.add(`arm${n}`, ball$1(.075, 12), C, CHROME).add(`arm${n}`, cyl$1(.045, .045, .22, 12), C, CHROME, { y: -.12 }).add(`fore${n}`, cyl$1(.045, .055, .22, 12), C, CHROME, { y: -.11 }).add(`fore${n}`, ball$1(.085, 14), C, CHROME, { y: -.26 });
+		r.add(`leg${n}`, cyl$1(.055, .05, .24, 12), C, CHROME, { y: -.12 }).add(`foot${n}`, cyl$1(.05, .045, .22, 12), C, CHROME, { y: -.11 }).add(`foot${n}`, rbox$2(.12, .08, .22, .035), "#ffd45a", PAINT, {
+			y: -.23,
+			z: .04
+		});
+	});
+	return r.mark("tipL", "foreL", 0, -.3, .08).mark("tipR", "foreR", 0, -.3, .08).mark("core", "torso", 0, .28, .16).mark("top", "head", 0, .75, 0).build("#dff2ff", .7);
+};
 Object.assign(T$2.robots, {
+	yesman,
+	mirror,
 	greeter: greeter(true),
 	hugger: greeter(false),
 	modbot
 });
 Object.assign(T$2.foes, {
+	yesman: {
+		kind: "yesman",
+		name: "Yes-Man",
+		hull: 360,
+		output: 44,
+		guard: 6,
+		reach: 2.4
+	},
+	mirror: {
+		kind: "mirror",
+		name: "Mirror Kid",
+		hull: 330,
+		output: 56,
+		guard: 6,
+		reach: 2
+	},
 	greeter: {
 		kind: "greeter",
 		name: "Greeter",
@@ -8693,6 +9373,18 @@ Object.assign(T$2.foes, {
 	}
 });
 Object.assign(T$2.body, {
+	yesman: {
+		r: .55,
+		h: 2.1,
+		w: .9,
+		t: 2.4
+	},
+	mirror: {
+		r: .42,
+		h: 1.4,
+		w: .7,
+		t: 1.7
+	},
 	greeter: {
 		r: .55,
 		h: 1.9,
@@ -8713,16 +9405,19 @@ Object.assign(T$2.body, {
 	}
 });
 Object.assign(T$2.lead, {
+	yesman: .32,
+	mirror: .3,
 	greeter: .3,
 	hugger: .34,
 	modbot: .32
 });
 Object.assign(T$2.tough, {
+	yesman: .9,
+	mirror: 1,
 	greeter: 1.1,
 	hugger: .8,
 	modbot: .8
 });
-Object.assign(T$2.xp ?? {}, {});
 T$2.moves.greeter = [{
 	id: "well",
 	name: "You're Doing So Well",
@@ -8816,6 +9511,57 @@ T$2.moves.modbot = [
 		power: .95
 	}
 ];
+T$2.moves.yesman = [
+	{
+		id: "clap",
+		name: "A Round of Applause",
+		make: () => [
+			{ g: 3.5 },
+			{ g: 1 },
+			{ g: 1 },
+			{ g: 1 }
+		],
+		power: .4
+	},
+	{
+		id: "point",
+		name: "Great Point",
+		far: true,
+		gift: "praise",
+		make: () => [{
+			g: 3,
+			k: "shot",
+			fly: 1.1,
+			arc: 1.6
+		}, {
+			g: 2,
+			k: "shot",
+			fly: .7
+		}],
+		power: .5
+	},
+	{
+		id: "ovation",
+		name: "Standing Ovation",
+		all: true,
+		far: true,
+		special: true,
+		make: () => [{
+			g: 3,
+			k: "stomp"
+		}, {
+			g: 2,
+			k: "stomp"
+		}],
+		power: .5
+	}
+];
+T$2.moves.mirror = [{
+	id: "wait",
+	name: "Whatever You Do",
+	make: () => [{ g: 4 }],
+	power: .7
+}];
 // src/people.ts
 /** A lecture robot from 1985: a television for a head, a bow tie, and a pointer it is far too fond of. */
 function boltz() {
@@ -12129,6 +12875,195 @@ var SONGS = {
 			}
 		]
 	},
+	assembly: {
+		calm: true,
+		bpm: 112,
+		chords: [
+			[
+				41,
+				60,
+				65,
+				69
+			],
+			[
+				38,
+				57,
+				62,
+				65
+			],
+			[
+				43,
+				58,
+				62,
+				67
+			],
+			[
+				36,
+				58,
+				64,
+				67
+			]
+		],
+		pad: {
+			vol: .024,
+			cut: 900
+		},
+		bass: v("square", 420, .2, .8),
+		arp: v("sine", 5200, .11, .7, { oct: 12 }),
+		lead: v("sine", 5200, .1, .8),
+		parts: [
+			{
+				drums: ["m...w...m...w...", "h.h.h.h.h.h.h.h."],
+				bass: "0...2...0...2...",
+				arp: "1.2.3.2.1.2.3.2."
+			},
+			{
+				drums: ["m...w...m...w.w.", "h.h.h.h.h.h.h.h."],
+				bass: "0...2...0...2...",
+				arp: "1.2.3.2.1.2.3.2.",
+				lead: [
+					[
+						0,
+						81,
+						2
+					],
+					[
+						4,
+						84,
+						2
+					],
+					[
+						8,
+						89,
+						4
+					],
+					[
+						16,
+						86,
+						2
+					],
+					[
+						20,
+						81,
+						2
+					],
+					[
+						24,
+						77,
+						4
+					],
+					[
+						32,
+						79,
+						2
+					],
+					[
+						36,
+						82,
+						2
+					],
+					[
+						40,
+						86,
+						4
+					],
+					[
+						48,
+						84,
+						2
+					],
+					[
+						52,
+						82,
+						2
+					],
+					[
+						56,
+						79,
+						5
+					]
+				]
+			},
+			{
+				drums: ["m.......m.......", "....w.......w.w."],
+				bass: "0.......0.......",
+				arp: "3...2...1...2..."
+			}
+		]
+	},
+	hush: {
+		calm: true,
+		bpm: 66,
+		chords: [
+			[
+				33,
+				57,
+				60,
+				64
+			],
+			[
+				33,
+				56,
+				60,
+				64
+			],
+			[
+				29,
+				57,
+				60,
+				65
+			],
+			[
+				31,
+				55,
+				59,
+				65
+			]
+		],
+		pad: {
+			vol: .06,
+			cut: 520
+		},
+		bass: v("triangle", 260, .32, 12),
+		arp: v("sine", 2600, .09, 4, { oct: 12 }),
+		lead: v("sine", 2e3, .08, 1),
+		parts: [{
+			drums: ["................"],
+			bass: "0...............",
+			arp: "....3..........."
+		}, {
+			drums: ["................"],
+			bass: "0...............",
+			arp: "1.......3.......",
+			lead: [
+				[
+					4,
+					76,
+					7
+				],
+				[
+					20,
+					76,
+					5
+				],
+				[
+					28,
+					74,
+					4
+				],
+				[
+					36,
+					72,
+					9
+				],
+				[
+					52,
+					71,
+					8
+				]
+			]
+		}]
+	},
 	octet: {
 		bpm: 132,
 		chords: [
@@ -12886,7 +13821,7 @@ var Area = class {
 	/** Tall things between the camera and any of these points duck, and come back up when you have passed. */
 	duck(eye, to, dt) {
 		for (const l of [this.tall, ...this.sections.map((s) => s.tall)]) for (const t of l) {
-			const want = to.some((p) => crosses(t, [
+			const want = to.some((p) => !(p[0] > t.lo[0] - .1 && p[0] < t.hi[0] + .1 && p[2] > t.lo[2] - .1 && p[2] < t.hi[2] + .1) && crosses(t, [
 				eye.x,
 				eye.y,
 				eye.z
@@ -19567,6 +20502,72 @@ var neighbor = (n) => () => who$1({
 		"#a8a094"
 	][n % 6], "#f4f0e0")]
 }, { hips: .86 + n % 3 * .04 });
+/** Finished friends: everything about them is finished. Number 1 is the old one with a panel in the back of the neck. */
+var friend = (n) => () => who$1([
+	{
+		skin: "#f0cdb8",
+		hair: "#d9b46a",
+		cheek: 1.2,
+		smile: 1,
+		brow: .6,
+		iris: "#5ab0d8",
+		lipTone: [
+			.7,
+			.3,
+			.3
+		]
+	},
+	{
+		skin: "#d8b49a",
+		hair: "#a9a49c",
+		age: .9,
+		smile: -.05,
+		lids: -.12,
+		iris: "#6a7a8a"
+	},
+	{
+		skin: "#9a6a4a",
+		hair: "#1f1613",
+		smile: 1,
+		brow: .6,
+		iris: "#5ab0d8"
+	}
+][n], {
+	pants: n === 1 ? "#7f868c" : "#ffffff",
+	mods: {
+		handL: white,
+		handR: white,
+		temple: n === 1 ? "#ffc56a" : "#bfeaff"
+	},
+	sleeve: cloth$1([
+		"#f7bfcb",
+		"#aab4b8",
+		"#bfe0e8"
+	][n]),
+	dress: (b, q) => {
+		loftShirt(b, "#ffffff", .88);
+		if (n === 1) vest(b, q, "#aab4b8", () => {});
+		else jacket(b, q, [
+			"#f7bfcb",
+			"",
+			"#bfe0e8"
+		][n], [
+			"#e89aac",
+			"",
+			"#8fc4d4"
+		][n]);
+		b.put("torso", rbox(.09, .04, .01, .004), "#fffdf4", CLOTH, {
+			x: .08,
+			y: .29,
+			z: .168
+		});
+	},
+	top: [
+		[bob("#d9b46a")],
+		[crop("#a9a49c")],
+		[puffs("#1f1613", "#bfe0e8")]
+	][n]
+}, { hips: .9 });
 var CAST3 = {
 	PAM: {
 		tint: "#ffa08a",
@@ -19664,11 +20665,19 @@ var CAST3 = {
 	NINE: {
 		name: "NINE-SEVENTEEN",
 		tint: "#f0f4f6",
-		pitch: 233
+		pitch: 233,
+		rig: friend(1)
 	},
 	FRIEND: {
 		tint: "#ffd0e0",
-		pitch: 554
+		pitch: 554,
+		rig: friend(0)
+	},
+	FRIEND3: {
+		name: "FRIEND",
+		tint: "#d0ecf4",
+		pitch: 520,
+		rig: friend(2)
 	},
 	GREETER: {
 		tint: "#ffd8e0",
@@ -21768,6 +22777,237 @@ function checkers(done) {
 		keys[at(5, 2)].click();
 		keys[at(3, 4)].click();
 		keys[at(1, 6)].click();
+	};
+	return el;
+}
+function sorter(title, belt, done) {
+	const on = belt.orders.map(() => null);
+	let held = null;
+	let over = false;
+	const say = $("p", "answer", "");
+	const faces = belt.faces.map((t, i) => btn("ticket", () => {
+		if (over) return;
+		const was = on.indexOf(i);
+		if (was >= 0) on[was] = null;
+		held = held === i ? null : i;
+		tick();
+		draw();
+	}, t));
+	const bodies = belt.orders.map(([who, wants], i) => btn("order", () => {
+		if (over) return;
+		if (held === null) {
+			if (on[i] === null) return tick(false);
+			on[i] = null;
+		} else {
+			on[i] = held;
+			held = null;
+		}
+		tick();
+		draw();
+	}, $("b", "", who), $("span", "", wants), $("em", "")));
+	const draw = () => {
+		faces.forEach((k, i) => {
+			k.classList.toggle("main", held === i);
+			k.classList.toggle("used", on.includes(i));
+		});
+		bodies.forEach((k, i) => {
+			const f = on[i];
+			k.querySelector("em").textContent = f === null ? "No face yet" : belt.faces[f];
+			k.classList.toggle("has", f !== null);
+			k.classList.toggle("ask", held !== null && f === null);
+		});
+		if (on.includes(null)) {
+			say.textContent = held === null ? "Tap a face." : "Now tap the body it belongs to.";
+			return;
+		}
+		const right = on.filter((f, i) => f === belt.orders[i][2]).length;
+		if (right === on.length) {
+			over = true;
+			E.app.snd.ui("heal");
+			say.textContent = "Shift complete. Thank you, Todd.";
+			setTimeout(() => done(true), 1300);
+		} else {
+			tick(false);
+			say.textContent = `${right} of ${on.length} would get along. Tap a body to take its face off again.`;
+		}
+	};
+	draw();
+	const el = $("div", "puzzle sorter", $("div", "say", $("h2", "", title), say, $("div", "tickets", ...faces)), $("div", "orders", ...bodies));
+	el.solve = () => {
+		on.fill(null);
+		held = null;
+		belt.orders.forEach(([, , f], i) => {
+			faces[f].click();
+			bodies[i].click();
+		});
+	};
+	return el;
+}
+/** Six levers, four of them in the right order. The friends cheer for everything. Nine-Seventeen counts. */
+function levers(seed, done) {
+	const NAMES = [
+		"Red",
+		"Orange",
+		"Yellow",
+		"Green",
+		"Blue",
+		"Purple"
+	];
+	const TONE = [
+		"#d8453a",
+		"#e8a13a",
+		"#e8d64a",
+		"#4fae5a",
+		"#3f86c8",
+		"#8a5fb0"
+	];
+	const CHEER = [
+		"Oh, great choice!",
+		"You are so careful.",
+		"Yes! I'd have done exactly the same.",
+		"Going right for that one!",
+		"Look at you!",
+		"That is a wonderful lever."
+	];
+	const bag = [
+		0,
+		1,
+		2,
+		4,
+		5
+	];
+	let s = seed >>> 0;
+	const secret = [];
+	while (secret.length < 4) {
+		s = Math.imul(s, 1664525) + 0x3c6ef35f >>> 0;
+		secret.push(...bag.splice(Math.floor(s / 4294967296 * bag.length), 1));
+	}
+	let now = [];
+	let n = 0;
+	let over = false;
+	const cheer = $("p", "cheer", "Three friends lean forward. They love it already.");
+	const list = $("div", "tries");
+	const slots = $("div", "slots");
+	const keys = NAMES.map((t, i) => {
+		const k = btn("lever", () => pull(i), $("i"), $("span", "", t));
+		k.style.setProperty("--c", TONE[i]);
+		return k;
+	});
+	const dots = (l) => Array.from({ length: 4 }, (_, i) => {
+		const d = $("i", l[i] === void 0 ? "none" : "");
+		if (l[i] !== void 0) d.style.setProperty("--c", TONE[l[i]]);
+		return d;
+	});
+	const draw = () => {
+		keys.forEach((k, i) => k.classList.toggle("used", now.includes(i)));
+		slots.replaceChildren(...dots(now));
+	};
+	const NUM = [
+		"None",
+		"One",
+		"Two",
+		"Three",
+		"Four"
+	];
+	const pull = (i) => {
+		if (over || now.includes(i)) return;
+		now.push(i);
+		E.app.snd.impact(E.app.clock.now(), .35);
+		cheer.textContent = `"${CHEER[n++ % CHEER.length]}"`;
+		if (now.length < 4) return draw();
+		const belong = now.filter((k) => secret.includes(k)).length;
+		const placed = now.filter((k, j) => secret[j] === k).length;
+		const sprinklers = now.includes(3);
+		list.prepend($("div", "try", $("span", "dots", ...dots(now)), $("span", "", placed === 4 ? "Yes. That one." : `${NUM[belong]} of those ${belong === 1 ? "belongs" : "belong"}. ${NUM[placed]} in the right place.${sprinklers ? " And you turned on the sprinklers." : ""}`)));
+		while (list.children.length > 5) list.lastChild.remove();
+		if (placed === 4) {
+			over = true;
+			draw();
+			E.app.snd.ui("heal");
+			setTimeout(() => done(true), 1300);
+			return;
+		}
+		E.app.snd.noise(E.app.snd.sfx, E.app.snd.ctx.currentTime, .7, .2, 1800, "bandpass", .7, 500);
+		now = [];
+		draw();
+	};
+	draw();
+	const el = $("div", "puzzle levers", $("div", "say", $("h2", "", "Four levers, in order"), $("p", "", "The door opens for four of these six, pulled in the right order. No lever twice."), cheer, slots, $("div", "six", ...keys)), $("div", "nine", $("b", "", "NINE-SEVENTEEN"), list));
+	el.solve = () => {
+		now = [];
+		secret.forEach((k) => pull(k));
+	};
+	return el;
+}
+/** A lock that wants to hear somebody. Every voice is a row of notes: play them, look at them, and find the same one. */
+function voiceLock(rounds, done) {
+	let r = 0;
+	let over = false;
+	const say = $("p", "answer", "");
+	const head = $("p", "");
+	const play = (t, row) => {
+		const { snd } = E.app;
+		if (snd.ok()) t.forEach((h, i) => snd.tone(snd.sfx, 150 + h * 34, snd.ctx.currentTime + i * .13, .12, .13, "triangle"));
+		[...row.querySelectorAll("i")].forEach((b, i) => {
+			b.animate([
+				{ opacity: .45 },
+				{ opacity: 1 },
+				{ opacity: .45 }
+			], {
+				duration: 260,
+				delay: i * 130
+			});
+		});
+	};
+	const wave = (t) => $("span", "wave", ...t.map((h) => {
+		const b = $("i");
+		b.style.height = `${12 + h * 9}%`;
+		return b;
+	}));
+	const sample = $("div", "sample");
+	const boxes = $("div", "boxes");
+	const draw = () => {
+		const q = rounds[r];
+		head.textContent = `"Say something, ${q.who}." Tap a box to hear it. Tap it again to hold it up to the lock.`;
+		const w = wave(q.tune[q.right]);
+		sample.replaceChildren($("b", "", `${q.who}, on file`), btn("voice", () => play(q.tune[q.right], w), w));
+		let heard = -1;
+		boxes.replaceChildren(...q.pick.map((name, i) => {
+			const v = wave(q.tune[i]);
+			return btn("voice", () => {
+				if (over) return;
+				if (heard !== i) {
+					heard = i;
+					[...boxes.children].forEach((c, j) => c.classList.toggle("main", j === i));
+					say.textContent = `The label says: ${name}.`;
+					return play(q.tune[i], v);
+				}
+				if (i !== q.right) {
+					tick(false);
+					heard = -1;
+					say.textContent = "\"I'm sorry, you don't sound like yourself today.\"";
+					return;
+				}
+				E.app.snd.ui("heal");
+				r++;
+				if (r === rounds.length) {
+					over = true;
+					say.textContent = "\"There you are.\"";
+					setTimeout(() => done(true), 1100);
+				} else {
+					say.textContent = "\"Thank you. One more, please.\"";
+					draw();
+				}
+			}, $("small", "", name), v);
+		}));
+	};
+	draw();
+	const el = $("div", "puzzle lock", $("div", "say", $("h2", "", "The door is listening"), head, say, sample), boxes);
+	el.solve = () => {
+		for (let i = 0; i < 9 && !over; i++) {
+			boxes.children[rounds[r].right].click();
+			boxes.children[rounds[Math.min(r, rounds.length - 1)].right].click();
+		}
 	};
 	return el;
 }
@@ -26805,193 +28045,872 @@ function morning(t) {
 	t.overhear("hendersons", "hen1", L3["the-hendersons"]);
 	t.overhear("moving", "day1", L3["moving-day"]);
 }
-var CH3 = [
-	ORCHARD,
-	{
-		id: "c3town",
-		end: "home",
-		chapter: 3,
-		where: "Main Street",
-		theme: "town",
-		music: "commons",
-		map: townMap(MORNING, morningMore),
-		props: townProps,
-		people: morningPeople,
-		try: {
-			lvl: 16,
-			xp: 40,
-			kits: 3,
-			text: "The nicest town in California, and its mayor"
-		},
-		help: (t) => t.has("pam") ? "Number 43 has the yellow door. It is east of the arch, by the orchard lane." : "Number 43 is east of the arch you came in by. Or look around first, nobody minds.",
-		async play(t) {
-			await t.open("S", Math.PI);
-			await t.first(L3["ten-in-the-morning"]);
-			morning(t);
-			t.goal("Find number 43, the yellow door", "home");
-			const pam = async () => {
-				if (t.has("pam")) return;
-				await t.finish();
-				t.person("pam", "PAM", { face: 0 });
-				await t.say(L3["the-mayor"], { at: "pam" });
-				t.set("pam");
-				await t.off("PAM");
-			};
-			if (!t.has("pam")) t.zone("pamzone", (c) => c.c >= 37 && c.r >= 38 && c.c <= 48, pam);
-			t.spot("home", "Go in", async () => {
-				await pam();
-				t.set("home43");
-			}, { reach: 2.4 });
-			await t.until(() => t.has("home43"));
-		}
+var ARRIVE = {
+	id: "c3town",
+	end: "home",
+	chapter: 3,
+	where: "Main Street",
+	theme: "town",
+	music: "commons",
+	map: townMap(MORNING, morningMore),
+	props: townProps,
+	people: morningPeople,
+	try: {
+		lvl: 16,
+		xp: 40,
+		kits: 3,
+		text: "The nicest town in California, and its mayor"
 	},
-	{
-		id: "c3house",
-		end: "X",
-		chapter: 3,
-		where: "Number 43",
-		theme: "market",
-		music: "commons",
-		map: {
-			rows: [
-				"####################",
-				"#kzRkp.#....#..B...#",
-				"#......#.b..#......#",
-				"#......#....#......#",
-				"#..T............b..#",
-				"#......#....#......#",
-				"#......#....#......#",
-				"#......######......#",
-				"#o....S#    ########",
-				"####X###            "
-			],
-			solid: "kzRTBbop"
-		},
-		props: {
-			k: ["kitchen", { shelf: true }],
-			z: ["kitchen", { sink: true }],
-			R: "stove",
-			p: "wallphone",
-			T: "fortwo",
-			B: "vise",
-			b: "goodbed",
-			o: "boots",
-			X: ["exit", { text: "PORCH" }]
-		},
-		try: {
-			lvl: 16,
-			xp: 40,
-			kits: 3,
-			text: "A house for two people who never asked for one"
-		},
-		help: (t) => t.has("hung") ? "The way out is the yellow ring by the boots." : "The phone is ringing. It is on the kitchen wall.",
-		async play(t) {
-			await t.open("S", Math.PI);
-			await t.first(L3["number-43"]);
+	help: (t) => t.has("pam") ? "Number 43 has the yellow door. It is east of the arch, by the orchard lane." : "Number 43 is east of the arch you came in by. Or look around first, nobody minds.",
+	async play(t) {
+		await t.open("S", Math.PI);
+		await t.first(L3["ten-in-the-morning"]);
+		morning(t);
+		t.goal("Find number 43, the yellow door", "home");
+		const pam = async () => {
+			if (t.has("pam")) return;
+			await t.finish();
+			t.person("pam", "PAM", { face: 0 });
+			await t.say(L3["the-mayor"], { at: "pam" });
+			t.set("pam");
+			await t.off("PAM");
+		};
+		if (!t.has("pam")) t.zone("pamzone", (c) => c.c >= 37 && c.r >= 38 && c.c <= 48, pam);
+		t.spot("home", "Go in", async () => {
+			await pam();
+			t.set("home43");
+		}, { reach: 2.4 });
+		await t.until(() => t.has("home43"));
+	}
+};
+var NUMBER43 = {
+	id: "c3house",
+	end: "X",
+	chapter: 3,
+	where: "Number 43",
+	theme: "market",
+	music: "commons",
+	map: {
+		rows: [
+			"####################",
+			"#kzRkp.#....#..B...#",
+			"#......#.b..#......#",
+			"#......#....#......#",
+			"#..T............b..#",
+			"#......#....#......#",
+			"#......#....#......#",
+			"#......######......#",
+			"#o....S#    ########",
+			"####X###            "
+		],
+		solid: "kzRTBbop"
+	},
+	props: {
+		k: ["kitchen", { shelf: true }],
+		z: ["kitchen", { sink: true }],
+		R: "stove",
+		p: "wallphone",
+		T: "fortwo",
+		B: "vise",
+		b: "goodbed",
+		o: "boots",
+		X: ["exit", { text: "PORCH" }]
+	},
+	try: {
+		lvl: 16,
+		xp: 40,
+		kits: 3,
+		text: "A house for two people who never asked for one"
+	},
+	help: (t) => t.has("hung") ? "The way out is the yellow ring by the boots." : "The phone is ringing. It is on the kitchen wall.",
+	async play(t) {
+		await t.open("S", Math.PI);
+		await t.first(L3["number-43"]);
+		if (!t.has("hung")) {
+			t.goal("The phone is ringing", "p");
+			const ring = () => {
+				if (!t.has("hung") && t.s.on && t.s.tale === t && !t.s.busy) E.app.snd.ui("status");
+			};
+			let last = 0;
+			t.every((q) => {
+				if (q - last > 2.4) {
+					last = q;
+					ring();
+				}
+			});
+		} else t.goal("Go out on the porch", "X");
+		t.spot("p", "Answer", async () => {
+			await t.say(L3["the-phone-on-the-kitchen-wall"], { at: "p" });
+			t.set("hung");
+			t.goal("Go out on the porch", "X");
+		}, {
+			when: () => !t.has("hung"),
+			top: 2.1
+		});
+		t.spot("X", "Go out", async () => {
 			if (!t.has("hung")) {
-				t.goal("The phone is ringing", "p");
-				const ring = () => {
-					if (!t.has("hung") && t.s.on && t.s.tale === t && !t.s.busy) E.app.snd.ui("status");
-				};
-				let last = 0;
-				t.every((q) => {
-					if (q - last > 2.4) {
-						last = q;
-						ring();
-					}
-				});
-			} else t.goal("Go out on the porch", "X");
-			t.spot("p", "Answer", async () => {
 				await t.say(L3["the-phone-on-the-kitchen-wall"], { at: "p" });
 				t.set("hung");
 				t.goal("Go out on the porch", "X");
-			}, {
-				when: () => !t.has("hung"),
-				top: 2.1
-			});
-			t.spot("X", "Go out", async () => {
-				if (!t.has("hung")) {
-					await t.say(L3["the-phone-on-the-kitchen-wall"], { at: "p" });
-					t.set("hung");
-					t.goal("Go out on the porch", "X");
-					return;
-				}
-				t.set("out43");
-			});
-			await t.until(() => t.has("out43"));
+				return;
+			}
+			t.set("out43");
+		});
+		await t.until(() => t.has("out43"));
+	}
+};
+var BORROWED = {
+	id: "c3day",
+	end: "works",
+	chapter: 3,
+	where: "Main Street",
+	theme: "town",
+	music: "commons",
+	map: townMap({
+		...MORNING,
+		S: [44, 39]
+	}, morningMore),
+	props: townProps,
+	people: morningPeople,
+	try: {
+		lvl: 16,
+		xp: 60,
+		kits: 3,
+		text: "Meet everybody, a voice on a blue phone, and a word that has been reported"
+	},
+	help: (t) => t.has("crew") ? "The Friend Works is the long white building at the east end of Main Street." : "Main Street is north of the house. The square with the fountain is in the middle of it.",
+	async play(t) {
+		await t.open("S", 0);
+		await t.first(L3["whos-talking"]);
+		morning(t);
+		t.stroll("bikes", L3.bikes, (c) => c.r <= 32);
+		t.stroll("free", L3["what-free-smells-like"], (c) => c.r <= 22 && c.c < 46);
+		const aim = () => {
+			if (!t.has("crew")) t.goal("Go through the square to the Friend Works", "crewM");
+			else t.goal("Go to the Friend Works, at the east end", "works");
+		};
+		aim();
+		const crew = async () => {
+			if (t.has("crew")) return;
+			await t.finish();
+			await t.apart("crewM", "crewT", "phone");
+			t.s.about = {
+				id: "phone",
+				...t.grid.at("phone"),
+				reach: 2,
+				label: "",
+				run: () => {}
+			};
+			const teo = t.s.whose("TEO");
+			const hats = t.grid.at("carmen");
+			teo.face(hats.x, hats.z);
+			await t.s.talk(L3["crew-two"]);
+			t.set("crew");
+			aim();
+		};
+		if (!t.has("crew")) t.zone("crewzone", (c) => c.r <= 22 && c.r >= 10 && c.c >= 27 && c.c <= 38, crew);
+		t.spot("crewM", "Pick up", crew, { when: () => !t.has("crew") });
+		t.prowl("modbot", ["modbot"], ["modbot"], {
+			name: "Not in the Guidelines",
+			who: "INES",
+			text: "It will report one of your robots, and that one can only do plain attacks until the Mod Bot is down. Break its shield with a skill first.",
+			music: "sunshine",
+			place: "mainst",
+			before: L3["not-in-the-guidelines"],
+			meet: "modbot",
+			level: 16
+		}, async () => aim(), 0, (c) => c.c >= 48 && c.r >= 16 && c.r <= 22);
+		t.spot("works", "Go to the door", async () => {
+			await crew();
+			if (!t.has("modbot")) return;
+			await t.finish();
+			t.set("atworks");
+		}, {
+			reach: 3,
+			when: () => t.has("crew")
+		});
+		await t.until(() => t.has("atworks"));
+	}
+};
+var FACES = [
+	"##############################",
+	"#bbbbbbbbbbbbbbbbbb..#.......#",
+	"#....................#.......#",
+	"#...................r#.......#",
+	"#..kkkkkkkkkkkkkkk...#.......#",
+	"#....................D.....X.#",
+	"#....................#.......#",
+	"#...................q#.......#",
+	"#..kkkkkkkkkkkkkkk...#.......#",
+	"#....................#########",
+	"#....................#        ",
+	"#...................p#        ",
+	"#..kkkkkkkkkkkkkkk...#        ",
+	"#....................#        ",
+	"#....................#        ",
+	"##########E##########         ",
+	"#...................#         ",
+	"#...................#         ",
+	"#.........S.........#         ",
+	"#####################         "
+].map((r) => r.padEnd(30));
+var BELTS = {
+	p: {
+		faces: [
+			"Likes boats. Interrupts.",
+			"Doesn't mind silence.",
+			"Never sleeps.",
+			"Likes boats. Listens."
+		],
+		orders: [
+			[
+				"Harold, 71",
+				"Sails on Sundays. Hates being talked over.",
+				3
+			],
+			[
+				"Dot, 58",
+				"Talks in her sleep. Wants somebody to answer.",
+				2
+			],
+			[
+				"Sam, 34",
+				"Wants to be left alone, with somebody there.",
+				1
+			]
+		]
+	},
+	q: {
+		faces: [
+			"Plays cards. Wins.",
+			"Knows horses. Says no.",
+			"Likes food. Flatters.",
+			"Hasn't heard it before.",
+			"Plays cards. Badly.",
+			"Likes food. Honest."
+		],
+		orders: [
+			[
+				"Irene, 80",
+				"Tells the same story every night.",
+				3
+			],
+			[
+				"Paul, 45",
+				"Cooks for two. Can't stand compliments.",
+				5
+			],
+			[
+				"The twins, 9",
+				"Want somebody who loses.",
+				4
+			],
+			[
+				"Mo, 62",
+				"Bets. Must not be encouraged.",
+				1
+			]
+		]
+	},
+	r: {
+		faces: [
+			"Loud. Keeps secrets.",
+			"Loves mornings. Pushes.",
+			"Disagrees on Tuesdays.",
+			"Loves mornings. Lets you sleep.",
+			"Loud. Can't keep a thing to itself.",
+			"Agrees on Tuesdays."
+		],
+		orders: [
+			[
+				"Leon, 29",
+				"Wants to run at five. Has never got up at five.",
+				1
+			],
+			[
+				"Bea, 77",
+				"Deaf in one ear. Lives for gossip.",
+				4
+			],
+			[
+				"Ray, 51",
+				"Wants to hear that he's wrong. Once a week is plenty.",
+				2
+			]
+		]
+	}
+};
+var FIRST = {
+	id: "c3faces",
+	end: "X",
+	chapter: 3,
+	where: "The Friend Works",
+	theme: "hall",
+	music: "assembly",
+	map: {
+		rows: FACES,
+		solid: "bkpqr",
+		gates: "ED",
+		marks: {
+			w1: [2, 10],
+			w2: [18, 10],
+			w3: [18, 6],
+			w4: [2, 6],
+			cam: [12, 16],
+			in: [10, 13]
 		}
 	},
-	{
-		id: "c3day",
-		end: "works",
-		chapter: 3,
-		where: "Main Street",
-		theme: "town",
-		music: "commons",
-		map: townMap({
-			...MORNING,
-			S: [44, 39]
-		}, morningMore),
-		props: townProps,
-		people: morningPeople,
-		try: {
-			lvl: 16,
-			xp: 60,
-			kits: 3,
-			text: "Meet everybody, a voice on a blue phone, and a word that has been reported"
-		},
-		help: (t) => t.has("crew") ? "The Friend Works is the long white building at the east end of Main Street." : "Main Street is north of the house. The square with the fountain is in the middle of it.",
-		async play(t) {
-			await t.open("S", 0);
-			await t.first(L3["whos-talking"]);
-			morning(t);
-			t.stroll("bikes", L3.bikes, (c) => c.r <= 32);
-			t.stroll("free", L3["what-free-smells-like"], (c) => c.r <= 22 && c.c < 46);
-			const aim = () => {
-				if (!t.has("crew")) t.goal("Go through the square to the Friend Works", "crewM");
-				else t.goal("Go to the Friend Works, at the east end", "works");
+	props: {
+		b: "bodies",
+		k: "belt",
+		p: ["sorter", { text: "1" }],
+		q: ["sorter", { text: "2" }],
+		r: ["sorter", { text: "3" }],
+		X: ["exit", { text: "STAIRS" }]
+	},
+	try: {
+		lvl: 17,
+		xp: 0,
+		kits: 3,
+		text: "Three belts of faces, and a wall of people without one"
+	},
+	help: (t) => [
+		"p",
+		"q",
+		"r"
+	].every((b) => t.has(`belt:${b}`)) ? "The door to the stairs is on the right, halfway up." : "Each belt has a sorter at its right end. Read both tickets: what the person wants, and what the face is like.",
+	async play(t) {
+		await t.open("S", Math.PI);
+		t.door("E");
+		t.door("D");
+		const rows = [
+			4,
+			8,
+			12
+		].map((r, i) => {
+			const m = faces(26);
+			m.rotation.x = -.5;
+			m.position.set(7.4, 1.16, r * 2);
+			t.s.area.group.add(m);
+			return {
+				m,
+				v: i % 2 ? -.34 : .42
 			};
+		});
+		t.every((q) => {
+			for (const b of rows) b.m.position.x = 7.4 + (q * b.v % 1 + 1) % 1;
+		});
+		if (!t.has("todd")) {
+			await t.say(L3["todd-from-facilities"], { at: "cam" });
+			t.set("todd");
+		}
+		t.unlock("E");
+		const left = () => [
+			"p",
+			"q",
+			"r"
+		].filter((b) => !t.has(`belt:${b}`));
+		const aim = () => {
+			const l = left();
+			if (!l.length) {
+				t.unlock("D");
+				t.goal("Take the stairs", "X");
+			} else t.goal(t.has("faces") ? `Match the faces to the bodies (${3 - l.length} of 3)` : "Go in", t.has("faces") ? l[0] : "in");
+		};
+		aim();
+		const look = async () => {
+			if (t.has("faces")) return;
+			await t.say(L3["first-floor-faces"]);
+			t.set("faces");
 			aim();
-			const crew = async () => {
-				if (t.has("crew")) return;
-				await t.finish();
-				await t.apart("crewM", "crewT", "phone");
+		};
+		if (!t.has("faces")) t.zone("facezone", (c) => c.r <= 13, look);
+		t.spot("in", "Look", look, { when: () => !t.has("faces") });
+		for (const [b, n] of [
+			["p", 1],
+			["q", 2],
+			["r", 3]
+		]) t.spot(b, "Sort", async () => {
+			if (!await t.panel(`belt${b}`, (done) => sorter(`Belt ${n}`, BELTS[b], done))) return;
+			t.set(`belt:${b}`);
+			aim();
+		}, {
+			when: () => t.has("faces") && !t.has(`belt:${b}`),
+			top: 2.1
+		});
+		const bout = {
+			who: "INES",
+			music: "sunshine",
+			place: "factory",
+			level: 17
+		};
+		t.prowl("floor1a", ["w1", "w2"], ["modbot", "greeter"], {
+			...bout,
+			name: "Quality Control",
+			text: "The kind one makes the Mod Bot stronger. Take the kind one down first."
+		}, void 0, 1.7, (c) => c.r <= 10 && c.r >= 7 && c.c >= 15 && c.c <= 20);
+		t.prowl("floor1b", ["w3", "w4"], [
+			"hugger",
+			"greeter",
+			"greeter"
+		], {
+			...bout,
+			name: "Two Kind Words",
+			text: "Two of them are talking now. Everything they say goes to the one with the arms."
+		}, void 0, 1.7, (c) => c.r <= 6 && c.r >= 3 && c.c >= 15 && c.c <= 20);
+		t.spot("X", "Go up", async () => {
+			t.set("up1");
+		}, { when: () => !left().length });
+		await t.until(() => t.has("up1"));
+	}
+};
+var SECOND = {
+	id: "c3levers",
+	end: "X",
+	chapter: 3,
+	where: "The second floor",
+	theme: "hall",
+	music: "assembly",
+	map: {
+		rows: [
+			"##############################",
+			"#..LLLLLL....#.........#.....#",
+			"#............#.........#.....#",
+			"#............#.........#...X.#",
+			"#............#.........#.....#",
+			"#..a.n.c.....#.........#.....#",
+			"#............G.........#.....#",
+			"#............#.........#.....#",
+			"#............#.........#.....#",
+			"#.......S....####.######..####",
+			"##############...............#",
+			"             #...............#",
+			"             #...............#",
+			"             #...............#",
+			"             #################"
+		],
+		solid: "Lanc",
+		gates: "G",
+		marks: {
+			pull: [5, 2],
+			w1: [15, 12],
+			w2: [27, 12],
+			w3: [20, 2],
+			w4: [20, 7],
+			todd: [25, 5]
+		}
+	},
+	props: {
+		L: "levers",
+		X: ["exit", { text: "STAIRS" }]
+	},
+	people: {
+		a: ["FRIEND", {
+			sit: .12,
+			face: -.2
+		}],
+		n: ["NINE", {
+			sit: .12,
+			face: 0
+		}],
+		c: ["FRIEND3", {
+			sit: .12,
+			face: .2
+		}]
+	},
+	try: {
+		lvl: 17,
+		xp: 40,
+		kits: 3,
+		text: "Six levers, three fans, and one friend who tells you the truth"
+	},
+	help: (t) => t.has("levers") ? "The stairs are past the long hall, on the right." : t.has("nine") ? "Try four levers and listen to Nine-Seventeen: how many belong, and how many are in the right place. He is never wrong. The others are never anything else." : "The levers are on the wall at the back.",
+	async play(t) {
+		await t.open("S", Math.PI);
+		t.door("G");
+		if (t.has("levers")) t.unlock("G");
+		const aim = () => t.goal(t.has("levers") ? "Find the stairs to the third floor" : t.has("nine") ? "Pull four levers in the right order" : "Look at the levers", t.has("levers") ? "X" : "pull");
+		aim();
+		const scene = async () => {
+			if (t.has("nine")) return;
+			await t.say(L3["second-floor-the-levers"], { at: "n" });
+			t.set("nine");
+			aim();
+		};
+		if (!t.has("nine")) t.zone("leverzone", (c) => c.r <= 6 && c.c <= 12, scene);
+		t.spot("pull", "Pull", async () => {
+			await scene();
+			if (!await t.panel("levers", (done) => levers(917, done))) return;
+			t.set("levers");
+			t.unlock("G");
+			E.app.snd.impact(t.s.now, .9, "jack");
+			aim();
+		}, {
+			when: () => !t.has("levers"),
+			reach: 3.2,
+			top: 2.6
+		});
+		let asked = 0;
+		t.look("n", "Ask", () => t.has("levers") ? L3["nineseventeen-helps"].slice(2) : L3["nineseventeen-helps"].slice(asked++ % 2, 1 + (asked - 1) % 2), {
+			when: () => t.has("nine"),
+			top: 1.6
+		});
+		t.stroll("dreams", L3["work-dreams"], (c) => c.c >= 14);
+		t.stroll("tires", L3["over-the-tire-shop"], (c) => c.r >= 10);
+		const bout = {
+			who: "INES",
+			music: "sunshine",
+			place: "factory",
+			level: 17
+		};
+		t.prowl("floor2a", ["w3", "w4"], ["modbot", "hugger"], {
+			...bout,
+			name: "Second Shift",
+			text: "A Mod Bot and a big one. If the Mod Bot shuts somebody up, get rid of it first."
+		}, void 0, 1.7, (c) => c.r <= 9 && c.r >= 7 && c.c >= 15 && c.c <= 19);
+		t.prowl("floor2b", ["w1", "w2"], ["yesman", "greeter"], {
+			...bout,
+			name: "Very Good Work",
+			text: "The one in pink will tell your robots every swing was perfect. Don't listen. Look at the numbers."
+		}, void 0, 1.7, (c) => c.r >= 10 && c.c >= 20);
+		if (!t.has("metTodd")) t.zone("toddzone", (c) => c.c >= 24 && c.r <= 8, async () => {
+			await t.finish();
+			t.person("todd", "TODD", { face: 0 });
+			await t.say(L3["the-real-todd"], { at: "todd" });
+			t.set("metTodd");
+			await t.off("TODD");
+		});
+		t.spot("X", "Lift the handle", async () => {
+			if (!t.has("metTodd")) return;
+			await t.finish();
+			t.set("up2");
+		}, { when: () => t.has("levers") });
+		await t.until(() => t.has("up2"));
+	}
+};
+var VOICES = [
+	"##############################",
+	"#....................#.......#",
+	"#..hhhhhh...hhhhhh...#.......#",
+	"#....................#...K...#",
+	"#....................#.......#",
+	"#..hhhhhh...hhdhhh..v#.......#",
+	"#....................D.......#",
+	"#....................#.......#",
+	"#..hhhhhh...hhhhhh...#.......#",
+	"#....................#.....X.#",
+	"#....................#########",
+	"#..hhhhhh...hhhhhh...#        ",
+	"#....................#        ",
+	"#.S..................#        ",
+	"######################        "
+];
+var TUNES = [
+	[
+		2,
+		5,
+		3,
+		6,
+		4,
+		7,
+		3,
+		1
+	],
+	[
+		2,
+		5,
+		3,
+		6,
+		7,
+		4,
+		3,
+		1
+	],
+	[
+		1,
+		3,
+		7,
+		6,
+		4,
+		6,
+		3,
+		2
+	],
+	[
+		2,
+		5,
+		6,
+		3,
+		4,
+		7,
+		1,
+		3
+	],
+	[
+		6,
+		4,
+		3,
+		5,
+		2,
+		4,
+		6,
+		7
+	]
+];
+var TUNES2 = [
+	[
+		7,
+		2,
+		6,
+		3,
+		5,
+		1,
+		4,
+		4
+	],
+	[
+		7,
+		3,
+		6,
+		2,
+		5,
+		1,
+		4,
+		5
+	],
+	[
+		4,
+		6,
+		2,
+		7,
+		3,
+		5,
+		1,
+		4
+	],
+	[
+		7,
+		2,
+		5,
+		3,
+		6,
+		1,
+		4,
+		4
+	],
+	[
+		1,
+		4,
+		5,
+		3,
+		6,
+		2,
+		7,
+		4
+	],
+	[
+		7,
+		2,
+		6,
+		3,
+		5,
+		4,
+		1,
+		4
+	]
+];
+var CH3 = [
+	ORCHARD,
+	ARRIVE,
+	NUMBER43,
+	BORROWED,
+	FIRST,
+	SECOND,
+	{
+		id: "c3voices",
+		end: "X",
+		chapter: 3,
+		where: "The third floor",
+		theme: "hall",
+		music: "hush",
+		map: {
+			rows: VOICES,
+			solid: "hdvK",
+			gates: "D",
+			marks: {
+				row: [14, 6],
+				door: [16, 6],
+				line: [25, 4]
+			}
+		},
+		props: {
+			h: "voices",
+			d: ["voices", {
+				gap: true,
+				text: "D"
+			}],
+			v: "ear",
+			K: "blackphone",
+			X: ["exit", { text: "FREIGHT LIFT" }]
+		},
+		try: {
+			lvl: 17,
+			xp: 80,
+			kits: 3,
+			text: "Nineteen hundred voices in small gray boxes, and one question"
+		},
+		help: (t) => t.has("asked") ? "The freight lift is in the corner of the phone room." : t.has("lock") ? "The black phone is on the back wall of the next room." : t.has("dshelf") ? "The lock is by the door on the right. It wants to hear two people from the staff list." : "The shelves have letters. D is in the second row, on the right.",
+		async play(t) {
+			await t.open("S", Math.PI);
+			t.door("D");
+			if (t.has("lock")) t.unlock("D");
+			let next = 0;
+			const { snd } = E.app;
+			t.every((q) => {
+				if (q < next || !snd.ok() || t.s.busy) return;
+				next = q + .5 + Math.random() * 1.1;
+				if (t.s.cell(t.s.me).c > 20) return;
+				const f = 130 + Math.random() * 190;
+				for (let i = 0; i < 3 + Math.floor(Math.random() * 5); i++) snd.tone(snd.sfx, f * (1 + (Math.random() - .5) * .24), snd.ctx.currentTime + i * .11, .09, .022, "triangle");
+			});
+			await t.first(L3["third-floor-voices"]);
+			const aim = () => t.goal(...t.has("asked") ? ["Take the freight lift down", "X"] : t.has("lock") ? ["Ask one question", "K"] : t.has("dshelf") ? ["Get the door to listen", "v"] : ["Look along the shelves for D", "d"]);
+			aim();
+			t.spot("d", "Read the label", async () => {
+				await t.apart("door", "row", "d");
+				const mags = t.s.whose("MAGS");
+				const d = t.grid.at("v");
+				mags.face(d.x, d.z);
 				t.s.about = {
-					id: "phone",
-					...t.grid.at("phone"),
+					id: "d",
+					...t.grid.at("d"),
 					reach: 2,
 					label: "",
 					run: () => {}
 				};
-				const teo = t.s.whose("TEO");
-				const hats = t.grid.at("carmen");
-				teo.face(hats.x, hats.z);
-				await t.s.talk(L3["crew-two"]);
-				t.set("crew");
+				await t.s.talk(L3["whats-on-the-d-shelf"]);
+				t.set("dshelf");
 				aim();
-			};
-			if (!t.has("crew")) t.zone("crewzone", (c) => c.r <= 22 && c.r >= 10 && c.c >= 27 && c.c <= 38, crew);
-			t.spot("crewM", "Pick up", crew, { when: () => !t.has("crew") });
-			t.prowl("modbot", ["modbot"], ["modbot"], {
-				name: "Not in the Guidelines",
-				who: "INES",
-				text: "It will report one of your robots, and that one can only do plain attacks until the Mod Bot is down. Break its shield with a skill first.",
-				music: "sunshine",
-				place: "mainst",
-				before: L3["not-in-the-guidelines"],
-				meet: "modbot",
-				level: 16
-			}, async () => aim(), 0, (c) => c.c >= 48 && c.r >= 16 && c.r <= 22);
-			t.spot("works", "Go to the door", async () => {
-				await crew();
-				if (!t.has("modbot")) return;
-				await t.finish();
-				t.set("atworks");
 			}, {
-				reach: 3,
-				when: () => t.has("crew")
+				when: () => !t.has("dshelf"),
+				top: 2.7
 			});
-			await t.until(() => t.has("atworks"));
+			t.spot("v", "Let it listen", async () => {
+				if (!await t.panel("voice", (done) => voiceLock([{
+					who: "Todd",
+					right: 1,
+					pick: [
+						"voicemail, 40 seconds",
+						"staff party, 2027",
+						"wedding video, uncle",
+						"somebody on hold",
+						"a choir, second row"
+					],
+					tune: TUNES
+				}, {
+					who: "Marguerite",
+					right: 5,
+					pick: [
+						"training video",
+						"a birthday, off camera",
+						"answering machine",
+						"radio call-in, 2021",
+						"a lullaby",
+						"complaint to the city"
+					],
+					tune: TUNES2
+				}], done))) return;
+				t.set("lock");
+				t.unlock("D");
+				aim();
+			}, {
+				when: () => t.has("dshelf") && !t.has("lock"),
+				top: 2
+			});
+			t.spot("K", "Pick up", async () => {
+				await t.say(L3["one-question"], { at: "K" });
+				t.set("asked");
+				aim();
+			}, {
+				when: () => !t.has("asked"),
+				top: 2.3
+			});
+			t.spot("X", "Go down", async () => {
+				t.set("down3");
+			}, { when: () => t.has("asked") });
+			await t.until(() => t.has("down3"));
+		}
+	},
+	{
+		id: "c3load",
+		end: "X",
+		chapter: 3,
+		where: "The loading floor",
+		theme: "hall",
+		music: "assembly",
+		map: {
+			rows: [
+				"############################",
+				"#BBBB......X.......BBBBB.TT#",
+				"#..........................#",
+				"#B.........................#",
+				"#B........................B#",
+				"#.........................B#",
+				"#..........................#",
+				"#B.........................#",
+				"#B........................B#",
+				"#.........................B#",
+				"#..........................#",
+				"#TT..........S.........BBBB#",
+				"############################"
+			],
+			solid: "BT",
+			marks: {
+				three: [13, 6],
+				nine: [15, 9]
+			}
+		},
+		props: {
+			B: "boxed",
+			T: "vat",
+			X: ["exit", { text: "MAIN STREET" }]
+		},
+		try: {
+			lvl: 17,
+			xp: 110,
+			kits: 3,
+			text: "A Yes-Man, a Mirror Kid, and somebody who wants a hug"
+		},
+		help: (t) => t.has("dockfight") ? "The big door at the back goes out to Main Street." : "The way out is at the back. They are in the way.",
+		async play(t) {
+			await t.open("S", Math.PI);
+			const friend = () => {
+				if (!t.people.has("NINE")) t.person("nine", "NINE", { face: Math.PI });
+			};
+			t.goal("Get out by the loading door", "X");
+			t.prowl("dockfight", ["three"], [
+				"yesman",
+				"mirror",
+				"hugger"
+			], {
+				name: "The Loading Floor",
+				who: "INES",
+				text: "The kid copies whatever you did last. Finish your turn with something small, and it only has something small to copy.",
+				music: "sunshine",
+				place: "factory",
+				level: 17,
+				meet: "three",
+				before: L3["before-the-fight-on-the-loading-floor"]
+			}, async () => {
+				friend();
+				await t.say(L3["before-the-fight-on-the-loading-floor.after-the-fight"], { at: "nine" });
+				t.set("ninecomes");
+			}, 0, (c) => c.r <= 7);
+			if (t.has("dockfight")) friend();
+			t.spot("X", "Go out", async () => {
+				if (t.has("dockfight")) t.set("outworks");
+			});
+			await t.until(() => t.has("outworks"));
 		}
 	}
 ];
@@ -29665,60 +31584,1794 @@ var gate = {
 		]
 	]
 };
-var DRESS = {
-	c3house: {
-		skin: "home",
-		paint(p) {
-			p.rug(3.4, 6.2, 5.4, 4.2, "#8fb4ac", "#fbf3e2");
-			p.rug(16, 4.6, 4.4, 5, "#e8a88a", "#fbf3e2");
-			p.rug(27, 5.6, 5.4, 6, "#c9a45a", "#fbf3e2");
-			for (const x of [
-				6,
-				18,
-				27.5,
-				34
-			]) {
-				p.line([[x - .3, 2], [x + 1.6, 5.4]], "#ffe2a8", 1.1, .3);
-				p.light(x + .6, 3.4, 4.4, "#ffc878", .9);
+var stack = {
+	skin: "port",
+	paint(p) {
+		for (const [c, r, k] of [
+			[
+				4,
+				4,
+				.8
+			],
+			[
+				12,
+				9,
+				.8
+			],
+			[
+				5,
+				13.5,
+				.7
+			],
+			[
+				23,
+				3,
+				.9
+			],
+			[
+				27,
+				13,
+				.9
+			],
+			[
+				20,
+				16,
+				.7
+			]
+		]) p.light(c * T$1, r * T$1, 8, "#ffb060", k);
+		for (const [r, t] of [
+			[2.6, "12"],
+			[8.4, "11"],
+			[13.4, "10"],
+			[16.6, "9"]
+		]) {
+			p.text(`ROW ${t}`, 15, r * T$1, 1.5, "#d8d4c8", .38);
+			p.line([[1, r * T$1 + 1.4], [30, r * T$1 + 1.4]], "#d6a531", .12, .45, [1.4, .8]);
+		}
+		for (const c of [20, 25]) p.line([
+			[c * T$1 - 1.4, 6.6],
+			[c * T$1 + 3.4, 6.6],
+			[c * T$1 + 3.4, 11.6],
+			[c * T$1 - 1.4, 11.6],
+			[c * T$1 - 1.4, 6.6]
+		], "#d6a531", .14, .6);
+		rails(p, 34.2);
+		tracks(p, [
+			[2, 16.6],
+			[8, 16],
+			[14, 13.6],
+			[8, 11.4],
+			[3, 11]
+		]);
+		tracks(p, [
+			[18, 11],
+			[22, 11.4],
+			[29, 11]
+		]);
+		oil(p, [6, 11], [19, 8], [26, 14.6]);
+		for (const [x, y] of [
+			[8, 12],
+			[40, 5],
+			[54, 22],
+			[24, 32],
+			[44, 30]
+		]) {
+			p.puddle(x, y, 1.6);
+			p.puddle(x + 1.6, y - .5, 1);
+		}
+	},
+	more: [
+		[
+			"flood",
+			15,
+			1
+		],
+		[
+			"flood",
+			17,
+			1
+		],
+		[
+			"flood",
+			30,
+			1
+		],
+		[
+			"flood",
+			30,
+			17
+		],
+		[
+			"flood",
+			1,
+			17
+		],
+		[
+			"flood",
+			15,
+			12
+		],
+		[
+			"flood",
+			17,
+			10
+		],
+		[
+			"pallet",
+			17,
+			17,
+			{ load: "wrap" }
+		],
+		[
+			"pallet",
+			18,
+			17,
+			{ load: "boxes" }
+		],
+		[
+			"reel",
+			17,
+			15
+		],
+		[
+			"forklift",
+			27,
+			17,
+			{ w: 2 }
+		],
+		[
+			"jersey",
+			17,
+			8
+		],
+		[
+			"jersey",
+			18,
+			8
+		],
+		[
+			"dumpster",
+			28,
+			10,
+			{
+				w: 2,
+				color: "#5a6a4a"
 			}
-			p.light(6, 9, 6, "#ffcf90", .8);
-			p.light(30, 10, 7, "#ffcf90", .7);
-			p.light(18, 10, 6, "#ffcf90", .6);
+		],
+		[
+			"tires",
+			30,
+			14
+		],
+		[
+			"tires",
+			23,
+			1
+		],
+		[
+			"pallet",
+			28,
+			1,
+			{ load: "sacks" }
+		],
+		[
+			"generator",
+			22,
+			17
+		],
+		[
+			"jerrycans",
+			23,
+			17
+		],
+		[
+			"pallet",
+			7,
+			17,
+			{ load: "sacks" }
+		],
+		[
+			"reel",
+			5,
+			17
+		],
+		[
+			"spool",
+			13,
+			13,
+			{ flat: true }
+		],
+		[
+			"portaloo",
+			17,
+			13
+		]
+	]
+};
+var cust = {
+	skin: "customs",
+	paint(p) {
+		p.rug(17, 9.4, 14, 1.6, "#2f5a44", "#c9b27a");
+		p.line([[14.6, 9.2], [33.4, 9.2]], "#c8344c", .16, .7);
+		p.text("WAIT HERE", 24, 13.4, .8, "#c8344c", .55);
+		p.line([
+			[12, 18],
+			[12, 13],
+			[15, 13]
+		], "#d6a531", .14, .5, [.5, .3]);
+		p.line([
+			[33, 14],
+			[38, 16],
+			[40, 17.4]
+		], "#2f8a5a", .16, .6, [.6, .3]);
+		for (const [x, y] of [
+			[8, 5],
+			[24, 4.6],
+			[38, 6],
+			[10, 15],
+			[26, 17],
+			[38, 15]
+		]) p.light(x, y, 6.5, "#ffe6bc", .5);
+		p.line([
+			[12, 18],
+			[18, 13],
+			[24, 11.4],
+			[30, 13],
+			[39, 17]
+		], "#ffffff", 1.5, .05);
+	},
+	more: [
+		[
+			"stanchion",
+			12,
+			6,
+			{
+				w: 3,
+				n: 3
+			}
+		],
+		[
+			"stanchion",
+			12,
+			8,
+			{
+				w: 3,
+				n: 3
+			}
+		],
+		[
+			"luggage",
+			16,
+			6
+		],
+		[
+			"luggage",
+			4,
+			6
+		],
+		[
+			"luggage",
+			9,
+			10
+		],
+		[
+			"scanner",
+			3,
+			10,
+			{ w: 2 }
+		],
+		[
+			"bench2",
+			12,
+			10,
+			{
+				w: 3,
+				color: "#7a5a3c"
+			}
+		],
+		[
+			"filing",
+			20,
+			4
+		],
+		[
+			"cooler",
+			21,
+			6
+		],
+		[
+			"pots",
+			21,
+			10
+		],
+		[
+			"pots",
+			1,
+			10
+		],
+		[
+			"workdesk",
+			5,
+			3
+		],
+		[
+			"luggage",
+			17,
+			10
+		],
+		[
+			"trolley",
+			7,
+			8
+		],
+		[
+			"easel",
+			6,
+			5,
+			{ text: "NOW\nSERVING\n11" }
+		],
+		[
+			"filing",
+			1,
+			4
+		],
+		[
+			"pallet",
+			20,
+			8,
+			{ load: "boxes" }
+		],
+		[
+			"floorlamp",
+			7,
+			2
+		],
+		[
+			"floorlamp",
+			16,
+			2
+		]
+	]
+};
+var d14 = {
+	skin: "wharf",
+	paint(p) {
+		for (const [c, r, k] of [
+			[
+				5,
+				3,
+				.8
+			],
+			[
+				15,
+				4,
+				.7
+			],
+			[
+				25,
+				3,
+				.9
+			],
+			[
+				4,
+				12,
+				.9
+			],
+			[
+				14,
+				12,
+				.8
+			],
+			[
+				24,
+				12,
+				.8
+			]
+		]) p.light(c * T$1, r * T$1, 8, "#ffb060", k);
+		p.text("14", 29, 10, 4.4, "#d8d4c8", .3);
+		for (const [x, y, w] of [
+			[
+				1,
+				14.4,
+				16
+			],
+			[
+				19,
+				14.4,
+				20
+			],
+			[
+				41,
+				14.4,
+				16
+			]
+		]) p.hazard(x, y, w, .4);
+		rails(p, 26.2);
+		for (const [c, r] of [
+			[9, 3],
+			[20, 3],
+			[9, 11],
+			[20, 11]
+		]) p.hazard(c * T$1 - .4, r * T$1 - 1, .6, 2);
+		tracks(p, [
+			[3, 7],
+			[6, 6],
+			[12, 5.6],
+			[17, 6]
+		]);
+		oil(p, [6, 6], [15, 13], [25, 5.6]);
+		for (const [x, y] of [
+			[10, 5],
+			[32, 12],
+			[50, 9],
+			[12, 27],
+			[34, 28],
+			[52, 27]
+		]) {
+			p.puddle(x, y, 1.6);
+			p.puddle(x - 1.5, y + .6, .9);
+		}
+		p.text("NO MORE", 4, 24.6, .7, "#e8e2d0", .6, -.04);
+		p.spot(3, 27, 2.4, "#3a2a14", .3);
+	},
+	more: [
+		[
+			"flood",
+			1,
+			1
+		],
+		[
+			"flood",
+			8,
+			7
+		],
+		[
+			"flood",
+			19,
+			1
+		],
+		[
+			"flood",
+			28,
+			1
+		],
+		[
+			"flood",
+			1,
+			15
+		],
+		[
+			"flood",
+			18,
+			15
+		],
+		[
+			"flood",
+			28,
+			15
+		],
+		[
+			"pallet",
+			6,
+			1,
+			{ load: "wrap" }
+		],
+		[
+			"pallet",
+			7,
+			1,
+			{ load: "boxes" }
+		],
+		[
+			"forklift",
+			6,
+			4,
+			{ w: 2 }
+		],
+		[
+			"reel",
+			1,
+			6
+		],
+		[
+			"pallet",
+			1,
+			9,
+			{ load: "sacks" }
+		],
+		[
+			"tires",
+			7,
+			9
+		],
+		[
+			"reel",
+			8,
+			15
+		],
+		[
+			"candles",
+			2,
+			13,
+			{ flat: true }
+		],
+		[
+			"candles",
+			1,
+			13,
+			{ flat: true }
+		],
+		[
+			"pots",
+			1,
+			12
+		],
+		[
+			"jersey",
+			10,
+			1
+		],
+		[
+			"jersey",
+			11,
+			1
+		],
+		[
+			"dumpster",
+			16,
+			1,
+			{
+				w: 2,
+				color: "#6a3a34"
+			}
+		],
+		[
+			"cargo",
+			10,
+			7
+		],
+		[
+			"cargo",
+			18,
+			9
+		],
+		[
+			"reel",
+			10,
+			9
+		],
+		[
+			"spool",
+			13,
+			13,
+			{ flat: true }
+		],
+		[
+			"cargo",
+			10,
+			15
+		],
+		[
+			"pallet",
+			18,
+			13,
+			{ load: "boxes" }
+		],
+		[
+			"tires",
+			27,
+			7
+		],
+		[
+			"crates",
+			28,
+			7
+		],
+		[
+			"pallet",
+			21,
+			1,
+			{ load: "sacks" }
+		],
+		[
+			"reel",
+			21,
+			7
+		],
+		[
+			"portaloo",
+			28,
+			9
+		],
+		[
+			"pallet",
+			21,
+			15,
+			{ load: "wrap" }
+		],
+		[
+			"generator",
+			25,
+			15
+		],
+		[
+			"jerrycans",
+			26,
+			15
+		]
+	]
+};
+var office = {
+	skin: "office",
+	paint(p) {
+		p.rug(3, 4, 14, 8.4, "#2f4a5e", "#c9b27a");
+		p.rug(25, 7.2, 16, 7, "#7a2f35", "#c9a45a");
+		p.rug(48.2, 12.4, 6, 4.4, "#2f4a5e", "#c9b27a");
+		p.line([[21, 10.8], [45, 10.8]], "#ffffff", 1.4, .05);
+		p.cable(24, 2.4, 36, 2.6);
+		p.cable(36, 2.6, 44, 5);
+		for (const [x, y] of [
+			[8, 5],
+			[14, 14],
+			[26, 4],
+			[38, 4],
+			[28, 15],
+			[42, 15],
+			[51, 8]
+		]) p.light(x, y, 7, "#ffdca8", .75);
+		for (let i = 0; i < 12; i++) p.box(22 + p.rnd() * 22, 4 + p.rnd() * 13, .22, .3, "#efe8d6", .8);
+	},
+	more: [
+		[
+			"bench2",
+			6,
+			9,
+			{
+				w: 2,
+				color: "#6a4a3a"
+			}
+		],
+		[
+			"cooler",
+			9,
+			9
+		],
+		[
+			"filing",
+			9,
+			6
+		],
+		[
+			"pots",
+			1,
+			9
+		],
+		[
+			"easel",
+			7,
+			2,
+			{ text: "ALL ITEMS\nAPPROVED" }
+		],
+		[
+			"floorlamp",
+			1,
+			2
+		],
+		[
+			"floorlamp",
+			9,
+			2
+		],
+		[
+			"workdesk",
+			11,
+			1
+		],
+		[
+			"workdesk",
+			13,
+			1
+		],
+		[
+			"workdesk",
+			15,
+			1,
+			{ dead: true }
+		],
+		[
+			"workdesk",
+			18,
+			1
+		],
+		[
+			"workdesk",
+			20,
+			1
+		],
+		[
+			"filing",
+			22,
+			1,
+			{ open: true }
+		],
+		[
+			"workdesk",
+			11,
+			9
+		],
+		[
+			"workdesk",
+			14,
+			9,
+			{ dead: true }
+		],
+		[
+			"workdesk",
+			17,
+			9
+		],
+		[
+			"filing",
+			19,
+			9
+		],
+		[
+			"cooler",
+			22,
+			9
+		],
+		[
+			"pots",
+			21,
+			9
+		],
+		[
+			"luggage",
+			22,
+			6
+		],
+		[
+			"pots",
+			24,
+			9
+		],
+		[
+			"floorlamp",
+			27,
+			9
+		],
+		[
+			"filing",
+			24,
+			2
+		],
+		[
+			"floorlamp",
+			27,
+			2
+		]
+	]
+};
+var crane = {
+	skin: "crane",
+	paint(p) {
+		for (const [c, r, k] of [
+			[
+				5,
+				4,
+				.8
+			],
+			[
+				15,
+				5,
+				.8
+			],
+			[
+				25,
+				4,
+				.8
+			],
+			[
+				5,
+				13,
+				.9
+			],
+			[
+				15,
+				13,
+				.7
+			],
+			[
+				25,
+				13,
+				.8
+			]
+		]) p.light(c * T$1, r * T$1, 8, "#ffb060", k);
+		p.text("No. 11", 10, 25.4, 2, "#e8e2d0", .3);
+		for (const [c, r] of [
+			[4, 8],
+			[15, 8],
+			[25, 8]
+		]) {
+			p.hazard(c * T$1 - 1, r * T$1 - 1.7, 2, .4);
+			p.hazard(c * T$1 - 1, r * T$1 + 1.3, 2, .4);
+		}
+		for (const c of [
+			1.2,
+			11.2,
+			21.2
+		]) for (const r of [1, 9]) p.line([
+			[c * T$1, r * T$1],
+			[c * T$1 + 15.4, r * T$1],
+			[c * T$1 + 15.4, r * T$1 + 11.6],
+			[c * T$1, r * T$1 + 11.6],
+			[c * T$1, r * T$1]
+		], "#d9822a", .12, .4);
+		p.text("40 T", 50, 8.6, 1.6, "#e8e2d0", .3);
+		p.text("HOIST", 30, 8.6, 1.6, "#e8e2d0", .3);
+		oil(p, [6, 3], [18, 11], [25, 3], [14, 5]);
+		p.cable(12, 3, 18, 14);
+		p.cable(46, 4, 54, 4.6, "#c79a1c");
+		p.cable(28, 22, 34, 28, "#7a2a24");
+		for (const [x, y] of [
+			[10, 9],
+			[32, 25],
+			[50, 24]
+		]) p.puddle(x, y, 1.2);
+		p.grate(6, 12, 2, .6);
+		p.grate(44, 20, 2, .6);
+	},
+	more: [
+		[
+			"machine",
+			5,
+			1,
+			{
+				w: 2,
+				color: "#a5672a"
+			}
+		],
+		[
+			"lockers",
+			8,
+			1
+		],
+		[
+			"reel",
+			1,
+			7
+		],
+		[
+			"cargo",
+			8,
+			7
+		],
+		[
+			"toolbox",
+			6,
+			4,
+			{ flat: true }
+		],
+		[
+			"spool",
+			7,
+			6,
+			{ flat: true }
+		],
+		[
+			"lockers",
+			11,
+			1
+		],
+		[
+			"machine",
+			15,
+			1,
+			{
+				w: 2,
+				color: "#6d7a80"
+			}
+		],
+		[
+			"reel",
+			11,
+			7
+		],
+		[
+			"cargo",
+			18,
+			7
+		],
+		[
+			"toolbox",
+			16,
+			4,
+			{ flat: true }
+		],
+		[
+			"machine",
+			25,
+			1,
+			{
+				w: 2,
+				color: "#a5672a"
+			}
+		],
+		[
+			"lockers",
+			21,
+			1
+		],
+		[
+			"cargo",
+			29,
+			7
+		],
+		[
+			"pallet",
+			21,
+			7,
+			{ load: "sacks" }
+		],
+		[
+			"jerrycans",
+			22,
+			7
+		],
+		[
+			"machine",
+			6,
+			9,
+			{
+				w: 2,
+				color: "#6d7a80"
+			}
+		],
+		[
+			"pallet",
+			8,
+			15,
+			{ load: "boxes" }
+		],
+		[
+			"reel",
+			1,
+			15
+		],
+		[
+			"lockers",
+			11,
+			9
+		],
+		[
+			"machine",
+			17,
+			9,
+			{
+				w: 2,
+				color: "#a5672a"
+			}
+		],
+		[
+			"cargo",
+			18,
+			15
+		],
+		[
+			"pallet",
+			11,
+			15,
+			{ load: "wrap" }
+		],
+		[
+			"lockers",
+			21,
+			9
+		],
+		[
+			"pallet",
+			29,
+			9,
+			{ load: "wrap" }
+		],
+		[
+			"cargo",
+			21,
+			15
+		],
+		[
+			"reel",
+			29,
+			15
+		],
+		[
+			"spool",
+			27,
+			15,
+			{ flat: true }
+		],
+		[
+			"toolbox",
+			23,
+			12,
+			{ flat: true }
+		]
+	]
+};
+var hold = {
+	skin: "hold",
+	paint(p) {
+		p.rug(3, 4.4, 6, 4, "#7a4a2a", "#d9b46a");
+		p.text("HOLD 3", 38, 8, 1.7, "#cfe8f4", .28);
+		p.hazard(37, 11.2, 2, .4);
+		p.hazard(37, 13.2, 2, .4);
+		p.cable(14, 6, 6, 6.4, "#2f7fc0", .07);
+		p.cable(14, 6.2, 22, 3, "#1b1c1f", .07);
+		p.cable(14, 6.4, 10, 12, "#c79a1c", .05);
+		p.cable(18, 12, 18, 19, "#2f7fc0", .07);
+		for (let i = 0; i < 22; i++) p.spot(p.rnd() * p.W, p.rnd() * p.H, .7 + p.rnd() * 1.8, "#e8f6ff", .22);
+		for (const [x, y] of [
+			[34, 5],
+			[46, 4],
+			[34, 18],
+			[46, 17],
+			[24, 17]
+		]) p.light(x, y, 5.5, "#9fdcff", .5);
+		p.light(6, 6, 5, "#ffc078", .8);
+		for (const [x, y] of [
+			[40, 9],
+			[36, 17.6],
+			[20, 16.6]
+		]) p.puddle(x, y, 1.4);
+	},
+	more: [
+		[
+			"hammock",
+			9,
+			4,
+			{ w: 2 }
+		],
+		[
+			"stools",
+			5,
+			2
+		],
+		[
+			"crates",
+			1,
+			4
+		],
+		[
+			"lantern",
+			2,
+			5,
+			{ flat: true }
+		],
+		[
+			"lantern",
+			6,
+			5,
+			{ flat: true }
+		],
+		[
+			"pots",
+			1,
+			2
+		],
+		[
+			"workdesk",
+			11,
+			2
+		],
+		[
+			"reel",
+			13,
+			5,
+			{ color: "#2f6fa0" }
+		],
+		[
+			"lockers",
+			17,
+			1
+		],
+		[
+			"cargo",
+			23,
+			1
+		],
+		[
+			"pallet",
+			16,
+			5,
+			{ load: "wrap" }
+		],
+		[
+			"cargo",
+			24,
+			5
+		],
+		[
+			"frost",
+			21,
+			4,
+			{ flat: true }
+		],
+		[
+			"frost",
+			18,
+			2,
+			{ flat: true }
+		],
+		[
+			"cargo",
+			1,
+			7
+		],
+		[
+			"pallet",
+			7,
+			10,
+			{ load: "sacks" }
+		],
+		[
+			"fishboxes",
+			16,
+			7
+		],
+		[
+			"fishboxes",
+			17,
+			7
+		],
+		[
+			"cargo",
+			24,
+			7
+		],
+		[
+			"frost",
+			21,
+			9,
+			{ flat: true }
+		],
+		[
+			"pallet",
+			14,
+			7,
+			{ load: "boxes" }
+		],
+		[
+			"toolbox",
+			10,
+			8,
+			{ flat: true }
+		],
+		[
+			"reel",
+			16,
+			10
+		]
+	]
+};
+var raid = {
+	skin: "wharf",
+	paint(p) {
+		for (const [c, r, k] of [
+			[
+				7,
+				4,
+				.9
+			],
+			[
+				18,
+				4,
+				.9
+			],
+			[
+				13,
+				8,
+				.8
+			],
+			[
+				24,
+				8,
+				.7
+			]
+		]) p.light(c * T$1, r * T$1, 8, "#ffb060", k);
+		p.hazard(-1, 20.6, 56, .5);
+		rails(p, 9.4);
+		p.text("BERTH 22", 28, 15, 2, "#d8d4c8", .32);
+		p.line([[1, 12.6], [53, 12.6]], "#d6a531", .14, .5);
+		tracks(p, [
+			[3, 3],
+			[9, 3.6],
+			[18, 3.4],
+			[25, 4]
+		]);
+		oil(p, [10, 5], [20, 8]);
+		for (const [x, y] of [
+			[9, 14],
+			[22, 6],
+			[40, 16],
+			[47, 7]
+		]) {
+			p.puddle(x, y, 1.7);
+			p.puddle(x + 1.8, y + .5, 1);
+		}
+	},
+	more: [
+		[
+			"flood",
+			3,
+			1
+		],
+		[
+			"flood",
+			16,
+			1
+		],
+		[
+			"flood",
+			12,
+			1
+		],
+		[
+			"pallet",
+			1,
+			10,
+			{ load: "wrap" }
+		],
+		[
+			"pallet",
+			2,
+			10,
+			{ load: "boxes" }
+		],
+		[
+			"pallet",
+			24,
+			10,
+			{ load: "sacks" }
+		],
+		[
+			"ropes",
+			7,
+			7,
+			{ flat: true }
+		],
+		[
+			"ropes",
+			19,
+			7,
+			{ flat: true }
+		],
+		[
+			"forklift",
+			4,
+			9,
+			{ w: 2 }
+		],
+		[
+			"tires",
+			1,
+			5
+		],
+		[
+			"tires",
+			26,
+			5
+		],
+		[
+			"reel",
+			26,
+			8
+		],
+		[
+			"jersey",
+			8,
+			10
+		],
+		[
+			"jersey",
+			9,
+			10
+		],
+		[
+			"jersey",
+			18,
+			10
+		],
+		[
+			"jersey",
+			19,
+			10
+		],
+		[
+			"cargo",
+			22,
+			10
+		],
+		[
+			"generator",
+			26,
+			10
+		],
+		[
+			"spool",
+			11,
+			7,
+			{ flat: true }
+		],
+		[
+			"reel",
+			1,
+			8
+		]
+	]
+};
+var home = {
+	skin: "home",
+	paint(p) {
+		p.rug(3.4, 6.2, 5.4, 4.2, "#8fb4ac", "#fbf3e2");
+		p.rug(16, 4.6, 4.4, 5, "#e8a88a", "#fbf3e2");
+		p.rug(27, 5.6, 5.4, 6, "#c9a45a", "#fbf3e2");
+		for (const x of [
+			6,
+			18,
+			27.5,
+			34
+		]) {
+			p.line([[x - .3, 2], [x + 1.6, 5.4]], "#ffe2a8", 1.1, .3);
+			p.light(x + .6, 3.4, 4.4, "#ffc878", .9);
+		}
+		p.light(6, 9, 6, "#ffcf90", .8);
+		p.light(30, 10, 7, "#ffcf90", .7);
+		p.light(18, 10, 6, "#ffcf90", .6);
+	},
+	more: [
+		[
+			"sunny",
+			6,
+			1,
+			{ flat: true }
+		],
+		[
+			"sunny",
+			9,
+			1,
+			{ flat: true }
+		],
+		[
+			"sunny",
+			14,
+			1,
+			{ flat: true }
+		],
+		[
+			"sunny",
+			18,
+			1,
+			{ flat: true }
+		],
+		[
+			"floorlamp",
+			8,
+			1
+		],
+		[
+			"shelf",
+			10,
+			1
+		],
+		[
+			"pots",
+			11,
+			6
+		],
+		[
+			"sofa2",
+			8,
+			6,
+			{
+				w: 2,
+				color: "#7fa39a"
+			}
+		],
+		[
+			"pots",
+			1,
+			7
+		],
+		[
+			"shelf",
+			13,
+			1
+		],
+		[
+			"floorlamp",
+			18,
+			1
+		],
+		[
+			"bike",
+			13,
+			7,
+			{
+				flat: true,
+				color: "#ffc83a"
+			}
+		],
+		[
+			"toolbox",
+			14,
+			2,
+			{ flat: true }
+		],
+		[
+			"pots",
+			18,
+			7
+		],
+		[
+			"chair",
+			13,
+			5
+		],
+		[
+			"workdesk",
+			17,
+			1
+		],
+		[
+			"pots",
+			6,
+			6
+		]
+	]
+};
+/** The factory: pink guide lines on a pale floor, warm pools of light, everything wiped. */
+var guide = (p, pts) => {
+	const l = pts.map(([c, r]) => [c * T$1, r * T$1]);
+	p.line(l, "#f08aa0", .34, .75);
+	p.line(l, "#ffffff", .08, .8, [.5, .5]);
+};
+var pools = (p, at, color = "#fff0e4", k = .6) => {
+	for (const [c, r] of at) p.light(c * T$1, r * T$1, 6.5, color, k);
+};
+/** A candy floor: every other square in a second color, from one tile to another. */
+var candy = (p, c, r, w, h, color, a = .42) => {
+	for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) if ((x + y) % 2) p.box((c + x) * T$1 - 1, (r + y) * T$1 - 1, T$1, T$1, color, a);
+};
+/** A painted square on the floor where something belongs, with its name. */
+var bay = (p, c, r, w, h, color, t = "") => {
+	const x = c * T$1 - 1, y = r * T$1 - 1;
+	p.box(x, y, w * T$1, h * T$1, color, .28);
+	p.line([
+		[x, y],
+		[x + w * T$1, y],
+		[x + w * T$1, y + h * T$1],
+		[x, y + h * T$1],
+		[x, y]
+	], "#ffffff", .1, .6);
+	if (t) p.text(t, x + w * T$1 / 2, y + h * T$1 - .45, .5, "#ffffff", .7);
+};
+var DRESS = {
+	c3faces: {
+		skin: "works",
+		paint(p) {
+			candy(p, 1, 15, 19, 4, "#e8b4c0");
+			candy(p, 22, 1, 7, 8, "#e8d0a0");
+			for (const r of [
+				4,
+				8,
+				12
+			]) bay(p, 2, r - 1, 17, 3, "#d88a9c");
+			guide(p, [
+				[10, 18],
+				[10, 13.4],
+				[19, 13.4],
+				[19, 5],
+				[27, 5]
+			]);
+			for (const [r, n] of [
+				[4, "3"],
+				[8, "2"],
+				[12, "1"]
+			]) {
+				p.hazard(5, r * T$1 - 1.5, 30, .24, .6, "#f0a8b8", "#ffffff");
+				p.hazard(5, r * T$1 + 1.26, 30, .24, .6, "#f0a8b8", "#ffffff");
+				p.text(n, 3.2, r * T$1, 2, "#f08aa0", .5);
+			}
+			p.text("PLEASE SMILE", 20, 28.2, 1.1, "#f08aa0", .45);
+			p.box(1, 2.6, 36, .12, "#f08aa0", .6);
+			pools(p, [
+				[4, 2],
+				[12, 2],
+				[19, 4],
+				[8, 6],
+				[15, 6],
+				[4, 10],
+				[12, 10],
+				[19, 9],
+				[8, 14],
+				[16, 14],
+				[25, 4],
+				[10, 17]
+			], "#ffe8d8", .42);
 		},
 		more: [
 			[
-				"sunny",
-				6,
-				1,
-				{ flat: true }
+				"trolley",
+				4,
+				5
 			],
 			[
-				"sunny",
-				9,
-				1,
-				{ flat: true }
-			],
-			[
-				"sunny",
-				14,
-				1,
-				{ flat: true }
-			],
-			[
-				"sunny",
-				18,
-				1,
-				{ flat: true }
-			],
-			[
-				"floorlamp",
+				"bags",
 				8,
+				2
+			],
+			[
+				"medcart",
+				14,
+				2
+			],
+			[
+				"trolley",
+				9,
+				5
+			],
+			[
+				"crates",
+				13,
+				9
+			],
+			[
+				"medcart",
+				6,
+				9
+			],
+			[
+				"stools",
+				19,
+				6
+			],
+			[
+				"boxed",
+				4,
+				14
+			],
+			[
+				"boxed",
+				5,
+				14
+			],
+			[
+				"bodies",
+				16,
+				14
+			],
+			[
+				"bodies",
+				17,
+				14
+			],
+			[
+				"toolbox",
+				11,
+				2,
+				{ flat: true }
+			],
+			[
+				"boxed",
+				23,
+				3
+			],
+			[
+				"easel",
+				17,
+				9,
+				{ text: "EVERY FACE\nHAS A PLACE" }
+			],
+			[
+				"meeting",
+				24,
+				3,
+				{ w: 2 }
+			],
+			[
+				"lashes",
+				12,
+				16
+			],
+			[
+				"pots",
+				1,
+				16
+			],
+			[
+				"pots",
+				19,
+				16
+			],
+			[
+				"bench2",
+				3,
+				18,
+				{
+					w: 2,
+					color: "#f0a8b8"
+				}
+			],
+			[
+				"bench2",
+				15,
+				18,
+				{
+					w: 2,
+					color: "#f0a8b8"
+				}
+			],
+			[
+				"cooler",
+				1,
+				18
+			],
+			[
+				"boxed",
+				6,
+				16
+			],
+			[
+				"boxed",
+				14,
+				16
+			],
+			[
+				"lockers",
+				22,
 				1
 			],
 			[
-				"shelf",
-				10,
+				"lockers",
+				23,
 				1
+			],
+			[
+				"vat",
+				27,
+				1,
+				{ color: "#bfe0e8" }
+			],
+			[
+				"vat",
+				28,
+				2
+			],
+			[
+				"medcart",
+				24,
+				7
+			],
+			[
+				"trolley",
+				22,
+				7
+			],
+			[
+				"boxed",
+				27,
+				7
+			],
+			[
+				"boxed",
+				26,
+				7
+			],
+			[
+				"pots",
+				22,
+				3
+			],
+			[
+				"easel",
+				25,
+				1,
+				{ text: "NOBODY\nLEAVES\nALONE" }
+			],
+			[
+				"medcart",
+				19,
+				1
+			],
+			[
+				"trolley",
+				1,
+				14
+			],
+			[
+				"bags",
+				2,
+				14
+			],
+			[
+				"medcart",
+				20,
+				14
+			],
+			[
+				"trolley",
+				13,
+				14
+			],
+			[
+				"vat",
+				1,
+				12,
+				{ color: "#f0c4b0" }
+			],
+			[
+				"vat",
+				1,
+				8,
+				{ color: "#e8d0a8" }
+			],
+			[
+				"vat",
+				1,
+				4,
+				{ color: "#bfe0e8" }
+			]
+		]
+	},
+	c3levers: {
+		skin: "works",
+		paint(p) {
+			candy(p, 1, 1, 12, 9, "#e8b4c0");
+			candy(p, 14, 1, 9, 8, "#a9d0dc");
+			candy(p, 24, 1, 5, 8, "#e8d0a0");
+			bay(p, 18, 9.6, 5, 1.6, "#d88a9c", "WAITING");
+			bay(p, 14, 12.6, 3, 1.4, "#7fb4c4", "SHIPPING");
+			guide(p, [
+				[8, 9],
+				[8, 6],
+				[17, 6],
+				[17, 11.5],
+				[24.5, 11.5],
+				[24.5, 3],
+				[27, 3]
+			]);
+			p.rug(5, 8.4, 15, 4, "#f0c0cc", "#ffffff");
+			p.text("ASK A FRIEND", 12.6, 15.4, .9, "#f08aa0", .5);
+			p.hazard(2, 3.4, 18, .24, .6, "#f0a8b8", "#ffffff");
+			for (const [x, y] of [
+				[36.6, 8.4],
+				[38.4, 9.2],
+				[35.6, 9.8]
+			]) p.puddle(x, y, 1.2);
+			p.text("2", 38, 22.4, 2.4, "#f08aa0", .4);
+			pools(p, [
+				[3, 3],
+				[9, 3],
+				[3, 7],
+				[10, 7],
+				[16, 3],
+				[20, 6],
+				[17, 11],
+				[22, 12],
+				[27, 11],
+				[26, 4]
+			], "#ffe8d8", .42);
+		},
+		more: [
+			[
+				"stools",
+				2,
+				7
+			],
+			[
+				"medcart",
+				9,
+				3
 			],
 			[
 				"pots",
@@ -29726,66 +33379,680 @@ var DRESS = {
 				6
 			],
 			[
-				"sofa2",
-				8,
-				6,
-				{
-					w: 2,
-					color: "#7fa39a"
-				}
-			],
-			[
-				"pots",
+				"crates",
 				1,
-				7
+				6
 			],
 			[
-				"shelf",
-				13,
-				1
-			],
-			[
-				"floorlamp",
+				"trolley",
 				18,
 				1
 			],
 			[
-				"bike",
-				13,
-				7,
-				{
-					flat: true,
-					color: "#ffc83a"
-				}
+				"bodies",
+				19,
+				8
 			],
 			[
-				"toolbox",
+				"bodies",
+				20,
+				8
+			],
+			[
+				"cooler",
 				14,
-				2,
+				7
+			],
+			[
+				"meeting",
+				25,
+				13,
+				{ w: 2 }
+			],
+			[
+				"vat",
+				14,
+				11,
+				{ color: "#e8d0a8" }
+			],
+			[
+				"crates",
+				22,
+				13
+			],
+			[
+				"bodies",
+				25,
+				10
+			],
+			[
+				"easel",
+				18,
+				13,
+				{ text: "GREAT\nCHOICE" }
+			],
+			[
+				"stools",
+				26,
+				6
+			],
+			[
+				"plinth",
+				3,
+				5,
+				{ flat: true }
+			],
+			[
+				"plinth",
+				5,
+				5,
+				{ flat: true }
+			],
+			[
+				"plinth",
+				7,
+				5,
 				{ flat: true }
 			],
 			[
 				"pots",
+				1,
+				1
+			],
+			[
+				"vat",
+				11,
+				1,
+				{ color: "#e8d0a8" }
+			],
+			[
+				"medcart",
+				1,
+				8
+			],
+			[
+				"bench2",
+				10,
+				9,
+				{
+					w: 2,
+					color: "#f0a8b8"
+				}
+			],
+			[
+				"filing",
+				1,
+				3
+			],
+			[
+				"cooler",
+				12,
+				4
+			],
+			[
+				"trolley",
+				11,
+				8
+			],
+			[
+				"drain2",
 				18,
-				7
+				4
 			],
 			[
-				"chair",
+				"vat",
+				14,
+				1
+			],
+			[
+				"vat",
+				22,
+				1,
+				{ color: "#bfe0e8" }
+			],
+			[
+				"boxed",
+				21,
+				1
+			],
+			[
+				"buckets",
+				16,
+				4
+			],
+			[
+				"lockers",
+				14,
+				8
+			],
+			[
+				"pots",
+				22,
+				8
+			],
+			[
+				"toolbox",
+				19,
+				5,
+				{ flat: true }
+			],
+			[
+				"pallet",
+				22,
+				4,
+				{ load: "boxes" }
+			],
+			[
+				"boxed",
+				14,
+				13
+			],
+			[
+				"boxed",
+				15,
+				13
+			],
+			[
+				"bodies",
+				19,
+				10
+			],
+			[
+				"bodies",
+				20,
+				10
+			],
+			[
+				"bodies",
+				21,
+				10
+			],
+			[
+				"vat",
+				28,
+				10
+			],
+			[
+				"trolley",
+				24,
+				13
+			],
+			[
+				"pallet",
+				28,
 				13,
-				5
+				{ load: "wrap" }
 			],
 			[
-				"workdesk",
+				"medcart",
 				17,
+				13
+			],
+			[
+				"boxed",
+				20,
+				13
+			],
+			[
+				"pots",
+				14,
+				10
+			],
+			[
+				"bench2",
+				27,
+				8,
+				{
+					w: 2,
+					color: "#f0a8b8"
+				}
+			],
+			[
+				"cooler",
+				28,
+				1
+			],
+			[
+				"lockers",
+				24,
 				1
 			],
 			[
 				"pots",
-				6,
-				6
+				28,
+				5
+			],
+			[
+				"filing",
+				26,
+				1
 			]
 		]
 	},
+	c3voices: {
+		skin: "voices",
+		paint(p) {
+			for (const r of [
+				2,
+				5,
+				8,
+				11
+			]) for (const c of [3, 12]) bay(p, c, r - .5, 6, 2, "#4f6a74");
+			guide(p, [
+				[2, 13],
+				[2, 6.5],
+				[19, 6.5],
+				[25, 6.5],
+				[25, 4]
+			]);
+			[
+				[
+					"A",
+					6,
+					2
+				],
+				[
+					"C",
+					14.4,
+					2
+				],
+				[
+					"H",
+					6,
+					5
+				],
+				[
+					"L",
+					6,
+					8
+				],
+				[
+					"P",
+					14.4,
+					8
+				],
+				[
+					"S",
+					6,
+					11
+				],
+				[
+					"W",
+					14.4,
+					11
+				]
+			].forEach(([l, c, r]) => p.text(l, c * T$1, r * T$1 + 2.3, 1.2, "#7fa9b4", .55));
+			pools(p, [
+				[2, 3],
+				[10, 3],
+				[19, 3],
+				[10, 7],
+				[19, 9],
+				[2, 10],
+				[10, 12],
+				[18, 12]
+			], "#a9d0e4", .5);
+			pools(p, [
+				[6, 3.4],
+				[6, 6.4],
+				[6, 9.4],
+				[15, 9.4],
+				[6, 12.4],
+				[15, 12.4]
+			], "#ffb870", .32);
+			pools(p, [[14, 6.6]], "#ffd0a0", .8);
+			pools(p, [[25, 3]], "#ffffff", .9);
+		},
+		more: [
+			[
+				"trolley",
+				10,
+				9
+			],
+			[
+				"bags",
+				1,
+				1
+			],
+			[
+				"medcart",
+				19,
+				1
+			],
+			[
+				"filing",
+				9,
+				1
+			],
+			[
+				"filing",
+				10,
+				1,
+				{ open: true }
+			],
+			[
+				"pots",
+				19,
+				13
+			],
+			[
+				"trolley",
+				11,
+				13
+			],
+			[
+				"stools",
+				10,
+				5
+			],
+			[
+				"crates",
+				1,
+				8
+			],
+			[
+				"cooler",
+				20,
+				10
+			],
+			[
+				"workdesk",
+				13,
+				13
+			],
+			[
+				"pallet",
+				6,
+				13,
+				{ load: "boxes" }
+			],
+			[
+				"crates",
+				9,
+				11
+			],
+			[
+				"bags",
+				11,
+				2
+			],
+			[
+				"trolley",
+				19,
+				10
+			],
+			[
+				"stools",
+				1,
+				11
+			],
+			[
+				"crates",
+				18,
+				13
+			],
+			[
+				"medcart",
+				9,
+				8
+			],
+			[
+				"filing",
+				1,
+				4
+			],
+			[
+				"filing",
+				1,
+				5
+			],
+			[
+				"workdesk",
+				15,
+				13
+			],
+			[
+				"chair",
+				23,
+				5
+			],
+			[
+				"floorlamp",
+				28,
+				1
+			],
+			[
+				"lockers",
+				22,
+				9
+			]
+		]
+	},
+	c3load: {
+		skin: "works",
+		paint(p) {
+			candy(p, 1, 1, 26, 11, "#e8b4c0", .24);
+			bay(p, 2, 3, 6, 4, "#7fb4c4", "DOCK 1");
+			bay(p, 19, 3, 6, 4, "#d88a9c", "DOCK 2");
+			bay(p, 3, 8, 7, 3, "#c9a45a", "RETURNS");
+			bay(p, 17, 8, 8, 3, "#7fb4c4", "READY");
+			p.text("12", 26, 14, .1, "#ffffff", 0);
+			guide(p, [
+				[13, 11],
+				[13, 2],
+				[11, 2]
+			]);
+			for (let i = 0; i < 5; i++) {
+				p.line([[5 + i * 9, 5], [5 + i * 9, 19]], "#7fa9b4", .12, .5);
+				p.text(String(i + 1), 9 + i * 9, 18.4, 1.6, "#7fa9b4", .45);
+			}
+			p.hazard(17, 2.6, 12, .4, .8, "#f0a8b8", "#ffffff");
+			tracks(p, [
+				[11, 1],
+				[12, 5],
+				[14, 9]
+			]);
+			p.text("THIS WAY HOME", 22.6, 5.4, 1.1, "#f08aa0", .5);
+			pools(p, [
+				[4, 4],
+				[13, 3],
+				[22, 4],
+				[4, 9],
+				[13, 8],
+				[22, 9]
+			], "#ffe8d8", .5);
+		},
+		more: [
+			[
+				"boxed",
+				19,
+				6
+			],
+			[
+				"boxed",
+				20,
+				6
+			],
+			[
+				"boxed",
+				22,
+				5
+			],
+			[
+				"boxed",
+				23,
+				5
+			],
+			[
+				"boxed",
+				8,
+				3
+			],
+			[
+				"boxed",
+				9,
+				3
+			],
+			[
+				"pallet",
+				3,
+				3,
+				{ load: "boxes" }
+			],
+			[
+				"boxed",
+				3,
+				10
+			],
+			[
+				"boxed",
+				4,
+				10
+			],
+			[
+				"bodies",
+				6,
+				11
+			],
+			[
+				"bodies",
+				7,
+				11
+			],
+			[
+				"trolley",
+				9,
+				6
+			],
+			[
+				"trolley",
+				16,
+				11
+			],
+			[
+				"crates",
+				17,
+				4
+			],
+			[
+				"crates",
+				21,
+				9
+			],
+			[
+				"boxed",
+				19,
+				10
+			],
+			[
+				"boxed",
+				20,
+				10
+			],
+			[
+				"meeting",
+				23,
+				9,
+				{ w: 2 }
+			],
+			[
+				"bags",
+				24,
+				3
+			],
+			[
+				"forklift",
+				5,
+				5,
+				{
+					w: 2,
+					turn: .2
+				}
+			],
+			[
+				"pallet",
+				9,
+				9,
+				{ load: "wrap" }
+			],
+			[
+				"pallet",
+				10,
+				9,
+				{ load: "boxes" }
+			],
+			[
+				"pallet",
+				20,
+				4,
+				{ load: "wrap" }
+			],
+			[
+				"pallet",
+				21,
+				4,
+				{ load: "wrap" }
+			],
+			[
+				"trolley",
+				18,
+				9
+			],
+			[
+				"boxed",
+				5,
+				9
+			],
+			[
+				"boxed",
+				6,
+				9
+			],
+			[
+				"bags",
+				8,
+				11
+			],
+			[
+				"crates",
+				18,
+				11
+			],
+			[
+				"boxed",
+				22,
+				7
+			],
+			[
+				"medcart",
+				7,
+				1
+			],
+			[
+				"easel",
+				16,
+				1,
+				{ text: "1,906\nHAPPY\nHOMES" }
+			],
+			[
+				"shutter",
+				9,
+				1,
+				{
+					w: 2,
+					wide: 2,
+					text: "DOCK 1"
+				}
+			],
+			[
+				"litter",
+				14,
+				4,
+				{ flat: true }
+			]
+		]
+	},
+	c3house: home,
 	yard,
 	drain,
 	c1market: market,
@@ -29798,1333 +34065,15 @@ var DRESS = {
 	c1cold: cold,
 	c1dock: dock,
 	c2gate: gate,
-	c2stack: {
-		skin: "port",
-		paint(p) {
-			for (const [c, r, k] of [
-				[
-					4,
-					4,
-					.8
-				],
-				[
-					12,
-					9,
-					.8
-				],
-				[
-					5,
-					13.5,
-					.7
-				],
-				[
-					23,
-					3,
-					.9
-				],
-				[
-					27,
-					13,
-					.9
-				],
-				[
-					20,
-					16,
-					.7
-				]
-			]) p.light(c * T$1, r * T$1, 8, "#ffb060", k);
-			for (const [r, t] of [
-				[2.6, "12"],
-				[8.4, "11"],
-				[13.4, "10"],
-				[16.6, "9"]
-			]) {
-				p.text(`ROW ${t}`, 15, r * T$1, 1.5, "#d8d4c8", .38);
-				p.line([[1, r * T$1 + 1.4], [30, r * T$1 + 1.4]], "#d6a531", .12, .45, [1.4, .8]);
-			}
-			for (const c of [20, 25]) p.line([
-				[c * T$1 - 1.4, 6.6],
-				[c * T$1 + 3.4, 6.6],
-				[c * T$1 + 3.4, 11.6],
-				[c * T$1 - 1.4, 11.6],
-				[c * T$1 - 1.4, 6.6]
-			], "#d6a531", .14, .6);
-			rails(p, 34.2);
-			tracks(p, [
-				[2, 16.6],
-				[8, 16],
-				[14, 13.6],
-				[8, 11.4],
-				[3, 11]
-			]);
-			tracks(p, [
-				[18, 11],
-				[22, 11.4],
-				[29, 11]
-			]);
-			oil(p, [6, 11], [19, 8], [26, 14.6]);
-			for (const [x, y] of [
-				[8, 12],
-				[40, 5],
-				[54, 22],
-				[24, 32],
-				[44, 30]
-			]) {
-				p.puddle(x, y, 1.6);
-				p.puddle(x + 1.6, y - .5, 1);
-			}
-		},
-		more: [
-			[
-				"flood",
-				15,
-				1
-			],
-			[
-				"flood",
-				17,
-				1
-			],
-			[
-				"flood",
-				30,
-				1
-			],
-			[
-				"flood",
-				30,
-				17
-			],
-			[
-				"flood",
-				1,
-				17
-			],
-			[
-				"flood",
-				15,
-				12
-			],
-			[
-				"flood",
-				17,
-				10
-			],
-			[
-				"pallet",
-				17,
-				17,
-				{ load: "wrap" }
-			],
-			[
-				"pallet",
-				18,
-				17,
-				{ load: "boxes" }
-			],
-			[
-				"reel",
-				17,
-				15
-			],
-			[
-				"forklift",
-				27,
-				17,
-				{ w: 2 }
-			],
-			[
-				"jersey",
-				17,
-				8
-			],
-			[
-				"jersey",
-				18,
-				8
-			],
-			[
-				"dumpster",
-				28,
-				10,
-				{
-					w: 2,
-					color: "#5a6a4a"
-				}
-			],
-			[
-				"tires",
-				30,
-				14
-			],
-			[
-				"tires",
-				23,
-				1
-			],
-			[
-				"pallet",
-				28,
-				1,
-				{ load: "sacks" }
-			],
-			[
-				"generator",
-				22,
-				17
-			],
-			[
-				"jerrycans",
-				23,
-				17
-			],
-			[
-				"pallet",
-				7,
-				17,
-				{ load: "sacks" }
-			],
-			[
-				"reel",
-				5,
-				17
-			],
-			[
-				"spool",
-				13,
-				13,
-				{ flat: true }
-			],
-			[
-				"portaloo",
-				17,
-				13
-			]
-		]
-	},
-	c2cust: {
-		skin: "customs",
-		paint(p) {
-			p.rug(17, 9.4, 14, 1.6, "#2f5a44", "#c9b27a");
-			p.line([[14.6, 9.2], [33.4, 9.2]], "#c8344c", .16, .7);
-			p.text("WAIT HERE", 24, 13.4, .8, "#c8344c", .55);
-			p.line([
-				[12, 18],
-				[12, 13],
-				[15, 13]
-			], "#d6a531", .14, .5, [.5, .3]);
-			p.line([
-				[33, 14],
-				[38, 16],
-				[40, 17.4]
-			], "#2f8a5a", .16, .6, [.6, .3]);
-			for (const [x, y] of [
-				[8, 5],
-				[24, 4.6],
-				[38, 6],
-				[10, 15],
-				[26, 17],
-				[38, 15]
-			]) p.light(x, y, 6.5, "#ffe6bc", .5);
-			p.line([
-				[12, 18],
-				[18, 13],
-				[24, 11.4],
-				[30, 13],
-				[39, 17]
-			], "#ffffff", 1.5, .05);
-		},
-		more: [
-			[
-				"stanchion",
-				12,
-				6,
-				{
-					w: 3,
-					n: 3
-				}
-			],
-			[
-				"stanchion",
-				12,
-				8,
-				{
-					w: 3,
-					n: 3
-				}
-			],
-			[
-				"luggage",
-				16,
-				6
-			],
-			[
-				"luggage",
-				4,
-				6
-			],
-			[
-				"luggage",
-				9,
-				10
-			],
-			[
-				"scanner",
-				3,
-				10,
-				{ w: 2 }
-			],
-			[
-				"bench2",
-				12,
-				10,
-				{
-					w: 3,
-					color: "#7a5a3c"
-				}
-			],
-			[
-				"filing",
-				20,
-				4
-			],
-			[
-				"cooler",
-				21,
-				6
-			],
-			[
-				"pots",
-				21,
-				10
-			],
-			[
-				"pots",
-				1,
-				10
-			],
-			[
-				"workdesk",
-				5,
-				3
-			],
-			[
-				"luggage",
-				17,
-				10
-			],
-			[
-				"trolley",
-				7,
-				8
-			],
-			[
-				"easel",
-				6,
-				5,
-				{ text: "NOW\nSERVING\n11" }
-			],
-			[
-				"filing",
-				1,
-				4
-			],
-			[
-				"pallet",
-				20,
-				8,
-				{ load: "boxes" }
-			],
-			[
-				"floorlamp",
-				7,
-				2
-			],
-			[
-				"floorlamp",
-				16,
-				2
-			]
-		]
-	},
-	c2d14: {
-		skin: "wharf",
-		paint(p) {
-			for (const [c, r, k] of [
-				[
-					5,
-					3,
-					.8
-				],
-				[
-					15,
-					4,
-					.7
-				],
-				[
-					25,
-					3,
-					.9
-				],
-				[
-					4,
-					12,
-					.9
-				],
-				[
-					14,
-					12,
-					.8
-				],
-				[
-					24,
-					12,
-					.8
-				]
-			]) p.light(c * T$1, r * T$1, 8, "#ffb060", k);
-			p.text("14", 29, 10, 4.4, "#d8d4c8", .3);
-			for (const [x, y, w] of [
-				[
-					1,
-					14.4,
-					16
-				],
-				[
-					19,
-					14.4,
-					20
-				],
-				[
-					41,
-					14.4,
-					16
-				]
-			]) p.hazard(x, y, w, .4);
-			rails(p, 26.2);
-			for (const [c, r] of [
-				[9, 3],
-				[20, 3],
-				[9, 11],
-				[20, 11]
-			]) p.hazard(c * T$1 - .4, r * T$1 - 1, .6, 2);
-			tracks(p, [
-				[3, 7],
-				[6, 6],
-				[12, 5.6],
-				[17, 6]
-			]);
-			oil(p, [6, 6], [15, 13], [25, 5.6]);
-			for (const [x, y] of [
-				[10, 5],
-				[32, 12],
-				[50, 9],
-				[12, 27],
-				[34, 28],
-				[52, 27]
-			]) {
-				p.puddle(x, y, 1.6);
-				p.puddle(x - 1.5, y + .6, .9);
-			}
-			p.text("NO MORE", 4, 24.6, .7, "#e8e2d0", .6, -.04);
-			p.spot(3, 27, 2.4, "#3a2a14", .3);
-		},
-		more: [
-			[
-				"flood",
-				1,
-				1
-			],
-			[
-				"flood",
-				8,
-				7
-			],
-			[
-				"flood",
-				19,
-				1
-			],
-			[
-				"flood",
-				28,
-				1
-			],
-			[
-				"flood",
-				1,
-				15
-			],
-			[
-				"flood",
-				18,
-				15
-			],
-			[
-				"flood",
-				28,
-				15
-			],
-			[
-				"pallet",
-				6,
-				1,
-				{ load: "wrap" }
-			],
-			[
-				"pallet",
-				7,
-				1,
-				{ load: "boxes" }
-			],
-			[
-				"forklift",
-				6,
-				4,
-				{ w: 2 }
-			],
-			[
-				"reel",
-				1,
-				6
-			],
-			[
-				"pallet",
-				1,
-				9,
-				{ load: "sacks" }
-			],
-			[
-				"tires",
-				7,
-				9
-			],
-			[
-				"reel",
-				8,
-				15
-			],
-			[
-				"candles",
-				2,
-				13,
-				{ flat: true }
-			],
-			[
-				"candles",
-				1,
-				13,
-				{ flat: true }
-			],
-			[
-				"pots",
-				1,
-				12
-			],
-			[
-				"jersey",
-				10,
-				1
-			],
-			[
-				"jersey",
-				11,
-				1
-			],
-			[
-				"dumpster",
-				16,
-				1,
-				{
-					w: 2,
-					color: "#6a3a34"
-				}
-			],
-			[
-				"cargo",
-				10,
-				7
-			],
-			[
-				"cargo",
-				18,
-				9
-			],
-			[
-				"reel",
-				10,
-				9
-			],
-			[
-				"spool",
-				13,
-				13,
-				{ flat: true }
-			],
-			[
-				"cargo",
-				10,
-				15
-			],
-			[
-				"pallet",
-				18,
-				13,
-				{ load: "boxes" }
-			],
-			[
-				"tires",
-				27,
-				7
-			],
-			[
-				"crates",
-				28,
-				7
-			],
-			[
-				"pallet",
-				21,
-				1,
-				{ load: "sacks" }
-			],
-			[
-				"reel",
-				21,
-				7
-			],
-			[
-				"portaloo",
-				28,
-				9
-			],
-			[
-				"pallet",
-				21,
-				15,
-				{ load: "wrap" }
-			],
-			[
-				"generator",
-				25,
-				15
-			],
-			[
-				"jerrycans",
-				26,
-				15
-			]
-		]
-	},
-	c2office: {
-		skin: "office",
-		paint(p) {
-			p.rug(3, 4, 14, 8.4, "#2f4a5e", "#c9b27a");
-			p.rug(25, 7.2, 16, 7, "#7a2f35", "#c9a45a");
-			p.rug(48.2, 12.4, 6, 4.4, "#2f4a5e", "#c9b27a");
-			p.line([[21, 10.8], [45, 10.8]], "#ffffff", 1.4, .05);
-			p.cable(24, 2.4, 36, 2.6);
-			p.cable(36, 2.6, 44, 5);
-			for (const [x, y] of [
-				[8, 5],
-				[14, 14],
-				[26, 4],
-				[38, 4],
-				[28, 15],
-				[42, 15],
-				[51, 8]
-			]) p.light(x, y, 7, "#ffdca8", .75);
-			for (let i = 0; i < 12; i++) p.box(22 + p.rnd() * 22, 4 + p.rnd() * 13, .22, .3, "#efe8d6", .8);
-		},
-		more: [
-			[
-				"bench2",
-				6,
-				9,
-				{
-					w: 2,
-					color: "#6a4a3a"
-				}
-			],
-			[
-				"cooler",
-				9,
-				9
-			],
-			[
-				"filing",
-				9,
-				6
-			],
-			[
-				"pots",
-				1,
-				9
-			],
-			[
-				"easel",
-				7,
-				2,
-				{ text: "ALL ITEMS\nAPPROVED" }
-			],
-			[
-				"floorlamp",
-				1,
-				2
-			],
-			[
-				"floorlamp",
-				9,
-				2
-			],
-			[
-				"workdesk",
-				11,
-				1
-			],
-			[
-				"workdesk",
-				13,
-				1
-			],
-			[
-				"workdesk",
-				15,
-				1,
-				{ dead: true }
-			],
-			[
-				"workdesk",
-				18,
-				1
-			],
-			[
-				"workdesk",
-				20,
-				1
-			],
-			[
-				"filing",
-				22,
-				1,
-				{ open: true }
-			],
-			[
-				"workdesk",
-				11,
-				9
-			],
-			[
-				"workdesk",
-				14,
-				9,
-				{ dead: true }
-			],
-			[
-				"workdesk",
-				17,
-				9
-			],
-			[
-				"filing",
-				19,
-				9
-			],
-			[
-				"cooler",
-				22,
-				9
-			],
-			[
-				"pots",
-				21,
-				9
-			],
-			[
-				"luggage",
-				22,
-				6
-			],
-			[
-				"pots",
-				24,
-				9
-			],
-			[
-				"floorlamp",
-				27,
-				9
-			],
-			[
-				"filing",
-				24,
-				2
-			],
-			[
-				"floorlamp",
-				27,
-				2
-			]
-		]
-	},
+	c2stack: stack,
+	c2cust: cust,
+	c2d14: d14,
+	c2office: office,
 	c2meet: gate,
-	c2crane: {
-		skin: "crane",
-		paint(p) {
-			for (const [c, r, k] of [
-				[
-					5,
-					4,
-					.8
-				],
-				[
-					15,
-					5,
-					.8
-				],
-				[
-					25,
-					4,
-					.8
-				],
-				[
-					5,
-					13,
-					.9
-				],
-				[
-					15,
-					13,
-					.7
-				],
-				[
-					25,
-					13,
-					.8
-				]
-			]) p.light(c * T$1, r * T$1, 8, "#ffb060", k);
-			p.text("No. 11", 10, 25.4, 2, "#e8e2d0", .3);
-			for (const [c, r] of [
-				[4, 8],
-				[15, 8],
-				[25, 8]
-			]) {
-				p.hazard(c * T$1 - 1, r * T$1 - 1.7, 2, .4);
-				p.hazard(c * T$1 - 1, r * T$1 + 1.3, 2, .4);
-			}
-			for (const c of [
-				1.2,
-				11.2,
-				21.2
-			]) for (const r of [1, 9]) p.line([
-				[c * T$1, r * T$1],
-				[c * T$1 + 15.4, r * T$1],
-				[c * T$1 + 15.4, r * T$1 + 11.6],
-				[c * T$1, r * T$1 + 11.6],
-				[c * T$1, r * T$1]
-			], "#d9822a", .12, .4);
-			p.text("40 T", 50, 8.6, 1.6, "#e8e2d0", .3);
-			p.text("HOIST", 30, 8.6, 1.6, "#e8e2d0", .3);
-			oil(p, [6, 3], [18, 11], [25, 3], [14, 5]);
-			p.cable(12, 3, 18, 14);
-			p.cable(46, 4, 54, 4.6, "#c79a1c");
-			p.cable(28, 22, 34, 28, "#7a2a24");
-			for (const [x, y] of [
-				[10, 9],
-				[32, 25],
-				[50, 24]
-			]) p.puddle(x, y, 1.2);
-			p.grate(6, 12, 2, .6);
-			p.grate(44, 20, 2, .6);
-		},
-		more: [
-			[
-				"machine",
-				5,
-				1,
-				{
-					w: 2,
-					color: "#a5672a"
-				}
-			],
-			[
-				"lockers",
-				8,
-				1
-			],
-			[
-				"reel",
-				1,
-				7
-			],
-			[
-				"cargo",
-				8,
-				7
-			],
-			[
-				"toolbox",
-				6,
-				4,
-				{ flat: true }
-			],
-			[
-				"spool",
-				7,
-				6,
-				{ flat: true }
-			],
-			[
-				"lockers",
-				11,
-				1
-			],
-			[
-				"machine",
-				15,
-				1,
-				{
-					w: 2,
-					color: "#6d7a80"
-				}
-			],
-			[
-				"reel",
-				11,
-				7
-			],
-			[
-				"cargo",
-				18,
-				7
-			],
-			[
-				"toolbox",
-				16,
-				4,
-				{ flat: true }
-			],
-			[
-				"machine",
-				25,
-				1,
-				{
-					w: 2,
-					color: "#a5672a"
-				}
-			],
-			[
-				"lockers",
-				21,
-				1
-			],
-			[
-				"cargo",
-				29,
-				7
-			],
-			[
-				"pallet",
-				21,
-				7,
-				{ load: "sacks" }
-			],
-			[
-				"jerrycans",
-				22,
-				7
-			],
-			[
-				"machine",
-				6,
-				9,
-				{
-					w: 2,
-					color: "#6d7a80"
-				}
-			],
-			[
-				"pallet",
-				8,
-				15,
-				{ load: "boxes" }
-			],
-			[
-				"reel",
-				1,
-				15
-			],
-			[
-				"lockers",
-				11,
-				9
-			],
-			[
-				"machine",
-				17,
-				9,
-				{
-					w: 2,
-					color: "#a5672a"
-				}
-			],
-			[
-				"cargo",
-				18,
-				15
-			],
-			[
-				"pallet",
-				11,
-				15,
-				{ load: "wrap" }
-			],
-			[
-				"lockers",
-				21,
-				9
-			],
-			[
-				"pallet",
-				29,
-				9,
-				{ load: "wrap" }
-			],
-			[
-				"cargo",
-				21,
-				15
-			],
-			[
-				"reel",
-				29,
-				15
-			],
-			[
-				"spool",
-				27,
-				15,
-				{ flat: true }
-			],
-			[
-				"toolbox",
-				23,
-				12,
-				{ flat: true }
-			]
-		]
-	},
+	c2crane: crane,
 	c2ship: ship,
-	c2hold: {
-		skin: "hold",
-		paint(p) {
-			p.rug(3, 4.4, 6, 4, "#7a4a2a", "#d9b46a");
-			p.text("HOLD 3", 38, 8, 1.7, "#cfe8f4", .28);
-			p.hazard(37, 11.2, 2, .4);
-			p.hazard(37, 13.2, 2, .4);
-			p.cable(14, 6, 6, 6.4, "#2f7fc0", .07);
-			p.cable(14, 6.2, 22, 3, "#1b1c1f", .07);
-			p.cable(14, 6.4, 10, 12, "#c79a1c", .05);
-			p.cable(18, 12, 18, 19, "#2f7fc0", .07);
-			for (let i = 0; i < 22; i++) p.spot(p.rnd() * p.W, p.rnd() * p.H, .7 + p.rnd() * 1.8, "#e8f6ff", .22);
-			for (const [x, y] of [
-				[34, 5],
-				[46, 4],
-				[34, 18],
-				[46, 17],
-				[24, 17]
-			]) p.light(x, y, 5.5, "#9fdcff", .5);
-			p.light(6, 6, 5, "#ffc078", .8);
-			for (const [x, y] of [
-				[40, 9],
-				[36, 17.6],
-				[20, 16.6]
-			]) p.puddle(x, y, 1.4);
-		},
-		more: [
-			[
-				"hammock",
-				9,
-				4,
-				{ w: 2 }
-			],
-			[
-				"stools",
-				5,
-				2
-			],
-			[
-				"crates",
-				1,
-				4
-			],
-			[
-				"lantern",
-				2,
-				5,
-				{ flat: true }
-			],
-			[
-				"lantern",
-				6,
-				5,
-				{ flat: true }
-			],
-			[
-				"pots",
-				1,
-				2
-			],
-			[
-				"workdesk",
-				11,
-				2
-			],
-			[
-				"reel",
-				13,
-				5,
-				{ color: "#2f6fa0" }
-			],
-			[
-				"lockers",
-				17,
-				1
-			],
-			[
-				"cargo",
-				23,
-				1
-			],
-			[
-				"pallet",
-				16,
-				5,
-				{ load: "wrap" }
-			],
-			[
-				"cargo",
-				24,
-				5
-			],
-			[
-				"frost",
-				21,
-				4,
-				{ flat: true }
-			],
-			[
-				"frost",
-				18,
-				2,
-				{ flat: true }
-			],
-			[
-				"cargo",
-				1,
-				7
-			],
-			[
-				"pallet",
-				7,
-				10,
-				{ load: "sacks" }
-			],
-			[
-				"fishboxes",
-				16,
-				7
-			],
-			[
-				"fishboxes",
-				17,
-				7
-			],
-			[
-				"cargo",
-				24,
-				7
-			],
-			[
-				"frost",
-				21,
-				9,
-				{ flat: true }
-			],
-			[
-				"pallet",
-				14,
-				7,
-				{ load: "boxes" }
-			],
-			[
-				"toolbox",
-				10,
-				8,
-				{ flat: true }
-			],
-			[
-				"reel",
-				16,
-				10
-			]
-		]
-	},
-	c2raid: {
-		skin: "wharf",
-		paint(p) {
-			for (const [c, r, k] of [
-				[
-					7,
-					4,
-					.9
-				],
-				[
-					18,
-					4,
-					.9
-				],
-				[
-					13,
-					8,
-					.8
-				],
-				[
-					24,
-					8,
-					.7
-				]
-			]) p.light(c * T$1, r * T$1, 8, "#ffb060", k);
-			p.hazard(-1, 20.6, 56, .5);
-			rails(p, 9.4);
-			p.text("BERTH 22", 28, 15, 2, "#d8d4c8", .32);
-			p.line([[1, 12.6], [53, 12.6]], "#d6a531", .14, .5);
-			tracks(p, [
-				[3, 3],
-				[9, 3.6],
-				[18, 3.4],
-				[25, 4]
-			]);
-			oil(p, [10, 5], [20, 8]);
-			for (const [x, y] of [
-				[9, 14],
-				[22, 6],
-				[40, 16],
-				[47, 7]
-			]) {
-				p.puddle(x, y, 1.7);
-				p.puddle(x + 1.8, y + .5, 1);
-			}
-		},
-		more: [
-			[
-				"flood",
-				3,
-				1
-			],
-			[
-				"flood",
-				16,
-				1
-			],
-			[
-				"flood",
-				12,
-				1
-			],
-			[
-				"pallet",
-				1,
-				10,
-				{ load: "wrap" }
-			],
-			[
-				"pallet",
-				2,
-				10,
-				{ load: "boxes" }
-			],
-			[
-				"pallet",
-				24,
-				10,
-				{ load: "sacks" }
-			],
-			[
-				"ropes",
-				7,
-				7,
-				{ flat: true }
-			],
-			[
-				"ropes",
-				19,
-				7,
-				{ flat: true }
-			],
-			[
-				"forklift",
-				4,
-				9,
-				{ w: 2 }
-			],
-			[
-				"tires",
-				1,
-				5
-			],
-			[
-				"tires",
-				26,
-				5
-			],
-			[
-				"reel",
-				26,
-				8
-			],
-			[
-				"jersey",
-				8,
-				10
-			],
-			[
-				"jersey",
-				9,
-				10
-			],
-			[
-				"jersey",
-				18,
-				10
-			],
-			[
-				"jersey",
-				19,
-				10
-			],
-			[
-				"cargo",
-				22,
-				10
-			],
-			[
-				"generator",
-				26,
-				10
-			],
-			[
-				"spool",
-				11,
-				7,
-				{ flat: true }
-			],
-			[
-				"reel",
-				1,
-				8
-			]
-		]
-	}
+	c2hold: hold,
+	c2raid: raid
 };
 // src/chapters/index.ts
 /** Every part of every chapter, in order. */
@@ -31229,7 +34178,9 @@ var XP = {
 	octet: 180,
 	greeter: 40,
 	hugger: 60,
-	modbot: 90
+	modbot: 90,
+	yesman: 80,
+	mirror: 70
 };
 var Tale = class {
 	s;
@@ -31657,7 +34608,7 @@ var Tale = class {
 			}[this.def.theme] ?? this.def.theme
 		};
 		E.tables.xp[id] ??= b.foes.reduce((n, k) => n + (XP[k] ?? 30), 0);
-		if (b.meet) await this.faceOff(b.meet, b.foes.slice(0, 2));
+		if (b.meet) await this.faceOff(b.meet, b.foes.slice(0, 3));
 		await this.s.battle(def, b.who, b.text, b.before ?? []);
 		this.s.about = null;
 		const song = this.def.music;
@@ -31687,12 +34638,26 @@ var Tale = class {
 		});
 		s.beasts = kinds.map((k, i) => {
 			const r = E.tables.robots[k]();
-			r.root.position.set(p.x + (kinds.length > 1 ? i ? 1.9 : 0 : .6), 0, p.z + .3);
+			r.root.position.set(p.x + (kinds.length > 1 ? [
+				0,
+				1.9,
+				-1.8
+			][i] : .6), 0, p.z + .3);
 			r.root.rotation.y = .15 - i * .3;
 			r.root.scale.setScalar(.9);
 			if (k === "greeter" || k === "hugger") for (const [n, q] of [["L", -1], ["R", 1]]) r.rot(`arm${n}`, -.5, 0, q * 1.05);
 			s.area.group.add(r.root);
 			return r;
+		});
+		const fan = s.beasts[kinds.indexOf("yesman")];
+		if (fan) this.every((q) => {
+			if (!s.beasts.includes(fan)) return;
+			const k = Math.abs(Math.sin(q * 7));
+			for (const [n, d] of [["L", 1], ["R", -1]]) {
+				fan.rot(`arm${n}`, -1, 0, d * -.1);
+				fan.rot(`fore${n}`, -.75, 0, d * (.62 - k * .55));
+			}
+			fan.rot("head", Math.sin(q * 3.5) * .08, 0);
 		});
 		s.about = {
 			id: at,
@@ -31717,7 +34682,7 @@ var Tale = class {
 			this.s.area.group.add(r.root);
 			return r;
 		};
-		const [rig, ...more] = kinds.slice(0, 2).map(make);
+		const [rig, ...more] = kinds.slice(0, pts.length > 1 ? 2 : 3).map(make);
 		this.prowlers.push({
 			line,
 			id,

@@ -107,7 +107,7 @@ export const CLUTTER: Record<string, Prop> = {
 };
 
 /** Things with something thin on top, like a screen on a counter: the camera may look over them from this height. */
-export const OVER: Record<string, number> = { wallphone: 0.3, belt: 0.95, sorter: 1.1, plinth: 0.4, drain2: 0.4, ear: 1, blackphone: 0.3, lashes: 0.3, levers: 0.3,  fortwo: 0.8, goodbed: 0.8, boots: 0.4, kitchen: 0.9, stove: 0.9, vise: 0.9, bin: 0.9, grill: 1, loaves: 0.9, cobbler: 0.8, blooms: 0.7, checkers: 0.7, counter: 1, workdesk: 0.8, desk: 0.8, scanner: 1.3, machine: 1.3, console: 1, stanchion: 0.3, easel: 0.8, bench2: 0.7, table: 0.8, medcart: 0.9, bike: 0.6, washing: 0.4, curtain: 0.4, wheelchair: 0.8, chair: 0.6, fire: 0.9, valve: 1, monitor: 1, hatch: 0.4, exit: 0.3 };
+export const OVER: Record<string, number> = { longtable: 0.9, supperchair: 0.5, cleanbins: 0.9, basket: 0.4, wallphone: 0.3, bluephone: 0.3, belt: 0.95, sorter: 1.1, plinth: 0.4, drain2: 0.4, ear: 1, blackphone: 0.3, lashes: 0.3, levers: 0.3,  fortwo: 0.8, goodbed: 0.8, boots: 0.4, kitchen: 0.9, stove: 0.9, vise: 0.9, bin: 0.9, grill: 1, loaves: 0.9, cobbler: 0.8, blooms: 0.7, checkers: 0.7, counter: 1, workdesk: 0.8, desk: 0.8, scanner: 1.3, machine: 1.3, console: 1, stanchion: 0.3, easel: 0.8, bench2: 0.7, table: 0.8, medcart: 0.9, bike: 0.6, washing: 0.4, curtain: 0.4, wheelchair: 0.8, chair: 0.6, fire: 0.9, valve: 1, monitor: 1, hatch: 0.4, exit: 0.3 };
 
 /* ---------------------------------------------------------------- on the walls ---- */
 /** Hangs on the south side of a wall. `z` is the face of the wall. */

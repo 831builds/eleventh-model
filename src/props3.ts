@@ -59,7 +59,13 @@ export const PROPS3: Record<string, Prop> = {
     a.group.add(sign({ text: '12', color: '#fff2e0', w: 0.5, h: 0.36, on: '#d9701f' } as any, x + 0.3, 2.14, z + 0.6, 1));
   },
   /** A phone on a pole, out on the street. */
-  bluephone(b, a, x, z) {
+  bluephone(b, a, x, z, o) {
+    if (o.back) { // on the back wall of the bread shop, facing the other way
+      z += 0.62;
+      b.add(rbox(0.5, 0.72, 0.26, 0.1), '#3f86c8', PAINT, { x, y: 1.5, z }).add(rbox(0.6, 0.1, 0.5, 0.05), '#e8edf0', PAINT, { x, y: 1.93, z: z - 0.06 }).add(rbox(0.12, 0.46, 0.1, 0.04), '#f4f6f8', CLEAN, { x: x + 0.12, y: 1.51, z: z - 0.17 }).add(ball(0.05, 10), '#ffd27a', glow(2), { x: x - 0.12, y: 1.69, z: z - 0.14 });
+      a.group.add(halo(1.1, '#5a4218', x - 0.1, 1.69, z - 0.25));
+      return;
+    }
     b.add(cyl(0.05, 0.07, 1.3, 12), '#e8edf0', PAINT, { x, y: 0.65, z }).add(rbox(0.5, 0.72, 0.26, 0.1), '#3f86c8', PAINT, { x, y: 1.55, z }).add(rbox(0.6, 0.1, 0.5, 0.05), '#e8edf0', PAINT, { x, y: 1.98, z: z + 0.06 });
     b.add(rbox(0.12, 0.46, 0.1, 0.04), '#f4f6f8', CLEAN, { x: x - 0.12, y: 1.56, z: z + 0.17 }).add(ball(0.05, 10), '#ffd27a', glow(2), { x: x + 0.12, y: 1.74, z: z + 0.14 });
     a.group.add(halo(1.1, '#5a4218', x + 0.1, 1.74, z + 0.25));
@@ -208,6 +214,45 @@ export const PROPS3: Record<string, Prop> = {
   },
   /** A tank of something pale, with a gauge. */
   vat(b, a, x, z, o) { b.add(cyl(0.78, 0.82, 1.9, 30), '#eef2f5', CERAMIC, { x, y: 1, z }).add(cyl(0.8, 0.8, 0.5, 30), o.color ?? '#f0c4b0', glow(0.35), { x, y: 1.1, z }).add(cyl(0.5, 0.74, 0.3, 26), '#c9d2da', STEEL, { x, y: 2.05, z }).add(cyl(0.07, 0.07, 1.1, 10), '#aeb8c0', CHROME, { x: x + 0.4, y: 2.5, z }).add(cyl(0.14, 0.14, 0.05, 18), '#fffdf4', CLEAN, { x: x - 0.3, y: 1.62, z: z + 0.74, rx: Math.PI / 2 }); a.group.add(halo(1.6, '#5a3a2a', x, 1.1, z + 0.8)); },
+  /* ---- the supper ---- */
+  /** One tile of a table a hundred feet long. No two tiles are laid the same. */
+  longtable(b, a, x, z, o) {
+    const row = a.def.more?.filter((m) => m[0] === 'longtable').map((m) => m[1]) ?? [];
+    const d = (n: number): number => { const q = Math.sin(o.c * 91.7 + n * 47.3) * 9173.1; return q - Math.floor(q); };
+    b.add(rbox(2.02, 0.06, 1.5, 0.01), '#fffaf0', CLOTH, { x, y: 0.77, z });
+    // the cloths don't match: everybody brought their own
+    const c = ['#fffaf0', '#f4c9c0', '#cfe2dc', '#f3e0a8', '#d8d0e4'][Math.floor(d(1) * 5)];
+    b.add(rbox(1.96, 0.02, 1.62, 0.005), c, CLOTH, { x, y: 0.805, z }); for (const s of [-1, 1]) b.add(rbox(1.96, 0.26, 0.02, 0.005), c, CLOTH, { x, y: 0.69, z: z + s * 0.81 });
+    for (const s of [-0.7, 0.7]) b.add(cyl(0.035, 0.035, 0.76, 8), '#8a6844', WOOD, { x: x + 0.8, y: 0.38, z: z + s }).add(cyl(0.035, 0.035, 0.76, 8), '#8a6844', WOOD, { x: x - 0.8, y: 0.38, z: z + s });
+    for (const s of [-1, 1]) { b.add(cyl(0.2, 0.17, 0.025, 22), '#ffffff', CERAMIC, { x, y: 0.83, z: z + s * 0.5 }).add(cyl(0.05, 0.04, 0.13, 12), '#bfe0e8', CLEAN, { x: x + 0.3, y: 0.88, z: z + s * 0.42 }).add(rbox(0.02, 0.01, 0.2, 0.003), '#c9ced4', CHROME, { x: x + 0.25 - 0.5, y: 0.825, z: z + s * 0.5 }); b.add(ball(0.09, 10), ['#c8863e', '#e8d8a8', '#a8503a', '#7f9a4a'][Math.floor(d(s + 3) * 4)], SOFT, { x: x + (d(s + 5) - 0.5) * 0.1, y: 0.86, z: z + s * 0.5, sy: 0.5 }); }
+    // something in the middle
+    const k = Math.floor(d(2) * 4);
+    if (k === 0) { b.add(cyl(0.26, 0.16, 0.14, 22), '#8fb4ac', CERAMIC, { x: x - 0.4, y: 0.89, z }); for (let i = 0; i < 7; i++) b.add(ball(0.07, 8), i % 2 ? '#7f9a4a' : '#a8c45a', LEAF, { x: x - 0.4 + Math.cos(i) * 0.13, y: 0.97, z: z + Math.sin(i) * 0.13 }); }
+    else if (k === 1) { b.add(rbox(0.6, 0.03, 0.3, 0.01), '#a07a4c', WOOD, { x: x - 0.35, y: 0.83, z }); for (let i = 0; i < 3; i++) b.add(rbox(0.17, 0.14, 0.24, 0.06), i % 2 ? '#c8863e' : '#b87430', SOFT, { x: x - 0.55 + i * 0.2, y: 0.91, z, ry: 0.1 * i }); }
+    else if (k === 2) { b.add(cyl(0.3, 0.3, 0.02, 24), '#ffffff', CERAMIC, { x: x - 0.38, y: 0.825, z }); for (let i = 0; i < 6; i++) b.add(rbox(0.16, 0.06, 0.1, 0.03), i % 2 ? '#7a3f24' : '#8f4f2c', SOFT, { x: x - 0.38 + Math.cos(i * 1.05) * 0.16, y: 0.87, z: z + Math.sin(i * 1.05) * 0.16, ry: i }); }
+    else { b.add(cyl(0.09, 0.07, 0.22, 14), '#d8574a', CERAMIC, { x: x - 0.35, y: 0.93, z }); for (let i = 0; i < 6; i++) b.add(ball(0.06, 8), ['#ffffff', '#ffd35a', '#f08a9a'][i % 3], SOFT, { x: x - 0.35 + Math.cos(i * 1.05) * 0.1, y: 1.1 + (i % 2) * 0.05, z: z + Math.sin(i * 1.05) * 0.1 }); }
+    // and the candles, which nobody needs
+    for (const [dx, h] of [[0.42, 0.24], [0.6, 0.17]]) b.add(cyl(0.05, 0.06, 0.03, 12), '#d9b46a', CHROME, { x: x + dx, y: 0.83, z }).add(cyl(0.022, 0.025, h, 10), '#fffdf0', SOFT, { x: x + dx, y: 0.84 + h / 2, z }).add(ball(0.026, 8), '#ffd070', glow(6), { x: x + dx, y: 0.88 + h, z, sy: 1.8 });
+    if (o.c % 2) a.group.add(halo(1.5, '#7a4a18', x + 0.5, 1.1, z + 0.1)); void row;
+  },
+  /** A chair from somebody's kitchen. `back` turns it round. */
+  supperchair(b, _a, x, z, o) {
+    const s = o.back ? -1 : 1; z += s * 0.3; const c = ['#c49a66', '#8fb4ac', '#fbf6ea', '#d8574a', '#8a6844'][(o.c * 3 + (o.back ? 2 : 0)) % 5];
+    b.add(rbox(0.5, 0.05, 0.48, 0.02), c, WOOD, { x, y: 0.46, z }).add(rbox(0.5, 0.12, 0.04, 0.015), c, WOOD, { x, y: 0.9, z: z - s * 0.23 }).add(rbox(0.5, 0.08, 0.04, 0.015), c, WOOD, { x, y: 0.68, z: z - s * 0.23 });
+    for (const q of [-0.21, 0.21]) b.add(rbox(0.045, 0.96, 0.045, 0.01), c, WOOD, { x: x + q, y: 0.48, z: z - s * 0.23 }).add(rbox(0.045, 0.46, 0.045, 0.01), c, WOOD, { x: x + q, y: 0.23, z: z + s * 0.2 });
+  },
+  /** Bins that are never full. */
+  cleanbins(b, _a, x, z, o) { if (o.back) z += 0.85; ['#8fb4ac', '#f3e0a8', '#e8a88a'].forEach((c, i) => { const X = x - 0.62 + i * 0.62; b.add(rbox(0.54, 0.86, 0.56, 0.07), c, PAINT, { x: X, y: 0.45, z: z - 0.3 }).add(rbox(0.58, 0.08, 0.6, 0.03), '#fbf6ea', PAINT, { x: X, y: 0.92, z: z - 0.3 }).add(rbox(0.24, 0.24, 0.01, 0.003), '#fbf6ea', PAINT, { x: X, y: 0.56, z: z - 0.015 }); }); },
+  /** The ladder that goes up past the treetops and stops at the sky. */
+  skyladder(b, a, x, z) {
+    for (const s of [-1, 1]) b.add(cyl(0.05, 0.05, 2.4, 10), '#aab4bb', STEEL, { x: x + s * 0.3, y: 1.2, z });
+    for (let i = 0; i < 6; i++) b.add(cyl(0.028, 0.028, 0.6, 8), '#c9d2d8', STEEL, { x, y: 0.3 + i * 0.38, z, rz: Math.PI / 2 });
+    b.add(rbox(1.2, 0.06, 0.9, 0.01), '#8f999f', STEEL, { x, y: 0.03, z });
+    const u = new PropBuilder(); for (const s of [-1, 1]) u.add(cyl(0.05, 0.05, 15, 10), '#aab4bb', STEEL, { x: s * 0.3, y: 7.5 }); for (let i = 0; i < 39; i++) u.add(cyl(0.028, 0.028, 0.6, 6), '#c9d2d8', STEEL, { y: 0.1 + i * 0.38, rz: Math.PI / 2 }); for (let i = 0; i < 12; i++) u.add(ring(0.46, 0.025, 20, Math.PI), '#aab4bb', STEEL, { y: 1.4 + i * 1.15, rx: Math.PI / 2 });
+    a.raise(u, x, 2.4, z, 1, 15, 0.8);
+  },
+  /** Rolls under a cloth. Don't lift the cloth. */
+  basket(b, _a, x, z) { b.add(cyl(0.34, 0.26, 0.3, 20), '#b08a5a', WOOD, { x, y: 0.15, z }).add(ball(0.33, 18), '#f4f4f0', CLOTH, { x, y: 0.3, z, sy: 0.42 }).add(rbox(0.3, 0.06, 0.2, 0.01), '#8c3b34', CLOTH, { x: x + 0.05, y: 0.42, z, ry: 0.4 }); },
 };
 /** Faces on a belt, a metre apart, each one about to smile. The script slides them along and starts over every metre, so it never ends. */
 export function faces(n: number): THREE.Mesh {

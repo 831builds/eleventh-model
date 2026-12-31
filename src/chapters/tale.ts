@@ -238,6 +238,30 @@ export class Tale {
     s.dark.classList.remove('on');
     await s.wait(0.3);
   }
+  /** One of the two is somewhere else right now, on purpose. The test that wants them both in the picture reads this. */
+  away: 'mags' | 'teo' | '' = '';
+  gone4now(who: 'mags' | 'teo' | ''): void { this.away = who; for (const n of ['mags', 'teo'] as const) this.s.whose(n.toUpperCase())!.rig.root.visible = n !== who; }
+  /** Sits the two of them down on chairs, facing north, or lets them stand up again. */
+  async seat(mags: string, teo: string): Promise<void> {
+    const { s } = this;
+    s.dark.classList.add('on');
+    await s.wait(0.3);
+    for (const [who, to] of [['MAGS', mags], ['TEO', teo]]) { const w = s.whose(who)!; const p = this.grid.at(to); w.sit = true; w.place(p.x, 0.16, p.z - 0.3, Math.PI); }
+    s.trail = [];
+    s.follow(true);
+    s.dark.classList.remove('on');
+    await s.wait(0.3);
+  }
+  rise(): void { const { s } = this; for (const w of [s.me, s.pal]) { if (!w.sit) continue; w.sit = false; const c = s.cell(w); s.put(w, c.c, c.r, w.heading); } }
+  /** A talk seen from a camera you choose: everybody in `on` is in the picture. */
+  async shot(lines: readonly Line[], on: Walker[], want: { yaw?: number; tilt?: number; far?: number } = {}): Promise<void> {
+    const { s } = this;
+    const x = on.reduce((n, w) => n + w.pos.x, 0) / on.length;
+    const z = on.reduce((n, w) => n + w.pos.z, 0) / on.length;
+    s.frameUp(on.map((w) => ({ x: w.pos.x, y: w.pos.y, z: w.pos.z, h: 1.3, own: true })), [x, 0.85, z], 4, want);
+    await s.talk(lines, false);
+    s.watch = null;
+  }
   /** Somebody leaves, behind a short blink of the lights. */
   async off(who: string): Promise<void> { const { s } = this; s.dark.classList.add('on'); await s.wait(0.3); this.gone(who); s.dark.classList.remove('on'); await s.wait(0.25); }
   /** Puts Mags on one place and Teo on another, both looking at a third. */

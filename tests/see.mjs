@@ -18,6 +18,7 @@ export function see() {
       seen.talks++;
       const box = chat.getBoundingClientRect(), W = innerWidth, H = innerHeight;
       for (const [name, w] of [[S.save.who, S.me], [S.save.who === 'mags' ? 'teo' : 'mags', S.pal]]) {
+        if (S.tale?.away === name) continue; // the story has sent one of them off on purpose (Chapter 3, the supper)
         if (S.solo && w === S.pal) continue; // a friend can be somewhere else on their own phone
         const p = w.rig.where('face', new V()), n = p.clone().project(cam);
         const x = (n.x + 1) / 2 * W, y = (1 - n.y) / 2 * H;

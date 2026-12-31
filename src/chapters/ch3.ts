@@ -4,6 +4,8 @@ import { TILE, type Cell, type GridDef, type House, type More } from '../Grid';
 import { L3 as L } from './ch3.lines';
 import { checkers, levers, sorter, voiceLock, type Belt } from './panels';
 import { faces } from '../props3';
+import type { Line } from '../lines';
+import type { Walker } from '../Walker';
 import type { PartDef, Tale } from './tale';
 
 /** Real daylight, on the road outside. */
@@ -570,4 +572,127 @@ const DOCK: PartDef = {
   },
 };
 
-export const CH3: PartDef[] = [ORCHARD, ARRIVE, NUMBER43, BORROWED, FIRST, SECOND, THIRD, DOCK];
+/* ------------------------------------------------------------------ 4: Main Street, evening ---- */
+const TABLE = Array.from({ length: 15 }, (_, i) => 24 + i);
+/** Who sits where. The north side looks at you, the south side has its back to you. Warren is nine chairs from Yusuf's empty one. */
+const NORTH: Record<string, number> = { yusuf: 23, lindqvist: 26, abel: 27, carmen: 28, bettina: 29, gus: 30, gus2: 31, junie: 32, warren: 33, delphine: 34, nine: 35, carol: 36, nb1: 38 };
+const SOUTH: Record<string, number> = { nb2: 25, nb3: 27, nb4: 36, nb5: 38 };
+const EVENING: Record<string, [number, number]> = {
+  S: [51, 19], ladder: [60, 1], pam: [44, 19], raj: [40, 20], tilly: [21, 20], seats: [31, 20], s0: [33, 20], s1: [31, 20], s2: [32, 20], bins: [15, 11], binM: [16, 11], binT: [18, 11], lane: [55, 9],
+  ...Object.fromEntries(Object.entries(NORTH).map(([k, c]) => [k, [c, 18]])), ...Object.fromEntries(Object.entries(SOUTH).map(([k, c]) => [k, [c, 20]])),
+};
+const eveningMore: More[] = [
+  ...[23, ...TABLE].map((c): More => ['longtable', c, 19]),
+  ...Object.values(NORTH).map((c): More => ['supperchair', c, 18, { flat: true }]), ['supperchair', 24, 18], ...[...Object.values(SOUTH), 29, 31, 32, 33].map((c): More => ['supperchair', c, 20, { flat: true, back: true }]),
+  ['basket', 20, 20], ['bluephone', 15, 11, { back: true }], ['cleanbins', 13, 11, { back: true }], ['bluephone', 34, 13], ['skyladder', 60, 1], ['hedge', 58, 2], ['hedge', 59, 2], ['hedge', 60, 2],
+  ...[21, 26, 31, 36].map((c): More => ['bulbs', c, 17, { flat: true, to: [c + 5, 21], y: 3.7 }]), ...[21, 26, 31, 36].map((c): More => ['bulbs', c, 21, { flat: true, to: [c + 5, 17], y: 3.9, tones: ['#ffd48a', '#ffb0a0', '#fff0c8'] }]),
+  ['loaves', 14, 16], ['blooms', 47, 16], ['blooms', 49, 16, {}], ['checkers', 31, 15], ['blooms', 22, 18, { flat: true }], ['stools', 41, 18], ['crates', 42, 20], ['grill', 21, 18],
+  ...([[26, 16], [27, 16], [28, 16], [38, 22], [39, 22], [40, 22]] as const).map(([c, r], i): More => ['bike', c, r, { turn: 0.25, color: ['#d8574a', '#8fb4ac', '#f0c86a', '#6d8f96', '#e8a88a', '#5f7a8a'][i] }]),
+  ['tub', 24, 16], ['tub', 40, 16], ['pots', 58, 26], ['pots', 6, 7], ['blooms', 30, 7], ['blooms', 33, 7], ['tuft', 57, 1, { flat: true }], ['tuft', 61, 4, { flat: true }], ['tuft', 55, 2, { flat: true }], ['tuft', 12, 11, { flat: true }],
+];
+const north = (who: string): [string, { sit: number; z: number; face: number }] => [who, { sit: 0.16, z: 0.3, face: 0 }];
+const south = (who: string): [string, { sit: number; z: number; face: number }] => [who, { sit: 0.16, z: -0.3, face: Math.PI }];
+const SUPPER: PartDef = {
+  id: 'c3eve', end: 'ladder', chapter: 3, where: 'Main Street, seven at night', theme: 'town', music: 'supper',
+  map: townMap(EVENING, eveningMore), props: townProps,
+  people: {
+    pam: ['PAM', { face: 1.3 }], raj: ['RAJ', { face: -0.8 }], tilly: ['TILLY', { face: 0.5 }],
+    yusuf: north('YUSUF'), lindqvist: north('LINDQVIST'), abel: north('ABEL'), carmen: north('CARMEN'), bettina: north('BETTINA'), gus: north('GUS'), gus2: north('GUS2'), junie: north('JUNIE'), warren: ['WARREN', { sit: 0, z: 0.3, face: 0 }], delphine: north('DELPHINE'), nine: north('NINE'), carol: north('CAROL'),
+    nb1: north('NB1'), nb2: south('NB2'), nb3: south('NB5'), nb4: south('NB4'), nb5: south('NB0'),
+  },
+  try: { lvl: 18, xp: 0, kits: 3, text: 'A hundred feet of supper, two speeches, and an empty chair' },
+  help: (t) => (t.has('moved') ? 'East along Main Street, then north past the shops. The hedge is in the far corner, behind the last house.' : 'Your two chairs are in the middle of the table, on the near side. Or talk to people first. The far side is easiest from the shops.'),
+  async play(t) {
+    await t.open('S', -Math.PI / 2);
+    await t.first(L['the-same-light'], { at: 'pam' });
+    t.stroll('rice', L.rice, () => true);
+    t.stroll('reading', L['reading-glasses'], (c) => c.c <= 34);
+    const talk = (at: string, lines: () => readonly Line[], o: { then?: () => void; top?: number } = {}): void => t.look(at, 'Talk', lines, { top: o.top ?? 1.7, then: () => { t.set('met2:' + at); o.then?.(); } });
+    for (const [at, k] of [['bettina', 'bettina'], ['carmen', 'carmen'], ['abel', 'abel'], ['yusuf', 'yusuf-with-an-empty-chair-beside-him'], ['warren', 'warren-nine-chairs-away'], ['raj', 'raj'], ['tilly', 'tilly-with-a-covered-basket']] as const) talk(at, () => L[k], { top: at === 'raj' || at === 'tilly' ? 2.2 : 1.7 });
+    talk('lindqvist', () => L['mr-lindqvist'], { then: () => t.set('boots') });
+    talk('junie', () => L[t.has('junie=1') ? 'junie.if-you-let-her-win' : 'junie.if-you-played-her-for'], { top: 1.4 });
+    t.overhear('six2', 'nb2', L['the-six-2'], 5);
+    t.overhear('vote', 'nb5', L['the-vote'], 5);
+    const aim = (): void => (t.has('moved') ? t.goal('Find the ladder: the hedge past the last lamp', 'ladder') : t.goal('Sit down at the table when you are ready', 'seats'));
+    aim();
+    const sit = async (): Promise<void> => {
+      await t.finish();
+      const { s } = t;
+      const w = (n: string): Walker => s.whose(n)!;
+      await t.seat('s1', 's2');
+      if (!t.has('toast')) {
+        // up they get, with a glass each, and hold it there for the whole speech
+        const both = ['GUS', 'GUS2'].map((n) => w(n));
+        const glass = both.map((g) => { const m = new PropBuilder().add(cyl(0.045, 0.034, 0.13, 14), '#dff4fa', [0.08, 0.1, 0.2, 0], {}).add(cyl(0.036, 0.032, 0.07, 14), '#b8384c', PAINT, { y: -0.02 }).build('#ffe0b0', 0.2); m.position.set(0, -0.3, 0.07); (g.rig as unknown as { bones: Map<string, { add(o: unknown): void }> }).bones.get('foreR')?.add(m); return m; });
+        let up = true;
+        t.every((q) => { if (up) for (const g of both) g.gesture(q - 0.45); });
+        for (const g of both) { g.sit = false; g.pos.y = 0; g.pos.z -= 0.3; }
+        await t.shot(L['a-toast'], [w('MAGS'), w('TEO'), w('GUS'), w('GUS2'), w('BETTINA')]);
+        up = false;
+        for (const m of glass) m.removeFromParent();
+        for (const g of both) { g.sit = true; g.pos.y = 0.16; g.pos.z += 0.3; }
+        t.set('toast');
+      }
+      if (!t.has('mags=0') && !t.has('mags=1')) {
+        // he turns round to pass the bread
+        s.dark.classList.add('on');
+        await s.wait(0.35);
+        t.gone4now('mags');
+        s.dark.classList.remove('on');
+        w('TEO').face(t.grid.at('s1').x, t.grid.at('s1').z);
+        await t.shot(L['wheres-mags'], [w('TEO'), w('JUNIE')]);
+        const n = await t.choose('mags', 'Her chair is empty. What does Teo do?', ['Go and find her', 'Let her be, and keep her food warm']);
+        if (n === 0) {
+          s.dark.classList.add('on');
+          await s.wait(0.35);
+          t.rise();
+          t.gone4now('');
+          await t.apart('binM', 'binT', 'bins');
+          // her back to the wall, looking out; he comes round the corner. Seen from the lane, or the shop would be in the way
+          const m = w('MAGS');
+          m.pos.z += 0.45;
+          m.heading = Math.PI + 0.25;
+          w('TEO').face(m.pos.x, m.pos.z);
+          const handset = new PropBuilder().add(rbox(0.05, 0.24, 0.06, 0.02), '#f4f6f8', PAINT, {}).add(rbox(0.06, 0.06, 0.08, 0.02), '#dfe5ea', PAINT, { y: 0.1, z: 0.02 }).add(rbox(0.06, 0.06, 0.08, 0.02), '#dfe5ea', PAINT, { y: -0.1, z: 0.02 }).build('#ffe0b0', 0.2);
+          handset.position.set(-0.13, 0.04, 0.05);
+          handset.rotation.z = -0.16;
+          (m.rig as unknown as { bones: Map<string, { add(o: unknown): void }> }).bones.get('head')?.add(handset);
+          let talking = true;
+          t.every((q) => { if (talking) m.gesture(q - 0.3); });
+          await t.shot(L['choice-follow-her-or-leave-her-be.if-you-follow-her'], [m, w('TEO')], { yaw: Math.PI - 0.35, tilt: 0.3 });
+          talking = false;
+          handset.removeFromParent();
+          await t.seat('s1', 's2');
+        } else {
+          s.dark.classList.add('on');
+          await s.wait(1.1);
+          t.gone4now('');
+          await t.seat('s1', 's2');
+          await t.shot(L['choice-follow-her-or-leave-her-be.if-you-leave-her-be'], [w('MAGS'), w('TEO')]);
+        }
+      }
+      // Delphine takes the chair next to Teo
+      s.dark.classList.add('on');
+      await s.wait(0.3);
+      t.move('DELPHINE', 's0', Math.PI);
+      const d = w('DELPHINE');
+      d.sit = true;
+      d.pos.y = 0.16;
+      d.pos.z -= 0.3;
+      s.dark.classList.remove('on');
+      await t.shot(L['delphine-moves-over'], [w('MAGS'), w('TEO'), d, w('NINE')]);
+      t.rise();
+      t.set('moved');
+      aim();
+    };
+    t.spot('seats', 'Sit down', sit, { when: () => !t.has('moved'), top: 1.5 });
+    if (t.has('moved')) t.gone('DELPHINE');
+    t.prowl('lane', ['lane'], ['greeter', 'hugger', 'hugger'], {
+      name: "The Party's This Way", who: 'INES', text: 'One of them talks and two of them hug. Same as the orchard, only more of it.', music: 'sunshine', place: 'mainst', level: 18, meet: 'lane', before: L['before-the-fight-in-the-lane'],
+    }, async () => aim(), 0, (c) => c.c >= 54 && c.r <= 10);
+    t.spot('ladder', 'Look up', async () => { if (!t.has('moved')) return; await t.finish(); t.set('atladder'); }, { reach: 3, when: () => t.has('moved'), top: 2.8 });
+    await t.until(() => t.has('atladder'));
+  },
+};
+
+export const CH3: PartDef[] = [ORCHARD, ARRIVE, NUMBER43, BORROWED, FIRST, SECOND, THIRD, DOCK, SUPPER];

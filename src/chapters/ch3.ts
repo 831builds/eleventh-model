@@ -756,9 +756,9 @@ const BEHIND = [
   '     .......    ........    ........      ',
   '     ...Q...kkkk...T....    ...V....      ',
   '     .......    ........    ........      ',
-  '          f       g   h      i    j       ',
-  '          f       g   h      i    j       ',
-  '          f       g   h      i    j       ',
+  '          d       g   h      i    j       ',
+  '          d       g   h      i    j       ',
+  '          d       g   h      i    j       ',
   ' ......  ......  ......  ......  ........ ',
   ' S..P..aa...R..bb..U...cc...W..  ........ ',
   ' ......  ......  ......  ......  ........ ',
@@ -767,7 +767,7 @@ const BEHIND = [
 ];
 const BACK: PartDef = {
   id: 'c3sky', end: 'chair', chapter: 3, where: 'Behind the sky', theme: 'street', music: 'downpour', rain: true, bare: true,
-  map: { rows: BEHIND, solid: 'PQRTUVWZ', gates: 'abcfghijk', marks: { post: [26, 8], chair: [39, 8], frame: [35, 10], read: [35, 9], readM: [34, 9], readT: [36, 9], rail: [37, 8], sky: [3, 10] } },
+  map: { rows: BEHIND, solid: 'PQRTUVWZ', gates: 'abcdghijk', marks: { post: [26, 8], chair: [39, 8], frame: [35, 10], read: [35, 9], readM: [34, 9], readT: [36, 9], rail: [37, 8], sky: [3, 10] } },
   props: { Z: 'skyback' },
   try: { lvl: 18, xp: 80, kits: 3, text: 'Rain, four thousand tents, and something big on rails' },
   help: (t) => (t.has('agreement') ? 'Delphine is at the end of the walkway, under the umbrella.' : 'The letters on a winch are the pieces it moves. What is out goes in, and what is in comes out. Try going along the far side, too.'),
@@ -778,7 +778,7 @@ const BACK: PartDef = {
     s.area!.group.add(night.group);
     t.every((q) => night.tick(q));
     railings(t);
-    t.spans('abcfghijk', 'abcfghijk');
+    t.spans('abcdghijk', 'abcdghijk');
     for (const [at, flips] of Object.entries(WINCH)) t.breaker(at, flips);
     if (!t.has('rain')) {
       // the one picture that looks at the wall from outside: the two of them, and a hundred and forty feet of the back of an evening
@@ -828,7 +828,7 @@ const BACK: PartDef = {
   people: { chair: ['DELPHINE', { sit: 0.1, face: 0 }] },
 };
 /** Which winch moves what. Found by trying a great many, see tests/paper.mjs --search. */
-const WINCH: Record<string, string> = { P: 'ai', Q: 'fjk', R: 'fk', T: 'ch', U: 'bh', V: 'a', W: 'gk' };
+const WINCH: Record<string, string> = { P: 'ai', Q: 'djk', R: 'dk', T: 'ch', U: 'bh', V: 'a', W: 'gk' };
 /** Yellow rails wherever the steel stops, but not where a piece can slide out. */
 function railings(t: Tale): void {
   const { rows } = t.def.map;

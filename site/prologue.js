@@ -31001,9 +31001,9 @@ var BACK = {
 			"     .......    ........    ........      ",
 			"     ...Q...kkkk...T....    ...V....      ",
 			"     .......    ........    ........      ",
-			"          f       g   h      i    j       ",
-			"          f       g   h      i    j       ",
-			"          f       g   h      i    j       ",
+			"          d       g   h      i    j       ",
+			"          d       g   h      i    j       ",
+			"          d       g   h      i    j       ",
 			" ......  ......  ......  ......  ........ ",
 			" S..P..aa...R..bb..U...cc...W..  ........ ",
 			" ......  ......  ......  ......  ........ ",
@@ -31011,7 +31011,7 @@ var BACK = {
 			"                                          "
 		],
 		solid: "PQRTUVWZ",
-		gates: "abcfghijk",
+		gates: "abcdghijk",
 		marks: {
 			post: [26, 8],
 			chair: [39, 8],
@@ -31038,7 +31038,7 @@ var BACK = {
 		s.area.group.add(night.group);
 		t.every((q) => night.tick(q));
 		railings(t);
-		t.spans("abcfghijk", "abcfghijk");
+		t.spans("abcdghijk", "abcdghijk");
 		for (const [at, flips] of Object.entries(WINCH)) t.breaker(at, flips);
 		if (!t.has("rain")) {
 			const two = [s.me, s.pal];
@@ -31146,8 +31146,8 @@ var BACK = {
 /** Which winch moves what. Found by trying a great many, see tests/paper.mjs --search. */
 var WINCH = {
 	P: "ai",
-	Q: "fjk",
-	R: "fk",
+	Q: "djk",
+	R: "dk",
 	T: "ch",
 	U: "bh",
 	V: "a",

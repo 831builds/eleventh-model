@@ -483,5 +483,6 @@ function crosses(t: Tall, a: readonly number[], b: readonly number[]): boolean {
     lo = Math.max(lo, Math.min(p, q));
     hi = Math.min(hi, Math.max(p, q));
   }
-  return lo < hi;
+  // somebody leaning on the front of a house is not behind it: it has to come between, well before you get to them
+  return lo < hi && (1 - lo) * Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) > 0.85;
 }

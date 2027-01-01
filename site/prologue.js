@@ -15780,7 +15780,7 @@ function crosses(t, a, b) {
 		lo = Math.max(lo, Math.min(p, q));
 		hi = Math.min(hi, Math.max(p, q));
 	}
-	return lo < hi;
+	return lo < hi && (1 - lo) * Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) > .85;
 }
 // src/lines.ts
 var L = {

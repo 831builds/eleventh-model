@@ -11753,7 +11753,7 @@ var Voice = class {
 // src/Room.ts
 var KEY = "eleventh.room";
 /** Goes up when two builds can no longer play together. */
-var BUILD = 3;
+var BUILD = 4;
 var NAME = {
 	mags: "Mags",
 	teo: "Teo"
@@ -14870,6 +14870,8 @@ var LAID = {
 	_: "pavers",
 	"-": "gravel"
 };
+/** How much is left of something you look through. */
+var GHOST = .3;
 /** Tiles along one side of a section, and how close you have to be: built at once, built in good time, and taken away again. All in metres. */
 var SIDE = 8;
 var NOW = 18;
@@ -15247,7 +15249,7 @@ var Area = class {
 				z + d / 2
 			],
 			k: 1,
-			low: .01
+			rest: 9
 		});
 	}
 	/** One prop. A low one becomes part of the big mesh; a tall one stays by itself, so it can duck. */
@@ -15300,13 +15302,13 @@ var Area = class {
 			lo,
 			hi,
 			k: 1,
-			low: Math.min(.3, .35 / hi[1])
+			rest: 9
 		});
 	}
 	plain(m) {
 		return m;
 	}
-	/** Tall things between the camera and any of these points duck, and come back up when you have passed. */
+	/** Tall things between the camera and any of these points fade, and come back a moment after you have passed. */
 	duck(eye, to, dt) {
 		for (const l of [this.tall, ...this.sections.map((s) => s.tall)]) for (const t of l) {
 			const want = to.some((p) => !(p[0] > t.lo[0] - .1 && p[0] < t.hi[0] + .1 && p[2] > t.lo[2] - .1 && p[2] < t.hi[2] + .1) && crosses(t, [
@@ -15314,10 +15316,10 @@ var Area = class {
 				eye.y,
 				eye.z
 			], p)) ? 0 : 1;
-			if (t.k === want) continue;
-			t.k += Math.sign(want - t.k) * Math.min(Math.abs(want - t.k), dt * 5);
-			t.m.scale.y = Math.max(t.low, t.k * t.k * (3 - 2 * t.k));
-			t.m.visible = t.k > .02 || t.low > .02;
+			t.rest = want ? t.rest + dt : 0;
+			if (t.k === want || want && t.k < 1 && t.rest < .3) continue;
+			t.k += Math.sign(want - t.k) * Math.min(Math.abs(want - t.k), dt * (want ? 2.4 : 4.5));
+			fade(t);
 		}
 	}
 	/** How high the wall or the big prop on a tile stands, for the camera. */
@@ -15733,6 +15735,36 @@ function scrap(g) {
 	g.removeFromParent();
 }
 /** Does the line between two points go through the box around something tall? */
+/** Shows something as solid as its `k` says. While it is see-through, an invisible copy is drawn first, so you look through its skin once and not through every board inside it. */
+function fade(t) {
+	const solid = t.k >= 1;
+	const a = GHOST + .7 * t.k * t.k * (3 - 2 * t.k);
+	if (!solid && !t.veil) {
+		t.veil = new Mesh(t.m.geometry, new MeshBasicMaterial({
+			colorWrite: false,
+			transparent: true
+		}));
+		t.veil.renderOrder = 4;
+		t.m.add(t.veil);
+	}
+	if (t.veil) t.veil.visible = !solid;
+	t.m.traverse((o) => {
+		if (o === t.veil || !(o instanceof Mesh)) return;
+		o.renderOrder = solid ? 0 : 5;
+		for (const q of [o.material].flat()) {
+			if (q.userData.full === void 0) {
+				q.userData.full = q.opacity;
+				q.userData.clear = q.transparent;
+			}
+			const clear = !solid || q.userData.clear;
+			if (q.transparent !== clear) {
+				q.transparent = clear;
+				q.needsUpdate = true;
+			}
+			q.opacity = q.userData.full * a;
+		}
+	});
+}
 function crosses(t, a, b) {
 	let lo = 0;
 	let hi = 1;
@@ -41361,7 +41393,7 @@ var Story = class {
 		if (this.solo && this.log.ahead("go")) this.next?.();
 		if (this.shared) this.sendKey.classList.toggle("hide", !this.free || this.busy || !this.canSend());
 	}
-	/** A big place: builds the sections you walk towards, and ducks the houses you walk behind. */
+	/** A big place: builds the sections you walk towards, and makes what hides somebody see-through: Mags, Teo, or whoever they are talking to. Nothing else counts. */
 	wide(a, dt) {
 		const { me, pal, about } = this;
 		a.near(me.pos.x, me.pos.z);
@@ -41383,19 +41415,6 @@ var Story = class {
 			about.x,
 			1.6,
 			about.z
-		]);
-		if (!this.watch) for (const [x, z] of [
-			[-4, 0],
-			[4, 0],
-			[-8, -1],
-			[8, -1],
-			[0, 2.2],
-			[-3, 2],
-			[3, 2]
-		]) to.push([
-			p.x + x,
-			.2,
-			p.z + z
 		]);
 		a.duck(E.app.stage.camera.position, to, dt);
 		if (a.sections.length) for (const w of this.extras) w.rig.root.visible = Math.hypot(w.pos.x - p.x, w.pos.z - p.z) < 34;

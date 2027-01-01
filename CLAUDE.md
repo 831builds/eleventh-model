@@ -22,4 +22,4 @@ Chapter 3 adds: `t.stroll(id, lines, hit)` for a talk that runs while you keep w
 ## How places look
 - `src/look.ts`: skins (floor, walls, fences, light and fog of a kind of place), the big painted floor, and lamps painted into one picture that every surface looks up (`patch_look.py` teaches the shared material to do that).
 - `src/clutter.ts`: props that do nothing, and what hangs on walls. `src/dressing.ts`: one entry per part with its skin, floor paint and list of props.
-- Props in `more` block the way unless they are `flat`, so run `node tests/paper.mjs` after every change. Anything taller than 1.65 m ducks when it is in front of somebody.
+- Props in `more` block the way unless they are `flat`, so run `node tests/paper.mjs` after every change. Anything taller than 1.65 m turns see-through when it hides Mags, Teo or whoever they talk to, and only then. It never folds, shrinks or moves: the player said that looked like a popup book.

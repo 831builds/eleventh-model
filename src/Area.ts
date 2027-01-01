@@ -23,8 +23,10 @@ const LOOK: Record<Theme, { floor: string[]; wall: string; high: number; pipe: b
 const PAVE: Record<string, string[]> = { '.': ['#a89d8e', '#a4998a', '#aca193'], ',': ['#5f7d38', '#5f7d38', '#5f7d38'], ':': ['#55524f', '#55524f', '#55524f'], _: ['#b07a58', '#ab7553', '#b57f5d'], '-': ['#a58a62', '#a58a62', '#a58a62'] };
 const LAID: Record<string, Ground> = { '.': 'tiles', ',': 'grass', ':': 'asphalt', _: 'pavers', '-': 'gravel' };
 
-/** Something tall that ducks when it stands between you and the camera. The box is in world metres. */
-export interface Tall { m: THREE.Mesh; lo: [number, number, number]; hi: [number, number, number]; k: number; low: number }
+/** Something tall that turns see-through when it stands between you and the camera. It never moves or folds. The box is in world metres. `k` is how solid it is, `rest` how long nothing has been behind it. */
+export interface Tall { m: THREE.Mesh; lo: [number, number, number]; hi: [number, number, number]; k: number; rest: number; veil?: THREE.Mesh }
+/** How much is left of something you look through. */
+const GHOST = 0.3;
 /** A square of a big place. It only exists while you are near it. */
 interface Section { c: number; r: number; group: THREE.Group | null; tall: Tall[]; job: Generator<void> | null; half: THREE.Group | null }
 /** Tiles along one side of a section, and how close you have to be: built at once, built in good time, and taken away again. All in metres. */
@@ -217,7 +219,7 @@ export class Area {
     m.position.set(x, y, z);
     if (kids.length) m.add(...kids);
     this.group.add(m);
-    (this.into?.tall ?? this.tall).push({ m, lo: [x - w / 2, y, z - d / 2], hi: [x + w / 2, y + h, z + d / 2], k: 1, low: 0.01 });
+    (this.into?.tall ?? this.tall).push({ m, lo: [x - w / 2, y, z - d / 2], hi: [x + w / 2, y + h, z + d / 2], k: 1, rest: 9 });
   }
   /** One prop. A low one becomes part of the big mesh; a tall one stays by itself, so it can duck. */
   prop(f: (b: PropBuilder, a: Area) => void, over = 9): void {
@@ -242,20 +244,21 @@ export class Area {
     m.castShadow = m.receiveShadow = true;
     for (const q of kids) (q.userData.halo ? this.group : m).add(q);
     this.group.add(m);
-    this.tall.push({ m, lo, hi, k: 1, low: Math.min(0.3, 0.35 / hi[1]) });
+    this.tall.push({ m, lo, hi, k: 1, rest: 9 });
   }
   private plain(m: THREE.Mesh): THREE.Mesh {
     return m;
   }
-  /** Tall things between the camera and any of these points duck, and come back up when you have passed. */
+  /** Tall things between the camera and any of these points fade, and come back a moment after you have passed. */
   duck(eye: THREE.Vector3, to: readonly [number, number, number][], dt: number): void {
     for (const l of [this.tall, ...this.sections.map((s) => s.tall)]) for (const t of l) {
       // what you are looking at is never in the way of itself
       const want = to.some((p) => !(p[0] > t.lo[0] - 0.1 && p[0] < t.hi[0] + 0.1 && p[2] > t.lo[2] - 0.1 && p[2] < t.hi[2] + 0.1) && crosses(t, [eye.x, eye.y, eye.z], p)) ? 0 : 1;
-      if (t.k === want) continue;
-      t.k += Math.sign(want - t.k) * Math.min(Math.abs(want - t.k), dt * 5);
-      t.m.scale.y = Math.max(t.low, t.k * t.k * (3 - 2 * t.k));
-      t.m.visible = t.k > 0.02 || t.low > 0.02;
+      t.rest = want ? t.rest + dt : 0;
+      // not solid again at once: walking past a row of trees would make them blink
+      if (t.k === want || (want && t.k < 1 && t.rest < 0.3)) continue;
+      t.k += Math.sign(want - t.k) * Math.min(Math.abs(want - t.k), dt * (want ? 2.4 : 4.5));
+      fade(t);
     }
   }
 
@@ -447,6 +450,27 @@ function scrap(g: THREE.Object3D): void {
   g.removeFromParent();
 }
 /** Does the line between two points go through the box around something tall? */
+/** Shows something as solid as its `k` says. While it is see-through, an invisible copy is drawn first, so you look through its skin once and not through every board inside it. */
+function fade(t: Tall): void {
+  const solid = t.k >= 1;
+  const a = GHOST + (1 - GHOST) * t.k * t.k * (3 - 2 * t.k);
+  if (!solid && !t.veil) {
+    t.veil = new THREE.Mesh(t.m.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, transparent: true }));
+    t.veil.renderOrder = 4;
+    t.m.add(t.veil);
+  }
+  if (t.veil) t.veil.visible = !solid;
+  t.m.traverse((o) => {
+    if (o === t.veil || !(o instanceof THREE.Mesh)) return;
+    o.renderOrder = solid ? 0 : 5;
+    for (const q of [o.material].flat() as (THREE.Material & { opacity: number })[]) {
+      if (q.userData.full === undefined) { q.userData.full = q.opacity; q.userData.clear = q.transparent; }
+      const clear = !solid || q.userData.clear;
+      if (q.transparent !== clear) { q.transparent = clear; q.needsUpdate = true; }
+      q.opacity = q.userData.full * a;
+    }
+  });
+}
 function crosses(t: Tall, a: readonly number[], b: readonly number[]): boolean {
   let lo = 0;
   let hi = 1;

@@ -1617,15 +1617,13 @@ export class Story {
     if (this.solo && this.log.ahead('go')) this.next?.();
     if (this.shared) this.sendKey.classList.toggle('hide', !this.free || this.busy || !this.canSend());
   }
-  /** A big place: builds the sections you walk towards, and ducks the houses you walk behind. */
+  /** A big place: builds the sections you walk towards, and makes what hides somebody see-through: Mags, Teo, or whoever they are talking to. Nothing else counts. */
   wide(a: Area, dt: number): void {
     const { me, pal, about } = this;
     a.near(me.pos.x, me.pos.z);
     const p = me.pos;
     const to: [number, number, number][] = [me, pal].flatMap((w) => [[w.pos.x, 0.3, w.pos.z], [w.pos.x, 1.6, w.pos.z]] as [number, number, number][]);
     if (about) to.push([about.x, 0.5, about.z], [about.x, 1.6, about.z]);
-    // while you walk you also want to see where you are going
-    if (!this.watch) for (const [x, z] of [[-4, 0], [4, 0], [-8, -1], [8, -1], [0, 2.2], [-3, 2], [3, 2]]) to.push([p.x + x, 0.2, p.z + z]);
     a.duck(E.app.stage.camera.position, to, dt);
     if (a.sections.length) for (const w of this.extras) w.rig.root.visible = Math.hypot(w.pos.x - p.x, w.pos.z - p.z) < 34;
   }

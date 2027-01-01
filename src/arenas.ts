@@ -70,9 +70,49 @@ function outside(name: string): THREE.Group {
   E.app.stage.scene.add(g);
   return g;
 }
-export const arena = (name: string): boolean => name in LOOKS || name in OPEN;
+/** Behind the sky: a steel walkway in the rain, with the back of the sunset for a wall. Halfway through the boss the lamps change color. */
+let lampMat: THREE.MeshBasicMaterial | null = null;
+function backsky(): THREE.Group {
+  const g = new THREE.Group();
+  const b = new PropBuilder();
+  const S: Stuff = [0.45, 0.6, 0, 0.8];
+  b.add(rbox(30, 0.3, 15, 0.02), '#4a525a', S, { y: -0.17, z: 0.5 });
+  for (let i = -36; i <= 36; i++) b.add(new THREE.BoxGeometry(0.06, 0.02, 15), '#333a41', S, { x: i * 0.41, y: 0, z: 0.5 });
+  for (const z of [-5.6, -4.1]) b.add(rbox(40, 0.16, 0.16, 0.02), '#aab4bb', STEEL, { y: 0.08, z }); for (let i = -14; i <= 14; i++) b.add(rbox(0.3, 0.06, 2.4, 0.01), '#2a2f35', STEEL, { x: i * 1.3, y: 0.02, z: -4.85 });
+  for (let i = -7; i <= 7; i++) b.add(cyl(0.04, 0.04, 1, 8), '#e0b45a', STEEL, { x: i * 2, y: 0.5, z: 7.8 }); b.add(cyl(0.035, 0.035, 30, 8), '#e0b45a', STEEL, { y: 1, z: 7.8, rz: Math.PI / 2 });
+  // the wall: ribs, cables, and lamps in rows, some of them dead
+  b.add(new THREE.BoxGeometry(60, 30, 0.3), '#2e2c2c', DULL, { y: 14, z: -9.2 });
+  for (let i = -12; i <= 12; i++) b.add(new THREE.BoxGeometry(0.3, 30, 0.7), '#3b4148', STEEL, { x: i * 2.4, y: 14, z: -8.9 });
+  for (let j = 0; j < 9; j++) b.add(new THREE.BoxGeometry(60, 0.16, 0.5), '#2c3238', STEEL, { y: 0.6 + j * 2.1, z: -8.95 });
+  for (let i = 0; i < 9; i++) b.add(cyl(0.05, 0.05, 30, 6), i % 2 ? '#7a2a24' : '#1b1c1f', DULL, { x: -11 + i * 2.7 + (i % 3) * 0.3, y: 14, z: -8.55 });
+  lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ffb45a').multiplyScalar(1.5) });
+  const lamps = new PropBuilder();
+  for (let i = 0; i < 24; i++) for (let j = 0; j < 8; j++) { const x = -27.6 + i * 2.4 + 1.2; const y = 1.65 + j * 2.1; b.add(cyl(0.34, 0.4, 0.3, 14, 0.002), '#23282e', DULL, { x, y, z: -8.85, rx: Math.PI / 2 }); if ((i * 5 + j * 3) % 11) lamps.add(cyl(0.3, 0.3, 0.02, 16, 0.002), '#ffffff', PAINT, { x, y, z: -8.68, rx: Math.PI / 2 }); }
+  const on = lamps.build('#000000', 0);
+  (on.material as THREE.Material).dispose();
+  on.material = lampMat;
+  g.add(on);
+  for (const x of [-9, -3, 3, 9]) g.add(halo(7, '#7a4014', x, 3.4, -8.2));
+  const q = b.build('#ffb070', 0.14);
+  q.receiveShadow = true;
+  g.add(q, sign({ text: 'EVENING', sub: 'SECTION 40 TO 52. DO NOT TOUCH.', color: '#ffd8a0', w: 4, h: 1, box: true }, -6.4, 5.6, -8.3, 0.7));
+  E.app.stage.scene.add(g);
+  return g;
+}
+(E as any).dusk = (): void => { lampMat?.color.set('#a878ff').multiplyScalar(1.5); const s = E.app.stage; s.key.color.set('#c9a0ff'); s.lamp.color.set('#a878ff'); };
+export const arena = (name: string): boolean => name in LOOKS || name in OPEN || name === 'backsky';
 export function hideArenas(): void { for (const g of sets.values()) g.visible = false; }
 export function showArena(name: string): void {
+  if (name === 'backsky') {
+    if (!sets.has(name)) sets.set(name, backsky());
+    place('street');
+    const s = E.app.stage;
+    s.hemi.intensity = 0.85; s.hemi.color.set('#7f96c4'); s.key.color.set('#ffbe80'); s.key.intensity = 2.3; s.lamp.color.set('#ffb45a'); s.lamp.intensity = 46; s.lamp.position.set(0, 5, -6);
+    lampMat!.color.set('#ffb45a').multiplyScalar(1.5);
+    hideArenas();
+    sets.get(name)!.visible = true;
+    return;
+  }
   if (name in OPEN) {
     if (!sets.has(name)) sets.set(name, outside(name));
     place('town');

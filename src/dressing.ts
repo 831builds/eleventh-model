@@ -342,7 +342,22 @@ const works4: Dress = {
     ['forklift', 5, 5, { w: 2, turn: 0.2 }], ['pallet', 9, 9, { load: 'wrap' }], ['pallet', 10, 9, { load: 'boxes' }], ['pallet', 20, 4, { load: 'wrap' }], ['pallet', 21, 4, { load: 'wrap' }], ['trolley', 18, 9], ['boxed', 5, 9], ['boxed', 6, 9], ['bags', 8, 11], ['crates', 18, 11], ['boxed', 22, 7], ['medcart', 7, 1], ['easel', 16, 1, { text: '1,906\nHAPPY\nHOMES' }], ['shutter', 9, 1, { w: 2, wide: 2, text: 'DOCK 1' }], ['litter', 14, 4, { flat: true }],
   ],
 };
+/** Behind the sky: wet steel, warm on the side of the lamps, blue on the side of the night. */
+const backsky: Dress = {
+  skin: 'backsky',
+  paint(p) {
+    for (let c = 2; c < 41; c += 3) p.light(c * T, 21, 5, '#ffa850', 0.85);
+    for (const [c, r] of [[8, 3], [20, 3], [31, 3], [4, 8.4], [12, 8.4], [20, 8.4], [28, 8.4], [37, 8.4]]) p.light(c * T, r * T, 5.5, '#ffb870', 0.4);
+    for (const [c, r] of [[3, 9], [11, 10], [19, 8.4], [27, 10], [35, 8.6], [39, 9.6], [7, 2.6], [18, 3.6], [30, 2.4], [33, 3.8]]) { p.puddle(c * T, r * T, 1.1); p.puddle(c * T + 1.2, r * T + 0.4, 0.7); }
+    for (const [c, t] of [[3.5, '40'], [11.5, '42'], [19.5, '45'], [27.5, '48'], [36.5, '52']] as const) { p.text(t, c * T, 17, 1.3, '#e0b45a', 0.4); p.hazard((c - 2.6) * T, 20.6, 5.2 * T, 0.3, 0.7); }
+  },
+  more: [
+    ['spares', 1, 8], ['toolbox', 2, 10, { flat: true }], ['reel', 6, 8], ['spares', 9, 10], ['jerrycans', 14, 8], ['lockers', 9, 8], ['spares', 17, 10], ['spool', 21, 10, { flat: true }], ['reel', 17, 8], ['toolbox', 26, 8, { flat: true }], ['spares', 30, 10], ['lockers', 25, 8], ['contract', 35, 10], ['spares', 33, 8], ['brolly', 39, 8, { flat: true }], ['bags', 40, 10], ['lantern', 38, 8, { flat: true }], ['reel', 40, 8],
+    ['crates', 5, 2], ['spares', 11, 2], ['lantern', 8, 4, { flat: true }], ['pallet', 16, 2, { load: 'wrap' }], ['toolbox', 21, 2, { flat: true }], ['spares', 23, 4], ['lantern', 17, 4, { flat: true }], ['reel', 28, 2], ['crates', 35, 4], ['lantern', 33, 2, { flat: true }], ['jerrycans', 35, 2],
+  ],
+};
 export const DRESS: Record<string, Dress> = {
+  c3sky: backsky,
   c3faces: works1, c3levers: works2, c3voices: works3, c3load: works4,
   c3house: home,
   yard, drain, c1market: market, c1low: low, c1plan: market, c1lot: lot, c1sub: sub, c1hosp: ward, c1flats: flats, c1cold: cold, c1dock: dock,

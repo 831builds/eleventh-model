@@ -69,17 +69,44 @@ const mirror = (): Rig => {
   });
   return r.mark('tipL', 'foreL', 0, -0.3, 0.08).mark('tipR', 'foreR', 0, -0.3, 0.08).mark('core', 'torso', 0, 0.28, 0.16).mark('top', 'head', 0, 0.75, 0).build('#dff2ff', 0.7);
 };
-Object.assign(T.robots, { yesman, mirror, greeter: greeter(true), hugger: greeter(false), modbot });
+/** The Groundskeeper: a garden shed on rails, with eight lamps and a bucket of light in each hand. Lamps and light are joints of their own, so they can go out. */
+const keeper = (): Rig => {
+  const r = new Rig();
+  const W = '#e9b48c';
+  r.joint('hips', null, 0, 0.95, 0).joint('torso', 'hips', 0, 0.35, 0).joint('head', 'torso', 0, 2.05, 0.1);
+  // the bogie
+  r.add('hips', rbox(2.3, 0.4, 1.5, 0.08), '#3b4148', STEEL).add('hips', rbox(2.4, 0.12, 1.6, 0.03), '#e0b45a', PAINT, { y: -0.2 });
+  for (const s of [-1, 1]) for (const z of [-0.5, 0.5]) r.add('hips', cyl(0.36, 0.36, 0.2, 22), '#23282e', STEEL, { x: s * 0.95, y: -0.56, z, rx: Math.PI / 2 }).add('hips', cyl(0.14, 0.14, 0.24, 14), '#e0b45a', CHROME, { x: s * 0.95, y: -0.56, z, rx: Math.PI / 2 });
+  // the shed: boards painted like the evening, patched with other evenings
+  r.add('torso', rbox(1.9, 1.75, 1.25, 0.05), W, PAINT, { y: 0.95 });
+  const tones = ['#e9b48c', '#e29a7c', '#c9889a', '#f0c89a', '#a98ab0'];
+  for (let i = 0; i < 7; i++) r.add('torso', rbox(0.25, 1.72, 0.05, 0.01), tones[(i * 3) % 5], PAINT, { x: -0.81 + i * 0.27, y: 0.95, z: 0.64 });
+  r.add('torso', rbox(0.6, 0.5, 0.04, 0.01), '#6f8fc0', PAINT, { x: 0.45, y: 0.6, z: 0.68, rz: 0.12 }).add('torso', rbox(2, 0.12, 1.36, 0.03), '#5a4438', PAINT, { y: 0.08 }).add('torso', cyl(0.06, 0.06, 1.2, 10), '#8a6844', PAINT, { x: -0.6, y: 1.1, z: -0.75, rz: 0.3 }).add('torso', rbox(0.5, 0.36, 0.05, 0.02), '#6b7480', STEEL, { x: -0.78, y: 1.7, z: -0.75, rz: 0.3 });
+  // a pitched roof for a hat, with a brim
+  r.add('head', rbox(1.5, 0.6, 1.1, 0.1), '#4a5058', STEEL, { y: 0.1 }); for (const s of [-1, 1]) r.add('head', rbox(1.35, 0.12, 1.75, 0.03), '#8a5a4a', PAINT, { x: s * 0.52, y: 0.72, rz: -s * 0.62 }); r.add('head', rbox(0.2, 0.16, 1.8, 0.04), '#5a3a30', PAINT, { y: 1.1 }).add('head', rbox(0.7, 0.05, 0.05, 0.01), '#23282e', RUBBER, { y: -0.08, z: 0.57 });
+  const lamp = (i: number, on: string, x: number, y: number, z: number, k: number): void => { r.add(on, cyl(k * 1.25, k * 1.4, 0.16, 20), '#23282e', STEEL, { x, y, z: z - 0.04, rx: Math.PI / 2 }); r.joint(`lamp${i}`, on, x, y, z + 0.07); r.add(`lamp${i}`, ball(k, 18), i < 2 ? '#fff0c0' : '#ffc56a', glow(3.2), { sz: 0.6 }); };
+  lamp(0, 'head', -0.38, 0.14, 0.56, 0.2); lamp(1, 'head', 0.38, 0.14, 0.56, 0.2);
+  [[-0.7, 1.55], [0.7, 1.55], [-0.7, 1], [0.7, 0.98], [-0.35, 0.42], [0, 1.4]].forEach(([x, y], i) => lamp(i + 2, 'torso', x, y, 0.72, 0.13));
+  r.both((s, n) => {
+    r.joint(`arm${n}`, 'torso', s * 1.12, 1.55, 0.1).joint(`fore${n}`, `arm${n}`, s * 0.08, -0.85, 0).joint(`leg${n}`, 'hips', s * 0.4, -0.2, 0).joint(`foot${n}`, `leg${n}`, 0, -0.2, 0);
+    r.add(`arm${n}`, ball(0.26, 18), '#4a5058', STEEL).add(`arm${n}`, cyl(0.12, 0.12, 0.8, 14), '#8f979f', CHROME, { y: -0.42 }).add(`fore${n}`, ball(0.17, 14), '#4a5058', STEEL).add(`fore${n}`, cyl(0.1, 0.12, 0.7, 14), '#e0b45a', PAINT, { y: -0.36 }).add(`fore${n}`, rbox(0.3, 0.16, 0.2, 0.05), '#4a5058', STEEL, { y: -0.76 });
+    r.add(`fore${n}`, ring(0.36, 0.025, 24, Math.PI), '#aab4bb', CHROME, { y: -1.12 }).add(`fore${n}`, cyl(0.4, 0.28, 0.56, 24), '#7f8a92', STEEL, { y: -1.38 }).add(`fore${n}`, ring(0.4, 0.035, 26), '#aab4bb', CHROME, { y: -1.1, rx: Math.PI / 2 });
+    r.joint(`pail${n}`, `fore${n}`, 0, -1.14, 0).add(`pail${n}`, ball(0.36, 20), '#ffb45a', glow(3.4), { sy: 0.5 });
+  });
+  return r.mark('tipL', 'foreL', 0, -1.3, 0.2).mark('tipR', 'foreR', 0, -1.3, 0.2).mark('core', 'torso', 0, 1, 0.8).mark('top', 'head', 0, 1.4, 0).build('#ffb070', 0.6);
+};
+Object.assign(T.robots, { keeper, yesman, mirror, greeter: greeter(true), hugger: greeter(false), modbot });
 Object.assign(T.foes, {
+  keeper: { kind: 'keeper', name: 'Groundskeeper', hull: 1900, output: 84, guard: 10, boss: true, reach: 3.2 },
   yesman: { kind: 'yesman', name: 'Yes-Man', hull: 270, output: 28, guard: 6, reach: 2.4 },
   mirror: { kind: 'mirror', name: 'Mirror Kid', hull: 230, output: 34, guard: 6, reach: 2 },
   greeter: { kind: 'greeter', name: 'Greeter', hull: 250, output: 34, guard: 4, reach: 2.4 },
   hugger: { kind: 'hugger', name: 'Greeter', hull: 420, output: 48, guard: 6, reach: 2.2 },
   modbot: { kind: 'modbot', name: 'Mod Bot', hull: 600, output: 74, guard: 12, reach: 2.4, shield: 1 },
 });
-Object.assign(T.body, { yesman: { r: 0.55, h: 2.1, w: 0.9, t: 2.4 }, mirror: { r: 0.42, h: 1.4, w: 0.7, t: 1.7 }, greeter: { r: 0.55, h: 1.9, w: 0.9, t: 2.2 }, hugger: { r: 0.6, h: 2, w: 1.1, t: 2.3 }, modbot: { r: 0.6, h: 2.1, w: 1, t: 2.5 } });
-Object.assign(T.lead, { yesman: 0.32, mirror: 0.3, greeter: 0.3, hugger: 0.34, modbot: 0.32 });
-Object.assign(T.tough, { yesman: 0.9, mirror: 1, greeter: 1.1, hugger: 0.8, modbot: 0.8 });
+Object.assign(T.body, { keeper: { r: 1.25, h: 4, w: 1.9, t: 4.7 }, yesman: { r: 0.55, h: 2.1, w: 0.9, t: 2.4 }, mirror: { r: 0.42, h: 1.4, w: 0.7, t: 1.7 }, greeter: { r: 0.55, h: 1.9, w: 0.9, t: 2.2 }, hugger: { r: 0.6, h: 2, w: 1.1, t: 2.3 }, modbot: { r: 0.6, h: 2.1, w: 1, t: 2.5 } });
+Object.assign(T.lead, { keeper: 0.32, yesman: 0.32, mirror: 0.3, greeter: 0.3, hugger: 0.34, modbot: 0.32 });
+Object.assign(T.tough, { keeper: 0.4, yesman: 0.9, mirror: 1, greeter: 1.1, hugger: 0.8, modbot: 0.8 });
 // `gift`: when the move is over, it says something nice, and somebody else feels better for it
 T.moves.greeter = [
   { id: 'well', name: "You're Doing So Well", far: true, gift: 'praise', make: () => [{ g: 3.5, k: 'shot', fly: 1.35, arc: 2.6 }], power: 0.6 },
@@ -104,3 +131,14 @@ T.moves.yesman = [
 ];
 // It never uses this one if you did anything at all: `echo` in patch_ch3.py swaps in a copy of your last move.
 T.moves.mirror = [{ id: 'wait', name: 'Whatever You Do', make: () => [{ g: 4 }], power: 0.7 }];
+// Two buckets that fill a little every round. Full, it throws them, and that you jump. Every eighth of its hull is a lamp, and a broken lamp costs it a turn: see `lamps` in patch_ch3.py.
+T.moves.keeper = [
+  { id: 'back', name: 'Please Stand Back', ph: [1], arrive: 1.2, make: () => [{ g: 5, hold: 1.1 }], power: 1.15 },
+  { id: 'trim', name: 'Trim the Edge', ph: [1, 2], make: () => [{ g: 3.5 }, { g: 1 }, { g: 2 }], power: 0.6 },
+  { id: 'golden', name: 'Golden Hour', ph: [1, 2], far: true, make: () => [{ g: 4.5, k: 'beam', beep: 1 }], power: 1 },
+  { id: 'tracks', name: 'Changing Tracks', ph: [2], arrive: 1.1, make: () => [{ g: 5, fake: 1.05 }, { g: 2.5, p: 0.8 }], power: 0.85 },
+  { id: 'color', name: 'A Different Color', ph: [2], far: true, make: () => [{ g: 3, k: 'shot', fly: 0.9 }, { g: 1.5, k: 'shot', fly: 1.35, arc: 2.6 }, { g: 1, k: 'shot', fly: 0.6 }], power: 0.62 },
+  { id: 'repot', name: 'Repot', ph: [2], special: true, arrive: 1.5, make: () => [{ g: 5, k: 'grab', hold: 0.9 }], power: 1.05 },
+  { id: 'pails', name: 'Both Buckets', pails: true, all: true, far: true, make: (s: { units: { kind?: string; phase?: number }[] }) => (s.units.find((u) => u.kind === 'keeper')?.phase === 2 ? [{ g: 3.5, k: 'stomp' }, { g: 2, k: 'stomp' }, { g: 1.5, k: 'stomp' }] : [{ g: 3.5, k: 'stomp' }, { g: 2.5, k: 'stomp' }]), power: 0.62 },
+];
+T.words.keeper = { 2: [{ who: 'GROUNDSKEEPER', text: "It's all right. It's all right. It will be a different color tonight." }, { who: 'MAGS', text: "Get off the rail, Teo! It's changing tracks!" }] };

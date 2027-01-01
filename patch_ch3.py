@@ -59,3 +59,39 @@ sub('          l === `perfect` ? `PERFECT` : l === `good` ? `GOOD` : s === null 
 sub('          l === `miss` ? `hurt` : `word`,\n        ),\n        l\n', '          l === `miss` && !CBT.flat(this) ? `hurt` : `word`,\n        ),\n        l\n')
 sub('  // kind words: the strongest friend', '  const flat = (f) => f.s.units.some((e) => e.kind === `yesman` && e.hp > 0);\n  // kind words: the strongest friend')
 sub('    holds, unpeek,', '    holds, unpeek, echo, flat,')
+
+# ---- the Groundskeeper: lamps that break, buckets that fill, and one change halfway
+sub('    let e = n.hp / n.max > 0.6 ? 1 : n.hp / n.max > 0.25 ? 2 : 3;', '    let e = n.kind === `keeper` ? (n.hp / n.max > 0.5 ? 1 : 2) : n.hp / n.max > 0.6 ? 1 : n.hp / n.max > 0.25 ? 2 : 3;')
+sub('pool = all.filter((e) => (!e.ph ||', 'pool = all.filter((e) => !e.pails && (!e.ph ||')
+sub('    let m = any(s, pool.length ? pool : [all[0]]);\n', '    if (u.kind === `keeper` && s.pails >= 2 && !s.thrown) ((s.thrown = !0), (pool = all.filter((e) => e.pails)));\n    let m = any(s, pool.length ? pool : [all[0]]);\n')
+sub('    for (let e of s.units) e.planned = !1;\n', '    for (let e of s.units) (e.planned = !1), e.kind === `keeper` && ((s.thrown = !1), (s.pails = Math.min(2, (s.pails ?? -1) + 1)), (e.lit ??= 8));\n')
+sub('  n.kind === `mirror` && (i = CBT.echo(e) ?? i);\n', '''  n.kind === `mirror` && (i = CBT.echo(e) ?? i);
+  // a lamp went out since last time: it stops and changes the bulb
+  if (n.kind === `keeper` && CBT.lamps(n) < n.lit) return ((n.lit = CBT.lamps(n)), { how: `skip`, plan: t, ev: r });
+  i.pails && (e.pails = 0);
+''')
+sub('lS(this.s, e.foe).stalled ? `Stalled` : `Lost its place`', 'lS(this.s, e.foe).stalled ? `Stalled` : lS(this.s, e.foe).kind === `keeper` ? `Changing the bulb` : `Lost its place`')
+sub('  const flat = (f) =>', '''  // how many of its eight lamps are still on
+  const lamps = (u) => Math.ceil((u.hp / u.max) * 8 - 1e-6);
+  // lamps go dark, and the light in the buckets rises
+  function glowing(f) {
+    let u = f.s.units.find((e) => e.kind === `keeper`),
+      rig = u && f.a(u.id)?.rig;
+    if (!rig?.bones) return;
+    let on = lamps(u);
+    f.lampsOn ??= 8;
+    for (let i = 0; i < 8; i++) rig.bones.get(`lamp${7 - i}`)?.scale.setScalar(i < 8 - on ? 0.001 : 1);
+    for (; f.lampsOn > on; f.lampsOn--) (f.fx.burst(f.a(u.id).spot(`core`), `#ffd27a`, 34, 7, 0.1, 0.7, 6), f.snd.impact(f.t, 0.8, `patch`), f.say(u.id, `LAMP OUT`, `word`));
+    let k = [0.25, 0.7, 1.25][f.s.pails ?? 0];
+    for (let n of [`pailL`, `pailR`]) rig.bones.get(n)?.scale.setScalar(k);
+  }
+  // what a boss says when it changes, one line or several
+  async function words(f, e) {
+    e.kind === `keeper` && E.dusk?.();
+    for (let w of [(WORDS[e.kind] ?? iw)[f.shown]].flat()) await f.speak(w);
+  }
+  const flat = (f) =>''')
+sub('    holds, unpeek, echo, flat,', '    holds, unpeek, echo, flat, lamps, glowing, words,')
+sub('        t.hot > 0 && o.append(', '        t.kind === `keeper` && o.append($(`span`, `st k-hot`, `LAMPS ${CBT.lamps(t)}`), $(`span`, `st${(e.pails ?? 0) > 1 ? ` ready` : ` k-shd`}`, (e.pails ?? 0) > 1 ? `BUCKETS FULL` : `BUCKETS ${[0, 50][e.pails ?? 0]}%`));\n        t.hot > 0 && o.append(')
+sub('await this.speak((CBT.WORDS[e.kind] ?? iw)[this.shown]),', 'await CBT.words(this, e),')
+sub('    show() {\n      this.snd.thin =', '    show() {\n      CBT.glowing(this);\n      this.snd.thin =')

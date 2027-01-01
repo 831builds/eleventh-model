@@ -40,6 +40,7 @@ export const SKINS: Record<string, Skin> = {
   home: skin({ lit: 3.2, ground: 'planks', floor: '#b8895c', dirt: '#8a6440', wet: 0, wear: 0.05, wall: 'home', top: '#c9b594', tint: '#f3e6cc', cap: '#2a221c', trim: '#fbf6ea', hemi: ['#fff0dc', 0.75], key: ['#ffdca8', 1.25], fog: ['#1a1410', 0.008], lamp: 8 }),
   works: skin({ lit: 2.6, ground: 'vinyl', floor: '#9fb3b2', dirt: '#6f8284', wet: 0, wear: 0.12, wall: 'clean', top: '#7f9296', tint: '#d6e0de', cap: '#10151a', trim: '#f0a8b8', hemi: ['#cfe2ea', 0.42], key: ['#ffeadf', 0.85], fog: ['#10181c', 0.008], lamp: 9 }),
   voices: skin({ lit: 3.4, ground: 'vinyl', floor: '#6f8288', dirt: '#3f4e54', wet: 0, wear: 0.1, wall: 'clean', top: '#4a5a60', tint: '#a9bcc2', cap: '#0b1014', trim: '#7fa9b4', hemi: ['#a9c8d8', 0.34], key: ['#cfe2f0', 0.55], fog: ['#080d11', 0.014], lamp: 8 }),
+  backsky: skin({ lit: 5.5, ground: 'steel', floor: '#59626b', dirt: '#1c2126', wet: 1, wear: 0.9, wall: 'fence', tint: '#8f979f', cap: '#3a4048', trim: '#e0b45a', hemi: ['#6f86b0', 0.62], key: ['#ffb36a', 1.5], fog: ['#0a1020', 0.011], lamp: 13 }),
   hold: skin({ ground: 'steel', floor: '#46535c', dirt: '#141b20', wet: 0.5, wear: 1, wall: 'steel', tint: '#6f8894', cap: '#090d11', trim: '#6fa9c4', hemi: ['#7fa8c8', 0.4], key: ['#b4dcf4', 0.6], fog: ['#07101a', 0.02], lit: 3.2 }),
 };
 

@@ -1,7 +1,7 @@
 /** Things that only exist in and around Commons. */
 import * as THREE from 'three';
 import type { Area } from './Area';
-import { ball, CERAMIC, CHROME, cyl, glow, halo, PAINT, PropBuilder, rbox, ring, RUBBER, sign, STEEL, type Stuff } from './engine';
+import { ball, CERAMIC, CHROME, cyl, glow, halo, PAINT, PropBuilder, rbox, ring, RUBBER, sign, STEEL, texture, type Stuff } from './engine';
 
 type O = Record<string, any> & { c: number; r: number; first: boolean };
 type Prop = (b: PropBuilder, a: Area, x: number, z: number, o: O) => void;
@@ -243,17 +243,115 @@ export const PROPS3: Record<string, Prop> = {
   },
   /** Bins that are never full. */
   cleanbins(b, _a, x, z, o) { if (o.back) z += 0.85; ['#8fb4ac', '#f3e0a8', '#e8a88a'].forEach((c, i) => { const X = x - 0.62 + i * 0.62; b.add(rbox(0.54, 0.86, 0.56, 0.07), c, PAINT, { x: X, y: 0.45, z: z - 0.3 }).add(rbox(0.58, 0.08, 0.6, 0.03), '#fbf6ea', PAINT, { x: X, y: 0.92, z: z - 0.3 }).add(rbox(0.24, 0.24, 0.01, 0.003), '#fbf6ea', PAINT, { x: X, y: 0.56, z: z - 0.015 }); }); },
-  /** The ladder that goes up past the treetops and stops at the sky. */
+  /** The ladder that goes up past the treetops and stops at the sky. It leans all the way: see `rungs` for where it runs. */
   skyladder(b, a, x, z) {
-    for (const s of [-1, 1]) b.add(cyl(0.05, 0.05, 2.4, 10), '#aab4bb', STEEL, { x: x + s * 0.3, y: 1.2, z });
-    for (let i = 0; i < 6; i++) b.add(cyl(0.028, 0.028, 0.6, 8), '#c9d2d8', STEEL, { x, y: 0.3 + i * 0.38, z, rz: Math.PI / 2 });
-    b.add(rbox(1.2, 0.06, 0.9, 0.01), '#8f999f', STEEL, { x, y: 0.03, z });
-    const u = new PropBuilder(); for (const s of [-1, 1]) u.add(cyl(0.05, 0.05, 15, 10), '#aab4bb', STEEL, { x: s * 0.3, y: 7.5 }); for (let i = 0; i < 39; i++) u.add(cyl(0.028, 0.028, 0.6, 6), '#c9d2d8', STEEL, { y: 0.1 + i * 0.38, rz: Math.PI / 2 }); for (let i = 0; i < 12; i++) u.add(ring(0.46, 0.025, 20, Math.PI), '#aab4bb', STEEL, { y: 1.4 + i * 1.15, rx: Math.PI / 2 });
-    a.raise(u, x, 2.4, z, 1, 15, 0.8);
+    b.add(rbox(1.3, 0.06, 0.9, 0.01), '#8f999f', STEEL, { x, y: 0.03, z: z + 0.2 });
+    const n = 7;
+    for (let k = 0; k < n; k++) {
+      const u = new PropBuilder();
+      const [p, q] = [climbAt(k / n), climbAt((k + 1) / n)];
+      const [y, dz] = [q[0] - p[0], q[1] - p[1]];
+      const len = Math.hypot(y, dz) + 0.05;
+      const t = Math.atan2(dz, y);
+      for (const s of [-1, 1]) u.add(cyl(0.05, 0.05, len, 10), '#aab4bb', STEEL, { x: s * 0.34, y: y / 2, z: dz / 2, rx: t }).add(cyl(0.02, 0.02, len, 8), '#e0b45a', STEEL, { x: s * 0.46, y: y / 2 + 0.55, z: dz / 2 + 0.42, rx: t });
+      for (let i = 0; i < 9; i++) u.add(cyl(0.028, 0.028, 0.68, 7), '#c9d2d8', STEEL, { y: (y * i) / 9, z: (dz * i) / 9, rz: Math.PI / 2 });
+      a.raise(u, x, p[0], z - 2 + p[1], 1, y, Math.abs(dz) + 0.6);
+    }
   },
   /** Rolls under a cloth. Don't lift the cloth. */
   basket(b, _a, x, z) { b.add(cyl(0.34, 0.26, 0.3, 20), '#b08a5a', WOOD, { x, y: 0.15, z }).add(ball(0.33, 18), '#f4f4f0', CLOTH, { x, y: 0.3, z, sy: 0.42 }).add(rbox(0.3, 0.06, 0.2, 0.01), '#8c3b34', CLOTH, { x: x + 0.05, y: 0.42, z, ry: 0.4 }); },
+  /* ---- behind the sky ---- */
+  /** The back of the sunset: struts, cables and a great many lamps. `tall` is what folds away when it is between you and the camera. */
+  skyback(b, a, x, z, o) {
+    const u = new PropBuilder();
+    b.add(rbox(2.04, 0.9, 0.5, 0.02), '#4a3c38', [0.6, 0.3, 0, 0.6], { x, y: 0.45, z }).add(rbox(2.04, 0.08, 0.6, 0.02), '#e0b45a', PAINT, { x, y: 0.92, z });
+    for (const q of [-0.5, 0.5]) b.add(cyl(0.2, 0.26, 0.2, 16), '#23282e', STEEL, { x: x + q, y: 0.5, z: z - 0.32, rx: Math.PI / 2 }).add(cyl(0.17, 0.17, 0.03, 16), '#ff9a3a', glow(1.5), { x: x + q, y: 0.5, z: z - 0.43, rx: Math.PI / 2 });
+    a.group.add(halo(2.6, '#8a4a14', x, 0.6, z - 0.7));
+    // every other tile carries the wall above it
+    if (o.c % 2) return;
+    u.add(new THREE.BoxGeometry(4.02, 13, 0.2), '#7a4a38', [0.7, 0.1, 0, 0.5], { y: 6.5 });
+    for (let y = 0; y < 6; y++) { u.add(new THREE.BoxGeometry(4.02, 0.14, 0.4), '#2c3238', STEEL, { y: 1.2 + y * 2.1, z: -0.2 }); for (let i = 0; i < 4; i++) u.add(cyl(0.26, 0.32, 0.24, 14), '#23282e', STEEL, { x: -1.5 + i, y: 0.3 + y * 2.1, z: -0.2, rx: Math.PI / 2 }).add(cyl(0.22, 0.22, 0.03, 14), (i + y + o.c) % 9 ? '#ff9a3a' : '#5a4a3a', glow((i + y + o.c) % 9 ? 1.4 : 0.1), { x: -1.5 + i, y: 0.3 + y * 2.1, z: -0.33, rx: Math.PI / 2 }); }
+    for (const s of [-1.98, 0]) u.add(new THREE.BoxGeometry(0.16, 13, 0.5), '#2c3238', STEEL, { x: s, y: 6.5, z: -0.22 });
+    a.raise(u, x + 1, 0.95, z + 0.2, 4, 13, 0.8);
+  },
+  /** Four pages behind glass, lit like a painting, with a counter at the bottom. */
+  contract(b, a, x, z) {
+    // it hangs on the wall, so you see it from the walkway: low enough to read
+    b.add(rbox(2.6, 1.7, 0.12, 0.03), '#c49a4a', CHROME, { x, y: 1.75, z: z + 0.5, rx: 0 }).add(rbox(2.4, 1.5, 0.14, 0.01), '#f6f1e2', SOFT, { x, y: 1.75, z: z + 0.48 }).add(cyl(0.05, 0.05, 1, 8), '#3b4148', STEEL, { x: x - 1, y: 0.5, z: z + 0.5 }).add(cyl(0.05, 0.05, 1, 8), '#3b4148', STEEL, { x: x + 1, y: 0.5, z: z + 0.5 });
+    for (let p = 0; p < 4; p++) { const X = x + 0.87 - p * 0.58; b.add(rbox(0.5, 1.2, 0.01, 0.002), '#fffdf4', CLOTH, { x: X, y: 1.8, z: z + 0.4 }); for (let i = 0; i < 11; i++) b.add(new THREE.BoxGeometry(p ? 0.36 : i === 1 ? 0.42 : 0.3, i === 1 && !p ? 0.05 : 0.014, 0.006), '#4a4a50', PAINT, { x: X, y: 2.28 - i * 0.1, z: z + 0.39 }); }
+    b.add(rbox(0.5, 0.16, 0.03, 0.01), '#1c2229', STEEL, { x, y: 1.1, z: z + 0.39 }).add(rbox(0.3, 0.09, 0.02, 0.005), '#ffb45a', glow(2), { x, y: 1.1, z: z + 0.37 }).add(rbox(1.6, 0.06, 0.12, 0.02), '#c49a4a', CHROME, { x, y: 2.76, z: z + 0.2 }); a.group.add(halo(2.6, '#8a6424', x, 1.9, z));
+  },
+  /** A folding chair with an umbrella taped to it. */
+  brolly(b, _a, x, z) {
+    b.add(rbox(0.56, 0.05, 0.5, 0.02), '#4a6a8a', CLOTH, { x, y: 0.46, z }).add(rbox(0.56, 0.5, 0.05, 0.02), '#4a6a8a', CLOTH, { x, y: 0.8, z: z - 0.26, rx: -0.12 }); for (const s of [-0.26, 0.26]) b.add(cyl(0.018, 0.018, 0.72, 8), '#c9d2d8', CHROME, { x: x + s, y: 0.28, z, rx: 0.6 }).add(cyl(0.018, 0.018, 0.72, 8), '#c9d2d8', CHROME, { x: x + s, y: 0.28, z, rx: -0.6 });
+    b.add(cyl(0.02, 0.02, 1.7, 8), '#8a6844', WOOD, { x: x + 0.34, y: 1.25, z: z - 0.26 }).add(cyl(0.02, 1, 0.34, 8, 0.004), '#a8404a', CLOTH, { x: x + 0.22, y: 2.12, z: z - 0.16 }).add(rbox(0.1, 0.14, 0.08, 0.02), '#c9ced4', PAINT, { x: x + 0.34, y: 0.82, z: z - 0.26 });
+  },
+  /** Crates of spare evening. */
+  spares(b, _a, x, z, o) { b.add(rbox(1.5, 0.8, 1, 0.04), '#6a5038', WOOD, { x, y: 0.4, z, ry: 0.1 }); for (let i = 0; i < 6; i++) b.add(ball(0.17, 12), (i + o.c) % 4 ? '#ffd8a0' : '#b0a0e0', glow((i + o.c) % 3 ? 0.25 : 1.2), { x: x - 0.45 + (i % 3) * 0.44, y: 0.88, z: z - 0.2 + Math.floor(i / 3) * 0.4 }); b.add(rbox(0.7, 0.24, 0.01, 0.003), '#f0e4c8', PAINT, { x, y: 0.45, z: z + 0.51, ry: 0.1 }); },
 };
+/** Where the ladder is at `k`, 0 to 1: how high, and how far north. It starts at the hedge and stops at the sky. */
+export const TOP_Y = 17.5;
+export const climbAt = (k: number): [y: number, z: number] => [k * TOP_Y, 1.6 - k * 14.4];
+/** What is up there: a ledge, an open hatch, and a cloud with a serial number. */
+export function skyTop(x: number): THREE.Group {
+  const g = new THREE.Group();
+  const b = new PropBuilder();
+  const z = -13.6;
+  b.add(rbox(7.4, 0.12, 1.9, 0.03), '#8f999f', STEEL, { x: x + 1.6, y: TOP_Y - 0.06, z: z + 0.85 });
+  for (let i = 0; i < 18; i++) b.add(rbox(0.03, 0.02, 1.8, 0.004), '#6f7a80', STEEL, { x: x - 1.9 + i * 0.41, y: TOP_Y + 0.01, z: z + 0.85 });
+  for (const s of [-1.9, 1.2, 3.2, 5.2]) b.add(cyl(0.03, 0.03, 1, 8), '#e0b45a', STEEL, { x: x + s, y: TOP_Y + 0.5, z: z + 1.75 });
+  b.add(cyl(0.025, 0.025, 4.1, 8), '#e0b45a', STEEL, { x: x + 3.2, y: TOP_Y + 1, z: z + 1.75, rz: Math.PI / 2 }).add(cyl(0.02, 0.02, 4.1, 8), '#e0b45a', STEEL, { x: x + 3.2, y: TOP_Y + 0.55, z: z + 1.75, rz: Math.PI / 2 });
+  // the hatch, open, with the night in it
+  b.add(rbox(1.5, 2.2, 0.06, 0.02), '#0b1018', CLEAN, { x: x + 0.6, y: TOP_Y + 1.1, z: z + 0.02 }).add(rbox(0.1, 2.3, 0.12, 0.02), '#c9d2d8', STEEL, { x: x - 0.2, y: TOP_Y + 1.12, z: z + 0.04 }).add(rbox(0.1, 2.3, 0.12, 0.02), '#c9d2d8', STEEL, { x: x + 1.4, y: TOP_Y + 1.12, z: z + 0.04 }).add(rbox(1.7, 0.1, 0.12, 0.02), '#c9d2d8', STEEL, { x: x + 0.6, y: TOP_Y + 2.26, z: z + 0.04 }).add(rbox(0.06, 2.1, 1.35, 0.02), '#e2a07a', PAINT, { x: x - 0.28, y: TOP_Y + 1.1, z: z + 0.7 });
+  for (let i = 0; i < 9; i++) b.add(cyl(0.006, 0.006, 0.5, 4, 0.002), '#9fc4e8', glow(0.7), { x: x + 0.05 + ((i * 7) % 11) * 0.11, y: TOP_Y + 0.4 + ((i * 5) % 9) * 0.2, z: z + 0.06 });
+  g.add(b.build('#ffe0b0', 0.15));
+  // the cloud is paint on a panel. Up close you can see the brush
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 420;
+  const p = c.getContext('2d')!;
+  for (const [cx, cy, rx, ry, col] of [[330, 220, 280, 70, 'rgba(255,226,190,.95)'], [520, 180, 230, 84, 'rgba(255,236,206,.97)'], [700, 230, 260, 62, 'rgba(255,222,186,.95)'], [500, 262, 400, 42, 'rgba(226,150,120,.75)']] as const) { p.fillStyle = col; p.beginPath(); p.ellipse(cx, cy, rx, ry, 0, 0, 7); p.fill(); }
+  p.strokeStyle = 'rgba(255,255,255,.35)'; p.lineWidth = 3; for (let i = 0; i < 26; i++) { p.beginPath(); p.moveTo(140 + i * 28, 170 + (i % 5) * 22); p.lineTo(220 + i * 28, 164 + (i % 5) * 22); p.stroke(); }
+  p.fillStyle = '#7a4a3a'; p.font = '700 40px "Courier New", monospace'; p.fillText('CLOUD 0417-C', 560, 250); p.font = '700 24px "Courier New", monospace'; p.fillText('THIS SIDE IN', 564, 284);
+  const tex = texture(c);
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 3.5), new THREE.MeshBasicMaterial({ map: tex, transparent: true, fog: false }));
+  q.position.set(x + 5.9, TOP_Y + 2.1, z - 0.02);
+  q.userData.own = true;
+  g.add(q);
+  return g;
+}
+/** The night on the other side: a road with trucks on it, a fence, and tents as far as you can see. Everything is forty feet down. */
+export function waiting(w: number): { group: THREE.Group; tick: (t: number) => void } {
+  const g = new THREE.Group();
+  const Y = -12;
+  const dice = (n: number): number => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
+  const flat = (W: number, D: number, x: number, z: number, y: number, color: string, rough = 0.9): void => { const m = new THREE.Mesh(new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color, roughness: rough, metalness: 0 })); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); g.add(m); };
+  flat(w + 260, 230, w / 2, -92, Y, '#232c28'); flat(w + 260, 11, w / 2, -13, Y + 0.03, '#2b3038', 0.35); flat(w + 260, 24, w / 2, 8, Y, '#1a2020');
+  const b = new PropBuilder();
+  for (let i = 0; i < 40; i++) b.add(new THREE.BoxGeometry(2.4, 0.04, 0.16), '#c9c4a8', PAINT, { x: -50 + i * 5, y: Y + 0.06, z: -13 });
+  for (let i = 0; i < 56; i++) b.add(new THREE.BoxGeometry(0.1, 2.6, 0.1), '#7d868c', STEEL, { x: -50 + i * 3.4, y: Y + 1.3, z: -21 });
+  for (const y of [0.5, 1.4, 2.4]) b.add(new THREE.BoxGeometry(190, 0.05, 0.05), '#7d868c', STEEL, { x: 44, y: Y + y, z: -21 });
+  // a man in a poncho, by the fence
+  b.add(cyl(0.12, 0.62, 1.3, 14), '#d9b43a', CLOTH, { x: 22, y: Y + 0.95, z: -22.2 }).add(ball(0.2, 12), '#b98a6a', SOFT, { x: 22, y: Y + 1.8, z: -22.2 }).add(cyl(0.06, 0.06, 0.8, 8), '#d9b43a', CLOTH, { x: 22.45, y: Y + 1.9, z: -22.2, rz: -0.5 });
+  // the clinic tent
+  b.add(rbox(9, 3, 6, 0.3), '#e8ecea', CLOTH, { x: 58, y: Y + 1.5, z: -34 }).add(new THREE.BoxGeometry(1.6, 0.44, 0.05), '#d8453a', glow(0.9), { x: 58, y: Y + 2.2, z: -30.9 }).add(new THREE.BoxGeometry(0.44, 1.6, 0.05), '#d8453a', glow(0.9), { x: 58, y: Y + 2.2, z: -30.9 });
+  g.add(b.build('#8fb0d0', 0.1));
+  const COLORS = ['#6d8f96', '#a8795a', '#8a8f5a', '#7a6a8c', '#b0a48c', '#5f7a6a', '#96584a'];
+  const tents = new PropBuilder();
+  const lit = new PropBuilder();
+  for (let i = 0; i < 620; i++) {
+    const row = Math.floor(i / 34);
+    const x = -46 + (i % 34) * 5.4 + (dice(i) - 0.5) * 2.6 + (row % 2) * 2.4;
+    const z = -26.5 - row * 5.2 + (dice(i + 900) - 0.5) * 2;
+    if (Math.abs(x - 58) < 6.5 && z > -40) continue;
+    const k = 0.85 + dice(i + 50) * 0.4;
+    tents.add(cyl(0.05, 1.7 * k, 1.75 * k, 4, 0.001), COLORS[Math.floor(dice(i + 200) * 7)], [0.95, 0, 0, 0.4], { x, y: Y + 0.87 * k, z, ry: Math.PI / 4 + dice(i + 70) * 0.7 });
+    if (dice(i + 400) > 0.52) lit.add(new THREE.BoxGeometry(0.28, 0.28, 0.28), '#ffc87a', glow(3), { x: x + 1.2, y: Y + 1.25, z: z + 1.5 });
+  }
+  g.add(tents.build('#8fb0d0', 0.05), lit.build('#ffc87a', 0));
+  // trucks with their lights off
+  const trucks = [0, 1, 2, 3].map((i) => { const u = new PropBuilder(); u.add(rbox(6.4, 2.7, 2.4, 0.08), i % 2 ? '#8fa0a4' : '#a39a8c', PAINT, { y: 1.9 }).add(rbox(1.9, 2.1, 2.3, 0.2), '#c4c9c8', PAINT, { x: 4.3, y: 1.5 }).add(rbox(0.1, 0.8, 1.9, 0.02), '#1c252c', CLEAN, { x: 5.25, y: 2 }); for (const x of [-2.2, -1.1, 4]) for (const s of [-1, 1]) u.add(cyl(0.48, 0.48, 0.3, 12), '#14171a', RUBBER, { x, y: 0.48, z: s * 1.1, rx: Math.PI / 2 }); const q = u.build('#8fb0d0', 0.15); q.rotation.y = i % 2 ? Math.PI : 0; g.add(q); return q; });
+  return { group: g, tick: (t) => trucks.forEach((q, i) => { const s = i % 2 ? -1 : 1; const x = (((t * (3.4 + i * 0.5) + i * 47) % 190) + 190) % 190; q.position.set(s > 0 ? x - 50 : 140 - x, Y, s > 0 ? -10.4 : -15.6); }) };
+}
 /** Faces on a belt, a metre apart, each one about to smile. The script slides them along and starts over every metre, so it never ends. */
 export function faces(n: number): THREE.Mesh {
   const b = new PropBuilder();

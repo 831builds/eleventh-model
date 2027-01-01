@@ -5627,7 +5627,7 @@ var CBT = (() => {
   // what this enemy will do. Never the same thing twice running, and the first fight starts easy.
   function choose(s, u) {
     let all = MOVES[u.kind],
-      pool = all.filter((e) => (!e.ph || e.ph.includes(u.phase)) && !(e.special && u.status.lock) && e.id !== u.lastMove);
+      pool = all.filter((e) => !e.pails && (!e.ph || e.ph.includes(u.phase)) && !(e.special && u.status.lock) && e.id !== u.lastMove);
     pool = pool.filter((e) => !e.pair || (s.round > 2 && uS(s, `foe`).some((t) => t !== u && t.kind === u.kind && !t.planned)));
     if (u.kind === `hound` && s.teach) {
       s.round === 1 && (pool = [all[0]]);
@@ -5636,6 +5636,7 @@ var CBT = (() => {
     if (u.kind === `lockjaw` && s.round === 1) pool = [all[0]];
     let fixed = all.find((e) => e.turn === s.round);
     fixed && (pool = [fixed]);
+    if (u.kind === `keeper` && s.pails >= 2 && !s.thrown) ((s.thrown = !0), (pool = all.filter((e) => e.pails)));
     let m = any(s, pool.length ? pool : [all[0]]);
     return ((u.lastMove = m.id), build(s, m));
   }
@@ -5646,7 +5647,7 @@ var CBT = (() => {
   function plans(s) {
     let squad = uS(s, `squad`),
       out = [];
-    for (let e of s.units) e.planned = !1;
+    for (let e of s.units) (e.planned = !1), e.kind === `keeper` && ((s.thrown = !1), (s.pails = Math.min(2, (s.pails ?? -1) + 1)), (e.lit ??= 8));
     for (let u of uS(s, `foe`)) {
       if (u.planned) continue;
       for (let n = 0; n < (u.boss ? 2 : 1); n++) {
@@ -5750,6 +5751,25 @@ var CBT = (() => {
     }
   }
 
+  // how many of its eight lamps are still on
+  const lamps = (u) => Math.ceil((u.hp / u.max) * 8 - 1e-6);
+  // lamps go dark, and the light in the buckets rises
+  function glowing(f) {
+    let u = f.s.units.find((e) => e.kind === `keeper`),
+      rig = u && f.a(u.id)?.rig;
+    if (!rig?.bones) return;
+    let on = lamps(u);
+    f.lampsOn ??= 8;
+    for (let i = 0; i < 8; i++) rig.bones.get(`lamp${7 - i}`)?.scale.setScalar(i < 8 - on ? 0.001 : 1);
+    for (; f.lampsOn > on; f.lampsOn--) (f.fx.burst(f.a(u.id).spot(`core`), `#ffd27a`, 34, 7, 0.1, 0.7, 6), f.snd.impact(f.t, 0.8, `patch`), f.say(u.id, `LAMP OUT`, `word`));
+    let k = [0.25, 0.7, 1.25][f.s.pails ?? 0];
+    for (let n of [`pailL`, `pailR`]) rig.bones.get(n)?.scale.setScalar(k);
+  }
+  // what a boss says when it changes, one line or several
+  async function words(f, e) {
+    e.kind === `keeper` && E.dusk?.();
+    for (let w of [(WORDS[e.kind] ?? iw)[f.shown]].flat()) await f.speak(w);
+  }
   const flat = (f) => f.s.units.some((e) => e.kind === `yesman` && e.hp > 0);
   // kind words: the strongest friend is powered up and mended a little. Alone, it talks itself into a shield.
   function gift(s, id) {
@@ -6307,7 +6327,7 @@ var CBT = (() => {
     pain(n, hp, ev) {
       return hp <= 0 && wears(n, `wind`) && !n.windUsed ? ((n.windUsed = !0), ev.push({ e: `wind`, id: n.id }), 1) : Math.max(0, hp);
     },
-    holds, unpeek, echo, flat, show: (stage) => card?.draw(stage),
+    holds, unpeek, echo, flat, lamps, glowing, words, show: (stage) => card?.draw(stage),
     edge, guarded, cook, bot, tune, HARD, GROW, WORDS,
   };
 })();
@@ -7897,7 +7917,7 @@ function hS(e, t, n, r, i, a) {
   if (((n.hp = CBT.pain(n, n.hp - c, a)), a.push({ e: `damage`, id: n.id, n: c, grade: i, from: t.id }), n.hp <= 0))
     ((n.status = {}), (n.hot = n.shield = 0), a.push({ e: `down`, id: n.id }));
   else if (n.boss) {
-    let e = n.hp / n.max > 0.6 ? 1 : n.hp / n.max > 0.25 ? 2 : 3;
+    let e = n.kind === `keeper` ? (n.hp / n.max > 0.5 ? 1 : 2) : n.hp / n.max > 0.6 ? 1 : n.hp / n.max > 0.25 ? 2 : 3;
     e > (n.phase ?? 1) && ((n.phase = e), a.push({ e: `phase`, id: n.id, n: e }));
   }
 }
@@ -7958,6 +7978,9 @@ function sC(e, t) {
   if (n.hp <= 0 || n.stalled || e.over) return { how: `skip`, plan: t, ev: r };
   let { strike: i } = t;
   n.kind === `mirror` && (i = CBT.echo(e) ?? i);
+  // a lamp went out since last time: it stops and changes the bulb
+  if (n.kind === `keeper` && CBT.lamps(n) < n.lit) return ((n.lit = CBT.lamps(n)), { how: `skip`, plan: t, ev: r });
+  i.pails && (e.pails = 0);
   if (
     (i.special && n.status.lock && (i = CBT.build(e, CBT.MOVES[n.kind][0])), !n.boss && n.status.lock && (i = CBT.shorter(i)),
     n.status.overflow)
@@ -8384,6 +8407,7 @@ var rw = {
         this.check());
     }
     show() {
+      CBT.glowing(this);
       this.snd.thin = !this.s.over && uS(this.s, `squad`).some((e) => e.hp / e.max < 0.25);
       (this.choosing && (this.hud.foe = null),
         this.hud.state(this.s, this.sel, this.target, this.plans, this.choosing),
@@ -8593,7 +8617,7 @@ var rw = {
           n = this.a(e.foe);
         t.how === `skip`
           ? lS(this.s, e.foe).hp > 0 &&
-            (this.shoot(`act`, e.foe), this.say(e.foe, lS(this.s, e.foe).stalled ? `Stalled` : `Lost its place`, `cy`), this.show(), await this.clock.wait(0.8))
+            (this.shoot(`act`, e.foe), this.say(e.foe, lS(this.s, e.foe).stalled ? `Stalled` : lS(this.s, e.foe).kind === `keeper` ? `Changing the bulb` : `Lost its place`, `cy`), this.show(), await this.clock.wait(0.8))
           : (t.how === `own` ? await this.own(t.plan) : await CBT.strike(this, t.plan), this.show(), await this.phases());
       }
       (this.hud.guard(!1), (this.plans = []));
@@ -8742,7 +8766,7 @@ var rw = {
         this.fx.burst(t.spot(`core`), `#ff4a3a`, 70, 9, 0.16, 1.2),
         (this.snd.intensity = this.level()),
         this.hud.say(`Phase ${this.shown}`),
-        await this.speak((CBT.WORDS[e.kind] ?? iw)[this.shown]),
+        await CBT.words(this, e),
         this.hud.say(null),
         this.everyone());
     }
@@ -9794,6 +9818,7 @@ var _w = new W(),
         let o = $(`div`);
         t.stalled ? o.append($(`span`, `st`, `STALLED`)) : t.strain >= 100 && o.append($(`span`, `st ready`, `BREAK IT`));
         t.shield > 0 && o.append($(`span`, `st k-shd`, `SHIELD`));
+        t.kind === `keeper` && o.append($(`span`, `st k-hot`, `LAMPS ${CBT.lamps(t)}`), $(`span`, `st${(e.pails ?? 0) > 1 ? ` ready` : ` k-shd`}`, (e.pails ?? 0) > 1 ? `BUCKETS FULL` : `BUCKETS ${[0, 50][e.pails ?? 0]}%`));
         t.hot > 0 && o.append($(`span`, `st k-hot`, `HOT ${t.hot}`));
         for (let e of Object.keys(t.status)) {
           let t = $(`span`, `st k-${eS[e].k}`, eS[e].icon);

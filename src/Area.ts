@@ -217,7 +217,7 @@ export class Area {
     m.position.set(x, y, z);
     if (kids.length) m.add(...kids);
     this.group.add(m);
-    this.into?.tall.push({ m, lo: [x - w / 2, y, z - d / 2], hi: [x + w / 2, y + h, z + d / 2], k: 1, low: 0.01 });
+    (this.into?.tall ?? this.tall).push({ m, lo: [x - w / 2, y, z - d / 2], hi: [x + w / 2, y + h, z + d / 2], k: 1, low: 0.01 });
   }
   /** One prop. A low one becomes part of the big mesh; a tall one stays by itself, so it can duck. */
   prop(f: (b: PropBuilder, a: Area) => void, over = 9): void {

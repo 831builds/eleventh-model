@@ -342,7 +342,7 @@ export class Story {
     this.me = new Walker(this.save.who === 'mags' ? mags() : teo());
     this.pal = new Walker(this.save.who === 'mags' ? teo() : mags());
     if (town) area.group.add(horizon(area.grid.w, area.grid.h, !!def.light));
-    else if (open) { this.sky = new Skyline(area.grid.w, -26); area.group.add(this.sky.group); }
+    else if (open && !def.bare) { this.sky = new Skyline(area.grid.w, -26); area.group.add(this.sky.group); }
     E.app.stage.scene.add(area.group, this.me.rig.root, this.pal.rig.root);
     t.dress();
     area.finish();

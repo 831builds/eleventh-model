@@ -29,6 +29,8 @@ export interface PartDef {
   lively?: number;
   rain?: boolean;
   /** For level select: what the squad has by now. */
+  /** Outdoors, but without the city in the distance. */
+  bare?: boolean;
   /** Real daylight, for places that are not under the painted sky. */
   light?: { hemi: [string, number]; key: [string, number]; fog: [string, number]; lamp: number };
   try: { lvl: number; xp: number; kits: number; text: string };
@@ -40,9 +42,10 @@ export interface PartDef {
 export interface Stand { sit?: number; face?: number; y?: number; x?: number; z?: number }
 interface Prowler { line?: (c: Cell) => boolean; near?: number; id: string; rig: Rig; way: { x: number; z: number }[]; leg: number; k: number; speed: number; kinds: string[]; wait: number; more: Rig[] }
 /** Experience for beating one of each. */
-const XP: Record<string, number> = { hound: 25, drone: 25, badge: 35, tagger: 35, reefer: 25, icebreaker: 50, lockjaw: 55, tallyman: 130, octet: 180, greeter: 40, hugger: 60, modbot: 90, yesman: 80, mirror: 70 };
+const XP: Record<string, number> = { hound: 25, drone: 25, badge: 35, tagger: 35, reefer: 25, icebreaker: 50, lockjaw: 55, tallyman: 130, octet: 180, greeter: 40, keeper: 200, hugger: 60, modbot: 90, yesman: 80, mirror: 70 };
 type Handler = (by: Walker) => Promise<void> | void;
-export interface Bout { name: string; foes: string[]; who: string; text: string; music?: string; place?: string; before?: readonly Line[]; level?: number; /** The enemies step up to this place first, so you see who is talking. */ meet?: string }
+export interface Bout { name: string; foes: string[]; who: string; text: string; music?: string; place?: string; before?: readonly Line[]; level?: number; /** The enemies step up to this place first, so you see who is talking. */ meet?: string; /** For somebody very tall: how the camera stands back while they talk. */ view?: View }
+export interface View { yaw?: number; tilt?: number; far?: number; /** How high it looks. */ high?: number }
 
 export class Tale {
   private on = new Map<string, Handler>();
@@ -239,8 +242,8 @@ export class Tale {
     await s.wait(0.3);
   }
   /** One of the two is somewhere else right now, on purpose. The test that wants them both in the picture reads this. */
-  away: 'mags' | 'teo' | '' = '';
-  gone4now(who: 'mags' | 'teo' | ''): void { this.away = who; for (const n of ['mags', 'teo'] as const) this.s.whose(n.toUpperCase())!.rig.root.visible = n !== who; }
+  away: 'mags' | 'teo' | 'both' | '' = '';
+  gone4now(who: 'mags' | 'teo' | 'both' | ''): void { this.away = who; for (const n of ['mags', 'teo'] as const) this.s.whose(n.toUpperCase())!.rig.root.visible = n !== who && who !== 'both'; }
   /** Sits the two of them down on chairs, facing north, or lets them stand up again. */
   async seat(mags: string, teo: string): Promise<void> {
     const { s } = this;
@@ -254,11 +257,11 @@ export class Tale {
   }
   rise(): void { const { s } = this; for (const w of [s.me, s.pal]) { if (!w.sit) continue; w.sit = false; const c = s.cell(w); s.put(w, c.c, c.r, w.heading); } }
   /** A talk seen from a camera you choose: everybody in `on` is in the picture. */
-  async shot(lines: readonly Line[], on: Walker[], want: { yaw?: number; tilt?: number; far?: number } = {}): Promise<void> {
+  async shot(lines: readonly Line[], on: Walker[], want: View = {}): Promise<void> {
     const { s } = this;
     const x = on.reduce((n, w) => n + w.pos.x, 0) / on.length;
     const z = on.reduce((n, w) => n + w.pos.z, 0) / on.length;
-    s.frameUp(on.map((w) => ({ x: w.pos.x, y: w.pos.y, z: w.pos.z, h: 1.3, own: true })), [x, 0.85, z], 4, want);
+    s.frameUp(on.map((w) => ({ x: w.pos.x, y: w.pos.y, z: w.pos.z, h: 1.3, own: true })), [x, want.high ?? 0.85, z], 4, want);
     await s.talk(lines, false);
     s.watch = null;
   }
@@ -307,7 +310,8 @@ export class Tale {
     const def: FightDef = { tier: b.level ?? this.def.try.lvl, id, name: b.name, blurb: '', foes: b.foes, level: b.level ?? this.def.try.lvl, bpm: 120, music: b.music ?? 'brownout', place: b.place ?? { street: 'yard', tunnel: 'drain' }[this.def.theme as string] ?? this.def.theme };
     E.tables.xp[id] ??= b.foes.reduce((n, k) => n + (XP[k] ?? 30), 0);
     if (b.meet) await this.faceOff(b.meet, b.foes.slice(0, 3));
-    await this.s.battle(def, b.who, b.text, b.before ?? []);
+    if (b.view && b.before) await this.shot(b.before, [this.s.me, this.s.pal], b.view);
+    await this.s.battle(def, b.who, b.text, b.view ? [] : b.before ?? []);
     this.s.about = null;
     const song = this.def.music;
     E.app.snd.play(song);
@@ -393,6 +397,34 @@ export class Tale {
     }
     this.fenceLook();
   }
+  /** Pieces of walkway that slide in and out. A winch moves them: in is a gap, out is a bridge. On paper it is the same as a fence. */
+  private bridges: { ch: string; m: THREE.Object3D; x: number; z: number; dx: number; dz: number; k: number }[] = [];
+  spans(letters: string, live: string): void {
+    const g = this.grid;
+    const { rows } = this.def.map;
+    for (const ch of letters) {
+      const at: [number, number][] = [];
+      rows.forEach((row, r) => [...row].forEach((q, c) => { if (q === ch) at.push([c, r]); }));
+      const [c0, r0] = at[0];
+      const side = at.length > 1 ? at[1][0] !== c0 : g.kind(c0 - 1, r0) !== 'void';
+      const n = at.length;
+      const L = n * TILE;
+      const b = new PropBuilder();
+      const put = (w: number, h: number, l: number, color: string, across: number, y: number, along: number): void => { b.add(rbox(side ? l : w, h, side ? w : l, 0.015), color, STEEL, side ? { x: along, y, z: across } : { x: across, y, z: along }); };
+      put(1.7, 0.1, L, '#7b858d', 0, -0.05, 0);
+      for (let i = 0; i < n * 5; i++) put(1.6, 0.02, 0.1, '#5b656d', 0, 0.006, -L / 2 + 0.2 + i * 0.4);
+      for (const s of [-0.84, 0.84]) { put(0.06, 0.05, L, '#e0b45a', s, 0.95, 0); put(0.05, 0.04, L, '#e0b45a', s, 0.5, 0); for (let i = 0; i <= n; i++) put(0.06, 0.96, 0.06, '#e0b45a', s, 0.48, -L / 2 + 0.05 + (i * (L - 0.1)) / n); }
+      const m = b.build('#ffb06a', 0.25);
+      m.castShadow = true;
+      const x = (c0 + (side ? (n - 1) / 2 : 0)) * TILE;
+      const z = (r0 + (side ? 0 : (n - 1) / 2)) * TILE;
+      this.s.area!.group.add(m);
+      this.s.area!.label(ch.toUpperCase(), x - (side ? L / 2 + 0.7 : 0.95), 1.5, z + (side ? 1.2 : L / 2 + 0.8), '#7fe8ff', 0.5);
+      if (!live.includes(ch)) g.opened.add(ch);
+      this.bridges.push({ ch, m, x, z, dx: side ? -L * 0.92 : 0, dz: side ? 0 : L * 0.92, k: g.opened.has(ch) ? 1 : 0 });
+    }
+  }
+  private get wheels(): boolean { return this.under.size > 0 || this.bridges.length > 0; }
   fence(letters: string, live: string): void {
     const g = this.grid;
     for (const ch of letters) {
@@ -439,17 +471,17 @@ export class Tale {
     const p = this.grid.at(at);
     const b = new PropBuilder();
     b.add(rbox(0.9, 1.5, 0.5, 0.06), '#5b6a5e', PAINT, { x: p.x, y: 0.75, z: p.z }).add(rbox(0.6, 0.7, 0.06, 0.03), '#1b2026', STEEL, { x: p.x, y: 0.95, z: p.z + 0.26 });
-    if (!this.under.size) this.s.area!.group.add(b.build('#ffb06a', 0.25));
-    if (this.under.size) { // a pipe with a wheel on it
+    if (!this.wheels) this.s.area!.group.add(b.build('#ffb06a', 0.25));
+    if (this.wheels) { // a pipe with a wheel on it
       const w = new PropBuilder().add(cyl(0.16, 0.16, 1.3, 14), '#5b6a5e', STEEL, { y: 0.65 }).add(cyl(0.16, 0.16, 1.6, 14), '#8a5a32', STEEL, { y: 0.25, rz: Math.PI / 2 });
       const q = w.build('#8fd0ff', 0.3); q.position.set(p.x, 0, p.z); this.s.area!.group.add(q);
     }
-    const m = this.under.size ? new PropBuilder().add(ring(0.38, 0.05, 24), '#3f8fd0', PAINT).add(rbox(0.7, 0.06, 0.05, 0.02), '#3f8fd0', PAINT).add(rbox(0.06, 0.7, 0.05, 0.02), '#3f8fd0', PAINT).build('#8fd0ff', 0.4) : new PropBuilder().add(rbox(0.09, 0.55, 0.09, 0.03), o.color ?? '#d6452e', PAINT, { y: 0.24 }).add(cyl(0.07, 0.07, 0.3, 10), o.color ?? '#d6452e', PAINT, { y: 0.5, rz: Math.PI / 2 }).build('#ffb06a', 0.4);
+    const m = this.wheels ? new PropBuilder().add(ring(0.38, 0.05, 24), '#3f8fd0', PAINT).add(rbox(0.7, 0.06, 0.05, 0.02), '#3f8fd0', PAINT).add(rbox(0.06, 0.7, 0.05, 0.02), '#3f8fd0', PAINT).build('#8fd0ff', 0.4) : new PropBuilder().add(rbox(0.09, 0.55, 0.09, 0.03), o.color ?? '#d6452e', PAINT, { y: 0.24 }).add(cyl(0.07, 0.07, 0.3, 10), o.color ?? '#d6452e', PAINT, { y: 0.5, rz: Math.PI / 2 }).build('#ffb06a', 0.4);
     m.position.set(p.x, 0.9, p.z + 0.32);
     this.s.area!.group.add(m);
     const lv = { m, on: true };
     this.levers.set(at, lv);
-    this.spot(at, this.under.size ? 'Turn it' : 'Throw it', async (by) => {
+    this.spot(at, this.bridges.length ? 'Crank it' : this.under.size ? 'Turn it' : 'Throw it', async (by) => {
       lv.on = !lv.on;
       this.flip(flips);
       await this.s.wait(0.35);
@@ -594,6 +626,7 @@ export class Tale {
       if (!all && this.tried === q.gate) this.tried = '';
       if (all && !g.opened.has(q.gate) && this.tried !== q.gate && s.free) { this.tried = q.gate; s.log.send({ k: 'gate', id: q.gate }); }
     }
+    for (const b of this.bridges) { b.k += ((g.opened.has(b.ch) ? 1 : 0) - b.k) * Math.min(1, dt * 4.5); b.m.position.set(b.x + b.dx * (1 - b.k), -0.3 * Math.min(1, (1 - b.k) * 6), b.z + b.dz * (1 - b.k)); }
     for (const l of this.levers.values()) l.m.rotation.x += ((l.on ? -0.7 : 0.9) - l.m.rotation.x) * Math.min(1, dt * 10);
     if (!this.under.size) for (const l of this.fences.values()) for (const m of l) if (m.visible) m.position.y = Math.sin(t * 40 + m.position.x) * 0.008;
     void this.marks;

@@ -124,6 +124,26 @@ export const SONGS: Record<string, Song> = {
       { drums: ['k...k...k...k.k.', '....c.......c.cc', 'hhhhhhhhhhhhhhhh', 'b...............'], bass: '0.A.0.A.0.A.0.2.', arp: '1232123212321232', lead: [[0, 88, 3], [3, 86, 3], [6, 84, 4], [12, 79, 4], [16, 86, 3], [19, 83, 3], [22, 80, 6], [32, 84, 3], [35, 83, 3], [38, 81, 4], [44, 76, 4], [48, 77, 3], [51, 81, 3], [54, 85, 8]] },
     ],
   },
+  /* Behind the sky: rain on steel, and one line that goes up like somebody breathing out */
+  downpour: {
+    calm: true, bpm: 72, chords: [[33, 57, 60, 64], [29, 57, 60, 65], [36, 55, 60, 64], [31, 55, 59, 62]],
+    pad: { vol: 0.055, cut: 620 }, bass: v('triangle', 320, 0.34, 12), arp: v('sine', 3200, 0.1, 3, { oct: 12 }), lead: v('triangle', 1900, 0.1, 1),
+    parts: [
+      { drums: ['d.......d.....d.'], bass: '0...............', arp: '1...2...3...2...' },
+      { drums: ['d..d....d...d...'], bass: '0.......0.......', arp: '1...2...3...2...', lead: [[0, 76, 7], [8, 79, 7], [16, 77, 12], [32, 79, 7], [40, 84, 7], [48, 83, 13]] },
+    ],
+  },
+  /* The Groundskeeper: something very big on rails, doing its best. The sunshine tune is in there, in the minor, an octave down. */
+  dusk: {
+    bpm: 120, chords: [[33, 57, 60, 64], [28, 56, 59, 64], [29, 57, 60, 65], [28, 56, 59, 62]],
+    pad: { vol: 0.03, cut: 620 }, bass: v('sawtooth', 340, 0.38, 1.4, { wide: 1.006 }), arp: v('triangle', 3000, 0.085, 0.8, { oct: 12 }), lead: v('sawtooth', 2100, 0.095, 1, { wide: 1.007 }),
+    parts: [
+      { drums: ['k.....k.k.......', 'm...m...m...m...', 'f...............'], bass: '0.....0.0.......', arp: '1...2...3...2...' },
+      { drums: ['k.....k.k.....k.', 'm...m...m...m...', '....s.......s...', 'h.h.h.h.h.h.h.h.'], bass: '0..0..0.0..0..A.', arp: '1.2.3.2.1.2.3.2.', lead: [[0, 72, 4], [4, 76, 4], [8, 81, 8], [16, 80, 4], [20, 76, 4], [24, 71, 8], [32, 72, 4], [36, 77, 4], [40, 81, 8], [48, 80, 8], [56, 76, 8]] },
+      { drums: ['t..t..t.t..t..t.', 'm...m...m...m...', 'f.......f.......'], bass: '0.......0.......', arp: '3.3.2.2.1.1.2.2.' },
+      { drums: ['k.k...k.k.k...k.', 'mm..mm..mm..mm..', '....s..s....s.ss', 'hhhhhhhhhhhhhhhh'], bass: '0.A.0.A.0.A.0.0.', arp: '1232123212321232', lead: [[0, 84, 3], [3, 83, 3], [6, 81, 6], [16, 83, 3], [19, 80, 3], [22, 76, 6], [32, 84, 3], [35, 86, 3], [38, 88, 6], [48, 87, 4], [52, 83, 4], [56, 80, 8]] },
+    ],
+  },
   /* The supper: the same tune as the morning, slower, on something like an accordion, with everybody nearly in time */
   supper: {
     calm: true, bpm: 84, swing: 0.2, chords: [[36, 60, 64, 67], [45, 57, 60, 64], [41, 57, 60, 65], [43, 59, 62, 65]],

@@ -747,6 +747,22 @@ var SKINS = {
 		fog: ["#080d11", .014],
 		lamp: 8
 	}),
+	backsky: skin({
+		lit: 5.5,
+		ground: "steel",
+		floor: "#59626b",
+		dirt: "#1c2126",
+		wet: 1,
+		wear: .9,
+		wall: "fence",
+		tint: "#8f979f",
+		cap: "#3a4048",
+		trim: "#e0b45a",
+		hemi: ["#6f86b0", .62],
+		key: ["#ffb36a", 1.5],
+		fog: ["#0a1020", .011],
+		lamp: 13
+	}),
 	hold: skin({
 		ground: "steel",
 		floor: "#46535c",
@@ -3577,6 +3593,10 @@ var CLUTTER = {
 };
 /** Things with something thin on top, like a screen on a counter: the camera may look over them from this height. */
 var OVER = {
+	skyback: .95,
+	contract: .6,
+	brolly: .6,
+	spares: .9,
 	longtable: .9,
 	supperchair: .5,
 	cleanbins: .9,
@@ -6634,38 +6654,38 @@ var PROPS3 = {
 			});
 		});
 	},
-	/** The ladder that goes up past the treetops and stops at the sky. */
+	/** The ladder that goes up past the treetops and stops at the sky. It leans all the way: see `rungs` for where it runs. */
 	skyladder(b, a, x, z) {
-		for (const s of [-1, 1]) b.add(cyl$1(.05, .05, 2.4, 10), "#aab4bb", STEEL, {
-			x: x + s * .3,
-			y: 1.2,
-			z
-		});
-		for (let i = 0; i < 6; i++) b.add(cyl$1(.028, .028, .6, 8), "#c9d2d8", STEEL, {
-			x,
-			y: .3 + i * .38,
-			z,
-			rz: Math.PI / 2
-		});
-		b.add(rbox$2(1.2, .06, .9, .01), "#8f999f", STEEL, {
+		b.add(rbox$2(1.3, .06, .9, .01), "#8f999f", STEEL, {
 			x,
 			y: .03,
-			z
+			z: z + .2
 		});
-		const u = new PropBuilder();
-		for (const s of [-1, 1]) u.add(cyl$1(.05, .05, 15, 10), "#aab4bb", STEEL, {
-			x: s * .3,
-			y: 7.5
-		});
-		for (let i = 0; i < 39; i++) u.add(cyl$1(.028, .028, .6, 6), "#c9d2d8", STEEL, {
-			y: .1 + i * .38,
-			rz: Math.PI / 2
-		});
-		for (let i = 0; i < 12; i++) u.add(ring$1(.46, .025, 20, Math.PI), "#aab4bb", STEEL, {
-			y: 1.4 + i * 1.15,
-			rx: Math.PI / 2
-		});
-		a.raise(u, x, 2.4, z, 1, 15, .8);
+		const n = 7;
+		for (let k = 0; k < n; k++) {
+			const u = new PropBuilder();
+			const [p, q] = [climbAt(k / n), climbAt((k + 1) / n)];
+			const [y, dz] = [q[0] - p[0], q[1] - p[1]];
+			const len = Math.hypot(y, dz) + .05;
+			const t = Math.atan2(dz, y);
+			for (const s of [-1, 1]) u.add(cyl$1(.05, .05, len, 10), "#aab4bb", STEEL, {
+				x: s * .34,
+				y: y / 2,
+				z: dz / 2,
+				rx: t
+			}).add(cyl$1(.02, .02, len, 8), "#e0b45a", STEEL, {
+				x: s * .46,
+				y: y / 2 + .55,
+				z: dz / 2 + .42,
+				rx: t
+			});
+			for (let i = 0; i < 9; i++) u.add(cyl$1(.028, .028, .68, 7), "#c9d2d8", STEEL, {
+				y: y * i / 9,
+				z: dz * i / 9,
+				rz: Math.PI / 2
+			});
+			a.raise(u, x, p[0], z - 2 + p[1], 1, y, Math.abs(dz) + .6);
+		}
 	},
 	/** Rolls under a cloth. Don't lift the cloth. */
 	basket(b, _a, x, z) {
@@ -6684,8 +6704,443 @@ var PROPS3 = {
 			z,
 			ry: .4
 		});
+	},
+	/** The back of the sunset: struts, cables and a great many lamps. `tall` is what folds away when it is between you and the camera. */
+	skyback(b, a, x, z, o) {
+		const u = new PropBuilder();
+		b.add(rbox$2(2.04, .9, .5, .02), "#4a3c38", [
+			.6,
+			.3,
+			0,
+			.6
+		], {
+			x,
+			y: .45,
+			z
+		}).add(rbox$2(2.04, .08, .6, .02), "#e0b45a", PAINT, {
+			x,
+			y: .92,
+			z
+		});
+		for (const q of [-.5, .5]) b.add(cyl$1(.2, .26, .2, 16), "#23282e", STEEL, {
+			x: x + q,
+			y: .5,
+			z: z - .32,
+			rx: Math.PI / 2
+		}).add(cyl$1(.17, .17, .03, 16), "#ff9a3a", glow(1.5), {
+			x: x + q,
+			y: .5,
+			z: z - .43,
+			rx: Math.PI / 2
+		});
+		a.group.add(halo(2.6, "#8a4a14", x, .6, z - .7));
+		if (o.c % 2) return;
+		u.add(new BoxGeometry(4.02, 13, .2), "#7a4a38", [
+			.7,
+			.1,
+			0,
+			.5
+		], { y: 6.5 });
+		for (let y = 0; y < 6; y++) {
+			u.add(new BoxGeometry(4.02, .14, .4), "#2c3238", STEEL, {
+				y: 1.2 + y * 2.1,
+				z: -.2
+			});
+			for (let i = 0; i < 4; i++) u.add(cyl$1(.26, .32, .24, 14), "#23282e", STEEL, {
+				x: -1.5 + i,
+				y: .3 + y * 2.1,
+				z: -.2,
+				rx: Math.PI / 2
+			}).add(cyl$1(.22, .22, .03, 14), (i + y + o.c) % 9 ? "#ff9a3a" : "#5a4a3a", glow((i + y + o.c) % 9 ? 1.4 : .1), {
+				x: -1.5 + i,
+				y: .3 + y * 2.1,
+				z: -.33,
+				rx: Math.PI / 2
+			});
+		}
+		for (const s of [-1.98, 0]) u.add(new BoxGeometry(.16, 13, .5), "#2c3238", STEEL, {
+			x: s,
+			y: 6.5,
+			z: -.22
+		});
+		a.raise(u, x + 1, .95, z + .2, 4, 13, .8);
+	},
+	/** Four pages behind glass, lit like a painting, with a counter at the bottom. */
+	contract(b, a, x, z) {
+		b.add(rbox$2(2.6, 1.7, .12, .03), "#c49a4a", CHROME, {
+			x,
+			y: 1.75,
+			z: z + .5,
+			rx: 0
+		}).add(rbox$2(2.4, 1.5, .14, .01), "#f6f1e2", SOFT, {
+			x,
+			y: 1.75,
+			z: z + .48
+		}).add(cyl$1(.05, .05, 1, 8), "#3b4148", STEEL, {
+			x: x - 1,
+			y: .5,
+			z: z + .5
+		}).add(cyl$1(.05, .05, 1, 8), "#3b4148", STEEL, {
+			x: x + 1,
+			y: .5,
+			z: z + .5
+		});
+		for (let p = 0; p < 4; p++) {
+			const X = x + .87 - p * .58;
+			b.add(rbox$2(.5, 1.2, .01, .002), "#fffdf4", CLOTH$2, {
+				x: X,
+				y: 1.8,
+				z: z + .4
+			});
+			for (let i = 0; i < 11; i++) b.add(new BoxGeometry(p ? .36 : i === 1 ? .42 : .3, i === 1 && !p ? .05 : .014, .006), "#4a4a50", PAINT, {
+				x: X,
+				y: 2.28 - i * .1,
+				z: z + .39
+			});
+		}
+		b.add(rbox$2(.5, .16, .03, .01), "#1c2229", STEEL, {
+			x,
+			y: 1.1,
+			z: z + .39
+		}).add(rbox$2(.3, .09, .02, .005), "#ffb45a", glow(2), {
+			x,
+			y: 1.1,
+			z: z + .37
+		}).add(rbox$2(1.6, .06, .12, .02), "#c49a4a", CHROME, {
+			x,
+			y: 2.76,
+			z: z + .2
+		});
+		a.group.add(halo(2.6, "#8a6424", x, 1.9, z));
+	},
+	/** A folding chair with an umbrella taped to it. */
+	brolly(b, _a, x, z) {
+		b.add(rbox$2(.56, .05, .5, .02), "#4a6a8a", CLOTH$2, {
+			x,
+			y: .46,
+			z
+		}).add(rbox$2(.56, .5, .05, .02), "#4a6a8a", CLOTH$2, {
+			x,
+			y: .8,
+			z: z - .26,
+			rx: -.12
+		});
+		for (const s of [-.26, .26]) b.add(cyl$1(.018, .018, .72, 8), "#c9d2d8", CHROME, {
+			x: x + s,
+			y: .28,
+			z,
+			rx: .6
+		}).add(cyl$1(.018, .018, .72, 8), "#c9d2d8", CHROME, {
+			x: x + s,
+			y: .28,
+			z,
+			rx: -.6
+		});
+		b.add(cyl$1(.02, .02, 1.7, 8), "#8a6844", WOOD$1, {
+			x: x + .34,
+			y: 1.25,
+			z: z - .26
+		}).add(cyl$1(.02, 1, .34, 8, .004), "#a8404a", CLOTH$2, {
+			x: x + .22,
+			y: 2.12,
+			z: z - .16
+		}).add(rbox$2(.1, .14, .08, .02), "#c9ced4", PAINT, {
+			x: x + .34,
+			y: .82,
+			z: z - .26
+		});
+	},
+	/** Crates of spare evening. */
+	spares(b, _a, x, z, o) {
+		b.add(rbox$2(1.5, .8, 1, .04), "#6a5038", WOOD$1, {
+			x,
+			y: .4,
+			z,
+			ry: .1
+		});
+		for (let i = 0; i < 6; i++) b.add(ball$1(.17, 12), (i + o.c) % 4 ? "#ffd8a0" : "#b0a0e0", glow((i + o.c) % 3 ? .25 : 1.2), {
+			x: x - .45 + i % 3 * .44,
+			y: .88,
+			z: z - .2 + Math.floor(i / 3) * .4
+		});
+		b.add(rbox$2(.7, .24, .01, .003), "#f0e4c8", PAINT, {
+			x,
+			y: .45,
+			z: z + .51,
+			ry: .1
+		});
 	}
 };
+/** Where the ladder is at `k`, 0 to 1: how high, and how far north. It starts at the hedge and stops at the sky. */
+var TOP_Y = 17.5;
+var climbAt = (k) => [k * TOP_Y, 1.6 - k * 14.4];
+/** What is up there: a ledge, an open hatch, and a cloud with a serial number. */
+function skyTop(x) {
+	const g = new Group();
+	const b = new PropBuilder();
+	b.add(rbox$2(7.4, .12, 1.9, .03), "#8f999f", STEEL, {
+		x: x + 1.6,
+		y: 17.44,
+		z: -12.75
+	});
+	for (let i = 0; i < 18; i++) b.add(rbox$2(.03, .02, 1.8, .004), "#6f7a80", STEEL, {
+		x: x - 1.9 + i * .41,
+		y: 17.51,
+		z: -12.75
+	});
+	for (const s of [
+		-1.9,
+		1.2,
+		3.2,
+		5.2
+	]) b.add(cyl$1(.03, .03, 1, 8), "#e0b45a", STEEL, {
+		x: x + s,
+		y: 18,
+		z: -11.85
+	});
+	b.add(cyl$1(.025, .025, 4.1, 8), "#e0b45a", STEEL, {
+		x: x + 3.2,
+		y: 18.5,
+		z: -11.85,
+		rz: Math.PI / 2
+	}).add(cyl$1(.02, .02, 4.1, 8), "#e0b45a", STEEL, {
+		x: x + 3.2,
+		y: 18.05,
+		z: -11.85,
+		rz: Math.PI / 2
+	});
+	b.add(rbox$2(1.5, 2.2, .06, .02), "#0b1018", CLEAN, {
+		x: x + .6,
+		y: 18.6,
+		z: -13.58
+	}).add(rbox$2(.1, 2.3, .12, .02), "#c9d2d8", STEEL, {
+		x: x - .2,
+		y: 18.62,
+		z: -13.56
+	}).add(rbox$2(.1, 2.3, .12, .02), "#c9d2d8", STEEL, {
+		x: x + 1.4,
+		y: 18.62,
+		z: -13.56
+	}).add(rbox$2(1.7, .1, .12, .02), "#c9d2d8", STEEL, {
+		x: x + .6,
+		y: 19.759999999999998,
+		z: -13.56
+	}).add(rbox$2(.06, 2.1, 1.35, .02), "#e2a07a", PAINT, {
+		x: x - .28,
+		y: 18.6,
+		z: -12.9
+	});
+	for (let i = 0; i < 9; i++) b.add(cyl$1(.006, .006, .5, 4, .002), "#9fc4e8", glow(.7), {
+		x: x + .05 + i * 7 % 11 * .11,
+		y: 17.9 + i * 5 % 9 * .2,
+		z: -13.54
+	});
+	g.add(b.build("#ffe0b0", .15));
+	const c = document.createElement("canvas");
+	c.width = 1024;
+	c.height = 420;
+	const p = c.getContext("2d");
+	for (const [cx, cy, rx, ry, col] of [
+		[
+			330,
+			220,
+			280,
+			70,
+			"rgba(255,226,190,.95)"
+		],
+		[
+			520,
+			180,
+			230,
+			84,
+			"rgba(255,236,206,.97)"
+		],
+		[
+			700,
+			230,
+			260,
+			62,
+			"rgba(255,222,186,.95)"
+		],
+		[
+			500,
+			262,
+			400,
+			42,
+			"rgba(226,150,120,.75)"
+		]
+	]) {
+		p.fillStyle = col;
+		p.beginPath();
+		p.ellipse(cx, cy, rx, ry, 0, 0, 7);
+		p.fill();
+	}
+	p.strokeStyle = "rgba(255,255,255,.35)";
+	p.lineWidth = 3;
+	for (let i = 0; i < 26; i++) {
+		p.beginPath();
+		p.moveTo(140 + i * 28, 170 + i % 5 * 22);
+		p.lineTo(220 + i * 28, 164 + i % 5 * 22);
+		p.stroke();
+	}
+	p.fillStyle = "#7a4a3a";
+	p.font = "700 40px \"Courier New\", monospace";
+	p.fillText("CLOUD 0417-C", 560, 250);
+	p.font = "700 24px \"Courier New\", monospace";
+	p.fillText("THIS SIDE IN", 564, 284);
+	const tex = texture(c);
+	const q = new Mesh(new PlaneGeometry(8.6, 3.5), new MeshBasicMaterial({
+		map: tex,
+		transparent: true,
+		fog: false
+	}));
+	q.position.set(x + 5.9, 19.6, -13.62);
+	q.userData.own = true;
+	g.add(q);
+	return g;
+}
+/** The night on the other side: a road with trucks on it, a fence, and tents as far as you can see. Everything is forty feet down. */
+function waiting(w) {
+	const g = new Group();
+	const Y = -12;
+	const dice = (n) => {
+		const s = Math.sin(n * 127.1) * 43758.5453;
+		return s - Math.floor(s);
+	};
+	const flat = (W, D, x, z, y, color, rough = .9) => {
+		const m = new Mesh(new PlaneGeometry(W, D), new MeshStandardMaterial({
+			color,
+			roughness: rough,
+			metalness: 0
+		}));
+		m.rotation.x = -Math.PI / 2;
+		m.position.set(x, y, z);
+		g.add(m);
+	};
+	flat(w + 260, 230, w / 2, -92, Y, "#232c28");
+	flat(w + 260, 11, w / 2, -13, -11.97, "#2b3038", .35);
+	flat(w + 260, 24, w / 2, 8, Y, "#1a2020");
+	const b = new PropBuilder();
+	for (let i = 0; i < 40; i++) b.add(new BoxGeometry(2.4, .04, .16), "#c9c4a8", PAINT, {
+		x: -50 + i * 5,
+		y: -11.94,
+		z: -13
+	});
+	for (let i = 0; i < 56; i++) b.add(new BoxGeometry(.1, 2.6, .1), "#7d868c", STEEL, {
+		x: -50 + i * 3.4,
+		y: -10.7,
+		z: -21
+	});
+	for (const y of [
+		.5,
+		1.4,
+		2.4
+	]) b.add(new BoxGeometry(190, .05, .05), "#7d868c", STEEL, {
+		x: 44,
+		y: Y + y,
+		z: -21
+	});
+	b.add(cyl$1(.12, .62, 1.3, 14), "#d9b43a", CLOTH$2, {
+		x: 22,
+		y: -11.05,
+		z: -22.2
+	}).add(ball$1(.2, 12), "#b98a6a", SOFT, {
+		x: 22,
+		y: -10.2,
+		z: -22.2
+	}).add(cyl$1(.06, .06, .8, 8), "#d9b43a", CLOTH$2, {
+		x: 22.45,
+		y: -10.1,
+		z: -22.2,
+		rz: -.5
+	});
+	b.add(rbox$2(9, 3, 6, .3), "#e8ecea", CLOTH$2, {
+		x: 58,
+		y: -10.5,
+		z: -34
+	}).add(new BoxGeometry(1.6, .44, .05), "#d8453a", glow(.9), {
+		x: 58,
+		y: -9.8,
+		z: -30.9
+	}).add(new BoxGeometry(.44, 1.6, .05), "#d8453a", glow(.9), {
+		x: 58,
+		y: -9.8,
+		z: -30.9
+	});
+	g.add(b.build("#8fb0d0", .1));
+	const COLORS = [
+		"#6d8f96",
+		"#a8795a",
+		"#8a8f5a",
+		"#7a6a8c",
+		"#b0a48c",
+		"#5f7a6a",
+		"#96584a"
+	];
+	const tents = new PropBuilder();
+	const lit = new PropBuilder();
+	for (let i = 0; i < 620; i++) {
+		const row = Math.floor(i / 34);
+		const x = -46 + i % 34 * 5.4 + (dice(i) - .5) * 2.6 + row % 2 * 2.4;
+		const z = -26.5 - row * 5.2 + (dice(i + 900) - .5) * 2;
+		if (Math.abs(x - 58) < 6.5 && z > -40) continue;
+		const k = .85 + dice(i + 50) * .4;
+		tents.add(cyl$1(.05, 1.7 * k, 1.75 * k, 4, .001), COLORS[Math.floor(dice(i + 200) * 7)], [
+			.95,
+			0,
+			0,
+			.4
+		], {
+			x,
+			y: Y + .87 * k,
+			z,
+			ry: Math.PI / 4 + dice(i + 70) * .7
+		});
+		if (dice(i + 400) > .52) lit.add(new BoxGeometry(.28, .28, .28), "#ffc87a", glow(3), {
+			x: x + 1.2,
+			y: -10.75,
+			z: z + 1.5
+		});
+	}
+	g.add(tents.build("#8fb0d0", .05), lit.build("#ffc87a", 0));
+	const trucks = [
+		0,
+		1,
+		2,
+		3
+	].map((i) => {
+		const u = new PropBuilder();
+		u.add(rbox$2(6.4, 2.7, 2.4, .08), i % 2 ? "#8fa0a4" : "#a39a8c", PAINT, { y: 1.9 }).add(rbox$2(1.9, 2.1, 2.3, .2), "#c4c9c8", PAINT, {
+			x: 4.3,
+			y: 1.5
+		}).add(rbox$2(.1, .8, 1.9, .02), "#1c252c", CLEAN, {
+			x: 5.25,
+			y: 2
+		});
+		for (const x of [
+			-2.2,
+			-1.1,
+			4
+		]) for (const s of [-1, 1]) u.add(cyl$1(.48, .48, .3, 12), "#14171a", RUBBER, {
+			x,
+			y: .48,
+			z: s * 1.1,
+			rx: Math.PI / 2
+		});
+		const q = u.build("#8fb0d0", .15);
+		q.rotation.y = i % 2 ? Math.PI : 0;
+		g.add(q);
+		return q;
+	});
+	return {
+		group: g,
+		tick: (t) => trucks.forEach((q, i) => {
+			const s = i % 2 ? -1 : 1;
+			const x = ((t * (3.4 + i * .5) + i * 47) % 190 + 190) % 190;
+			q.position.set(s > 0 ? x - 50 : 140 - x, Y, s > 0 ? -10.4 : -15.6);
+		})
+	};
+}
 /** Faces on a belt, a metre apart, each one about to smile. The script slides them along and starts over every metre, so it never ends. */
 function faces(n) {
 	const b = new PropBuilder();
@@ -8636,11 +9091,131 @@ function outside(name) {
 	E.app.stage.scene.add(g);
 	return g;
 }
-var arena = (name) => name in LOOKS || name in OPEN;
+/** Behind the sky: a steel walkway in the rain, with the back of the sunset for a wall. Halfway through the boss the lamps change color. */
+var lampMat = null;
+function backsky$1() {
+	const g = new Group();
+	const b = new PropBuilder();
+	const S = [
+		.45,
+		.6,
+		0,
+		.8
+	];
+	b.add(rbox$2(30, .3, 15, .02), "#4a525a", S, {
+		y: -.17,
+		z: .5
+	});
+	for (let i = -36; i <= 36; i++) b.add(new BoxGeometry(.06, .02, 15), "#333a41", S, {
+		x: i * .41,
+		y: 0,
+		z: .5
+	});
+	for (const z of [-5.6, -4.1]) b.add(rbox$2(40, .16, .16, .02), "#aab4bb", STEEL, {
+		y: .08,
+		z
+	});
+	for (let i = -14; i <= 14; i++) b.add(rbox$2(.3, .06, 2.4, .01), "#2a2f35", STEEL, {
+		x: i * 1.3,
+		y: .02,
+		z: -4.85
+	});
+	for (let i = -7; i <= 7; i++) b.add(cyl$1(.04, .04, 1, 8), "#e0b45a", STEEL, {
+		x: i * 2,
+		y: .5,
+		z: 7.8
+	});
+	b.add(cyl$1(.035, .035, 30, 8), "#e0b45a", STEEL, {
+		y: 1,
+		z: 7.8,
+		rz: Math.PI / 2
+	});
+	b.add(new BoxGeometry(60, 30, .3), "#2e2c2c", DULL, {
+		y: 14,
+		z: -9.2
+	});
+	for (let i = -12; i <= 12; i++) b.add(new BoxGeometry(.3, 30, .7), "#3b4148", STEEL, {
+		x: i * 2.4,
+		y: 14,
+		z: -8.9
+	});
+	for (let j = 0; j < 9; j++) b.add(new BoxGeometry(60, .16, .5), "#2c3238", STEEL, {
+		y: .6 + j * 2.1,
+		z: -8.95
+	});
+	for (let i = 0; i < 9; i++) b.add(cyl$1(.05, .05, 30, 6), i % 2 ? "#7a2a24" : "#1b1c1f", DULL, {
+		x: -11 + i * 2.7 + i % 3 * .3,
+		y: 14,
+		z: -8.55
+	});
+	lampMat = new MeshBasicMaterial({ color: new Color("#ffb45a").multiplyScalar(1.5) });
+	const lamps = new PropBuilder();
+	for (let i = 0; i < 24; i++) for (let j = 0; j < 8; j++) {
+		const x = -27.6 + i * 2.4 + 1.2;
+		const y = 1.65 + j * 2.1;
+		b.add(cyl$1(.34, .4, .3, 14, .002), "#23282e", DULL, {
+			x,
+			y,
+			z: -8.85,
+			rx: Math.PI / 2
+		});
+		if ((i * 5 + j * 3) % 11) lamps.add(cyl$1(.3, .3, .02, 16, .002), "#ffffff", PAINT, {
+			x,
+			y,
+			z: -8.68,
+			rx: Math.PI / 2
+		});
+	}
+	const on = lamps.build("#000000", 0);
+	on.material.dispose();
+	on.material = lampMat;
+	g.add(on);
+	for (const x of [
+		-9,
+		-3,
+		3,
+		9
+	]) g.add(halo(7, "#7a4014", x, 3.4, -8.2));
+	const q = b.build("#ffb070", .14);
+	q.receiveShadow = true;
+	g.add(q, sign$1({
+		text: "EVENING",
+		sub: "SECTION 40 TO 52. DO NOT TOUCH.",
+		color: "#ffd8a0",
+		w: 4,
+		h: 1,
+		box: true
+	}, -6.4, 5.6, -8.3, .7));
+	E.app.stage.scene.add(g);
+	return g;
+}
+E.dusk = () => {
+	lampMat?.color.set("#a878ff").multiplyScalar(1.5);
+	const s = E.app.stage;
+	s.key.color.set("#c9a0ff");
+	s.lamp.color.set("#a878ff");
+};
+var arena = (name) => name in LOOKS || name in OPEN || name === "backsky";
 function hideArenas() {
 	for (const g of sets.values()) g.visible = false;
 }
 function showArena(name) {
+	if (name === "backsky") {
+		if (!sets.has(name)) sets.set(name, backsky$1());
+		place("street");
+		const s = E.app.stage;
+		s.hemi.intensity = .85;
+		s.hemi.color.set("#7f96c4");
+		s.key.color.set("#ffbe80");
+		s.key.intensity = 2.3;
+		s.lamp.color.set("#ffb45a");
+		s.lamp.intensity = 46;
+		s.lamp.position.set(0, 5, -6);
+		lampMat.color.set("#ffb45a").multiplyScalar(1.5);
+		hideArenas();
+		sets.get(name).visible = true;
+		return;
+	}
 	if (name in OPEN) {
 		if (!sets.has(name)) sets.set(name, outside(name));
 		place("town");
@@ -9590,7 +10165,95 @@ var mirror = () => {
 	});
 	return r.mark("tipL", "foreL", 0, -.3, .08).mark("tipR", "foreR", 0, -.3, .08).mark("core", "torso", 0, .28, .16).mark("top", "head", 0, .75, 0).build("#dff2ff", .7);
 };
+/** The Groundskeeper: a garden shed on rails, with eight lamps and a bucket of light in each hand. Lamps and light are joints of their own, so they can go out. */
+var keeper = () => {
+	const r = new Rig();
+	const W = "#e9b48c";
+	r.joint("hips", null, 0, .95, 0).joint("torso", "hips", 0, .35, 0).joint("head", "torso", 0, 2.05, .1);
+	r.add("hips", rbox$2(2.3, .4, 1.5, .08), "#3b4148", STEEL).add("hips", rbox$2(2.4, .12, 1.6, .03), "#e0b45a", PAINT, { y: -.2 });
+	for (const s of [-1, 1]) for (const z of [-.5, .5]) r.add("hips", cyl$1(.36, .36, .2, 22), "#23282e", STEEL, {
+		x: s * .95,
+		y: -.56,
+		z,
+		rx: Math.PI / 2
+	}).add("hips", cyl$1(.14, .14, .24, 14), "#e0b45a", CHROME, {
+		x: s * .95,
+		y: -.56,
+		z,
+		rx: Math.PI / 2
+	});
+	r.add("torso", rbox$2(1.9, 1.75, 1.25, .05), W, PAINT, { y: .95 });
+	const tones = [
+		"#e9b48c",
+		"#e29a7c",
+		"#c9889a",
+		"#f0c89a",
+		"#a98ab0"
+	];
+	for (let i = 0; i < 7; i++) r.add("torso", rbox$2(.25, 1.72, .05, .01), tones[i * 3 % 5], PAINT, {
+		x: -.81 + i * .27,
+		y: .95,
+		z: .64
+	});
+	r.add("torso", rbox$2(.6, .5, .04, .01), "#6f8fc0", PAINT, {
+		x: .45,
+		y: .6,
+		z: .68,
+		rz: .12
+	}).add("torso", rbox$2(2, .12, 1.36, .03), "#5a4438", PAINT, { y: .08 }).add("torso", cyl$1(.06, .06, 1.2, 10), "#8a6844", PAINT, {
+		x: -.6,
+		y: 1.1,
+		z: -.75,
+		rz: .3
+	}).add("torso", rbox$2(.5, .36, .05, .02), "#6b7480", STEEL, {
+		x: -.78,
+		y: 1.7,
+		z: -.75,
+		rz: .3
+	});
+	r.add("head", rbox$2(1.5, .6, 1.1, .1), "#4a5058", STEEL, { y: .1 });
+	for (const s of [-1, 1]) r.add("head", rbox$2(1.35, .12, 1.75, .03), "#8a5a4a", PAINT, {
+		x: s * .52,
+		y: .72,
+		rz: -s * .62
+	});
+	r.add("head", rbox$2(.2, .16, 1.8, .04), "#5a3a30", PAINT, { y: 1.1 }).add("head", rbox$2(.7, .05, .05, .01), "#23282e", RUBBER, {
+		y: -.08,
+		z: .57
+	});
+	const lamp = (i, on, x, y, z, k) => {
+		r.add(on, cyl$1(k * 1.25, k * 1.4, .16, 20), "#23282e", STEEL, {
+			x,
+			y,
+			z: z - .04,
+			rx: Math.PI / 2
+		});
+		r.joint(`lamp${i}`, on, x, y, z + .07);
+		r.add(`lamp${i}`, ball$1(k, 18), i < 2 ? "#fff0c0" : "#ffc56a", glow(3.2), { sz: .6 });
+	};
+	lamp(0, "head", -.38, .14, .56, .2);
+	lamp(1, "head", .38, .14, .56, .2);
+	[
+		[-.7, 1.55],
+		[.7, 1.55],
+		[-.7, 1],
+		[.7, .98],
+		[-.35, .42],
+		[0, 1.4]
+	].forEach(([x, y], i) => lamp(i + 2, "torso", x, y, .72, .13));
+	r.both((s, n) => {
+		r.joint(`arm${n}`, "torso", s * 1.12, 1.55, .1).joint(`fore${n}`, `arm${n}`, s * .08, -.85, 0).joint(`leg${n}`, "hips", s * .4, -.2, 0).joint(`foot${n}`, `leg${n}`, 0, -.2, 0);
+		r.add(`arm${n}`, ball$1(.26, 18), "#4a5058", STEEL).add(`arm${n}`, cyl$1(.12, .12, .8, 14), "#8f979f", CHROME, { y: -.42 }).add(`fore${n}`, ball$1(.17, 14), "#4a5058", STEEL).add(`fore${n}`, cyl$1(.1, .12, .7, 14), "#e0b45a", PAINT, { y: -.36 }).add(`fore${n}`, rbox$2(.3, .16, .2, .05), "#4a5058", STEEL, { y: -.76 });
+		r.add(`fore${n}`, ring$1(.36, .025, 24, Math.PI), "#aab4bb", CHROME, { y: -1.12 }).add(`fore${n}`, cyl$1(.4, .28, .56, 24), "#7f8a92", STEEL, { y: -1.38 }).add(`fore${n}`, ring$1(.4, .035, 26), "#aab4bb", CHROME, {
+			y: -1.1,
+			rx: Math.PI / 2
+		});
+		r.joint(`pail${n}`, `fore${n}`, 0, -1.14, 0).add(`pail${n}`, ball$1(.36, 20), "#ffb45a", glow(3.4), { sy: .5 });
+	});
+	return r.mark("tipL", "foreL", 0, -1.3, .2).mark("tipR", "foreR", 0, -1.3, .2).mark("core", "torso", 0, 1, .8).mark("top", "head", 0, 1.4, 0).build("#ffb070", .6);
+};
 Object.assign(T$2.robots, {
+	keeper,
 	yesman,
 	mirror,
 	greeter: greeter(true),
@@ -9598,6 +10261,15 @@ Object.assign(T$2.robots, {
 	modbot
 });
 Object.assign(T$2.foes, {
+	keeper: {
+		kind: "keeper",
+		name: "Groundskeeper",
+		hull: 1900,
+		output: 84,
+		guard: 10,
+		boss: true,
+		reach: 3.2
+	},
 	yesman: {
 		kind: "yesman",
 		name: "Yes-Man",
@@ -9641,6 +10313,12 @@ Object.assign(T$2.foes, {
 	}
 });
 Object.assign(T$2.body, {
+	keeper: {
+		r: 1.25,
+		h: 4,
+		w: 1.9,
+		t: 4.7
+	},
 	yesman: {
 		r: .55,
 		h: 2.1,
@@ -9673,6 +10351,7 @@ Object.assign(T$2.body, {
 	}
 });
 Object.assign(T$2.lead, {
+	keeper: .32,
 	yesman: .32,
 	mirror: .3,
 	greeter: .3,
@@ -9680,6 +10359,7 @@ Object.assign(T$2.lead, {
 	modbot: .32
 });
 Object.assign(T$2.tough, {
+	keeper: .4,
 	yesman: .9,
 	mirror: 1,
 	greeter: 1.1,
@@ -9830,6 +10510,129 @@ T$2.moves.mirror = [{
 	make: () => [{ g: 4 }],
 	power: .7
 }];
+T$2.moves.keeper = [
+	{
+		id: "back",
+		name: "Please Stand Back",
+		ph: [1],
+		arrive: 1.2,
+		make: () => [{
+			g: 5,
+			hold: 1.1
+		}],
+		power: 1.15
+	},
+	{
+		id: "trim",
+		name: "Trim the Edge",
+		ph: [1, 2],
+		make: () => [
+			{ g: 3.5 },
+			{ g: 1 },
+			{ g: 2 }
+		],
+		power: .6
+	},
+	{
+		id: "golden",
+		name: "Golden Hour",
+		ph: [1, 2],
+		far: true,
+		make: () => [{
+			g: 4.5,
+			k: "beam",
+			beep: 1
+		}],
+		power: 1
+	},
+	{
+		id: "tracks",
+		name: "Changing Tracks",
+		ph: [2],
+		arrive: 1.1,
+		make: () => [{
+			g: 5,
+			fake: 1.05
+		}, {
+			g: 2.5,
+			p: .8
+		}],
+		power: .85
+	},
+	{
+		id: "color",
+		name: "A Different Color",
+		ph: [2],
+		far: true,
+		make: () => [
+			{
+				g: 3,
+				k: "shot",
+				fly: .9
+			},
+			{
+				g: 1.5,
+				k: "shot",
+				fly: 1.35,
+				arc: 2.6
+			},
+			{
+				g: 1,
+				k: "shot",
+				fly: .6
+			}
+		],
+		power: .62
+	},
+	{
+		id: "repot",
+		name: "Repot",
+		ph: [2],
+		special: true,
+		arrive: 1.5,
+		make: () => [{
+			g: 5,
+			k: "grab",
+			hold: .9
+		}],
+		power: 1.05
+	},
+	{
+		id: "pails",
+		name: "Both Buckets",
+		pails: true,
+		all: true,
+		far: true,
+		make: (s) => s.units.find((u) => u.kind === "keeper")?.phase === 2 ? [
+			{
+				g: 3.5,
+				k: "stomp"
+			},
+			{
+				g: 2,
+				k: "stomp"
+			},
+			{
+				g: 1.5,
+				k: "stomp"
+			}
+		] : [{
+			g: 3.5,
+			k: "stomp"
+		}, {
+			g: 2.5,
+			k: "stomp"
+		}],
+		power: .62
+	}
+];
+T$2.words.keeper = { 2: [{
+	who: "GROUNDSKEEPER",
+	text: "It's all right. It's all right. It will be a different color tonight."
+}, {
+	who: "MAGS",
+	text: "Get off the rail, Teo! It's changing tracks!"
+}] };
 // src/people.ts
 /** A lecture robot from 1985: a television for a head, a bow tie, and a pointer it is far too fond of. */
 function boltz() {
@@ -13143,6 +13946,279 @@ var SONGS = {
 			}
 		]
 	},
+	downpour: {
+		calm: true,
+		bpm: 72,
+		chords: [
+			[
+				33,
+				57,
+				60,
+				64
+			],
+			[
+				29,
+				57,
+				60,
+				65
+			],
+			[
+				36,
+				55,
+				60,
+				64
+			],
+			[
+				31,
+				55,
+				59,
+				62
+			]
+		],
+		pad: {
+			vol: .055,
+			cut: 620
+		},
+		bass: v("triangle", 320, .34, 12),
+		arp: v("sine", 3200, .1, 3, { oct: 12 }),
+		lead: v("triangle", 1900, .1, 1),
+		parts: [{
+			drums: ["d.......d.....d."],
+			bass: "0...............",
+			arp: "1...2...3...2..."
+		}, {
+			drums: ["d..d....d...d..."],
+			bass: "0.......0.......",
+			arp: "1...2...3...2...",
+			lead: [
+				[
+					0,
+					76,
+					7
+				],
+				[
+					8,
+					79,
+					7
+				],
+				[
+					16,
+					77,
+					12
+				],
+				[
+					32,
+					79,
+					7
+				],
+				[
+					40,
+					84,
+					7
+				],
+				[
+					48,
+					83,
+					13
+				]
+			]
+		}]
+	},
+	dusk: {
+		bpm: 120,
+		chords: [
+			[
+				33,
+				57,
+				60,
+				64
+			],
+			[
+				28,
+				56,
+				59,
+				64
+			],
+			[
+				29,
+				57,
+				60,
+				65
+			],
+			[
+				28,
+				56,
+				59,
+				62
+			]
+		],
+		pad: {
+			vol: .03,
+			cut: 620
+		},
+		bass: v("sawtooth", 340, .38, 1.4, { wide: 1.006 }),
+		arp: v("triangle", 3e3, .085, .8, { oct: 12 }),
+		lead: v("sawtooth", 2100, .095, 1, { wide: 1.007 }),
+		parts: [
+			{
+				drums: [
+					"k.....k.k.......",
+					"m...m...m...m...",
+					"f..............."
+				],
+				bass: "0.....0.0.......",
+				arp: "1...2...3...2..."
+			},
+			{
+				drums: [
+					"k.....k.k.....k.",
+					"m...m...m...m...",
+					"....s.......s...",
+					"h.h.h.h.h.h.h.h."
+				],
+				bass: "0..0..0.0..0..A.",
+				arp: "1.2.3.2.1.2.3.2.",
+				lead: [
+					[
+						0,
+						72,
+						4
+					],
+					[
+						4,
+						76,
+						4
+					],
+					[
+						8,
+						81,
+						8
+					],
+					[
+						16,
+						80,
+						4
+					],
+					[
+						20,
+						76,
+						4
+					],
+					[
+						24,
+						71,
+						8
+					],
+					[
+						32,
+						72,
+						4
+					],
+					[
+						36,
+						77,
+						4
+					],
+					[
+						40,
+						81,
+						8
+					],
+					[
+						48,
+						80,
+						8
+					],
+					[
+						56,
+						76,
+						8
+					]
+				]
+			},
+			{
+				drums: [
+					"t..t..t.t..t..t.",
+					"m...m...m...m...",
+					"f.......f......."
+				],
+				bass: "0.......0.......",
+				arp: "3.3.2.2.1.1.2.2."
+			},
+			{
+				drums: [
+					"k.k...k.k.k...k.",
+					"mm..mm..mm..mm..",
+					"....s..s....s.ss",
+					"hhhhhhhhhhhhhhhh"
+				],
+				bass: "0.A.0.A.0.A.0.0.",
+				arp: "1232123212321232",
+				lead: [
+					[
+						0,
+						84,
+						3
+					],
+					[
+						3,
+						83,
+						3
+					],
+					[
+						6,
+						81,
+						6
+					],
+					[
+						16,
+						83,
+						3
+					],
+					[
+						19,
+						80,
+						3
+					],
+					[
+						22,
+						76,
+						6
+					],
+					[
+						32,
+						84,
+						3
+					],
+					[
+						35,
+						86,
+						3
+					],
+					[
+						38,
+						88,
+						6
+					],
+					[
+						48,
+						87,
+						4
+					],
+					[
+						52,
+						83,
+						4
+					],
+					[
+						56,
+						80,
+						8
+					]
+				]
+			}
+		]
+	},
 	supper: {
 		calm: true,
 		bpm: 84,
@@ -14158,7 +15234,7 @@ var Area = class {
 		m.position.set(x, y, z);
 		if (kids.length) m.add(...kids);
 		this.group.add(m);
-		this.into?.tall.push({
+		(this.into?.tall ?? this.tall).push({
 			m,
 			lo: [
 				x - w / 2,
@@ -29597,6 +30673,553 @@ var south = (who) => [who, {
 	z: -.3,
 	face: Math.PI
 }];
+var SUPPER = {
+	id: "c3eve",
+	end: "ladder",
+	chapter: 3,
+	where: "Main Street, seven at night",
+	theme: "town",
+	music: "supper",
+	map: townMap(EVENING, eveningMore),
+	props: townProps,
+	people: {
+		pam: ["PAM", { face: 1.3 }],
+		raj: ["RAJ", { face: -.8 }],
+		tilly: ["TILLY", { face: .5 }],
+		yusuf: north("YUSUF"),
+		lindqvist: north("LINDQVIST"),
+		abel: north("ABEL"),
+		carmen: north("CARMEN"),
+		bettina: north("BETTINA"),
+		gus: north("GUS"),
+		gus2: north("GUS2"),
+		junie: north("JUNIE"),
+		warren: ["WARREN", {
+			sit: 0,
+			z: .3,
+			face: 0
+		}],
+		delphine: north("DELPHINE"),
+		nine: north("NINE"),
+		carol: north("CAROL"),
+		nb1: north("NB1"),
+		nb2: south("NB2"),
+		nb3: south("NB5"),
+		nb4: south("NB4"),
+		nb5: south("NB0")
+	},
+	try: {
+		lvl: 18,
+		xp: 0,
+		kits: 3,
+		text: "A hundred feet of supper, two speeches, and an empty chair"
+	},
+	help: (t) => t.has("moved") ? "East along Main Street, then north past the shops. The hedge is in the far corner, behind the last house." : "Your two chairs are in the middle of the table, on the near side. Or talk to people first. The far side is easiest from the shops.",
+	async play(t) {
+		await t.open("S", -Math.PI / 2);
+		await t.first(L3["the-same-light"], { at: "pam" });
+		t.stroll("rice", L3.rice, () => true);
+		t.stroll("reading", L3["reading-glasses"], (c) => c.c <= 34);
+		const talk = (at, lines, o = {}) => t.look(at, "Talk", lines, {
+			top: o.top ?? 1.7,
+			then: () => {
+				t.set("met2:" + at);
+				o.then?.();
+			}
+		});
+		for (const [at, k] of [
+			["bettina", "bettina"],
+			["carmen", "carmen"],
+			["abel", "abel"],
+			["yusuf", "yusuf-with-an-empty-chair-beside-him"],
+			["warren", "warren-nine-chairs-away"],
+			["raj", "raj"],
+			["tilly", "tilly-with-a-covered-basket"]
+		]) talk(at, () => L3[k], { top: at === "raj" || at === "tilly" ? 2.2 : 1.7 });
+		talk("lindqvist", () => L3["mr-lindqvist"], { then: () => t.set("boots") });
+		talk("junie", () => L3[t.has("junie=1") ? "junie.if-you-let-her-win" : "junie.if-you-played-her-for"], { top: 1.4 });
+		t.overhear("six2", "nb2", L3["the-six-2"], 5);
+		t.overhear("vote", "nb5", L3["the-vote"], 5);
+		const aim = () => t.has("moved") ? t.goal("Find the ladder: the hedge past the last lamp", "ladder") : t.goal("Sit down at the table when you are ready", "seats");
+		aim();
+		const sit = async () => {
+			await t.finish();
+			const { s } = t;
+			const w = (n) => s.whose(n);
+			await t.seat("s1", "s2");
+			if (!t.has("toast")) {
+				const both = ["GUS", "GUS2"].map((n) => w(n));
+				const glass = both.map((g) => {
+					const m = new PropBuilder().add(cyl$1(.045, .034, .13, 14), "#dff4fa", [
+						.08,
+						.1,
+						.2,
+						0
+					], {}).add(cyl$1(.036, .032, .07, 14), "#b8384c", PAINT, { y: -.02 }).build("#ffe0b0", .2);
+					m.position.set(0, -.3, .07);
+					g.rig.bones.get("foreR")?.add(m);
+					return m;
+				});
+				let up = true;
+				t.every((q) => {
+					if (up) for (const g of both) g.gesture(q - .45);
+				});
+				for (const g of both) {
+					g.sit = false;
+					g.pos.y = 0;
+					g.pos.z -= .3;
+				}
+				await t.shot(L3["a-toast"], [
+					w("MAGS"),
+					w("TEO"),
+					w("GUS"),
+					w("GUS2"),
+					w("BETTINA")
+				]);
+				up = false;
+				for (const m of glass) m.removeFromParent();
+				for (const g of both) {
+					g.sit = true;
+					g.pos.y = .16;
+					g.pos.z += .3;
+				}
+				t.set("toast");
+			}
+			if (!t.has("mags=0") && !t.has("mags=1")) {
+				s.dark.classList.add("on");
+				await s.wait(.35);
+				t.gone4now("mags");
+				s.dark.classList.remove("on");
+				w("TEO").face(t.grid.at("s1").x, t.grid.at("s1").z);
+				await t.shot(L3["wheres-mags"], [w("TEO"), w("JUNIE")]);
+				if (await t.choose("mags", "Her chair is empty. What does Teo do?", ["Go and find her", "Let her be, and keep her food warm"]) === 0) {
+					s.dark.classList.add("on");
+					await s.wait(.35);
+					t.rise();
+					t.gone4now("");
+					await t.apart("binM", "binT", "bins");
+					const m = w("MAGS");
+					m.pos.z += .45;
+					m.heading = Math.PI + .25;
+					w("TEO").face(m.pos.x, m.pos.z);
+					const handset = new PropBuilder().add(rbox$2(.05, .24, .06, .02), "#f4f6f8", PAINT, {}).add(rbox$2(.06, .06, .08, .02), "#dfe5ea", PAINT, {
+						y: .1,
+						z: .02
+					}).add(rbox$2(.06, .06, .08, .02), "#dfe5ea", PAINT, {
+						y: -.1,
+						z: .02
+					}).build("#ffe0b0", .2);
+					handset.position.set(-.13, .04, .05);
+					handset.rotation.z = -.16;
+					m.rig.bones.get("head")?.add(handset);
+					let talking = true;
+					t.every((q) => {
+						if (talking) m.gesture(q - .3);
+					});
+					await t.shot(L3["choice-follow-her-or-leave-her-be.if-you-follow-her"], [m, w("TEO")], {
+						yaw: Math.PI - .35,
+						tilt: .3
+					});
+					talking = false;
+					handset.removeFromParent();
+					await t.seat("s1", "s2");
+				} else {
+					s.dark.classList.add("on");
+					await s.wait(1.1);
+					t.gone4now("");
+					await t.seat("s1", "s2");
+					await t.shot(L3["choice-follow-her-or-leave-her-be.if-you-leave-her-be"], [w("MAGS"), w("TEO")]);
+				}
+			}
+			s.dark.classList.add("on");
+			await s.wait(.3);
+			t.move("DELPHINE", "s0", Math.PI);
+			const d = w("DELPHINE");
+			d.sit = true;
+			d.pos.y = .16;
+			d.pos.z -= .3;
+			s.dark.classList.remove("on");
+			await t.shot(L3["delphine-moves-over"], [
+				w("MAGS"),
+				w("TEO"),
+				d,
+				w("NINE")
+			]);
+			t.rise();
+			t.set("moved");
+			aim();
+		};
+		t.spot("seats", "Sit down", sit, {
+			when: () => !t.has("moved"),
+			top: 1.5
+		});
+		if (t.has("moved")) t.gone("DELPHINE");
+		t.prowl("lane", ["lane"], [
+			"greeter",
+			"hugger",
+			"hugger"
+		], {
+			name: "The Party's This Way",
+			who: "INES",
+			text: "One of them talks and two of them hug. Same as the orchard, only more of it.",
+			music: "sunshine",
+			place: "mainst",
+			level: 18,
+			meet: "lane",
+			before: L3["before-the-fight-in-the-lane"]
+		}, async () => aim(), 0, (c) => c.c >= 54 && c.r <= 10);
+		t.spot("ladder", "Look up", async () => {
+			if (!t.has("moved")) return;
+			await t.finish();
+			t.set("atladder");
+		}, {
+			reach: 3,
+			when: () => t.has("moved"),
+			top: 2.8
+		});
+		await t.until(() => t.has("atladder"));
+	}
+};
+var CLIMB = {
+	id: "c3climb",
+	end: "ladder",
+	chapter: 3,
+	where: "The ladder to the sky",
+	theme: "town",
+	music: "supper",
+	map: townMap({
+		...EVENING,
+		S: [60, 5],
+		base: [60, 2]
+	}, eveningMore.filter(([, c, r]) => !(r === 2 && c > 57)).concat([[
+		"hedge",
+		57,
+		1
+	], [
+		"hedge",
+		58,
+		1
+	]])),
+	props: townProps,
+	try: {
+		lvl: 18,
+		xp: 60,
+		kits: 3,
+		text: "Sixty feet of ladder, and a story about a sandwich"
+	},
+	help: () => "The ladder starts behind the hedge, in the far corner.",
+	async play(t) {
+		await t.open("S", Math.PI);
+		const { s } = t;
+		const x = 120;
+		s.area.group.add(skyTop(x));
+		if (!t.has("in:c3climb")) {
+			t.away = "both";
+			s.look([
+				113,
+				2.2,
+				13
+			], [
+				122.4,
+				11,
+				-11
+			], 58, 9, true);
+			await s.talk(L3["the-ladder"].slice(0, 1), false);
+			t.away = "";
+			await t.shot(L3["the-ladder"].slice(1), [s.me, s.pal], {
+				yaw: -.45,
+				tilt: .3
+			});
+			t.set("in:c3climb");
+		}
+		t.goal("Climb", "ladder");
+		t.spot("ladder", "Climb", async () => {
+			const lines = L3["up-a-ladder"];
+			const mags = s.whose("MAGS");
+			const teo = s.whose("TEO");
+			s.dark.classList.add("on");
+			await s.wait(.35);
+			let k = 0;
+			let to = .16;
+			let on = true;
+			t.every((_q, dt) => {
+				if (!on) return;
+				k += Math.max(-1, Math.min(1, to - k)) * Math.min(1, dt * .85);
+				for (const [w, d] of [[mags, .115], [teo, 0]]) {
+					const [y, z] = climbAt(Math.min(.985, k + d));
+					w.pos.set(x, y, z);
+					w.heading = Math.PI;
+					w.push = .85;
+				}
+			});
+			const eye = (snap = false) => {
+				const [y, z] = climbAt(Math.min(1, to + .06));
+				s.look([
+					114.6 - to * 1.5,
+					y + 2.6,
+					z + 8.2
+				], [
+					120.9,
+					y - .5,
+					z - 1.2
+				], 44, .9, snap);
+			};
+			await s.wait(.1);
+			eye(true);
+			s.dark.classList.remove("on");
+			for (const [i, l] of lines.entries()) {
+				to = .16 + (i + 1) / lines.length * .66;
+				eye();
+				await s.talk([l], false);
+			}
+			to = .9;
+			eye();
+			await s.wait(1.4);
+			on = false;
+			for (const w of [mags, teo]) w.push = 0;
+			t.set("climbed");
+		}, {
+			reach: 3.4,
+			top: 2.8
+		});
+		await t.until(() => t.has("climbed"));
+	}
+};
+var BACK = {
+	id: "c3sky",
+	end: "chair",
+	chapter: 3,
+	where: "Behind the sky",
+	theme: "street",
+	music: "downpour",
+	rain: true,
+	bare: true,
+	map: {
+		rows: [
+			"                                          ",
+			"                                          ",
+			"     .......    ........    ........      ",
+			"     ...Q...kkkk...T....    ...V....      ",
+			"     .......    ........    ........      ",
+			"          f       g   h      i    j       ",
+			"          f       g   h      i    j       ",
+			"          f       g   h      i    j       ",
+			" ......  ......  ......  ......  ........ ",
+			" S..P..aa...R..bb..U...cc...W..  ........ ",
+			" ......  ......  ......  ......  ........ ",
+			" ZZZZZZ  ZZZZZZ  ZZZZZZ  ZZZZZZ  ZZZZZZZZ ",
+			"                                          "
+		],
+		solid: "PQRTUVWZ",
+		gates: "abcfghijk",
+		marks: {
+			post: [26, 8],
+			chair: [39, 8],
+			frame: [35, 10],
+			read: [35, 9],
+			readM: [34, 9],
+			readT: [36, 9],
+			rail: [37, 8],
+			sky: [3, 10]
+		}
+	},
+	props: { Z: "skyback" },
+	try: {
+		lvl: 18,
+		xp: 80,
+		kits: 3,
+		text: "Rain, four thousand tents, and something big on rails"
+	},
+	help: (t) => t.has("agreement") ? "Delphine is at the end of the walkway, under the umbrella." : "The letters on a winch are the pieces it moves. What is out goes in, and what is in comes out. Try going along the far side, too.",
+	async play(t) {
+		await t.open("S", Math.PI / 2);
+		const { s } = t;
+		const night = waiting(84);
+		s.area.group.add(night.group);
+		t.every((q) => night.tick(q));
+		railings(t);
+		t.spans("abcfghijk", "abcfghijk");
+		for (const [at, flips] of Object.entries(WINCH)) t.breaker(at, flips);
+		if (!t.has("rain")) {
+			const two = [s.me, s.pal];
+			await t.shot(L3.rain, two, {
+				yaw: Math.PI - .5,
+				tilt: .16,
+				far: 8.2
+			});
+			t.set("rain");
+		}
+		const garbage = async () => {
+			if (t.has("garbage")) return;
+			await t.finish();
+			if (s.me.pos.distanceTo(s.pal.pos) > 4.5) s.beside(s.duo()[0]);
+			const look = {
+				yaw: .2,
+				tilt: .33,
+				far: 8.4
+			};
+			const l = L3["where-the-garbage-goes"];
+			await t.shot(l.slice(0, -1), [s.me, s.pal], look);
+			let wave = true;
+			const from = s.now + 1;
+			t.every((q) => {
+				if (wave && q > from) s.whose("TEO")?.gesture(q - .3 - Math.abs(Math.sin(q * 3)) * .3);
+			});
+			await t.shot(l.slice(-1), [s.me, s.pal], look);
+			wave = false;
+			t.set("garbage");
+			aim();
+		};
+		const aim = () => t.has("agreement") ? t.goal("Somebody is sitting at the end of the walkway", "chair") : t.goal("Get to the far end of the walkway", "read");
+		aim();
+		t.prowl("upkeep", ["post"], [
+			"drone",
+			"modbot",
+			"drone"
+		], {
+			name: "Upkeep",
+			who: "INES",
+			text: "They're maintenance. They think you're a loose panel. The Mod Bot shuts one of you up, so get it out of the way.",
+			music: "sunshine",
+			place: "backsky",
+			level: 18
+		}, async () => aim(), 0, (c) => c.r >= 8 && c.c >= 26 && c.c <= 31);
+		if (!t.has("garbage")) t.zone("garbagezone", (c) => c.r <= 4 || c.c >= 17, garbage);
+		const read = async () => {
+			if (t.has("agreement")) return;
+			await garbage();
+			await t.apart("readM", "readT", "frame");
+			await t.shot(L3["the-agreement"], [s.me, s.pal], {
+				yaw: Math.PI - .42,
+				tilt: .26,
+				far: 7
+			});
+			t.set("agreement");
+			aim();
+		};
+		if (!t.has("agreement")) t.zone("readzone", (c) => c.c >= 34, read);
+		t.spot("read", "Read", read, {
+			when: () => !t.has("agreement"),
+			top: 3
+		});
+		t.spot("chair", "Talk", async () => {
+			await read();
+			if (!t.has("job")) {
+				await t.say(L3["delphines-job"], { at: "chair" });
+				t.set("job");
+			}
+			if (!t.has("keeper")) {
+				E.app.snd.boom();
+				E.app.cam.shake(1);
+				await t.fight("keeper", {
+					name: "The Groundskeeper",
+					foes: ["keeper"],
+					who: "INES",
+					text: "Both buckets full means jump. Every lamp you break costs it a turn. It has eight.",
+					music: "dusk",
+					place: "backsky",
+					level: 18,
+					before: L3["the-groundskeeper"],
+					meet: "rail",
+					view: {
+						yaw: -.3,
+						tilt: .2,
+						far: 10.5,
+						high: 1.75
+					}
+				});
+				t.set("keeper");
+				t.pay(8);
+			}
+			t.set("skydone");
+		}, {
+			top: 2.6,
+			reach: 3
+		});
+		await t.until(() => t.has("skydone"));
+	},
+	people: { chair: ["DELPHINE", {
+		sit: .1,
+		face: 0
+	}] }
+};
+/** Which winch moves what. Found by trying a great many, see tests/paper.mjs --search. */
+var WINCH = {
+	P: "ai",
+	Q: "fjk",
+	R: "fk",
+	T: "ch",
+	U: "bh",
+	V: "a",
+	W: "gk"
+};
+/** Yellow rails wherever the steel stops, but not where a piece can slide out. */
+function railings(t) {
+	const { rows } = t.def.map;
+	const b = new PropBuilder();
+	const at = (c, r) => rows[r]?.[c] ?? " ";
+	rows.forEach((row, r) => [...row].forEach((ch, c) => {
+		if (ch === " " || ch === "Z" || /[a-l]/.test(ch)) return;
+		b.add(rbox$2(2, .3, 2, .02), "#3b4148", STEEL, {
+			x: c * 2,
+			y: -.2,
+			z: r * 2
+		});
+		for (const [a, d] of [
+			[1, 0],
+			[-1, 0],
+			[0, -1]
+		]) {
+			if (at(c + a, r + d) !== " ") continue;
+			const x = c * 2 + a * .96;
+			const z = r * 2 + d * .96;
+			for (const y of [.5, .98]) b.add(cyl$1(.028, .028, 2, 7), "#e0b45a", STEEL, a ? {
+				x,
+				y,
+				z,
+				rx: Math.PI / 2
+			} : {
+				x,
+				y,
+				z,
+				rz: Math.PI / 2
+			});
+			b.add(cyl$1(.032, .032, 1, 7), "#e0b45a", STEEL, {
+				x: x + (a ? 0 : -.96),
+				y: .5,
+				z: z + (a ? -.96 : 0)
+			});
+		}
+		if (c % 5 === 1 && at(c, r + 1) !== ".") b.add(rbox$2(.3, 12, .3, .02), "#2c3238", STEEL, {
+			x: c * 2,
+			y: -6.2,
+			z: r * 2
+		});
+	}));
+	const m = b.build("#ffb06a", .2);
+	m.receiveShadow = true;
+	t.s.area.group.add(m);
+}
+/** Rain over one piece of ground. It is as tall as two falls, so it can start over without anybody seeing. */
+function downpour(x, z, w, d) {
+	const b = new PropBuilder();
+	for (let i = 0; i < 520; i++) b.add(new BoxGeometry(.03, .62, .03), "#ffffff", PAINT, {
+		x: x + i * 37 % 101 / 101 * w,
+		y: i % 260 * 61 % 263 / 263 * 15 + (i < 260 ? 0 : 15),
+		z: z + i * 17 % 89 / 89 * d,
+		rx: .08
+	});
+	const m = b.build("#000000", 0);
+	m.material.dispose();
+	m.material = new MeshBasicMaterial({
+		color: "#dcebff",
+		transparent: true,
+		opacity: .8
+	});
+	m.castShadow = false;
+	m.frustumCulled = false;
+	return m;
+}
 var CH3 = [
 	ORCHARD,
 	ARRIVE,
@@ -29606,211 +31229,147 @@ var CH3 = [
 	SECOND,
 	THIRD,
 	DOCK,
+	SUPPER,
+	CLIMB,
+	BACK,
 	{
-		id: "c3eve",
-		end: "ladder",
+		id: "c3leak",
+		end: "S",
 		chapter: 3,
-		where: "Main Street, seven at night",
+		where: "A hole in the evening",
 		theme: "town",
-		music: "supper",
-		map: townMap(EVENING, eveningMore),
+		music: "downpour",
+		map: {
+			...SUPPER.map,
+			marks: {
+				...EVENING,
+				S: [37, 21],
+				two: [38, 21]
+			}
+		},
 		props: townProps,
-		people: {
-			pam: ["PAM", { face: 1.3 }],
-			raj: ["RAJ", { face: -.8 }],
-			tilly: ["TILLY", { face: .5 }],
-			yusuf: north("YUSUF"),
-			lindqvist: north("LINDQVIST"),
-			abel: north("ABEL"),
-			carmen: north("CARMEN"),
-			bettina: north("BETTINA"),
-			gus: north("GUS"),
-			gus2: north("GUS2"),
-			junie: north("JUNIE"),
-			warren: ["WARREN", {
-				sit: 0,
-				z: .3,
-				face: 0
-			}],
-			delphine: north("DELPHINE"),
-			nine: north("NINE"),
-			carol: north("CAROL"),
-			nb1: north("NB1"),
-			nb2: south("NB2"),
-			nb3: south("NB5"),
-			nb4: south("NB4"),
-			nb5: south("NB0")
-		},
+		people: Object.fromEntries(Object.entries(SUPPER.people).filter(([k]) => k !== "delphine" && k !== "raj")),
 		try: {
-			lvl: 18,
-			xp: 0,
+			lvl: 19,
+			xp: 60,
 			kits: 3,
-			text: "A hundred feet of supper, two speeches, and an empty chair"
+			text: "What the town sees when a square of the sunset goes out"
 		},
-		help: (t) => t.has("moved") ? "East along Main Street, then north past the shops. The hedge is in the far corner, behind the last house." : "Your two chairs are in the middle of the table, on the near side. Or talk to people first. The far side is easiest from the shops.",
 		async play(t) {
-			await t.open("S", -Math.PI / 2);
-			await t.first(L3["the-same-light"], { at: "pam" });
-			t.stroll("rice", L3.rice, () => true);
-			t.stroll("reading", L3["reading-glasses"], (c) => c.c <= 34);
-			const talk = (at, lines, o = {}) => t.look(at, "Talk", lines, {
-				top: o.top ?? 1.7,
-				then: () => {
-					t.set("met2:" + at);
-					o.then?.();
-				}
+			const { s } = t;
+			await t.open("S", Math.PI);
+			s.dark.classList.add("on");
+			s.scene();
+			const hole = new PropBuilder().add(rbox$2(7, 5.4, .2, .01), "#0a101c", [
+				1,
+				0,
+				0,
+				0
+			], {}).build("#000000", 0);
+			hole.position.set(98, 15.4, -13.7);
+			const rain = downpour(74, 33.5, 8.5, 8);
+			t.every((q) => {
+				rain.position.y = -(q * 13 % 15);
+				for (const n of [
+					"CAROL",
+					"NB1",
+					"NB4",
+					"NB0",
+					"WARREN"
+				]) s.whose(n)?.gesture(q - .45);
 			});
-			for (const [at, k] of [
-				["bettina", "bettina"],
-				["carmen", "carmen"],
-				["abel", "abel"],
-				["yusuf", "yusuf-with-an-empty-chair-beside-him"],
-				["warren", "warren-nine-chairs-away"],
-				["raj", "raj"],
-				["tilly", "tilly-with-a-covered-basket"]
-			]) talk(at, () => L3[k], { top: at === "raj" || at === "tilly" ? 2.2 : 1.7 });
-			talk("lindqvist", () => L3["mr-lindqvist"], { then: () => t.set("boots") });
-			talk("junie", () => L3[t.has("junie=1") ? "junie.if-you-let-her-win" : "junie.if-you-played-her-for"], { top: 1.4 });
-			t.overhear("six2", "nb2", L3["the-six-2"], 5);
-			t.overhear("vote", "nb5", L3["the-vote"], 5);
-			const aim = () => t.has("moved") ? t.goal("Find the ladder: the hedge past the last lamp", "ladder") : t.goal("Sit down at the table when you are ready", "seats");
-			aim();
-			const sit = async () => {
-				await t.finish();
-				const { s } = t;
-				const w = (n) => s.whose(n);
-				await t.seat("s1", "s2");
-				if (!t.has("toast")) {
-					const both = ["GUS", "GUS2"].map((n) => w(n));
-					const glass = both.map((g) => {
-						const m = new PropBuilder().add(cyl$1(.045, .034, .13, 14), "#dff4fa", [
-							.08,
-							.1,
-							.2,
-							0
-						], {}).add(cyl$1(.036, .032, .07, 14), "#b8384c", PAINT, { y: -.02 }).build("#ffe0b0", .2);
-						m.position.set(0, -.3, .07);
-						g.rig.bones.get("foreR")?.add(m);
-						return m;
-					});
-					let up = true;
-					t.every((q) => {
-						if (up) for (const g of both) g.gesture(q - .45);
-					});
-					for (const g of both) {
-						g.sit = false;
-						g.pos.y = 0;
-						g.pos.z -= .3;
-					}
-					await t.shot(L3["a-toast"], [
-						w("MAGS"),
-						w("TEO"),
-						w("GUS"),
-						w("GUS2"),
-						w("BETTINA")
-					]);
-					up = false;
-					for (const m of glass) m.removeFromParent();
-					for (const g of both) {
-						g.sit = true;
-						g.pos.y = .16;
-						g.pos.z += .3;
-					}
-					t.set("toast");
-				}
-				if (!t.has("mags=0") && !t.has("mags=1")) {
-					s.dark.classList.add("on");
-					await s.wait(.35);
-					t.gone4now("mags");
-					s.dark.classList.remove("on");
-					w("TEO").face(t.grid.at("s1").x, t.grid.at("s1").z);
-					await t.shot(L3["wheres-mags"], [w("TEO"), w("JUNIE")]);
-					if (await t.choose("mags", "Her chair is empty. What does Teo do?", ["Go and find her", "Let her be, and keep her food warm"]) === 0) {
-						s.dark.classList.add("on");
-						await s.wait(.35);
-						t.rise();
-						t.gone4now("");
-						await t.apart("binM", "binT", "bins");
-						const m = w("MAGS");
-						m.pos.z += .45;
-						m.heading = Math.PI + .25;
-						w("TEO").face(m.pos.x, m.pos.z);
-						const handset = new PropBuilder().add(rbox$2(.05, .24, .06, .02), "#f4f6f8", PAINT, {}).add(rbox$2(.06, .06, .08, .02), "#dfe5ea", PAINT, {
-							y: .1,
-							z: .02
-						}).add(rbox$2(.06, .06, .08, .02), "#dfe5ea", PAINT, {
-							y: -.1,
-							z: .02
-						}).build("#ffe0b0", .2);
-						handset.position.set(-.13, .04, .05);
-						handset.rotation.z = -.16;
-						m.rig.bones.get("head")?.add(handset);
-						let talking = true;
-						t.every((q) => {
-							if (talking) m.gesture(q - .3);
-						});
-						await t.shot(L3["choice-follow-her-or-leave-her-be.if-you-follow-her"], [m, w("TEO")], {
-							yaw: Math.PI - .35,
-							tilt: .3
-						});
-						talking = false;
-						handset.removeFromParent();
-						await t.seat("s1", "s2");
-					} else {
-						s.dark.classList.add("on");
-						await s.wait(1.1);
-						t.gone4now("");
-						await t.seat("s1", "s2");
-						await t.shot(L3["choice-follow-her-or-leave-her-be.if-you-leave-her-be"], [w("MAGS"), w("TEO")]);
-					}
-				}
-				s.dark.classList.add("on");
-				await s.wait(.3);
-				t.move("DELPHINE", "s0", Math.PI);
-				const d = w("DELPHINE");
-				d.sit = true;
-				d.pos.y = .16;
-				d.pos.z -= .3;
-				s.dark.classList.remove("on");
-				await t.shot(L3["delphine-moves-over"], [
-					w("MAGS"),
-					w("TEO"),
-					d,
-					w("NINE")
-				]);
-				t.rise();
-				t.set("moved");
-				aim();
-			};
-			t.spot("seats", "Sit down", sit, {
-				when: () => !t.has("moved"),
-				top: 1.5
+			const shaft = new PropBuilder().add(new BoxGeometry(8.6, 14, 8), "#ffffff", PAINT, {
+				x: 78.2,
+				y: 7,
+				z: 37.5
+			}).build("#000000", 0);
+			shaft.material.dispose();
+			shaft.material = new MeshBasicMaterial({
+				color: "#2c3a5c",
+				transparent: true,
+				opacity: .13,
+				depthWrite: false
 			});
-			if (t.has("moved")) t.gone("DELPHINE");
-			t.prowl("lane", ["lane"], [
-				"greeter",
-				"hugger",
-				"hugger"
+			shaft.castShadow = shaft.receiveShadow = false;
+			const wet = new PropBuilder();
+			for (const [px, pz, k] of [
+				[
+					76,
+					41,
+					1.3
+				],
+				[
+					79.5,
+					41.6,
+					1
+				],
+				[
+					81.6,
+					36.6,
+					1.2
+				],
+				[
+					75,
+					35.4,
+					.8
+				],
+				[
+					78.4,
+					34.6,
+					1
+				]
+			]) wet.add(cyl$1(k, k, .012, 22), "#3a4450", [
+				.04,
+				.35,
+				.03,
+				0
 			], {
-				name: "The Party's This Way",
-				who: "INES",
-				text: "One of them talks and two of them hug. Same as the orchard, only more of it.",
-				music: "sunshine",
-				place: "mainst",
-				level: 18,
-				meet: "lane",
-				before: L3["before-the-fight-in-the-lane"]
-			}, async () => aim(), 0, (c) => c.c >= 54 && c.r <= 10);
-			t.spot("ladder", "Look up", async () => {
-				if (!t.has("moved")) return;
-				await t.finish();
-				t.set("atladder");
-			}, {
-				reach: 3,
-				when: () => t.has("moved"),
-				top: 2.8
+				x: px,
+				y: .02,
+				z: pz
 			});
-			await t.until(() => t.has("atladder"));
+			s.area.group.add(hole, rain, shaft, wet.build("#9fb8e0", .2));
+			t.gone4now("both");
+			s.look([
+				69,
+				6.6,
+				56
+			], [
+				77.4,
+				.6,
+				30
+			], 58, 9, true);
+			await s.wait(.4);
+			s.dark.classList.remove("on");
+			E.app.snd.noise(E.app.snd.sfx, E.app.snd.ctx.currentTime, 1.6, .12, 1400, "bandpass", .5, 3200);
+			await s.talk(L3["the-groundskeeper.after-the-fight"].slice(0, 1), false);
+			s.dark.classList.add("on");
+			await s.wait(.4);
+			const x = 120;
+			s.area.group.add(skyTop(x));
+			const up = [
+				[t.person("ladder", "DELPHINE", { face: .1 }), 3.9],
+				[s.whose("MAGS"), 2.5],
+				[s.whose("TEO"), 1.2]
+			];
+			t.every(() => {
+				for (const [w, dx] of up) w.pos.set(x + dx, TOP_Y, -12.4);
+			});
+			t.gone4now("");
+			for (const [w] of up) w.heading = -.35;
+			s.look([
+				118.8,
+				TOP_Y + 2.1,
+				-4.6
+			], [
+				122.6,
+				TOP_Y + 1.15,
+				-12.6
+			], 38, 9, true);
+			await s.wait(.3);
+			s.dark.classList.remove("on");
+			await s.talk(L3["the-groundskeeper.after-the-fight"].slice(1), false);
+			t.set("leaked");
 		}
 	}
 ];
@@ -33956,6 +35515,204 @@ var bay = (p, c, r, w, h, color, t = "") => {
 	if (t) p.text(t, x + w * T$1 / 2, y + h * T$1 - .45, .5, "#ffffff", .7);
 };
 var DRESS = {
+	c3sky: {
+		skin: "backsky",
+		paint(p) {
+			for (let c = 2; c < 41; c += 3) p.light(c * T$1, 21, 5, "#ffa850", .85);
+			for (const [c, r] of [
+				[8, 3],
+				[20, 3],
+				[31, 3],
+				[4, 8.4],
+				[12, 8.4],
+				[20, 8.4],
+				[28, 8.4],
+				[37, 8.4]
+			]) p.light(c * T$1, r * T$1, 5.5, "#ffb870", .4);
+			for (const [c, r] of [
+				[3, 9],
+				[11, 10],
+				[19, 8.4],
+				[27, 10],
+				[35, 8.6],
+				[39, 9.6],
+				[7, 2.6],
+				[18, 3.6],
+				[30, 2.4],
+				[33, 3.8]
+			]) {
+				p.puddle(c * T$1, r * T$1, 1.1);
+				p.puddle(c * T$1 + 1.2, r * T$1 + .4, .7);
+			}
+			for (const [c, t] of [
+				[3.5, "40"],
+				[11.5, "42"],
+				[19.5, "45"],
+				[27.5, "48"],
+				[36.5, "52"]
+			]) {
+				p.text(t, c * T$1, 17, 1.3, "#e0b45a", .4);
+				p.hazard((c - 2.6) * T$1, 20.6, 5.2 * T$1, .3, .7);
+			}
+		},
+		more: [
+			[
+				"spares",
+				1,
+				8
+			],
+			[
+				"toolbox",
+				2,
+				10,
+				{ flat: true }
+			],
+			[
+				"reel",
+				6,
+				8
+			],
+			[
+				"spares",
+				9,
+				10
+			],
+			[
+				"jerrycans",
+				14,
+				8
+			],
+			[
+				"lockers",
+				9,
+				8
+			],
+			[
+				"spares",
+				17,
+				10
+			],
+			[
+				"spool",
+				21,
+				10,
+				{ flat: true }
+			],
+			[
+				"reel",
+				17,
+				8
+			],
+			[
+				"toolbox",
+				26,
+				8,
+				{ flat: true }
+			],
+			[
+				"spares",
+				30,
+				10
+			],
+			[
+				"lockers",
+				25,
+				8
+			],
+			[
+				"contract",
+				35,
+				10
+			],
+			[
+				"spares",
+				33,
+				8
+			],
+			[
+				"brolly",
+				39,
+				8,
+				{ flat: true }
+			],
+			[
+				"bags",
+				40,
+				10
+			],
+			[
+				"lantern",
+				38,
+				8,
+				{ flat: true }
+			],
+			[
+				"reel",
+				40,
+				8
+			],
+			[
+				"crates",
+				5,
+				2
+			],
+			[
+				"spares",
+				11,
+				2
+			],
+			[
+				"lantern",
+				8,
+				4,
+				{ flat: true }
+			],
+			[
+				"pallet",
+				16,
+				2,
+				{ load: "wrap" }
+			],
+			[
+				"toolbox",
+				21,
+				2,
+				{ flat: true }
+			],
+			[
+				"spares",
+				23,
+				4
+			],
+			[
+				"lantern",
+				17,
+				4,
+				{ flat: true }
+			],
+			[
+				"reel",
+				28,
+				2
+			],
+			[
+				"crates",
+				35,
+				4
+			],
+			[
+				"lantern",
+				33,
+				2,
+				{ flat: true }
+			],
+			[
+				"jerrycans",
+				35,
+				2
+			]
+		]
+	},
 	c3faces: {
 		skin: "works",
 		paint(p) {
@@ -35077,6 +36834,7 @@ var XP = {
 	tallyman: 130,
 	octet: 180,
 	greeter: 40,
+	keeper: 200,
 	hugger: 60,
 	modbot: 90,
 	yesman: 80,
@@ -35421,7 +37179,7 @@ var Tale = class {
 	away = "";
 	gone4now(who) {
 		this.away = who;
-		for (const n of ["mags", "teo"]) this.s.whose(n.toUpperCase()).rig.root.visible = n !== who;
+		for (const n of ["mags", "teo"]) this.s.whose(n.toUpperCase()).rig.root.visible = n !== who && who !== "both";
 	}
 	/** Sits the two of them down on chairs, facing north, or lets them stand up again. */
 	async seat(mags, teo) {
@@ -35461,7 +37219,7 @@ var Tale = class {
 			own: true
 		})), [
 			x,
-			.85,
+			want.high ?? .85,
 			z
 		], 4, want);
 		await s.talk(lines, false);
@@ -35559,7 +37317,8 @@ var Tale = class {
 		};
 		E.tables.xp[id] ??= b.foes.reduce((n, k) => n + (XP[k] ?? 30), 0);
 		if (b.meet) await this.faceOff(b.meet, b.foes.slice(0, 3));
-		await this.s.battle(def, b.who, b.text, b.before ?? []);
+		if (b.view && b.before) await this.shot(b.before, [this.s.me, this.s.pal], b.view);
+		await this.s.battle(def, b.who, b.text, b.view ? [] : b.before ?? []);
 		this.s.about = null;
 		const song = this.def.music;
 		E.app.snd.play(song);
@@ -35773,6 +37532,60 @@ var Tale = class {
 		}
 		this.fenceLook();
 	}
+	/** Pieces of walkway that slide in and out. A winch moves them: in is a gap, out is a bridge. On paper it is the same as a fence. */
+	bridges = [];
+	spans(letters, live) {
+		const g = this.grid;
+		const { rows } = this.def.map;
+		for (const ch of letters) {
+			const at = [];
+			rows.forEach((row, r) => [...row].forEach((q, c) => {
+				if (q === ch) at.push([c, r]);
+			}));
+			const [c0, r0] = at[0];
+			const side = at.length > 1 ? at[1][0] !== c0 : g.kind(c0 - 1, r0) !== "void";
+			const n = at.length;
+			const L = n * 2;
+			const b = new PropBuilder();
+			const put = (w, h, l, color, across, y, along) => {
+				b.add(rbox$2(side ? l : w, h, side ? w : l, .015), color, STEEL, side ? {
+					x: along,
+					y,
+					z: across
+				} : {
+					x: across,
+					y,
+					z: along
+				});
+			};
+			put(1.7, .1, L, "#7b858d", 0, -.05, 0);
+			for (let i = 0; i < n * 5; i++) put(1.6, .02, .1, "#5b656d", 0, .006, -L / 2 + .2 + i * .4);
+			for (const s of [-.84, .84]) {
+				put(.06, .05, L, "#e0b45a", s, .95, 0);
+				put(.05, .04, L, "#e0b45a", s, .5, 0);
+				for (let i = 0; i <= n; i++) put(.06, .96, .06, "#e0b45a", s, .48, -L / 2 + .05 + i * (L - .1) / n);
+			}
+			const m = b.build("#ffb06a", .25);
+			m.castShadow = true;
+			const x = (c0 + (side ? (n - 1) / 2 : 0)) * 2;
+			const z = (r0 + (side ? 0 : (n - 1) / 2)) * 2;
+			this.s.area.group.add(m);
+			this.s.area.label(ch.toUpperCase(), x - (side ? L / 2 + .7 : .95), 1.5, z + (side ? 1.2 : L / 2 + .8), "#7fe8ff", .5);
+			if (!live.includes(ch)) g.opened.add(ch);
+			this.bridges.push({
+				ch,
+				m,
+				x,
+				z,
+				dx: side ? -L * .92 : 0,
+				dz: side ? 0 : L * .92,
+				k: g.opened.has(ch) ? 1 : 0
+			});
+		}
+	}
+	get wheels() {
+		return this.under.size > 0 || this.bridges.length > 0;
+	}
 	fence(letters, live) {
 		const g = this.grid;
 		for (const ch of letters) {
@@ -35854,8 +37667,8 @@ var Tale = class {
 			y: .95,
 			z: p.z + .26
 		});
-		if (!this.under.size) this.s.area.group.add(b.build("#ffb06a", .25));
-		if (this.under.size) {
+		if (!this.wheels) this.s.area.group.add(b.build("#ffb06a", .25));
+		if (this.wheels) {
 			const q = new PropBuilder().add(cyl$1(.16, .16, 1.3, 14), "#5b6a5e", STEEL, { y: .65 }).add(cyl$1(.16, .16, 1.6, 14), "#8a5a32", STEEL, {
 				y: .25,
 				rz: Math.PI / 2
@@ -35863,7 +37676,7 @@ var Tale = class {
 			q.position.set(p.x, 0, p.z);
 			this.s.area.group.add(q);
 		}
-		const m = this.under.size ? new PropBuilder().add(ring$1(.38, .05, 24), "#3f8fd0", PAINT).add(rbox$2(.7, .06, .05, .02), "#3f8fd0", PAINT).add(rbox$2(.06, .7, .05, .02), "#3f8fd0", PAINT).build("#8fd0ff", .4) : new PropBuilder().add(rbox$2(.09, .55, .09, .03), o.color ?? "#d6452e", PAINT, { y: .24 }).add(cyl$1(.07, .07, .3, 10), o.color ?? "#d6452e", PAINT, {
+		const m = this.wheels ? new PropBuilder().add(ring$1(.38, .05, 24), "#3f8fd0", PAINT).add(rbox$2(.7, .06, .05, .02), "#3f8fd0", PAINT).add(rbox$2(.06, .7, .05, .02), "#3f8fd0", PAINT).build("#8fd0ff", .4) : new PropBuilder().add(rbox$2(.09, .55, .09, .03), o.color ?? "#d6452e", PAINT, { y: .24 }).add(cyl$1(.07, .07, .3, 10), o.color ?? "#d6452e", PAINT, {
 			y: .5,
 			rz: Math.PI / 2
 		}).build("#ffb06a", .4);
@@ -35874,7 +37687,7 @@ var Tale = class {
 			on: true
 		};
 		this.levers.set(at, lv);
-		this.spot(at, this.under.size ? "Turn it" : "Throw it", async (by) => {
+		this.spot(at, this.bridges.length ? "Crank it" : this.under.size ? "Turn it" : "Throw it", async (by) => {
 			lv.on = !lv.on;
 			this.flip(flips);
 			await this.s.wait(.35);
@@ -36128,6 +37941,10 @@ var Tale = class {
 					id: q.gate
 				});
 			}
+		}
+		for (const b of this.bridges) {
+			b.k += ((g.opened.has(b.ch) ? 1 : 0) - b.k) * Math.min(1, dt * 4.5);
+			b.m.position.set(b.x + b.dx * (1 - b.k), -.3 * Math.min(1, (1 - b.k) * 6), b.z + b.dz * (1 - b.k));
 		}
 		for (const l of this.levers.values()) l.m.rotation.x += ((l.on ? -.7 : .9) - l.m.rotation.x) * Math.min(1, dt * 10);
 		if (!this.under.size) {
@@ -37251,7 +39068,7 @@ var Story = class {
 		this.me = new Walker(this.save.who === "mags" ? mags() : teo());
 		this.pal = new Walker(this.save.who === "mags" ? teo() : mags());
 		if (town) area.group.add(horizon(area.grid.w, area.grid.h, !!def.light));
-		else if (open) {
+		else if (open && !def.bare) {
 			this.sky = new Skyline(area.grid.w, -26);
 			area.group.add(this.sky.group);
 		}

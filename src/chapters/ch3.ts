@@ -1,9 +1,10 @@
 /** Chapter 3: Commons. Everybody found, everything free, and one voice on every kitchen wall. */
+import { BoxGeometry, type Material, type Mesh, MeshBasicMaterial } from 'three';
 import { ball, E, PAINT, PropBuilder, rbox, CERAMIC, cyl, STEEL } from '../engine';
 import { TILE, type Cell, type GridDef, type House, type More } from '../Grid';
 import { L3 as L } from './ch3.lines';
 import { checkers, levers, sorter, voiceLock, type Belt } from './panels';
-import { faces } from '../props3';
+import { climbAt, faces, skyTop, TOP_Y, waiting } from '../props3';
 import type { Line } from '../lines';
 import type { Walker } from '../Walker';
 import type { PartDef, Tale } from './tale';
@@ -695,4 +696,222 @@ const SUPPER: PartDef = {
   },
 };
 
-export const CH3: PartDef[] = [ORCHARD, ARRIVE, NUMBER43, BORROWED, FIRST, SECOND, THIRD, DOCK, SUPPER];
+/* ------------------------------------------------------------------ 5a: up the ladder ---- */
+const CLIMB: PartDef = {
+  id: 'c3climb', end: 'ladder', chapter: 3, where: 'The ladder to the sky', theme: 'town', music: 'supper',
+  map: townMap({ ...EVENING, S: [60, 5], base: [60, 2] }, eveningMore.filter(([, c, r]) => !(r === 2 && c > 57)).concat([['hedge', 57, 1], ['hedge', 58, 1]])), props: townProps,
+  try: { lvl: 18, xp: 60, kits: 3, text: 'Sixty feet of ladder, and a story about a sandwich' },
+  help: () => 'The ladder starts behind the hedge, in the far corner.',
+  async play(t) {
+    await t.open('S', Math.PI);
+    const { s } = t;
+    const x = 60 * TILE;
+    s.area!.group.add(skyTop(x));
+    if (!t.has('in:c3climb')) {
+      // first the whole height of it, then the two of them
+      t.away = 'both';
+      s.look([x - 7, 2.2, 13], [x + 2.4, 11, -11], 58, 9, true);
+      await s.talk(L['the-ladder'].slice(0, 1), false);
+      t.away = '';
+      await t.shot(L['the-ladder'].slice(1), [s.me, s.pal], { yaw: -0.45, tilt: 0.3 });
+      t.set('in:c3climb');
+    }
+    t.goal('Climb', 'ladder');
+    t.spot('ladder', 'Climb', async () => {
+      const lines = L['up-a-ladder'];
+      const mags = s.whose('MAGS')!;
+      const teo = s.whose('TEO')!;
+      s.dark.classList.add('on');
+      await s.wait(0.35);
+      let k = 0;
+      let to = 0.16;
+      let on = true;
+      t.every((_q, dt) => {
+        if (!on) return;
+        k += Math.max(-1, Math.min(1, to - k)) * Math.min(1, dt * 0.85);
+        for (const [w, d] of [[mags, 0.115], [teo, 0]] as const) { const [y, z] = climbAt(Math.min(0.985, k + d)); w.pos.set(x, y, z); w.heading = Math.PI; w.push = 0.85; }
+      });
+      // the town drops away underneath, and the cloud gets closer
+      const eye = (snap = false): void => { const [y, z] = climbAt(Math.min(1, to + 0.06)); s.look([x - 5.4 - to * 1.5, y + 2.6, z + 8.2], [x + 0.9, y - 0.5, z - 1.2], 44, 0.9, snap); };
+      await s.wait(0.1);
+      eye(true);
+      s.dark.classList.remove('on');
+      for (const [i, l] of lines.entries()) { to = 0.16 + ((i + 1) / lines.length) * 0.66; eye(); await s.talk([l], false); }
+      to = 0.9;
+      eye();
+      await s.wait(1.4);
+      on = false;
+      for (const w of [mags, teo]) w.push = 0;
+      t.set('climbed');
+    }, { reach: 3.4, top: 2.8 });
+    await t.until(() => t.has('climbed'));
+  },
+};
+
+/* ------------------------------------------------------------------ 5b: behind the sky ---- */
+/* Steel islands in the air. Small letters are pieces of walkway that slide, big ones are winches, Z is the back of the sunset. */
+const BEHIND = [
+  '                                          ',
+  '                                          ',
+  '     .......    ........    ........      ',
+  '     ...Q...kkkk...T....    ...V....      ',
+  '     .......    ........    ........      ',
+  '          f       g   h      i    j       ',
+  '          f       g   h      i    j       ',
+  '          f       g   h      i    j       ',
+  ' ......  ......  ......  ......  ........ ',
+  ' S..P..aa...R..bb..U...cc...W..  ........ ',
+  ' ......  ......  ......  ......  ........ ',
+  ' ZZZZZZ  ZZZZZZ  ZZZZZZ  ZZZZZZ  ZZZZZZZZ ',
+  '                                          ',
+];
+const BACK: PartDef = {
+  id: 'c3sky', end: 'chair', chapter: 3, where: 'Behind the sky', theme: 'street', music: 'downpour', rain: true, bare: true,
+  map: { rows: BEHIND, solid: 'PQRTUVWZ', gates: 'abcfghijk', marks: { post: [26, 8], chair: [39, 8], frame: [35, 10], read: [35, 9], readM: [34, 9], readT: [36, 9], rail: [37, 8], sky: [3, 10] } },
+  props: { Z: 'skyback' },
+  try: { lvl: 18, xp: 80, kits: 3, text: 'Rain, four thousand tents, and something big on rails' },
+  help: (t) => (t.has('agreement') ? 'Delphine is at the end of the walkway, under the umbrella.' : 'The letters on a winch are the pieces it moves. What is out goes in, and what is in comes out. Try going along the far side, too.'),
+  async play(t) {
+    await t.open('S', Math.PI / 2);
+    const { s } = t;
+    const night = waiting(84);
+    s.area!.group.add(night.group);
+    t.every((q) => night.tick(q));
+    railings(t);
+    t.spans('abcfghijk', 'abcfghijk');
+    for (const [at, flips] of Object.entries(WINCH)) t.breaker(at, flips);
+    if (!t.has('rain')) {
+      // the one picture that looks at the wall from outside: the two of them, and a hundred and forty feet of the back of an evening
+      const two = [s.me, s.pal];
+      await t.shot(L.rain, two, { yaw: Math.PI - 0.5, tilt: 0.16, far: 8.2 });
+      t.set('rain');
+    }
+    const garbage = async (): Promise<void> => {
+      if (t.has('garbage')) return;
+      await t.finish();
+      if (s.me.pos.distanceTo(s.pal.pos) > 4.5) s.beside(s.duo()[0]);
+      const look = { yaw: 0.2, tilt: 0.33, far: 8.4 };
+      const l = L['where-the-garbage-goes'];
+      await t.shot(l.slice(0, -1), [s.me, s.pal], look);
+      // somebody down there waves. After a second, Teo waves back
+      let wave = true;
+      const from = s.now + 1;
+      t.every((q) => { if (wave && q > from) s.whose('TEO')?.gesture(q - 0.3 - Math.abs(Math.sin(q * 3)) * 0.3); });
+      await t.shot(l.slice(-1), [s.me, s.pal], look);
+      wave = false;
+      t.set('garbage');
+      aim();
+    };
+    const aim = (): void => (t.has('agreement') ? t.goal('Somebody is sitting at the end of the walkway', 'chair') : t.goal('Get to the far end of the walkway', 'read'));
+    aim();
+    t.prowl('upkeep', ['post'], ['drone', 'modbot', 'drone'], {
+      name: 'Upkeep', who: 'INES', text: "They're maintenance. They think you're a loose panel. The Mod Bot shuts one of you up, so get it out of the way.", music: 'sunshine', place: 'backsky', level: 18,
+    }, async () => aim(), 0, (c) => c.r >= 8 && c.c >= 26 && c.c <= 31);
+    if (!t.has('garbage')) t.zone('garbagezone', (c) => c.r <= 4 || c.c >= 17, garbage);
+    const read = async (): Promise<void> => { if (t.has('agreement')) return; await garbage(); await t.apart('readM', 'readT', 'frame'); await t.shot(L['the-agreement'], [s.me, s.pal], { yaw: Math.PI - 0.42, tilt: 0.26, far: 7 }); t.set('agreement'); aim(); };
+    if (!t.has('agreement')) t.zone('readzone', (c) => c.c >= 34, read);
+    t.spot('read', 'Read', read, { when: () => !t.has('agreement'), top: 3 });
+    t.spot('chair', 'Talk', async () => {
+      await read();
+      if (!t.has('job')) { await t.say(L['delphines-job'], { at: 'chair' }); t.set('job'); }
+      if (!t.has('keeper')) {
+        E.app.snd.boom();
+        E.app.cam.shake(1);
+        await t.fight('keeper', { name: 'The Groundskeeper', foes: ['keeper'], who: 'INES', text: 'Both buckets full means jump. Every lamp you break costs it a turn. It has eight.', music: 'dusk', place: 'backsky', level: 18, before: L['the-groundskeeper'], meet: 'rail', view: { yaw: -0.3, tilt: 0.2, far: 10.5, high: 1.75 } });
+        t.set('keeper');
+        t.pay(8);
+      }
+      t.set('skydone');
+    }, { top: 2.6, reach: 3 });
+    await t.until(() => t.has('skydone'));
+  },
+  people: { chair: ['DELPHINE', { sit: 0.1, face: 0 }] },
+};
+/** Which winch moves what. Found by trying a great many, see tests/paper.mjs --search. */
+const WINCH: Record<string, string> = { P: 'ai', Q: 'fjk', R: 'fk', T: 'ch', U: 'bh', V: 'a', W: 'gk' };
+/** Yellow rails wherever the steel stops, but not where a piece can slide out. */
+function railings(t: Tale): void {
+  const { rows } = t.def.map;
+  const b = new PropBuilder();
+  const at = (c: number, r: number): string => rows[r]?.[c] ?? ' ';
+  rows.forEach((row, r) => [...row].forEach((ch, c) => {
+    if (ch === ' ' || ch === 'Z' || /[a-l]/.test(ch)) return;
+    b.add(rbox(2, 0.3, 2, 0.02), '#3b4148', STEEL, { x: c * TILE, y: -0.2, z: r * TILE });
+    for (const [a, d] of [[1, 0], [-1, 0], [0, -1]] as const) {
+      if (at(c + a, r + d) !== ' ') continue;
+      const x = c * TILE + a * 0.96;
+      const z = r * TILE + d * 0.96;
+      for (const y of [0.5, 0.98]) b.add(cyl(0.028, 0.028, TILE, 7), '#e0b45a', STEEL, a ? { x, y, z, rx: Math.PI / 2 } : { x, y, z, rz: Math.PI / 2 });
+      b.add(cyl(0.032, 0.032, 1, 7), '#e0b45a', STEEL, { x: x + (a ? 0 : -0.96), y: 0.5, z: z + (a ? -0.96 : 0) });
+    }
+    // legs, all the way down
+    if (c % 5 === 1 && at(c, r + 1) !== '.') b.add(rbox(0.3, 12, 0.3, 0.02), '#2c3238', STEEL, { x: c * TILE, y: -6.2, z: r * TILE });
+  }));
+  const m = b.build('#ffb06a', 0.2);
+  m.receiveShadow = true;
+  t.s.area!.group.add(m);
+}
+
+/* ------------------------------------------------------------------ 5c: it rains on one end of the table ---- */
+const LEAK: PartDef = {
+  id: 'c3leak', end: 'S', chapter: 3, where: 'A hole in the evening', theme: 'town', music: 'downpour',
+  map: { ...SUPPER.map, marks: { ...EVENING, S: [37, 21], two: [38, 21] } }, props: townProps,
+  people: Object.fromEntries(Object.entries(SUPPER.people!).filter(([k]) => k !== 'delphine' && k !== 'raj')),
+  try: { lvl: 19, xp: 60, kits: 3, text: 'What the town sees when a square of the sunset goes out' },
+  async play(t) {
+    const { s } = t;
+    await t.open('S', Math.PI);
+    s.dark.classList.add('on');
+    s.scene();
+    const hole = new PropBuilder().add(rbox(7, 5.4, 0.2, 0.01), '#0a101c', [1, 0, 0, 0], {}).build('#000000', 0);
+    hole.position.set(98, 15.4, -13.7);
+    // one square of rain, from the hole to the end of the table
+    const rain = downpour(74, 33.5, 8.5, 8);
+    t.every((q) => {
+      rain.position.y = -((q * 13) % 15);
+      for (const n of ['CAROL', 'NB1', 'NB4', 'NB0', 'WARREN']) s.whose(n)?.gesture(q - 0.45);
+    });
+    // where it lands the light is gone: a dark shaft, and wet cloth and wet street
+    const shaft = new PropBuilder().add(new BoxGeometry(8.6, 14, 8), '#ffffff', PAINT, { x: 78.2, y: 7, z: 37.5 }).build('#000000', 0);
+    (shaft.material as Material).dispose();
+    shaft.material = new MeshBasicMaterial({ color: '#2c3a5c', transparent: true, opacity: 0.13, depthWrite: false });
+    shaft.castShadow = shaft.receiveShadow = false;
+    const wet = new PropBuilder();
+    for (const [px, pz, k] of [[76, 41, 1.3], [79.5, 41.6, 1], [81.6, 36.6, 1.2], [75, 35.4, 0.8], [78.4, 34.6, 1]] as const) wet.add(cyl(k, k, 0.012, 22), '#3a4450', [0.04, 0.35, 0.03, 0], { x: px, y: 0.02, z: pz });
+    s.area!.group.add(hole, rain, shaft, wet.build('#9fb8e0', 0.2));
+    t.gone4now('both');
+    s.look([69, 6.6, 56], [77.4, 0.6, 30], 58, 9, true);
+    await s.wait(0.4);
+    s.dark.classList.remove('on');
+    E.app.snd.noise(E.app.snd.sfx, E.app.snd.ctx.currentTime, 1.6, 0.12, 1400, 'bandpass', 0.5, 3200);
+    await s.talk(L['the-groundskeeper.after-the-fight'].slice(0, 1), false);
+    // up on the ledge, next to the hatch
+    s.dark.classList.add('on');
+    await s.wait(0.4);
+    const x = 60 * TILE;
+    s.area!.group.add(skyTop(x));
+    const d = t.person('ladder', 'DELPHINE', { face: 0.1 });
+    const up = [[d, 3.9], [s.whose('MAGS')!, 2.5], [s.whose('TEO')!, 1.2]] as const;
+    t.every(() => { for (const [w, dx] of up) w.pos.set(x + dx, TOP_Y, -12.4); });
+    t.gone4now('');
+    for (const [w] of up) w.heading = -0.35;
+    s.look([x - 1.2, TOP_Y + 2.1, -4.6], [x + 2.6, TOP_Y + 1.15, -12.6], 38, 9, true);
+    await s.wait(0.3);
+    s.dark.classList.remove('on');
+    await s.talk(L['the-groundskeeper.after-the-fight'].slice(1), false);
+    t.set('leaked');
+  },
+};
+/** Rain over one piece of ground. It is as tall as two falls, so it can start over without anybody seeing. */
+function downpour(x: number, z: number, w: number, d: number): Mesh {
+  const b = new PropBuilder();
+  for (let i = 0; i < 520; i++) b.add(new BoxGeometry(0.03, 0.62, 0.03), '#ffffff', PAINT, { x: x + (((i * 37) % 101) / 101) * w, y: (((i % 260) * 61) % 263) / 263 * 15 + (i < 260 ? 0 : 15), z: z + (((i * 17) % 89) / 89) * d, rx: 0.08 });
+  const m = b.build('#000000', 0);
+  (m.material as Material).dispose();
+  m.material = new MeshBasicMaterial({ color: '#dcebff', transparent: true, opacity: 0.8 });
+  m.castShadow = false;
+  m.frustumCulled = false;
+  return m;
+}
+
+export const CH3: PartDef[] = [ORCHARD, ARRIVE, NUMBER43, BORROWED, FIRST, SECOND, THIRD, DOCK, SUPPER, CLIMB, BACK, LEAK];

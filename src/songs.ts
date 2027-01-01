@@ -153,6 +153,25 @@ export const SONGS: Record<string, Song> = {
       { drums: ['k.k...k.k.k...k.', 'mm..mm..mm..mm..', '....s..s....s.ss', 'hhhhhhhhhhhhhhhh'], bass: '0.A.0.A.0.A.0.0.', arp: '1232123212321232', lead: [[0, 84, 3], [3, 83, 3], [6, 81, 6], [16, 83, 3], [19, 80, 3], [22, 76, 6], [32, 84, 3], [35, 86, 3], [38, 88, 6], [48, 87, 4], [52, 83, 4], [56, 80, 8]] },
     ],
   },
+  /* The pump hall: a heart that has stopped, and somebody doing it by hand */
+  pumps: {
+    calm: true, bpm: 76, chords: [[33, 57, 60, 64], [33, 57, 62, 65], [29, 57, 60, 65], [28, 56, 59, 64]],
+    pad: { vol: 0.05, cut: 520 }, bass: v('sine', 240, 0.5, 2.2), arp: v('sine', 3400, 0.09, 2.4, { oct: 12 }), lead: v('triangle', 1700, 0.1, 1),
+    parts: [
+      { drums: ['m...............'], bass: '0..0............', arp: '....1.......2...' },
+      { drums: ['m.......m.......'], bass: '0..0....0..0....', arp: '1...2...3...2...', lead: [[4, 76, 6], [14, 74, 4], [20, 72, 10], [36, 69, 6], [46, 71, 4], [52, 68, 10]] },
+      { drums: ['m...m...m...m...', 'd.......d.......'], bass: '0..0....0..0....', arp: '1.2.3.2.1.2.3.2.' },
+    ],
+  },
+  /* Noon after no sleep: the ice-cream tune of the first morning, too slow, and nobody finishing it */
+  noon: {
+    calm: true, bpm: 70, chords: [[33, 57, 60, 64], [29, 57, 60, 65], [36, 55, 60, 64], [31, 55, 59, 65]],
+    pad: { vol: 0.045, cut: 760 }, bass: v('triangle', 380, 0.38, 3.4), arp: v('triangle', 2200, 0.1, 2, { oct: 0 }), lead: v('sine', 3600, 0.11, 1, { oct: 0 }),
+    parts: [
+      { drums: ['w...............'], bass: '0.......2.......', arp: '1.......3.......' },
+      { drums: ['w.......w.......'], bass: '0.......2.......', arp: '1...2...3...2...', lead: [[0, 84, 3], [4, 88, 3], [8, 91, 8], [32, 84, 3], [36, 89, 3], [40, 88, 6], [50, 83, 10]] },
+    ],
+  },
   /* The supper: the same tune as the morning, slower, on something like an accordion, with everybody nearly in time */
   supper: {
     calm: true, bpm: 84, swing: 0.2, chords: [[36, 60, 64, 67], [45, 57, 60, 64], [41, 57, 60, 65], [43, 59, 62, 65]],

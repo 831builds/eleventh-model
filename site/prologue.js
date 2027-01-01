@@ -27,6 +27,12 @@ var sun = [
 	12,
 	5
 ];
+/** Where the light comes from everywhere in Commons. It is bolted on, so every shadow in town goes the same way: west, to the bakery. */
+var BOLTED = [
+	12,
+	9.5,
+	5
+];
 var usual = 0;
 /** How far the shadows normally reach. */
 var reach0 = (s) => usual ||= s.key.shadow.camera.right;
@@ -64,11 +70,7 @@ function place(name) {
 	s.scene.fog.color.set(out ? "#0b1220" : "#0a0c10");
 	s.scene.fog.density = story ? .014 : .026;
 	const wide = name === "town" ? 17 : reach0(s);
-	sun = name === "town" ? [
-		-8,
-		11,
-		9
-	] : [
+	sun = name === "town" ? BOLTED : [
 		6,
 		12,
 		5
@@ -123,6 +125,7 @@ function place(name) {
 /** The light and the weather of one place, on top of `place`. */
 function mood(k) {
 	const s = E.app.stage;
+	if (k.sun) sun = [...k.sun];
 	s.hemi.color.set(k.hemi[0]);
 	s.hemi.intensity = k.hemi[1];
 	s.key.color.set(k.key[0]);
@@ -382,11 +385,75 @@ var Grid = class {
 	}
 	/** Can someone standing at height `y` be here? */
 	fits(x, z, y, rad = .42) {
+		return this.ground(x, z, y, rad) && this.deepIn(x, z, rad) <= 0;
+	}
+	/** How far inside somebody you are: 0 or less is beside them. */
+	deepIn(x, z, rad = .42) {
+		let m = -9;
+		for (const f of this.folk.values()) m = Math.max(m, f.r + rad - Math.hypot(f.x - x, f.z - z));
+		return m;
+	}
+	/** One step, `dx` and `dz` long. You slide along walls and round people. Wherever you already are, there is always a way out. */
+	walk(x, z, y, dx, dz) {
+		const rad = .42;
+		const v = Math.hypot(dx, dz);
+		const from = {
+			x,
+			z
+		};
+		const inWall = !this.ground(x, z, y);
+		const home = this.of(x, z);
+		const free = (nx, nz) => this.ground(nx, nz, y) || inWall && this.roomy(home.c, home.r) && Math.hypot(nx - home.c * 2, nz - home.r * 2) < Math.hypot(x - home.c * 2, z - home.r * 2);
+		if (free(x + dx, z)) x += dx;
+		if (free(x, z + dz)) z += dz;
+		if (Math.hypot(x - from.x, z - from.z) < v * .25) {
+			const side = (o) => Math.sign(o) * Math.min(v, Math.abs(o));
+			if (Math.abs(dz) > Math.abs(dx) && this.step(home, {
+				c: home.c,
+				r: home.r + Math.sign(dz)
+			})) {
+				const nx = x + side(home.c * 2 - x);
+				if (free(nx, z)) x = nx;
+			} else if (Math.abs(dx) >= Math.abs(dz) && this.step(home, {
+				c: home.c + Math.sign(dx),
+				r: home.r
+			})) {
+				const nz = z + side(home.r * 2 - z);
+				if (free(x, nz)) z = nz;
+			}
+		}
+		if (this.deepIn(from.x, from.z) > 0 || this.deepIn(x, z) <= 0) return {
+			x,
+			z
+		};
+		for (const f of this.folk.values()) {
+			const need = f.r + rad + .001;
+			const ax = from.x - f.x;
+			const az = from.z - f.z;
+			const d = Math.hypot(ax, az);
+			if (Math.hypot(x - f.x, z - f.z) >= need) continue;
+			const way = (ax * dz - az * dx) / (d * v);
+			const lean = Math.sign(way) || 1;
+			for (const s of Math.abs(way) < .25 ? [lean, -lean] : [lean]) {
+				const turn = s * v * .8 / need;
+				const a = Math.atan2(az, ax) + turn;
+				const r = Math.max(need, Math.min(d, need + .02));
+				const q = {
+					x: f.x + Math.cos(a) * r,
+					z: f.z + Math.sin(a) * r
+				};
+				if (this.ground(q.x, q.z, y) && this.deepIn(q.x, q.z) <= 0) return q;
+			}
+			return from;
+		}
+		return from;
+	}
+	/** Solid floor under all of you, and nothing built there. */
+	ground(x, z, y, rad = .42) {
 		for (const dx of [-rad, rad]) for (const dz of [-rad, rad]) {
 			const p = this.of(x + dx, z + dz);
 			if (!this.roomy(p.c, p.r) || Math.abs(this.height(x + dx, z + dz) - y) > .55) return false;
 		}
-		for (const f of this.folk.values()) if (Math.hypot(f.x - x, f.z - z) < f.r + rad) return false;
 		return true;
 	}
 	/** Can you step from one tile to the next? */
@@ -762,6 +829,24 @@ var SKINS = {
 		key: ["#ffb36a", 1.5],
 		fog: ["#0a1020", .011],
 		lamp: 13
+	}),
+	pumps: skin({
+		lit: 1.5,
+		ground: "tiles",
+		floor: "#c2d0d2",
+		dirt: "#a3b2b4",
+		wet: 0,
+		wear: .04,
+		wall: "clean",
+		top: "#8a9ca0",
+		tint: "#dbe5e6",
+		cap: "#10151a",
+		trim: "#f4f7f6",
+		hemi: ["#b9d4e4", .34],
+		key: ["#ffd59c", 3.7],
+		fog: ["#1a2428", .006],
+		lamp: 3,
+		sun: BOLTED
 	}),
 	hold: skin({
 		ground: "steel",
@@ -2026,7 +2111,7 @@ var WOOD$3 = [
 	0,
 	.7
 ];
-var CLOTH$3 = [
+var CLOTH$4 = [
 	.95,
 	0,
 	0,
@@ -2038,7 +2123,7 @@ var MATTE = [
 	0,
 	.6
 ];
-var CLEAN$1 = [
+var CLEAN$2 = [
 	.4,
 	.05,
 	0,
@@ -2050,11 +2135,11 @@ var GLASS$1 = [
 	0,
 	0
 ];
-var dice$1 = (c, r, n = 0) => {
+var dice$3 = (c, r, n = 0) => {
 	const s = Math.sin(c * 127.1 + r * 311.7 + n * 74.7) * 43758.5453;
 	return s - Math.floor(s);
 };
-var of = (l, o, n = 0) => l[Math.floor(dice$1(o.c, o.r, n) * l.length)];
+var of = (l, o, n = 0) => l[Math.floor(dice$3(o.c, o.r, n) * l.length)];
 /** A square-edged box: twelve triangles instead of three hundred. */
 var box = (w, h, d) => new BoxGeometry(w, h, d);
 /** Puts pieces down around one point, turned as a whole. */
@@ -2081,8 +2166,8 @@ var paint = [
 ];
 var CLUTTER = {
 	pallet(b, _a, x, z, o) {
-		const p = kit(b, x, z, o.turn ?? dice$1(o.c, o.r) * .6 - .3);
-		const n = o.n ?? 1 + Math.floor(dice$1(o.c, o.r, 1) * 4);
+		const p = kit(b, x, z, o.turn ?? dice$3(o.c, o.r) * .6 - .3);
+		const n = o.n ?? 1 + Math.floor(dice$3(o.c, o.r, 1) * 4);
 		for (let k = 0; k < n; k++) {
 			const y = k * .15;
 			for (const q of [
@@ -2090,9 +2175,9 @@ var CLUTTER = {
 				0,
 				.5
 			]) p(box(.1, .09, 1.1), "#5e4a34", WOOD$3, q, y + .05);
-			for (let i = 0; i < 6; i++) p(box(1.25, .025, .14), i % 2 ? "#8a6e4e" : "#7a6044", WOOD$3, (dice$1(k, i, o.c) - .5) * .04, y + .11, -.46 + i * .185);
+			for (let i = 0; i < 6; i++) p(box(1.25, .025, .14), i % 2 ? "#8a6e4e" : "#7a6044", WOOD$3, (dice$3(k, i, o.c) - .5) * .04, y + .11, -.46 + i * .185);
 		}
-		if (o.load === "sacks") for (let i = 0; i < 8; i++) p(rbox$2(.6, .2, .42, .09), i % 3 ? "#cdbf9e" : "#b8a886", CLOTH$3, i % 2 ? .31 : -.31, n * .15 + .1 + Math.floor(i / 4) * .19, Math.floor(i / 2) % 2 * .46 - .22, { ry: i % 3 * .06 });
+		if (o.load === "sacks") for (let i = 0; i < 8; i++) p(rbox$2(.6, .2, .42, .09), i % 3 ? "#cdbf9e" : "#b8a886", CLOTH$4, i % 2 ? .31 : -.31, n * .15 + .1 + Math.floor(i / 4) * .19, Math.floor(i / 2) % 2 * .46 - .22, { ry: i % 3 * .06 });
 		if (o.load === "boxes") for (let i = 0; i < 7; i++) {
 			p(box(.5, .42, .44), i % 2 ? "#a9845a" : "#9a764e", MATTE, i % 2 * .54 - .27, n * .15 + .21 + Math.floor(i / 4) * .43, Math.floor(i / 2) % 2 * .48 - .24);
 			p(box(.51, .425, .05), "#cbb283", MATTE, i % 2 * .54 - .27, n * .15 + .21 + Math.floor(i / 4) * .43, Math.floor(i / 2) % 2 * .48 - .24);
@@ -2113,7 +2198,7 @@ var CLUTTER = {
 		}
 	},
 	reel(b, _a, x, z, o) {
-		const p = kit(b, x, z, o.turn ?? dice$1(o.c, o.r) * 3);
+		const p = kit(b, x, z, o.turn ?? dice$3(o.c, o.r) * 3);
 		for (const s of [-1, 1]) {
 			p(cyl$1(.7, .7, .07, 26), "#8a6a44", WOOD$3, 0, .7, s * .4, { rx: Math.PI / 2 });
 			p(ring$1(.68, .03, 26), "#4a3a28", WOOD$3, 0, .7, s * .43);
@@ -2122,11 +2207,11 @@ var CLUTTER = {
 		for (let i = 0; i < 5; i++) p(ring$1(.43, .035, 22), "#2f3339", RUBBER, 0, .7, -.28 + i * .14);
 	},
 	tires(b, _a, x, z, o) {
-		const n = o.n ?? 3 + Math.floor(dice$1(o.c, o.r) * 2);
+		const n = o.n ?? 3 + Math.floor(dice$3(o.c, o.r) * 2);
 		for (let i = 0; i < n; i++) b.add(ring$1(.38, .15, 20), "#1b1c1f", RUBBER, {
-			x: x + (dice$1(o.c, o.r, i) - .5) * .14,
+			x: x + (dice$3(o.c, o.r, i) - .5) * .14,
 			y: .15 + i * .27,
-			z: z + (dice$1(o.r, o.c, i) - .5) * .14,
+			z: z + (dice$3(o.r, o.c, i) - .5) * .14,
 			rx: Math.PI / 2
 		});
 		b.add(ring$1(.38, .15, 20), "#222428", RUBBER, {
@@ -2186,7 +2271,7 @@ var CLUTTER = {
 				1.36,
 				"#26292e"
 			]
-		]) b.add(ball$1(.32, 9), q, CLOTH$3, {
+		]) b.add(ball$1(.32, 9), q, CLOTH$4, {
 			x: X + dx,
 			y: h,
 			z: z + .1,
@@ -2213,7 +2298,7 @@ var CLUTTER = {
 	car(b, _a, x, z, o) {
 		const X = x + 1;
 		const c = o.color ?? of(paint, o);
-		const p = kit(b, X, z + (o.dz ?? 0), o.turn ?? (dice$1(o.c, o.r, 3) - .5) * .12);
+		const p = kit(b, X, z + (o.dz ?? 0), o.turn ?? (dice$3(o.c, o.r, 3) - .5) * .12);
 		p(rbox$2(3.9, .62, 1.62, .2), c, [
 			.35,
 			.25,
@@ -2238,8 +2323,8 @@ var CLUTTER = {
 			p(cyl$1(.16, .16, .12, 12), "#8a9099", CHROME, dx, .35, dz, { rx: Math.PI / 2 });
 		} else p(box(.3, .3, .3), "#5e4a34", WOOD$3, dx, .15, dz - .1);
 		for (const s of [-.55, .55]) {
-			p(box(.05, .15, .32), "#d8dfe4", CLEAN$1, 1.95, .7, s);
-			p(box(.05, .13, .3), "#8c1f1a", CLEAN$1, -1.95, .72, s);
+			p(box(.05, .15, .32), "#d8dfe4", CLEAN$2, 1.95, .7, s);
+			p(box(.05, .13, .3), "#8c1f1a", CLEAN$2, -1.95, .72, s);
 		}
 		p(box(.06, .12, 1.5), "#23262b", STEEL, 1.96, .45);
 		p(box(.06, .12, 1.5), "#23262b", STEEL, -1.96, .45);
@@ -2327,7 +2412,7 @@ var CLUTTER = {
 	},
 	jerrycans(b, _a, x, z, o) {
 		for (let i = 0; i < 3; i++) {
-			const p = kit(b, x - .4 + i * .42, z + i % 2 * .2, dice$1(o.c, i) - .5);
+			const p = kit(b, x - .4 + i * .42, z + i % 2 * .2, dice$3(o.c, i) - .5);
 			p(rbox$2(.3, .42, .18, .04), [
 				"#8c3b34",
 				"#c79a1c",
@@ -2337,7 +2422,7 @@ var CLUTTER = {
 		}
 	},
 	spool(b, _a, x, z, o) {
-		for (let i = 0; i < 4; i++) b.add(ring$1(.5 - i * .05, .05, 24), o.color ?? "#b08a4a", CLOTH$3, {
+		for (let i = 0; i < 4; i++) b.add(ring$1(.5 - i * .05, .05, 24), o.color ?? "#b08a4a", CLOTH$4, {
 			x,
 			y: .05 + i * .085,
 			z,
@@ -2376,7 +2461,7 @@ var CLUTTER = {
 		a.group.add(halo(1.6, "#1d5a3a", x + .4, .8, z + .5));
 	},
 	bags(b, _a, x, z, o) {
-		for (let i = 0; i < 4; i++) b.add(ball$1(.32 + dice$1(o.c, i) * .12, 9), i % 3 ? "#1c1e21" : "#2a2e33", [
+		for (let i = 0; i < 4; i++) b.add(ball$1(.32 + dice$3(o.c, i) * .12, 9), i % 3 ? "#1c1e21" : "#2a2e33", [
 			.35,
 			0,
 			0,
@@ -2386,14 +2471,14 @@ var CLUTTER = {
 			y: .24 + (i === 3 ? .3 : 0),
 			z: z - .1 + i % 2 * .3,
 			sy: .8
-		}).add(cyl$1(.03, .09, .14, 7), "#1c1e21", CLOTH$3, {
+		}).add(cyl$1(.03, .09, .14, 7), "#1c1e21", CLOTH$4, {
 			x: x - .45 + i % 3 * .44,
 			y: .56 + (i === 3 ? .3 : 0),
 			z: z - .1 + i % 2 * .3
 		});
 	},
 	trolley(b, _a, x, z, o) {
-		const p = kit(b, x, z, o.turn ?? dice$1(o.c, o.r) * 6);
+		const p = kit(b, x, z, o.turn ?? dice$3(o.c, o.r) * 6);
 		for (let i = 0; i < 6; i++) {
 			p(box(.02, .42, .02), "#aab2bd", CHROME, -.4 + i * .16, .75, .27);
 			p(box(.02, .42, .02), "#aab2bd", CHROME, -.4 + i * .16, .75, -.27);
@@ -2488,10 +2573,10 @@ var CLUTTER = {
 	},
 	weeds(b, _a, x, z, o) {
 		for (let k = 0; k < 4; k++) {
-			const X = x + (dice$1(o.c, o.r, k) - .5) * 1.5, Z = z + (dice$1(o.r, o.c, k) - .5) * .5;
+			const X = x + (dice$3(o.c, o.r, k) - .5) * 1.5, Z = z + (dice$3(o.r, o.c, k) - .5) * .5;
 			for (let i = 0; i < 6; i++) {
 				const t = i * 1.1 + k;
-				b.add(cyl$1(.003, .018, .24 + dice$1(k, i) * .26, 4, .001), i % 3 ? "#5c7040" : "#7c8048", CLOTH$3, {
+				b.add(cyl$1(.003, .018, .24 + dice$3(k, i) * .26, 4, .001), i % 3 ? "#5c7040" : "#7c8048", CLOTH$4, {
 					x: X + Math.cos(t) * .07,
 					y: .14,
 					z: Z + Math.sin(t) * .07,
@@ -2503,8 +2588,8 @@ var CLUTTER = {
 	},
 	litter(b, _a, x, z, o) {
 		for (let i = 0; i < 5; i++) {
-			const X = x + (dice$1(o.c, o.r, i) - .5) * 1.7, Z = z + (dice$1(o.r, o.c, i) - .5) * 1.5, t = dice$1(i, o.c) * 6;
-			const k = Math.floor(dice$1(o.c + i, o.r) * 5);
+			const X = x + (dice$3(o.c, o.r, i) - .5) * 1.7, Z = z + (dice$3(o.r, o.c, i) - .5) * 1.5, t = dice$3(i, o.c) * 6;
+			const k = Math.floor(dice$3(o.c + i, o.r) * 5);
 			if (k === 0) b.add(cyl$1(.035, .035, .13, 9), "#b8452f", CHROME, {
 				x: X,
 				y: .036,
@@ -2541,7 +2626,7 @@ var CLUTTER = {
 		}
 	},
 	ropes(b, _a, x, z) {
-		for (let i = 0; i < 3; i++) b.add(ring$1(.42 - i * .07, .045, 20), "#a08a5a", CLOTH$3, {
+		for (let i = 0; i < 3; i++) b.add(ring$1(.42 - i * .07, .045, 20), "#a08a5a", CLOTH$4, {
 			x,
 			y: .05 + i * .06,
 			z,
@@ -2563,7 +2648,7 @@ var CLUTTER = {
 				.04,
 				z
 			]
-		], .04), "#a08a5a", CLOTH$3);
+		], .04), "#a08a5a", CLOTH$4);
 	},
 	bulbs(b, a, x, z, o) {
 		const [X, Z] = [(o.to?.[0] ?? o.c + 4) * 2, (o.to?.[1] ?? o.r) * 2];
@@ -2661,7 +2746,7 @@ var CLUTTER = {
 			"#6a4a3a",
 			"#3f5a5e",
 			"#5a4a6a"
-		], o), CLOTH$3, {
+		], o), CLOTH$4, {
 			x: X,
 			y: 2.56,
 			z: z - .05,
@@ -2676,9 +2761,9 @@ var CLUTTER = {
 	},
 	crates(b, _a, x, z, o) {
 		for (let i = 0; i < 4; i++) {
-			const p = kit(b, x - .4 + i % 2 * .72, z + (i > 1 ? -.05 : .1), (dice$1(o.c, i) - .5) * .3);
+			const p = kit(b, x - .4 + i % 2 * .72, z + (i > 1 ? -.05 : .1), (dice$3(o.c, i) - .5) * .3);
 			const y = i > 1 ? .42 : 0;
-			if (i === 3 && dice$1(o.c, o.r) < .5) continue;
+			if (i === 3 && dice$3(o.c, o.r) < .5) continue;
 			for (const s of [-1, 1]) {
 				p(box(.62, .38, .03), "#3f7a8a", [
 					.6,
@@ -2740,8 +2825,8 @@ var CLUTTER = {
 	},
 	candles(b, a, x, z, o) {
 		for (let i = 0; i < 5; i++) {
-			const X = x + (dice$1(o.c, i) - .5) * .7, Z = z + (dice$1(o.r, i) - .5) * .5, h = .08 + dice$1(i, o.c) * .16;
-			b.add(cyl$1(.035, .045, h, 9), "#efe4c8", CLOTH$3, {
+			const X = x + (dice$3(o.c, i) - .5) * .7, Z = z + (dice$3(o.r, i) - .5) * .5, h = .08 + dice$3(i, o.c) * .16;
+			b.add(cyl$1(.035, .045, h, 9), "#efe4c8", CLOTH$4, {
 				x: X,
 				y: h / 2 + (o.y ?? 0),
 				z: Z
@@ -2811,10 +2896,10 @@ var CLUTTER = {
 				2.4,
 				z
 			]
-		], .012), "#c9c4b4", CLOTH$3);
+		], .012), "#c9c4b4", CLOTH$4);
 		const n = Math.round(w / .62);
 		for (let i = 0; i < n; i++) {
-			const h = .5 + dice$1(o.c, i) * .55;
+			const h = .5 + dice$3(o.c, i) * .55;
 			b.add(box(.5, h, .025), of([
 				"#c9502c",
 				"#d8d2c0",
@@ -2823,11 +2908,11 @@ var CLUTTER = {
 				"#d9a53a",
 				"#7a4a6a",
 				"#e8e2d0"
-			], o, i), CLOTH$3, {
+			], o, i), CLOTH$4, {
 				x: X - w / 2 + .4 + i * (w - .6) / n,
 				y: 2.28 - h / 2,
 				z,
-				ry: (dice$1(i, o.r) - .5) * .2
+				ry: (dice$3(i, o.r) - .5) * .2
 			});
 		}
 	},
@@ -2889,7 +2974,7 @@ var CLUTTER = {
 				.1,
 				.2,
 				-.3
-			][i], s = .75 + dice$1(o.c, i) * .4;
+			][i], s = .75 + dice$3(o.c, i) * .4;
 			b.add(cyl$1(.2 * s, .14 * s, .34 * s, 14), of([
 				"#b5623c",
 				"#8a5a48",
@@ -2899,7 +2984,7 @@ var CLUTTER = {
 				y: .17 * s,
 				z: Z
 			});
-			for (let k = 0; k < 8; k++) b.add(cyl$1(.004, .035, .42 * s, 4, .001), k % 3 ? "#4f7a44" : "#6f9450", CLOTH$3, {
+			for (let k = 0; k < 8; k++) b.add(cyl$1(.004, .035, .42 * s, 4, .001), k % 3 ? "#4f7a44" : "#6f9450", CLOTH$4, {
 				x: X + Math.cos(k * 2.4) * .08,
 				y: .5 * s,
 				z: Z + Math.sin(k * 2.4) * .08,
@@ -2911,26 +2996,26 @@ var CLUTTER = {
 	sofa2(b, _a, x, z, o) {
 		const c = o.color ?? "#6a4a3a";
 		const X = x + .9;
-		b.add(rbox$2(2.5, .42, 1, .12), c, CLOTH$3, {
+		b.add(rbox$2(2.5, .42, 1, .12), c, CLOTH$4, {
 			x: X,
 			y: .32,
 			z
-		}).add(rbox$2(2.5, .7, .28, .12), c, CLOTH$3, {
+		}).add(rbox$2(2.5, .7, .28, .12), c, CLOTH$4, {
 			x: X,
 			y: .7,
 			z: z - .42
 		});
-		for (const s of [-1.2, 1.2]) b.add(rbox$2(.26, .58, 1, .1), c, CLOTH$3, {
+		for (const s of [-1.2, 1.2]) b.add(rbox$2(.26, .58, 1, .1), c, CLOTH$4, {
 			x: X + s,
 			y: .42,
 			z
 		});
-		for (const s of [-.55, .55]) b.add(rbox$2(1, .16, .7, .07), c, CLOTH$3, {
+		for (const s of [-.55, .55]) b.add(rbox$2(1, .16, .7, .07), c, CLOTH$4, {
 			x: X + s,
 			y: .56,
 			z: z + .08
 		});
-		b.add(rbox$2(.42, .4, .14, .07), "#c79a4a", CLOTH$3, {
+		b.add(rbox$2(.42, .4, .14, .07), "#c79a4a", CLOTH$4, {
 			x: X - .8,
 			y: .82,
 			z: z - .18,
@@ -2967,7 +3052,7 @@ var CLUTTER = {
 		for (let i = 0; i < k; i++) {
 			const q = -L / 2 + (i + .5) * (L / k);
 			const w = (i % 2 ? 1 : -1) * .05;
-			b.add(box(side ? .09 : L / k + .02, 1.85, side ? L / k + .02 : .09), i % 2 ? c : "#719a97", CLOTH$3, {
+			b.add(box(side ? .09 : L / k + .02, 1.85, side ? L / k + .02 : .09), i % 2 ? c : "#719a97", CLOTH$4, {
 				x: X + (side ? w : q),
 				y: 1.24,
 				z: Z + (side ? q : w)
@@ -2981,9 +3066,9 @@ var CLUTTER = {
 	},
 	medcart(b, a, x, z, o) {
 		const p = kit(b, x, z, o.turn ?? 0);
-		p(rbox$2(.8, .78, .52, .04), "#d8dfe0", CLEAN$1, 0, .56);
+		p(rbox$2(.8, .78, .52, .04), "#d8dfe0", CLEAN$2, 0, .56);
 		for (let i = 0; i < 4; i++) {
-			p(box(.72, .16, .03), i === 1 ? "#c8605a" : "#aebfc2", CLEAN$1, 0, .26 + i * .18, .27);
+			p(box(.72, .16, .03), i === 1 ? "#c8605a" : "#aebfc2", CLEAN$2, 0, .26 + i * .18, .27);
 			p(box(.22, .025, .04), "#6a767c", CHROME, 0, .3 + i * .18, .29);
 		}
 		p(box(.34, .24, .03), "#0c2a22", [
@@ -2996,18 +3081,18 @@ var CLUTTER = {
 			[.2, "#e8e2d0"],
 			[.3, "#5f9ab0"],
 			[.12, "#d8a04a"]
-		]) p(cyl$1(.035, .035, .14, 9), c, CLEAN$1, q, 1.02, .1);
+		]) p(cyl$1(.035, .035, .14, 9), c, CLEAN$2, q, 1.02, .1);
 	},
 	wheelchair(b, _a, x, z, o) {
-		const p = kit(b, x, z, o.turn ?? dice$1(o.c, o.r) * 6);
+		const p = kit(b, x, z, o.turn ?? dice$3(o.c, o.r) * 6);
 		for (const s of [-.3, .3]) {
 			p(ring$1(.3, .03, 20), "#1b1c1f", RUBBER, s, .33, -.1, { ry: Math.PI / 2 });
 			p(ring$1(.09, .025, 12), "#1b1c1f", RUBBER, s * .8, .1, .42, { ry: Math.PI / 2 });
 			p(box(.05, .05, .5), "#2a2d33", RUBBER, s * .9, .72, .02);
 			p(cyl$1(.02, .02, .9, 7), "#aab2bd", CHROME, s * .85, .75, -.26);
 		}
-		p(box(.5, .06, .5), "#2f4f6a", CLOTH$3, 0, .5, 0);
-		p(box(.5, .5, .05), "#2f4f6a", CLOTH$3, 0, .8, -.26);
+		p(box(.5, .06, .5), "#2f4f6a", CLOTH$4, 0, .5, 0);
+		p(box(.5, .5, .05), "#2f4f6a", CLOTH$4, 0, .8, -.26);
 		p(box(.4, .03, .16), "#5b626e", STEEL, 0, .14, .5);
 	},
 	counter(b, a, x, z, o) {
@@ -3021,15 +3106,15 @@ var CLUTTER = {
 		const L = n * 2 - .2;
 		const X = x + n - 1;
 		const c = o.color ?? "#a9b8b8";
-		b.add(rbox$2(L, 1, .9, .05), c, CLEAN$1, {
+		b.add(rbox$2(L, 1, .9, .05), c, CLEAN$2, {
 			x: X,
 			y: .5,
 			z
-		}).add(rbox$2(L + .16, .07, 1.1, .03), o.top ?? "#e4e8e6", CLEAN$1, {
+		}).add(rbox$2(L + .16, .07, 1.1, .03), o.top ?? "#e4e8e6", CLEAN$2, {
 			x: X,
 			y: 1.05,
 			z
-		}).add(box(L, .12, .03), o.band ?? "#4f8a88", CLEAN$1, {
+		}).add(box(L, .12, .03), o.band ?? "#4f8a88", CLEAN$2, {
 			x: X,
 			y: .76,
 			z: z + .46
@@ -3091,11 +3176,11 @@ var CLUTTER = {
 			const q = X - n + .55 + i * .64;
 			if (q > X + n - .3) break;
 			const c = o.color ?? "#4f7f8a";
-			b.add(rbox$2(.56, .06, .52, .03), c, CLEAN$1, {
+			b.add(rbox$2(.56, .06, .52, .03), c, CLEAN$2, {
 				x: q,
 				y: .44,
 				z
-			}).add(rbox$2(.56, .48, .06, .03), c, CLEAN$1, {
+			}).add(rbox$2(.56, .48, .06, .03), c, CLEAN$2, {
 				x: q,
 				y: .72,
 				z: z - .27,
@@ -3109,7 +3194,7 @@ var CLUTTER = {
 		});
 	},
 	cooler(b, a, x, z) {
-		b.add(rbox$2(.46, 1, .46, .04), "#e4e8e6", CLEAN$1, {
+		b.add(rbox$2(.46, 1, .46, .04), "#e4e8e6", CLEAN$2, {
 			x,
 			y: .5,
 			z
@@ -3195,7 +3280,7 @@ var CLUTTER = {
 					.9,
 					Z
 				]
-			], .03), "#8c2f3a", CLOTH$3);
+			], .03), "#8c2f3a", CLOTH$4);
 		}
 	},
 	luggage(b, _a, x, z, o) {
@@ -3212,7 +3297,7 @@ var CLUTTER = {
 				-.35,
 				.4,
 				-.3
-			][i], dice$1(o.c, i) * .8 - .4);
+			][i], dice$3(o.c, i) * .8 - .4);
 			const h = [
 				.75,
 				.55,
@@ -3241,7 +3326,7 @@ var CLUTTER = {
 	},
 	scanner(b, a, x, z) {
 		const X = x + 1;
-		b.add(rbox$2(1.5, 1.7, 1.3, .08), "#c4ccc8", CLEAN$1, {
+		b.add(rbox$2(1.5, 1.7, 1.3, .08), "#c4ccc8", CLEAN$2, {
 			x: X,
 			y: .95,
 			z
@@ -3352,7 +3437,7 @@ var CLUTTER = {
 			x: x + .5,
 			y: .79 + k * .021,
 			z: z + .05,
-			ry: (dice$1(o.c, k) - .5) * .5
+			ry: (dice$3(o.c, k) - .5) * .5
 		});
 		b.add(cyl$1(.04, .032, .09, 10), of([
 			"#c8605a",
@@ -3363,9 +3448,9 @@ var CLUTTER = {
 			y: .83,
 			z: z + .15
 		});
-		const p = kit(b, x - .1, z + .78, (dice$1(o.c, o.r) - .5) * 1.6);
-		p(rbox$2(.46, .08, .44, .03), "#2f3a42", CLOTH$3, 0, .46);
-		p(rbox$2(.42, .5, .07, .03), "#2f3a42", CLOTH$3, 0, .8, .22);
+		const p = kit(b, x - .1, z + .78, (dice$3(o.c, o.r) - .5) * 1.6);
+		p(rbox$2(.46, .08, .44, .03), "#2f3a42", CLOTH$4, 0, .46);
+		p(rbox$2(.42, .5, .07, .03), "#2f3a42", CLOTH$4, 0, .8, .22);
 		p(cyl$1(.03, .03, .4, 8), "#8a9099", CHROME, 0, .24);
 		for (let i = 0; i < 5; i++) p(box(.26, .03, .04), "#3a4048", STEEL, Math.cos(i * 1.257) * .13, .05, Math.sin(i * 1.257) * .13, { ry: -i * 1.257 });
 		if (!o.dead) a.group.add(halo(1.7, "#1d4a5e", x - .15, 1.05, z + .1));
@@ -3390,8 +3475,8 @@ var CLUTTER = {
 		for (let i = 0; i < 6; i++) {
 			const s = i < 3 ? 1 : -1;
 			const p = kit(b, X - 1.05 + i % 3 * 1.05, z + s * 1.05, s > 0 ? 0 : Math.PI);
-			p(rbox$2(.46, .07, .44, .03), "#5a4a3a", CLOTH$3, 0, .46);
-			p(rbox$2(.44, .5, .06, .03), "#5a4a3a", CLOTH$3, 0, .78, .21);
+			p(rbox$2(.46, .07, .44, .03), "#5a4a3a", CLOTH$4, 0, .46);
+			p(rbox$2(.44, .5, .06, .03), "#5a4a3a", CLOTH$4, 0, .78, .21);
 			for (const [q, w] of [
 				[-.18, -.18],
 				[.18, -.18],
@@ -3457,23 +3542,23 @@ var CLUTTER = {
 		});
 	},
 	cargo(b, _a, x, z, o) {
-		const p = kit(b, x, z, (dice$1(o.c, o.r) - .5) * .14);
+		const p = kit(b, x, z, (dice$3(o.c, o.r) - .5) * .14);
 		const c = of([
 			"#6a7a5a",
 			"#5a6a7a",
 			"#7a6448"
 		], o);
-		p(rbox$2(1.7, 1.35, 1.5, .12), c, CLOTH$3, 0, .68);
+		p(rbox$2(1.7, 1.35, 1.5, .12), c, CLOTH$4, 0, .68);
 		for (const q of [-.45, .45]) {
-			p(box(.08, 1.38, 1.54), "#c79a1c", CLOTH$3, q, .69);
+			p(box(.08, 1.38, 1.54), "#c79a1c", CLOTH$4, q, .69);
 			p(box(.14, .12, .06), "#8a9099", CHROME, q, .8, .77);
 		}
-		p(box(1.74, .08, 1.54), "#c79a1c", CLOTH$3, 0, .7);
-		if (dice$1(o.c, o.r, 5) > .4) p(box(.9, .5, .8), "#8a6a44", WOOD$3, .2, 1.62, -.1, { ry: .3 });
+		p(box(1.74, .08, 1.54), "#c79a1c", CLOTH$4, 0, .7);
+		if (dice$3(o.c, o.r, 5) > .4) p(box(.9, .5, .8), "#8a6a44", WOOD$3, .2, 1.62, -.1, { ry: .3 });
 	},
 	fishboxes(b, _a, x, z, o) {
 		for (let i = 0; i < 5; i++) {
-			const p = kit(b, x + i % 2 * .8 - .4 + (dice$1(o.c, i) - .5) * .1, z + .05, (dice$1(o.r, i) - .5) * .16);
+			const p = kit(b, x + i % 2 * .8 - .4 + (dice$3(o.c, i) - .5) * .1, z + .05, (dice$3(o.r, i) - .5) * .16);
 			const y = Math.floor(i / 2) * .3;
 			p(box(.76, .26, .5), i % 3 ? "#dfe6e8" : "#5f9ab0", [
 				.6,
@@ -3487,8 +3572,8 @@ var CLUTTER = {
 	frost(b, _a, x, z, o) {
 		for (let i = 0; i < 6; i++) {
 			const t = i * 1.9 + o.c;
-			const q = .1 + dice$1(o.c, i) * .5;
-			const h = .1 + dice$1(o.r, i) * .26;
+			const q = .1 + dice$3(o.c, i) * .5;
+			const h = .1 + dice$3(o.r, i) * .26;
 			b.add(cyl$1(.004, .05 + h * .12, h, 5, .002), "#cfe6f2", [
 				.12,
 				0,
@@ -3547,7 +3632,7 @@ var CLUTTER = {
 		a.group.add(halo(1.6, "#3a4a2a", X + 1, 1.1, z + .7));
 	},
 	toolbox(b, _a, x, z, o) {
-		const p = kit(b, x, z, dice$1(o.c, o.r) * 2);
+		const p = kit(b, x, z, dice$3(o.c, o.r) * 2);
 		p(rbox$2(.62, .26, .3, .03), "#a83226", PAINT, 0, .14);
 		p(box(.3, .03, .03), "#23262c", STEEL, 0, .34);
 		for (const [q, w, t] of [
@@ -3577,14 +3662,14 @@ var CLUTTER = {
 		});
 		for (let i = 0; i < 9; i++) {
 			const u = i / 8 - .5;
-			b.add(box(.4, .05, .75 - Math.abs(u) * .5), i % 2 ? "#b08a4e" : "#9c7842", CLOTH$3, {
+			b.add(box(.4, .05, .75 - Math.abs(u) * .5), i % 2 ? "#b08a4e" : "#9c7842", CLOTH$4, {
 				x: X + u * 2.9,
 				y: .62 + u * u * 3.2,
 				z,
 				rz: u * 1.7
 			});
 		}
-		b.add(rbox$2(.5, .16, .4, .07), "#d8d2c0", CLOTH$3, {
+		b.add(rbox$2(.5, .16, .4, .07), "#d8d2c0", CLOTH$4, {
 			x: X - .95,
 			y: 1.05,
 			z
@@ -3647,12 +3732,12 @@ var OVER = {
 };
 var paper = (l) => (b, a, x, z, o) => {
 	const [t, bg, ink, sub] = l[(o.c * 5 + o.r * 3) % l.length];
-	const w = .6 + dice$1(o.c, o.r) * .24;
-	a.group.add(print(t, x + (dice$1(o.r, o.c) - .5) * .5, 1.6 + dice$1(o.c, o.r, 2) * .2, z + .02, w, w * 1.35, {
+	const w = .6 + dice$3(o.c, o.r) * .24;
+	a.group.add(print(t, x + (dice$3(o.r, o.c) - .5) * .5, 1.6 + dice$3(o.c, o.r, 2) * .2, z + .02, w, w * 1.35, {
 		bg,
 		ink,
 		sub,
-		turn: (dice$1(o.c, o.r, 4) - .5) * .08
+		turn: (dice$3(o.c, o.r, 4) - .5) * .08
 	}));
 };
 var tube = (color, h, y = 2.55) => (b, a, x, z) => {
@@ -3687,7 +3772,7 @@ var cage = (color, h) => (b, a, x, z) => {
 	});
 	a.group.add(halo(3.2, h, x, 2.4, z + .45));
 };
-var pipes = (b, _a, x, z, o) => {
+var pipes$1 = (b, _a, x, z, o) => {
 	b.add(cyl$1(.1, .1, 2.02, 10), "#8a5a32", STEEL, {
 		x,
 		y: 2.72,
@@ -3699,7 +3784,7 @@ var pipes = (b, _a, x, z, o) => {
 		z: z + .1,
 		rz: Math.PI / 2
 	});
-	if (dice$1(o.c, o.r, 9) < .4) b.add(cyl$1(.075, .075, 2.6, 9), "#6a7278", STEEL, {
+	if (dice$3(o.c, o.r, 9) < .4) b.add(cyl$1(.075, .075, 2.6, 9), "#6a7278", STEEL, {
 		x: x + .7,
 		y: 1.3,
 		z: z + .1
@@ -3777,8 +3862,8 @@ var door = (color, l, frame = "#3a3430") => (b, a, x, z, o) => {
 	if (t) a.group.add(print(t, x - .18, 1.72, z + .13, .42, .2, { bg: "#e6dfcc" }));
 };
 var pane = (lit, frame, h) => (b, a, x, z, o) => {
-	const on = lit && dice$1(o.c, o.r, 7) < .45;
-	b.add(box(1.5, 1.16, .1), frame, CLEAN$1, {
+	const on = lit && dice$3(o.c, o.r, 7) < .45;
+	b.add(box(1.5, 1.16, .1), frame, CLEAN$2, {
 		x,
 		y: 1.78,
 		z: z + .04
@@ -3791,26 +3876,26 @@ var pane = (lit, frame, h) => (b, a, x, z, o) => {
 		x,
 		y: 1.78,
 		z: z + .08
-	}).add(box(.05, 1.02, .1), frame, CLEAN$1, {
+	}).add(box(.05, 1.02, .1), frame, CLEAN$2, {
 		x,
 		y: 1.78,
 		z: z + .08
-	}).add(box(1.6, .06, .24), frame, CLEAN$1, {
+	}).add(box(1.6, .06, .24), frame, CLEAN$2, {
 		x,
 		y: 1.17,
 		z: z + .1
 	});
-	if (!on) for (let i = 0; i < 9; i++) b.add(box(.008, .12 + dice$1(i, o.c) * .3, .01), "#6f94b8", [
+	if (!on) for (let i = 0; i < 9; i++) b.add(box(.008, .12 + dice$3(i, o.c) * .3, .01), "#6f94b8", [
 		.1,
 		0,
 		.5,
 		0
 	], {
 		x: x - .6 + i * .15,
-		y: 1.5 + dice$1(o.c, i) * .6,
+		y: 1.5 + dice$3(o.c, i) * .6,
 		z: z + .115
 	});
-	if (dice$1(o.r, o.c) < .6) for (let i = 0; i < 4 + o.c % 5; i++) b.add(box(1.36, .02, .05), "#c4ccc8", CLEAN$1, {
+	if (dice$3(o.r, o.c) < .6) for (let i = 0; i < 4 + o.c % 5; i++) b.add(box(1.36, .02, .05), "#c4ccc8", CLEAN$2, {
 		x,
 		y: 2.26 - i * .07,
 		z: z + .14,
@@ -3823,12 +3908,12 @@ var cork = (b, _a, x, z, o) => {
 		x,
 		y: 1.65,
 		z: z + .03
-	}).add(box(1.4, .85, .03), "#b08a5a", CLOTH$3, {
+	}).add(box(1.4, .85, .03), "#b08a5a", CLOTH$4, {
 		x,
 		y: 1.65,
 		z: z + .05
 	});
-	for (let i = 0; i < 9; i++) b.add(box(.2 + dice$1(i, o.c) * .1, .24, .008), of([
+	for (let i = 0; i < 9; i++) b.add(box(.2 + dice$3(i, o.c) * .1, .24, .008), of([
 		"#efe8d6",
 		"#f0d890",
 		"#c9dfe0",
@@ -3837,7 +3922,7 @@ var cork = (b, _a, x, z, o) => {
 		x: x - .54 + i % 5 * .27,
 		y: 1.86 - Math.floor(i / 5) * .36,
 		z: z + .075,
-		rz: (dice$1(o.r, i) - .5) * .24
+		rz: (dice$3(o.r, i) - .5) * .24
 	});
 };
 var shelf = (b, _a, x, z, o) => {
@@ -3848,7 +3933,7 @@ var shelf = (b, _a, x, z, o) => {
 			z: z + .16
 		});
 		for (let i = 0; i < 7; i++) {
-			const h = .14 + dice$1(o.c + i, y * 10) * .24;
+			const h = .14 + dice$3(o.c + i, y * 10) * .24;
 			b.add(i % 3 ? box(.14, h, .18) : cyl$1(.07, .07, h, 10), of([
 				"#8c3b34",
 				"#c9b27a",
@@ -3901,7 +3986,7 @@ var gauges = (b, _a, x, z, o) => {
 			x: X,
 			y: 1.69,
 			z: z + .2,
-			rz: dice$1(o.c, i) * 4 - 2
+			rz: dice$3(o.c, i) * 4 - 2
 		}).add(ball$1(.03, 7), i === 1 ? "#ff5a4a" : "#7dffb0", glow(2.4), {
 			x: X,
 			y: 1.36,
@@ -3977,7 +4062,7 @@ var tray = (b, _a, x, z, o) => {
 		z: z + .1 + i * .075,
 		rz: Math.PI / 2
 	});
-	if (dice$1(o.c, o.r) < .35) b.add(cable$1([
+	if (dice$3(o.c, o.r) < .35) b.add(cable$1([
 		[
 			x,
 			2.8,
@@ -4019,11 +4104,11 @@ var clock = (b, _a, x, z) => {
 };
 var tag = (l) => (_b, a, x, z, o) => {
 	const [t, ink] = l[(o.c + o.r) % l.length];
-	a.group.add(print(t, x, 1.15 + dice$1(o.c, o.r) * .4, z + .015, 1.8, .8, {
+	a.group.add(print(t, x, 1.15 + dice$3(o.c, o.r) * .4, z + .015, 1.8, .8, {
 		clear: true,
 		ink,
 		font: "\"Segoe Print\",\"Comic Sans MS\",cursive",
-		turn: (dice$1(o.r, o.c) - .5) * .2
+		turn: (dice$3(o.r, o.c) - .5) * .2
 	}));
 };
 var none = () => {};
@@ -4068,7 +4153,7 @@ var HANGS = {
 		]
 	},
 	low: {
-		all: [pipes],
+		all: [pipes$1],
 		some: [
 			cage("#ffd9a0", "#7a5426"),
 			none,
@@ -4091,7 +4176,7 @@ var HANGS = {
 		]
 	},
 	drain: {
-		all: [pipes],
+		all: [pipes$1],
 		some: [
 			cage("#ffd9a0", "#7a5426"),
 			none,
@@ -4263,7 +4348,7 @@ var HANGS = {
 		]
 	},
 	ship: {
-		all: [pipes],
+		all: [pipes$1],
 		some: [
 			cage("#ffe0b0", "#7a5426"),
 			none,
@@ -4287,7 +4372,7 @@ var HANGS = {
 		]
 	},
 	hold: {
-		all: [pipes],
+		all: [pipes$1],
 		some: [
 			cage("#bfe4ff", "#2f5f80"),
 			none,
@@ -4367,7 +4452,7 @@ var WOOD$2 = [
 	0,
 	.5
 ];
-var LEAF$1 = [
+var LEAF$2 = [
 	.95,
 	0,
 	0,
@@ -4380,7 +4465,7 @@ var GLASS = [
 	0
 ];
 /** Always the same "random" number for the same place, so a section looks the same when you come back. */
-var dice = (c, r, n = 0) => {
+var dice$2 = (c, r, n = 0) => {
 	const s = Math.sin(c * 127.1 + r * 311.7 + n * 74.7) * 43758.5453;
 	return s - Math.floor(s);
 };
@@ -4476,18 +4561,18 @@ function house(a, h) {
 		"#6f8060",
 		"#7a6a8c",
 		"#b08a4e"
-	][Math.floor(dice(h.c, h.r, 1) * 5)];
+	][Math.floor(dice$2(h.c, h.r, 1) * 5)];
 	const front = face * D / 2;
 	const n = Math.max(2, Math.floor(W / 2.3));
 	if (kind === "home") {
-		const door = Math.floor(dice(h.c, h.r, 2) * n);
+		const door = Math.floor(dice$2(h.c, h.r, 2) * n);
 		for (let f = 0; f < floors; f++) {
 			for (let i = 0; i < n; i++) for (const s of [-1, 1]) {
 				const px = -W / 2 + (i + .5) * (W / n);
 				if (f === 0 && i === door && s === face) continue;
-				pane(px, 1.3 + f * 2.45, s * D / 2, .85, 1.15, false, dice(h.c + i, h.r + f, s) > .45, accent);
+				pane(px, 1.3 + f * 2.45, s * D / 2, .85, 1.15, false, dice$2(h.c + i, h.r + f, s) > .45, accent);
 			}
-			for (const s of [-1, 1]) for (const k of [-.24, .24]) pane(s * W / 2, 1.3 + f * 2.45, k * D, .8, 1.1, true, dice(h.c, h.r + f, s + k) > .5);
+			for (const s of [-1, 1]) for (const k of [-.24, .24]) pane(s * W / 2, 1.3 + f * 2.45, k * D, .8, 1.1, true, dice$2(h.c, h.r + f, s + k) > .5);
 		}
 		if (floors > 1) u.add(rbox$1(W + .12, .14, D + .12, .03), trim, WALL, { y: 2.45 });
 		const dx = -W / 2 + (door + .5) * (W / n);
@@ -4618,7 +4703,7 @@ function house(a, h) {
 			z: front + face * .55,
 			rx: face * .32
 		});
-		for (let f = 1; f <= floors; f++) for (let i = 0; i < n; i++) for (const s of f === 1 && floors === 1 ? [] : [-1, 1]) if (f > 1) pane(-W / 2 + (i + .5) * (W / n), 1.9 + (f - 1) * 2.5, s * D / 2, .95, 1.25, false, dice(h.c + i, h.r + f, s) > .5);
+		for (let f = 1; f <= floors; f++) for (let i = 0; i < n; i++) for (const s of f === 1 && floors === 1 ? [] : [-1, 1]) if (f > 1) pane(-W / 2 + (i + .5) * (W / n), 1.9 + (f - 1) * 2.5, s * D / 2, .95, 1.25, false, dice$2(h.c + i, h.r + f, s) > .5);
 		for (const s of [-1, 1]) pane(s * W / 2, 1.3, 0, 1.2, 1.2, true, true);
 		u.add(rbox$1(1, 2, .1, .02), "#8a8078", PAINT, {
 			x: -W * .25,
@@ -4741,7 +4826,7 @@ var crown = (a, x, z, y, blobs, tones, o, dots = "") => {
 	let w = 0;
 	let top = 0;
 	for (const [i, [dx, dy, dz, r]] of blobs.entries()) {
-		u.add(ball$1(r, 9), tones[(i + o.c + o.r) % tones.length], LEAF$1, {
+		u.add(ball$1(r, 9), tones[(i + o.c + o.r) % tones.length], LEAF$2, {
 			x: dx,
 			y: dy,
 			z: dz,
@@ -4769,7 +4854,7 @@ var crown = (a, x, z, y, blobs, tones, o, dots = "") => {
 };
 var TOWN = {
 	tree(b, a, x, z, o) {
-		const k = .9 + dice(o.c, o.r) * .35;
+		const k = .9 + dice$2(o.c, o.r) * .35;
 		b.add(cyl$1(.13 * k, .21 * k, 2.4 * k, 10), "#6a4f3a", WOOD$2, {
 			x,
 			y: 1.2 * k,
@@ -4779,7 +4864,7 @@ var TOWN = {
 			y: .05,
 			z,
 			rx: Math.PI / 2
-		}).add(cyl$1(.58, .58, .05, 16), "#5a4636", LEAF$1, {
+		}).add(cyl$1(.58, .58, .05, 16), "#5a4636", LEAF$2, {
 			x,
 			y: .03,
 			z
@@ -4864,7 +4949,7 @@ var TOWN = {
 		const rows = a.def.rows;
 		const me = rows[o.r][o.c];
 		const up = rows[o.r - 1]?.[o.c] === me || rows[o.r + 1]?.[o.c] === me;
-		b.add(rbox$1(up ? .9 : 2.05, .85, up ? 2.05 : .9, .24), (o.c + o.r) % 2 ? "#64834a" : "#5c7a44", LEAF$1, {
+		b.add(rbox$1(up ? .9 : 2.05, .85, up ? 2.05 : .9, .24), (o.c + o.r) % 2 ? "#64834a" : "#5c7a44", LEAF$2, {
 			x,
 			y: .42,
 			z
@@ -4934,7 +5019,7 @@ var TOWN = {
 			x,
 			y: .27,
 			z
-		}).add(rbox$1(1.36, .08, .66, .02), "#5a4636", LEAF$1, {
+		}).add(rbox$1(1.36, .08, .66, .02), "#5a4636", LEAF$2, {
 			x,
 			y: .54,
 			z
@@ -4942,7 +5027,7 @@ var TOWN = {
 		for (let i = 0; i < 12; i++) {
 			const px = x - .58 + i % 6 * .23;
 			const pz = z - .16 + Math.floor(i / 6) * .32;
-			b.add(cyl$1(.02, .02, .28, 5, .002), "#5f7f46", LEAF$1, {
+			b.add(cyl$1(.02, .02, .28, 5, .002), "#5f7f46", LEAF$2, {
 				x: px,
 				y: .7,
 				z: pz
@@ -4951,7 +5036,7 @@ var TOWN = {
 				"#ffd45a",
 				"#f4f0ff",
 				"#c07ae0"
-			][(i + o.c) % 4], LEAF$1, {
+			][(i + o.c) % 4], LEAF$2, {
 				x: px,
 				y: .88 + i % 3 * .05,
 				z: pz
@@ -5172,9 +5257,9 @@ function horizon(w, h, real = false) {
 	x.fillStyle = l;
 	x.fillRect(0, 0, 1024, 512);
 	for (let i = 0; i < 46; i++) {
-		const y = 60 + dice(i, 1) * 330;
-		const len = 60 + dice(i, 2) * 190;
-		const px = dice(i, 3) * 1024;
+		const y = 60 + dice$2(i, 1) * 330;
+		const len = 60 + dice$2(i, 2) * 190;
+		const px = dice$2(i, 3) * 1024;
 		for (const [dy, tone] of real ? [[0, "rgba(255,255,255,.2)"], [5, "rgba(190,205,220,.16)"]] : [[0, "rgba(255,214,170,.17)"], [5, "rgba(220,120,110,.13)"]]) for (const off of [
 			-1024,
 			0,
@@ -5182,7 +5267,7 @@ function horizon(w, h, real = false) {
 		]) {
 			x.fillStyle = tone;
 			x.beginPath();
-			x.ellipse(px + off, y + dy, len, 5 + dice(i, 4) * 9, 0, 0, 7);
+			x.ellipse(px + off, y + dy, len, 5 + dice$2(i, 4) * 9, 0, 0, 7);
 			x.fill();
 		}
 	}
@@ -5296,6 +5381,1020 @@ function horizon(w, h, real = false) {
 	}
 	return g;
 }
+// src/pumphall.ts
+/** The pump hall under the park: three blue pools, three iron wheels, one high window, and a hill full of people in pajamas.
+*  Also the nine seconds of film somebody made of it. */
+var CLOTH$3 = [
+	.92,
+	0,
+	0,
+	.2
+];
+var SKIN$1 = [
+	.7,
+	0,
+	0,
+	0
+];
+var CLEAN$1 = [
+	.35,
+	.05,
+	0,
+	.1
+];
+var LEAF$1 = [
+	.95,
+	0,
+	0,
+	.5
+];
+var dice$1 = (n) => {
+	const s = Math.sin(n * 127.1) * 43758.5453;
+	return s - Math.floor(s);
+};
+/** Where the three pools are, in tiles: the middle of each. */
+var POOLS = [
+	[6, 4],
+	[13, 4],
+	[20, 4]
+];
+/** Where the three wheels stand, in metres. Close together, so you can shout. */
+var WHEELS = [
+	[23.2, 16],
+	[26, 16],
+	[28.8, 16]
+];
+var SUN = BOLTED;
+/** An iron wheel lying flat on its pipe, as wide as a car door. */
+function wheelTop() {
+	const b = new PropBuilder().add(ring$1(.56, .055, 36), "#3f6f9a", PAINT, { rx: Math.PI / 2 }).add(cyl$1(.11, .13, .16, 16), "#2f5478", STEEL, {});
+	for (let i = 0; i < 5; i++) {
+		const t = i / 5 * Math.PI * 2;
+		b.add(rbox$2(.5, .05, .07, .02), "#3f6f9a", PAINT, {
+			x: Math.cos(t) * .3,
+			z: Math.sin(t) * .3,
+			ry: -t
+		});
+	}
+	b.add(ball$1(.085, 12), "#ff6a3a", glow(.5), {
+		x: .56,
+		y: .05
+	});
+	const m = b.build("#9fd0ff", .25);
+	m.castShadow = true;
+	return m;
+}
+function wheelFoot(b, x, z) {
+	b.add(cyl$1(.2, .2, .9, 18), "#5f7f9c", PAINT, {
+		x,
+		y: .45,
+		z
+	}).add(cyl$1(.34, .38, .14, 20), "#465f78", STEEL, {
+		x,
+		y: .07,
+		z
+	}).add(cyl$1(.27, .27, .1, 18), "#465f78", STEEL, {
+		x,
+		y: .72,
+		z
+	});
+	for (let i = 0; i < 6; i++) {
+		const t = i / 6 * Math.PI * 2;
+		b.add(cyl$1(.028, .028, .06, 6), "#c9d2da", STEEL, {
+			x: x + Math.cos(t) * .3,
+			y: .16,
+			z: z + Math.sin(t) * .3
+		});
+	}
+}
+/** One of a great many people, far enough away to be simple. */
+function folk$1(b, i, x, y, z, face, o = {}) {
+	const k = .9 + dice$1(i) * .16;
+	const tone = [
+		"#e6bfa2",
+		"#c08a62",
+		"#8a5a3e",
+		"#f0d0b8",
+		"#6a4530",
+		"#d8ab8a"
+	][Math.floor(dice$1(i + 11) * 6)];
+	const hair = [
+		"#8a6a4a",
+		"#2a2018",
+		"#17110e",
+		"#c9a45a",
+		"#6f6a62",
+		"#b0632c"
+	][Math.floor(dice$1(i + 23) * 6)];
+	const top = (o.night ? [
+		"#8fb4d8",
+		"#e8b0b8",
+		"#f0e4c8",
+		"#a8c8b0",
+		"#c9b4dc",
+		"#f4f0e6",
+		"#d88a7a"
+	] : [
+		"#8fc0a0",
+		"#e8bc5a",
+		"#e0907a",
+		"#86aec4",
+		"#c8b48c",
+		"#a894c8",
+		"#e8dcc0"
+	])[Math.floor(dice$1(i + 37) * 7)];
+	const legs = o.night ? top : [
+		"#8d949c",
+		"#d8d0c0",
+		"#7f8a78",
+		"#6f7a88"
+	][Math.floor(dice$1(i + 41) * 4)];
+	const c = Math.cos(face);
+	const s = Math.sin(face);
+	const at = (dx, dy, dz, more = {}) => ({
+		x: x + (dx * c + dz * s) * k,
+		y: y + dy * k,
+		z: z + (dz * c - dx * s) * k,
+		ry: face,
+		...more
+	});
+	for (const q of [-1, 1]) b.add(cyl$1(.085, .068, .8, 7, .01), legs, CLOTH$3, at(q * .1, .44, 0)).add(new BoxGeometry(.11, .09, .25), o.night ? "#c9a07a" : "#4a4038", RUBBER, at(q * .1, .05, .05));
+	b.add(cyl$1(.17, .2, .62, 9, .05), top, CLOTH$3, at(0, 1.1, 0, { sz: .72 })).add(ball$1(.125, 10), tone, SKIN$1, at(0, 1.56, .01, { sy: 1.15 })).add(ball$1(.135, 9), hair, CLOTH$3, at(0, 1.6, -.03, { sy: dice$1(i + 5) > .5 ? 1.05 : .9 }));
+	if (dice$1(i + 5) > .62) b.add(ball$1(.1, 8), hair, CLOTH$3, at(0, 1.45, -.1, { sy: 1.5 }));
+	for (const q of [-1, 1]) b.add(ball$1(.016, 5), "#1c1512", CERAMIC, at(q * .045, 1.58, .125));
+	const lift = o.arms ?? 0;
+	for (const q of [-1, 1]) if (lift) b.add(new BoxGeometry(.09, .09, .46), top, CLOTH$3, at(q * .2, 1.14, .2)).add(ball$1(.05, 6), tone, SKIN$1, at(q * .17, 1.14, .45));
+	else b.add(cyl$1(.052, .045, .56, 7, .01), top, CLOTH$3, at(q * .235, 1.08, .02)).add(ball$1(.05, 6), tone, SKIN$1, at(q * .24, .78, .03));
+	if (o.night && dice$1(i + 61) > .5) for (let n = 0; n < 3; n++) b.add(new BoxGeometry(.03, .56, .3), "#ffffff", CLOTH$3, at(-.1 + n * .1, 1.1, 0));
+	if (o.bucket) b.add(cyl$1(.16, .12, .26, 10, .01), [
+		"#d8574a",
+		"#5f87a0",
+		"#c9d2da"
+	][i % 3], PAINT, at(0, 1.02, .5));
+}
+/** Everything in the hall that moves or glows. */
+function hall() {
+	const g = new Group();
+	const heat = [
+		52,
+		52,
+		52
+	];
+	const flow = [
+		0,
+		0,
+		0
+	];
+	const spin = [
+		0,
+		0,
+		0
+	];
+	const still = new PropBuilder();
+	const now = [
+		52,
+		52,
+		52
+	];
+	const tops = WHEELS.map(([x, z], i) => {
+		wheelFoot(still, x, z);
+		const m = wheelTop();
+		m.position.set(x, .98, z);
+		g.add(m);
+		g.add(sign$1({
+			text: String(i + 1),
+			color: "#eaf4ff",
+			w: .34,
+			h: .34,
+			box: true
+		}, x, .45, z + .24, .9));
+		return m;
+	});
+	const skins = POOLS.map(([c, r], i) => {
+		const x = c * 2;
+		const z = r * 2;
+		for (let a = 0; a < 5; a++) for (let d = 0; d < 5; d++) still.add(cyl$1(.16, .16, .9, 8), "#bff0ff", glow(i ? 1.1 : 2.4), {
+			x: x - 1.5 + a * .75,
+			y: -1.1,
+			z: z - 1.5 + d * .75
+		});
+		still.add(rbox$2(4, .16, 4, .04), "#8fa4b4", STEEL, {
+			x,
+			y: -.72,
+			z
+		}).add(rbox$2(4.4, .1, 4.4, .03), "#4a6478", STEEL, {
+			x,
+			y: -1.52,
+			z
+		});
+		for (const s of [-1, 1]) still.add(rbox$2(6.9, .12, .4, .03), "#f2f6f6", CERAMIC, {
+			x,
+			y: .04,
+			z: z + s * 3.2
+		}).add(rbox$2(.4, .12, 6.9, .03), "#f2f6f6", CERAMIC, {
+			x: x + s * 3.2,
+			y: .04,
+			z
+		});
+		for (const y of [.5, .95]) {
+			for (const s of [-1, 1]) still.add(cyl$1(.025, .025, 6.7, 7), "#dfe6ea", STEEL, {
+				x: x + s * 3.35,
+				y,
+				z,
+				rx: Math.PI / 2
+			});
+			still.add(cyl$1(.025, .025, 6.7, 7), "#dfe6ea", STEEL, {
+				x,
+				y,
+				z: z - 3.35,
+				rz: Math.PI / 2
+			}).add(cyl$1(.025, .025, 6.7, 7), "#dfe6ea", STEEL, {
+				x,
+				y,
+				z: z + 3.35,
+				rz: Math.PI / 2
+			});
+		}
+		for (let n = 0; n < 4; n++) for (const s of [-1, 1]) still.add(cyl$1(.03, .03, .95, 7), "#dfe6ea", STEEL, {
+			x: x - 3.35 + n * 2.233,
+			y: .48,
+			z: z + s * 3.35
+		}).add(cyl$1(.03, .03, .95, 7), "#dfe6ea", STEEL, {
+			x: x + s * 3.35,
+			y: .48,
+			z: z - 3.35 + n * 2.233
+		});
+		const tex = ripple();
+		tex.repeat.set(1.3, 1.3);
+		const m = new Mesh(new PlaneGeometry(6, 6), new MeshStandardMaterial({
+			color: "#1673d8",
+			emissive: "#0a3f9a",
+			emissiveIntensity: .9,
+			roughness: .06,
+			metalness: .2,
+			transparent: true,
+			opacity: .72,
+			normalMap: tex,
+			normalScale: new Vector2(.7, .7)
+		}));
+		m.rotation.x = -Math.PI / 2;
+		m.position.set(x, -.1, z);
+		m.receiveShadow = true;
+		g.add(m, halo(8, "#1c5fb0", x, .5, z + .4));
+		return {
+			m,
+			tex,
+			steam: Array.from({ length: 9 }, (_, n) => {
+				const q = halo(2.6, "#ffffff", x, 0, z);
+				q.userData = {};
+				q.material.opacity = 0;
+				g.add(q);
+				return {
+					q,
+					n: n + i * 9
+				};
+			}),
+			x,
+			z
+		};
+	});
+	WHEELS.forEach(([x, z], i) => {
+		const px = POOLS[i][0] * 2;
+		const turnZ = 13.1 + Math.abs(i - 1) * 0;
+		still.add(cyl$1(.13, .13, z - turnZ, 12), "#5f87a8", PAINT, {
+			x,
+			y: .1,
+			z: (z + turnZ) / 2,
+			rx: Math.PI / 2
+		});
+		if (px !== x) still.add(cyl$1(.13, .13, Math.abs(px - x) + .2, 12), "#5f87a8", PAINT, {
+			x: (px + x) / 2,
+			y: .1,
+			z: turnZ,
+			rz: Math.PI / 2
+		});
+		still.add(cyl$1(.13, .13, turnZ - 11, 12), "#5f87a8", PAINT, {
+			x: px,
+			y: .1,
+			z: (turnZ + 11) / 2,
+			rx: Math.PI / 2
+		}).add(ball$1(.19, 12), "#465f78", STEEL, {
+			x: px,
+			y: .1,
+			z: turnZ
+		}).add(ball$1(.19, 12), "#465f78", STEEL, {
+			x,
+			y: .1,
+			z: turnZ
+		});
+	});
+	still.add(new BoxGeometry(56, 5, .3), "#e4eaea", CLEAN$1, {
+		x: 26,
+		y: 5.6,
+		z: -.4
+	});
+	for (let i = 0; i < 8; i++) still.add(rbox$2(.5, 8, .5, .04), "#e9eff0", CLEAN$1, {
+		x: .5 + i * 7.3,
+		y: 4,
+		z: .9
+	}).add(rbox$2(2.6, .12, .3, .04), "#eaf6ff", glow(1.7), {
+		x: 4.1 + i * 7.3,
+		y: 4.4,
+		z: .1
+	});
+	for (const [y, h] of [[1.9, 3.8], [7.4, 1.6]]) still.add(new BoxGeometry(.3, h, 25), "#f2efe6", CLEAN$1, {
+		x: 52.6,
+		y,
+		z: 12
+	});
+	for (const [z, d] of [[3.6, 8.2], [18.4, 12.2]]) still.add(new BoxGeometry(.3, 3, d), "#f2efe6", CLEAN$1, {
+		x: 52.6,
+		y: 5.2,
+		z
+	});
+	still.add(new BoxGeometry(.1, 2.8, 4.6), "#ffc46a", glow(2.4), {
+		x: 52.66,
+		y: 5.2,
+		z: 10
+	});
+	for (const z of [
+		7.7,
+		10,
+		12.3
+	]) still.add(rbox$2(.36, 3, .16, .03), "#f4f7f6", CLEAN$1, {
+		x: 52.5,
+		y: 5.2,
+		z
+	});
+	for (const y of [3.8, 6.6]) still.add(rbox$2(.5, .18, 5, .03), "#f4f7f6", CLEAN$1, {
+		x: 52.5,
+		y,
+		z: 10
+	});
+	const len = 9.5;
+	const beam = new Mesh(new BoxGeometry(4, 2.3, len), new MeshBasicMaterial({
+		color: "#ffb65a",
+		transparent: true,
+		opacity: .17,
+		depthWrite: false
+	}));
+	const d = Math.hypot(...SUN);
+	beam.position.set(52.4 - SUN[0] / d * len * .5, 5.2 - SUN[1] / d * len * .5, 10 - SUN[2] / d * len * .5);
+	beam.lookAt(52.4, 5.2, 10);
+	g.add(beam, halo(7, "#a8692a", 51.9, 5.2, 10));
+	for (let i = 0; i <= 6; i++) still.add(rbox$2(.22, 6.4, .22, .03), "#f4f7f6", CLEAN$1, {
+		x: -.8,
+		y: 3.2,
+		z: .4 + i * 3.9
+	});
+	for (const y of [
+		.9,
+		3.4,
+		6.3
+	]) still.add(rbox$2(.2, .16, 24, .03), "#f4f7f6", CLEAN$1, {
+		x: -.8,
+		y,
+		z: 12
+	});
+	const pane = new Mesh(new PlaneGeometry(24, 6.3), new MeshBasicMaterial({
+		color: "#cfe8ff",
+		transparent: true,
+		opacity: .07,
+		side: 2,
+		depthWrite: false
+	}));
+	pane.position.set(-.8, 3.2, 12);
+	pane.rotation.y = Math.PI / 2;
+	g.add(pane);
+	const s = still.build("#dff0ff", .12);
+	s.receiveShadow = true;
+	g.add(s);
+	const hill = park();
+	g.add(hill.group);
+	const cool = new Color("#1673d8");
+	const warm = new Color("#35b8b0");
+	const hot = new Color("#e4f4e4");
+	const out = {
+		group: g,
+		heat,
+		flow,
+		spin,
+		shine: 1,
+		park: (on) => {
+			hill.crew.visible = on;
+		},
+		tick(t, dt) {
+			const eye = E.app.stage.camera;
+			skins.forEach((q, i) => {
+				now[i] += (heat[i] - now[i]) * Math.min(1, dt * 1.5);
+				const k = Math.max(0, Math.min(1, (now[i] - 48) / 40));
+				const m = q.m.material;
+				m.color.copy(cool).lerp(warm, Math.min(1, k * 1.7)).lerp(hot, Math.max(0, k * 1.6 - .75));
+				m.emissive.copy(m.color).multiplyScalar(.42);
+				q.tex.offset.set(t * .02 * (1 + k * 4) + i, Math.sin(t * (.4 + k)) * .05 + t * flow[i] * .16);
+				m.normalScale.setScalar(.35 + k * 1.6 + flow[i] * .7);
+				for (const { q: p, n } of q.steam) {
+					const life = (t * (.12 + k * .16) + dice$1(n)) % 1;
+					p.position.set(q.x - 2.4 + dice$1(n + 30) * 4.8 + Math.sin(t * .5 + n) * .4, .1 + life * (1 + k * 2.4), q.z - 2.2 + dice$1(n + 60) * 4.4);
+					p.scale.setScalar(.5 + life * (.7 + k));
+					p.quaternion.copy(eye.quaternion);
+					p.material.opacity = Math.sin(life * Math.PI) * (.04 + k * .34);
+				}
+			});
+			tops.forEach((m, i) => {
+				m.rotation.y += (-spin[i] * (Math.PI / 2) - m.rotation.y) * Math.min(1, dt * 4);
+			});
+			hill.tick(t);
+		}
+	};
+	out.park(false);
+	return out;
+}
+/** The hill behind the glass: a lawn, a pond at the top, and a line of people who ought to be in bed. */
+function park() {
+	const g = new Group();
+	const crew = new Group();
+	g.add(crew);
+	const up = (x) => Math.max(0, Math.min(9.2, (-x - 5) * .34));
+	const lawn = new PropBuilder();
+	const NONE = [
+		1,
+		0,
+		0,
+		0
+	];
+	const TURF = ["#8cab4c", "#7c9c42"];
+	const strip = (x0, x1, n) => {
+		for (let i = 0; i < n; i++) {
+			const a = x0 + (x1 - x0) * i / n;
+			const c = x0 + (x1 - x0) * (i + 1) / n;
+			const rise = up(c) - up(a);
+			lawn.add(new PlaneGeometry(Math.hypot(c - a, rise) + .02, 110), TURF[i % 2], NONE, {
+				x: (a + c) / 2,
+				y: (up(a) + up(c)) / 2,
+				z: 12,
+				rx: -Math.PI / 2,
+				ry: Math.atan2(rise, a - c)
+			});
+		}
+	};
+	strip(-.9, -5, 2);
+	strip(-5, -32, 11);
+	strip(-32, -62, 8);
+	const turf = lawn.build("#000000", 0);
+	turf.material.dispose();
+	turf.material = paveMat("grass");
+	turf.userData.kept = true;
+	turf.receiveShadow = true;
+	g.add(turf);
+	const b = new PropBuilder();
+	b.add(rbox$2(1, .5, 30, .1), "#b8ab9b", CERAMIC, {
+		x: -33.4,
+		y: 9.3,
+		z: 9
+	}).add(new BoxGeometry(14, .1, 29), "#4f9ab0", [
+		.05,
+		.3,
+		.2,
+		0
+	], {
+		x: -41,
+		y: 9.42,
+		z: 9
+	});
+	for (let i = 0; i < 26; i++) b.add(cyl$1(.02, .03, 1 + dice$1(i) * .7, 5, .004), "#6f8d42", LEAF$1, {
+		x: -34.2 - dice$1(i + 4) * 1.4,
+		y: 9.9,
+		z: -5 + i * 1.1,
+		rz: (dice$1(i + 8) - .5) * .3
+	});
+	for (const z of [
+		-9,
+		2,
+		22,
+		33
+	]) {
+		const x = -24 + z % 5;
+		b.add(cyl$1(.05, .07, 3.4, 8), "#3f4a4e", STEEL, {
+			x,
+			y: up(x) + 1.7,
+			z
+		}).add(ball$1(.26, 12), "#fff0cc", glow(1.8), {
+			x,
+			y: up(x) + 3.5,
+			z
+		});
+		g.add(halo(2.4, "#7a5626", x + .3, up(x) + 3.5, z));
+	}
+	for (let i = 0; i < 17; i++) {
+		const z = -24 + i * 4.7 + dice$1(i + 90) * 2;
+		const x = Math.abs(z - 10) < 12 ? -50 - dice$1(i) * 4 : -14 - dice$1(i) * 24;
+		const y = up(x);
+		b.add(cyl$1(.16, .26, 2.6, 8), "#6a4f3a", CLOTH$3, {
+			x,
+			y: y + 1.3,
+			z
+		});
+		for (let n = 0; n < 5; n++) b.add(ball$1(1.15 + dice$1(i * 7 + n) * .5, 9), [
+			"#7d9a48",
+			"#8aa552",
+			"#6f8d42",
+			"#a3a84e"
+		][n % 4], LEAF$1, {
+			x: x + Math.cos(n * 1.3) * .85,
+			y: y + 3 + n % 3 * .6,
+			z: z + Math.sin(n * 1.3) * .9
+		});
+	}
+	const s = b.build("#ffd8a0", .15);
+	s.receiveShadow = true;
+	g.add(s);
+	const path = (k) => {
+		const x = -32.6 + k * 27.4;
+		return [
+			x,
+			up(x),
+			10 + Math.sin(k * 10.6 + .6) * (9 - k * 5.5)
+		];
+	};
+	const N = 62;
+	const rows = [
+		0,
+		1,
+		2
+	].map(() => new PropBuilder());
+	for (let i = 0; i < N; i++) {
+		const [x, y, z] = path(i / 61);
+		const [X, , Z] = path(Math.min(1, (i + 1) / 61));
+		const along = Math.atan2(X - x, Z - z);
+		folk$1(rows[i % 3], i, x, y, z, along + (i % 2 ? Math.PI / 2 : -Math.PI / 2) * .85, {
+			night: true,
+			arms: 1
+		});
+	}
+	for (let i = 0; i < 26; i++) {
+		const [x, , z] = path((i + .5) / 26);
+		folk$1(rows[i % 3], i + 200, x - 1.1, up(x - 1.1), z + .9 + dice$1(i + 3) * .5, Math.PI * 1.5 + (dice$1(i) - .5), {
+			night: true,
+			bucket: i % 2 === 0,
+			arms: i % 2 ? 0 : 1
+		});
+	}
+	for (let i = 0; i < 22; i++) {
+		const x = -31 + dice$1(i + 300) * 20;
+		folk$1(rows[i % 3], i + 300, x, up(x), 10 + (i % 2 ? -1 : 1) * (11 + dice$1(i + 310) * 6), dice$1(i + 320) * 6, { night: true });
+	}
+	const lines = rows.map((r) => {
+		const m = r.build("#ffd8a0", .2);
+		m.castShadow = true;
+		crew.add(m);
+		return m;
+	});
+	const pails = Array.from({ length: 23 }, (_, i) => {
+		const m = new PropBuilder().add(cyl$1(.17, .13, .27, 12, .01), [
+			"#d8574a",
+			"#5f87a0",
+			"#c9d2da",
+			"#f0c86a"
+		][i % 4], PAINT, {}).add(cyl$1(.15, .15, .02, 12), "#6a5a34", LEAF$1, { y: .13 }).build("#ffd8a0", .2);
+		crew.add(m);
+		return m;
+	});
+	const heap = new PropBuilder();
+	for (let i = 0; i < 70; i++) {
+		const t = i * 2.4;
+		const r = Math.sqrt(i / 70) * 2;
+		heap.add(ball$1(.24 + dice$1(i) * .12, 6), [
+			"#8a5a2a",
+			"#a8702f",
+			"#6f5a2a",
+			"#b88a3a"
+		][i % 4], LEAF$1, {
+			x: -4 + Math.cos(t) * r * .5,
+			y: .1 + (1 - r / 2) * .7,
+			z: 17 + Math.sin(t) * r,
+			sy: .5
+		});
+	}
+	g.add(heap.build("#ffd8a0", .1));
+	const c = document.createElement("canvas");
+	c.width = 512;
+	c.height = 256;
+	const p = c.getContext("2d");
+	const l = p.createLinearGradient(0, 0, 0, 256);
+	for (const [k, q] of [
+		[0, "#5c79b0"],
+		[.35, "#a99ab4"],
+		[.6, "#eaa57e"],
+		[.82, "#ffcf8a"],
+		[1, "#ffe7b4"]
+	]) l.addColorStop(k, q);
+	p.fillStyle = l;
+	p.fillRect(0, 0, 512, 256);
+	for (let i = 0; i < 30; i++) {
+		p.fillStyle = i % 2 ? "rgba(255,214,170,.2)" : "rgba(220,120,110,.15)";
+		p.beginPath();
+		p.ellipse(dice$1(i) * 512, 30 + dice$1(i + 7) * 170, 40 + dice$1(i + 9) * 90, 3 + dice$1(i + 2) * 5, 0, 0, 7);
+		p.fill();
+	}
+	p.strokeStyle = "rgba(255,255,255,.14)";
+	for (let i = 0; i <= 512; i += 64) {
+		p.beginPath();
+		p.moveTo(i, 0);
+		p.lineTo(i, 256);
+		p.stroke();
+	}
+	for (let i = 0; i <= 256; i += 51.2) {
+		p.beginPath();
+		p.moveTo(0, i);
+		p.lineTo(512, i);
+		p.stroke();
+	}
+	const sky = new Mesh(new PlaneGeometry(190, 56), new MeshBasicMaterial({
+		map: texture(c),
+		fog: false
+	}));
+	sky.position.set(-62, 27, 12);
+	sky.rotation.y = Math.PI / 2;
+	sky.userData.own = true;
+	g.add(sky);
+	return {
+		group: g,
+		crew,
+		tick(t) {
+			if (!crew.visible) return;
+			lines.forEach((m, i) => {
+				m.position.y = Math.abs(Math.sin(t * 2.6 + i * 2.1)) * .05;
+			});
+			pails.forEach((m, i) => {
+				const k = (i + t * .9) / pails.length % 1;
+				const [x, y, z] = path(1 - k);
+				const hop = k * 61 % 1;
+				m.position.set(x, y + 1.05 + Math.sin(hop * Math.PI) * .16, z);
+			});
+		}
+	};
+}
+/** JACK or one of the others, standing in a place instead of in a fight. */
+function grip(r, t, work) {
+	const s = Math.sin(t * 2.2) * work;
+	r.rot("torso", .16 * work, s * .34, 0);
+	r.rot("head", 0, -s * .2, 0);
+	for (const [n, k] of [["L", -1], ["R", 1]]) {
+		r.rot(`arm${n}`, -.72 * work, 0, -k * .24 * work);
+		r.rot(`fore${n}`, -.5 * work, 0, -k * .3 * work);
+	}
+}
+var LEN = 24;
+var reel = null;
+/** The film, made the first time somebody needs it: the pump hall as it is, with two things in it that are not so. */
+function film$1() {
+	if (reel) return reel;
+	const { stage } = E.app;
+	const W = 480;
+	const H = 270;
+	const s = new Scene();
+	s.environment = stage.scene.environment;
+	s.background = new Color("#1a2428");
+	const b = new PropBuilder();
+	for (let i = 0; i < 30; i++) for (let k = 0; k < 16; k++) b.add(new PlaneGeometry(.96, .96), (i + k) % 2 ? "#7f8c8e" : "#737f82", CLEAN$1, {
+		x: -15 + i,
+		y: .002,
+		z: -6.6 + k,
+		rx: -Math.PI / 2
+	});
+	b.add(new PlaneGeometry(40, 26), "#4f5a5c", CLEAN$1, {
+		y: 0,
+		rx: -Math.PI / 2
+	}).add(new BoxGeometry(40, 7, .3), "#7f8c8e", CLEAN$1, {
+		y: 3.5,
+		z: -10.6
+	});
+	for (let i = 0; i < 7; i++) b.add(rbox$2(.5, 7, .5, .04), "#98a4a6", CLEAN$1, {
+		x: -15 + i * 5,
+		y: 3.5,
+		z: -10.2
+	});
+	for (const x of [
+		-9.5,
+		0,
+		9.5
+	]) {
+		b.add(new BoxGeometry(6, .06, 5), "#2b86e0", glow(.55), {
+			x,
+			y: .03,
+			z: -6.4
+		});
+		for (const q of [-1, 1]) b.add(rbox$2(6.6, .14, .34, .03), "#eef3f3", CERAMIC, {
+			x,
+			y: .06,
+			z: -6.4 + q * 2.6
+		}).add(rbox$2(.34, .14, 5.4, .03), "#eef3f3", CERAMIC, {
+			x: x + q * 3.1,
+			y: .06,
+			z: -6.4
+		});
+		for (const y of [.5, .95]) b.add(cyl$1(.03, .03, 6.4, 7), "#dfe6ea", STEEL, {
+			x,
+			y,
+			z: -3.7,
+			rz: Math.PI / 2
+		});
+		for (let n = 0; n < 4; n++) b.add(cyl$1(.035, .035, .95, 7), "#dfe6ea", STEEL, {
+			x: x - 3.2 + n * 2.13,
+			y: .48,
+			z: -3.7
+		});
+	}
+	const tops = [
+		-2.8,
+		0,
+		2.8
+	].map((x) => {
+		wheelFoot(b, x, 0);
+		const m = wheelTop();
+		m.position.set(x, .98, 0);
+		s.add(m);
+		return m;
+	});
+	const set = b.build("#dff0ff", .1);
+	set.receiveShadow = true;
+	const rig = E.tables.robots.jack();
+	rig.root.scale.setScalar(.74);
+	rig.root.position.set(0, 0, -1.15);
+	const sun = new DirectionalLight("#fff0d8", 1.5);
+	sun.castShadow = false;
+	const fill = new DirectionalLight("#9fc4e8", .4);
+	sun.position.set(-3, 8, 9);
+	fill.position.set(5, 5, -3);
+	const dark = new MeshBasicMaterial({
+		color: "#05090c",
+		transparent: true,
+		opacity: .7,
+		depthWrite: false
+	});
+	const shade = new Group();
+	const flat = (w, l, x, z) => {
+		const m = new Mesh(new PlaneGeometry(w, l), dark);
+		m.rotation.x = -Math.PI / 2;
+		m.position.set(x, 0, z);
+		shade.add(m);
+	};
+	flat(.78, 1.1, 0, -.5);
+	flat(1.34, 1.15, 0, -1.6);
+	flat(.5, .42, 0, -2.38);
+	shade.position.set(0, .016, -1);
+	shade.rotation.y = -.42;
+	for (const x of [
+		-2.8,
+		0,
+		2.8
+	]) {
+		const m = new Mesh(new PlaneGeometry(.34, 1.1), dark);
+		m.rotation.x = -Math.PI / 2;
+		m.position.set(x + .22, .014, -.58);
+		m.rotation.z = -.42;
+		s.add(m);
+	}
+	s.add(sun, sun.target, fill, set, rig.root, shade);
+	const c = new PerspectiveCamera(33, W / H, .1, 80);
+	c.position.set(2.5, 5.3, 4.6);
+	c.lookAt(.3, .5, -1.5);
+	c.updateMatrixWorld(true);
+	const r = stage.renderer;
+	const on = E.lite.uLitOn.value;
+	E.lite.uLitOn.value = 0;
+	r.setPixelRatio(1);
+	r.setSize(W, H, false);
+	const frames = [];
+	for (let i = 0; i < LEN; i++) {
+		grip(rig, i / LEN * Math.PI * 2 / 2.2, 1);
+		tops[1].rotation.y = -(i / LEN) * Math.PI * 2;
+		rig.root.updateMatrixWorld(true);
+		r.render(s, c);
+		const q = document.createElement("canvas");
+		q.width = W;
+		q.height = H;
+		const p = q.getContext("2d");
+		p.drawImage(r.domElement, 0, 0, W, H);
+		p.fillStyle = "rgba(20,40,60,.14)";
+		for (let y = 0; y < H; y += 3) p.fillRect(0, y, W, 1);
+		frames.push(q);
+	}
+	E.lite.uLitOn.value = on;
+	stage.resize(stage.w, stage.h);
+	const at = (x, y, z) => {
+		const v = new Vector3(x, y, z).project(c);
+		return [(v.x + 1) / 2, (1 - v.y) / 2];
+	};
+	const box = (id, say, pts, pad = .02) => {
+		const q = pts.map((p) => at(...p));
+		const xs = q.map((p) => p[0]);
+		const ys = q.map((p) => p[1]);
+		const x = Math.min(...xs) - pad;
+		const y = Math.min(...ys) - pad;
+		return {
+			id,
+			say,
+			x,
+			y,
+			w: Math.max(...xs) + pad - x,
+			h: Math.max(...ys) + pad - y
+		};
+	};
+	const marks = [
+		box("wheel", "The middle wheel. He is turning it to the right.", [
+			[
+				-.6,
+				1,
+				.5
+			],
+			[
+				.6,
+				1,
+				.5
+			],
+			[
+				-.6,
+				1,
+				-.5
+			],
+			[
+				.6,
+				1,
+				-.5
+			],
+			[
+				0,
+				.5,
+				0
+			]
+		], .012),
+		box("shadow", "His shadow. It points at the pools.", [
+			[
+				.5,
+				0,
+				-1.7
+			],
+			[
+				1.5,
+				0,
+				-1.9
+			],
+			[
+				.9,
+				0,
+				-3.5
+			],
+			[
+				2,
+				0,
+				-3.3
+			]
+		], .02),
+		box("face", "His face is perfect. Every bolt is where it belongs.", [
+			[
+				-.3,
+				1.45,
+				-1
+			],
+			[
+				.3,
+				1.45,
+				-1
+			],
+			[
+				-.3,
+				1.9,
+				-1
+			],
+			[
+				.3,
+				1.9,
+				-1
+			]
+		], .012),
+		box("body", "That is JACK, down to the scratches.", [
+			[
+				-.9,
+				.9,
+				-1.1
+			],
+			[
+				.9,
+				.9,
+				-1.1
+			],
+			[
+				-.9,
+				1.45,
+				-1.1
+			],
+			[
+				.9,
+				1.45,
+				-1.1
+			]
+		], 0),
+		box("wheel1", "Number one. Nobody is at it.", [
+			[
+				-3.4,
+				1,
+				.4
+			],
+			[
+				-2.2,
+				1,
+				.4
+			],
+			[
+				-2.8,
+				0,
+				0
+			]
+		]),
+		box("wheel3", "Number three. Nobody is at it.", [
+			[
+				2.2,
+				1,
+				.4
+			],
+			[
+				3.4,
+				1,
+				.4
+			],
+			[
+				2.8,
+				0,
+				0
+			]
+		]),
+		box("pools", "Blue pools, white rails. That is what it looks like.", [
+			[
+				-12,
+				0,
+				-9
+			],
+			[
+				12,
+				0,
+				-9
+			],
+			[
+				-12,
+				0,
+				-3.7
+			],
+			[
+				12,
+				0,
+				-3.7
+			]
+		], 0)
+	];
+	rig.dispose();
+	s.remove(rig.root);
+	for (const m of [set, ...tops]) {
+		m.geometry.dispose();
+		m.material.dispose();
+	}
+	return reel = {
+		frames,
+		marks
+	};
+}
+/** The same film on a big screen: a picture that changes by itself. */
+function screen(w) {
+	const { frames } = film$1();
+	const c = document.createElement("canvas");
+	c.width = 480;
+	c.height = 270;
+	const p = c.getContext("2d");
+	const tex = texture(c);
+	const m = new Mesh(new PlaneGeometry(w, w * 270 / 480), new MeshBasicMaterial({
+		map: tex,
+		color: new Color(1.15, 1.15, 1.15),
+		fog: false
+	}));
+	m.userData.own = true;
+	let was = -1;
+	return {
+		mesh: m,
+		tick(t) {
+			const i = Math.floor(t * 8) % frames.length;
+			if (i === was) return;
+			was = i;
+			p.drawImage(frames[i], 0, 0);
+			p.fillStyle = "rgba(5,8,15,.8)";
+			p.fillRect(0, 240, 480, 30);
+			p.fillStyle = "#ffffff";
+			p.font = "700 17px Arial, sans-serif";
+			p.fillText("SHARED BY A NEIGHBOR. 2:58 A.M.", 14, 261);
+			tex.needsUpdate = true;
+		}
+	};
+}
 // src/props3.ts
 /** Things that only exist in and around Commons. */
 var WOOD$1 = [
@@ -5328,6 +6427,7 @@ var CLEAN = [
 	0,
 	.1
 ];
+var TILE3 = 2;
 var PROPS3 = {
 	/** The outside of Commons: a hundred and forty feet of plain gray wall, with a hole in it for the gate. Drawn once, `wide` tiles from the hole. */
 	bigwall(b, a, x, z, o) {
@@ -6851,6 +7951,258 @@ var PROPS3 = {
 		});
 	},
 	/** Crates of spare evening. */
+	/** A cooling pump as big as a car. It is off, and it says it is fine. Two tiles. */
+	deadpump(b, a, x, z, o) {
+		const X = x + 1;
+		b.add(rbox$2(3.5, .25, 1.5, .05), "#8b979c", STEEL, {
+			x: X,
+			y: .12,
+			z
+		}).add(cyl$1(.52, .52, 1.7, 26), "#2f74b0", PAINT, {
+			x: X - .75,
+			y: .82,
+			z,
+			rz: Math.PI / 2
+		}).add(cyl$1(.6, .6, .3, 26), "#255e90", PAINT, {
+			x: X + .25,
+			y: .82,
+			z,
+			rz: Math.PI / 2
+		}).add(cyl$1(.7, .7, .52, 28), "#3f86c4", PAINT, {
+			x: X + .95,
+			y: .82,
+			z,
+			rx: Math.PI / 2
+		}).add(ring$1(.72, .06, 28), "#255e90", PAINT, {
+			x: X + .95,
+			y: .82,
+			z: z + .24
+		});
+		for (let i = 0; i < 7; i++) b.add(ring$1(.53, .035, 22), "#2a6aa2", PAINT, {
+			x: X - 1.45 + i * .22,
+			y: .82,
+			z,
+			ry: Math.PI / 2
+		});
+		b.add(cyl$1(.2, .2, .7, 14), "#5f87a8", PAINT, {
+			x: X + 1.5,
+			y: 1.1,
+			z,
+			rz: Math.PI / 2
+		}).add(rbox$2(.5, .34, .1, .03), "#20262b", PAINT, {
+			x: X - .75,
+			y: 1.42,
+			z: z + .1,
+			rx: -.5
+		}).add(rbox$2(.36, .1, .03, .01), "#7dffb0", glow(1.4), {
+			x: X - .75,
+			y: 1.44,
+			z: z + .16,
+			rx: -.5
+		});
+		a.group.add(sign$1({
+			text: `PUMP ${o.n ?? 1}`,
+			color: "#eaf4ff",
+			w: .9,
+			h: .24,
+			box: true
+		}, X - .7, .7, z + .56, .9));
+	},
+	/** The sprinkler board: six valves on the wall and nothing written under them. Two tiles. */
+	pipeboard(b, _a, x, z) {
+		const X = x + 1;
+		b.add(rbox$2(3.3, 1.9, .12, .04), "#e9eff0", CLEAN, {
+			x: X,
+			y: 1.45,
+			z: z - .78
+		});
+		for (let i = 0; i < 6; i++) {
+			const px = X - 1.35 + i * .54;
+			b.add(cyl$1(.055, .055, 2.3, 10), [
+				"#8d99a6",
+				"#a3978a",
+				"#8a9f98"
+			][i % 3], STEEL, {
+				x: px,
+				y: 1.25,
+				z: z - .62
+			}).add(ring$1(.15, .028, 18), i % 2 ? "#d8574a" : "#c9a23a", PAINT, {
+				x: px,
+				y: 1.55,
+				z: z - .5
+			}).add(rbox$2(.28, .035, .03, .01), i % 2 ? "#d8574a" : "#c9a23a", PAINT, {
+				x: px,
+				y: 1.55,
+				z: z - .5
+			}).add(rbox$2(.3, .12, .01, .003), "#f4eedd", PAINT, {
+				x: px,
+				y: 1.95,
+				z: z - .7,
+				rz: (i % 3 - 1) * .06
+			});
+		}
+	},
+	/** Where an iron wheel of the pump hall stands. The script builds the wheel itself. */
+	wheelspot() {},
+	/** What the computer thinks: everything in range. */
+	queue(b, a, x, z) {
+		b.add(rbox$2(1.7, .75, .8, .06), "#dfe7e8", CLEAN, {
+			x,
+			y: .38,
+			z: z - .2
+		}).add(rbox$2(1.5, .08, .5, .02), "#5f6c72", PAINT, {
+			x,
+			y: .8,
+			z: z - .05,
+			rx: .16
+		}).add(rbox$2(1.5, .95, .08, .03), "#20262b", PAINT, {
+			x,
+			y: 1.5,
+			z: z - .5
+		});
+		a.group.add(sign$1({
+			text: "ALL IN RANGE",
+			sub: "POWER NEEDED ELSEWHERE TONIGHT. THANK YOU.",
+			color: "#7dffb0",
+			w: 1.4,
+			h: .85
+		}, x, 1.5, z - .45, 1.1), halo(2.6, "#1c6a48", x, 1.5, z - .2));
+	},
+	/** Stairs that go down under the park. Two tiles; you come to it from the north. */
+	pumpdoor(b, a, x, z) {
+		const X = x + 1;
+		b.add(new BoxGeometry(3.3, .03, 1.7), "#0d1216", CLEAN, {
+			x: X,
+			y: .02,
+			z: z + .05
+		});
+		for (let i = 0; i < 4; i++) b.add(new BoxGeometry(3.1, .03, .3), [
+			"#b4bcbe",
+			"#8b9598",
+			"#5f6a6e",
+			"#364044"
+		][i], CLEAN, {
+			x: X,
+			y: .045 - i * .004,
+			z: z - .62 + i * .36
+		});
+		for (const s of [-1, 1]) b.add(rbox$2(.24, .9, 1.9, .05), "#dfe7e8", CLEAN, {
+			x: X + s * 1.75,
+			y: .45,
+			z: z + .02
+		}).add(cyl$1(.03, .03, 1.8, 7), "#5f87a8", STEEL, {
+			x: X + s * 1.75,
+			y: 1.02,
+			z,
+			rx: Math.PI / 2
+		});
+		b.add(rbox$2(3.7, .9, .24, .05), "#dfe7e8", CLEAN, {
+			x: X,
+			y: .45,
+			z: z + .92
+		}).add(rbox$2(3.72, .16, .26, .02), "#3f86c4", PAINT, {
+			x: X,
+			y: .72,
+			z: z + .92
+		});
+		b.add(cyl$1(.05, .05, 2.3, 8), "#3f4a4e", STEEL, {
+			x: X - 1.75,
+			y: 1.15,
+			z: z - .95
+		}).add(rbox$2(1.5, .42, .06, .02), "#2f6f86", PAINT, {
+			x: X - 1.15,
+			y: 2.1,
+			z: z - .95
+		});
+		a.group.add(sign$1({
+			text: "PUMP HALL",
+			color: "#ffffff",
+			w: 1.4,
+			h: .32
+		}, X - 1.15, 2.1, z - .9, .9), halo(3, "#2a5a7a", X, .5, z + .1));
+	},
+	/** Two feet of steel for a screen that is hung on by the script. Three tiles. */
+	screenfeet(b, _a, x, z) {
+		for (const s of [-1, 1]) b.add(rbox$2(.9, .18, 1.5, .04), "#2a3036", STEEL, {
+			x: x + TILE3 + s * 2.3,
+			y: .09,
+			z
+		}).add(rbox$2(.16, 1.5, .16, .03), "#3a4248", STEEL, {
+			x: x + TILE3 + s * 2.3,
+			y: .9,
+			z
+		});
+	},
+	/** A card table, a shoe box with a slot in it, and not enough pens. */
+	ballots(b, _a, x, z) {
+		b.add(rbox$2(1.7, .06, .95, .02), "#8a5f3a", WOOD$1, {
+			x,
+			y: .74,
+			z
+		});
+		for (const s of [-1, 1]) for (const q of [-1, 1]) b.add(cyl$1(.025, .025, .72, 6), "#5f6a6e", STEEL, {
+			x: x + s * .74,
+			y: .36,
+			z: z + q * .38
+		});
+		b.add(rbox$2(.52, .32, .34, .02), "#d8c9a4", WOOD$1, {
+			x: x - .4,
+			y: .93,
+			z
+		}).add(new BoxGeometry(.26, .01, .04), "#1c1a16", PAINT, {
+			x: x - .4,
+			y: 1.095,
+			z
+		});
+		for (let i = 0; i < 14; i++) b.add(new BoxGeometry(.15, .004, .1), i % 3 ? "#f8f3e4" : "#efe6cc", PAINT, {
+			x: x + .1 + i * 7 % 10 * .06,
+			y: .775 + i * .003,
+			z: z - .3 + i * 5 % 9 * .07,
+			ry: i * 1.3
+		});
+		for (let i = 0; i < 2; i++) b.add(cyl$1(.008, .008, .15, 5), i ? "#2f4f8a" : "#1c1a16", PAINT, {
+			x: x + .3 + i * .16,
+			y: .83,
+			z: z + .26,
+			rz: Math.PI / 2,
+			ry: .5 + i
+		});
+	},
+	/** One tile of a crowd. `turn` is where they look. */
+	crowd(b, _a, x, z, o) {
+		const n = o.c * 31 + o.r * 7;
+		for (const [i, dx, dz] of [
+			[
+				0,
+				-.5,
+				-.36
+			],
+			[
+				1,
+				.45,
+				-.1
+			],
+			[
+				2,
+				-.12,
+				.55
+			]
+		]) folk$1(b, n + i * 13, x + dx + Math.sin(n * 3 + i) * .14, 0, z + dz + Math.cos(n * 5 + i) * .12, (o.turn ?? Math.PI) + Math.sin(n + i * 2) * .3);
+	},
+	/** Somebody left their buckets where they were standing. */
+	pails(b, _a, x, z, o) {
+		for (let i = 0; i < 3; i++) b.add(cyl$1(.17, .13, .28, 12, .01), [
+			"#d8574a",
+			"#5f87a0",
+			"#c9d2da",
+			"#f0c86a"
+		][(i + o.c) % 4], PAINT, {
+			x: x - .45 + i * .42,
+			y: i === 1 ? .13 : .14,
+			z: z + Math.sin(i * 4 + o.r) * .3,
+			rz: i === 1 ? 1.5 : 0
+		});
+	},
 	spares(b, _a, x, z, o) {
 		b.add(rbox$2(1.5, .8, 1, .04), "#6a5038", WOOD$1, {
 			x,
@@ -7746,7 +9098,7 @@ var PROPS = {
 		});
 	},
 	shelf(b, _a, x, z, o) {
-		const k = Math.floor(dice$1(o.c, o.r) * 3);
+		const k = Math.floor(dice$3(o.c, o.r) * 3);
 		const flat = (w, h, d) => new BoxGeometry(w, h, d);
 		const wood = [
 			"#5a4634",
@@ -7773,7 +9125,7 @@ var PROPS = {
 			if (r === 4) continue;
 			let q = -.8;
 			for (let i = 0; q < .7; i++) {
-				const d = dice$1(o.c * 9 + i, o.r * 7 + r);
+				const d = dice$3(o.c * 9 + i, o.r * 7 + r);
 				const w = k === 1 ? .07 + d * .05 : k === 0 ? .3 + d * .16 : .09 + d * .22;
 				const h = k === 1 ? .3 + d * .08 : .16 + d * .22;
 				if (d > .13) b.add(flat(w - .012, h, .34), k === 0 ? [
@@ -8067,8 +9419,8 @@ var PROPS = {
 				"#566649",
 				"#8d9199",
 				"#6a3a4a"
-			][Math.floor(dice$1(o.c, o.r, k) * 7)];
-			const dx = k ? (dice$1(o.r, o.c) - .5) * .3 : 0;
+			][Math.floor(dice$3(o.c, o.r, k) * 7)];
+			const dx = k ? (dice$3(o.r, o.c) - .5) * .3 : 0;
 			b.add(new BoxGeometry(w - .1, 2.4, 1.78), c, wear, {
 				x: X + dx,
 				y: y + 1.27,
@@ -8112,19 +9464,19 @@ var PROPS = {
 					"KITE LINE",
 					"OYSTER",
 					"TRI-STAR"
-				][Math.floor(dice$1(o.r, o.c, k) * 6)];
+				][Math.floor(dice$3(o.r, o.c, k) * 6)];
 				a.group.add(print(l, X + dx, y + 1.6, z + .94, w * .62, .62, {
 					clear: true,
 					ink: "#e4dece"
 				}));
-				a.group.add(print(`${l.slice(0, 3)}U ${1e5 + Math.floor(dice$1(o.c, k) * 899999)}`, X + dx + w * .26, y + 2.18, z + .94, 1.1, .2, {
+				a.group.add(print(`${l.slice(0, 3)}U ${1e5 + Math.floor(dice$3(o.c, k) * 899999)}`, X + dx + w * .26, y + 2.18, z + .94, 1.1, .2, {
 					clear: true,
 					ink: "#e4dece"
 				}));
 			}
 		};
 		one(0, 0);
-		if (o.each && n > 1 && dice$1(o.c, o.r, 4) < .34) one(2.56, 1);
+		if (o.each && n > 1 && dice$3(o.c, o.r, 4) < .34) one(2.56, 1);
 		if (o.text) text(a, o.text, X, 1.4, z + 1.02, {
 			...o,
 			box: false,
@@ -11753,7 +13105,7 @@ var Voice = class {
 // src/Room.ts
 var KEY = "eleventh.room";
 /** Goes up when two builds can no longer play together. */
-var BUILD = 4;
+var BUILD = 5;
 var NAME = {
 	mags: "Mags",
 	teo: "Teo"
@@ -14297,6 +15649,175 @@ var SONGS = {
 			}
 		]
 	},
+	pumps: {
+		calm: true,
+		bpm: 76,
+		chords: [
+			[
+				33,
+				57,
+				60,
+				64
+			],
+			[
+				33,
+				57,
+				62,
+				65
+			],
+			[
+				29,
+				57,
+				60,
+				65
+			],
+			[
+				28,
+				56,
+				59,
+				64
+			]
+		],
+		pad: {
+			vol: .05,
+			cut: 520
+		},
+		bass: v("sine", 240, .5, 2.2),
+		arp: v("sine", 3400, .09, 2.4, { oct: 12 }),
+		lead: v("triangle", 1700, .1, 1),
+		parts: [
+			{
+				drums: ["m..............."],
+				bass: "0..0............",
+				arp: "....1.......2..."
+			},
+			{
+				drums: ["m.......m......."],
+				bass: "0..0....0..0....",
+				arp: "1...2...3...2...",
+				lead: [
+					[
+						4,
+						76,
+						6
+					],
+					[
+						14,
+						74,
+						4
+					],
+					[
+						20,
+						72,
+						10
+					],
+					[
+						36,
+						69,
+						6
+					],
+					[
+						46,
+						71,
+						4
+					],
+					[
+						52,
+						68,
+						10
+					]
+				]
+			},
+			{
+				drums: ["m...m...m...m...", "d.......d......."],
+				bass: "0..0....0..0....",
+				arp: "1.2.3.2.1.2.3.2."
+			}
+		]
+	},
+	noon: {
+		calm: true,
+		bpm: 70,
+		chords: [
+			[
+				33,
+				57,
+				60,
+				64
+			],
+			[
+				29,
+				57,
+				60,
+				65
+			],
+			[
+				36,
+				55,
+				60,
+				64
+			],
+			[
+				31,
+				55,
+				59,
+				65
+			]
+		],
+		pad: {
+			vol: .045,
+			cut: 760
+		},
+		bass: v("triangle", 380, .38, 3.4),
+		arp: v("triangle", 2200, .1, 2, { oct: 0 }),
+		lead: v("sine", 3600, .11, 1, { oct: 0 }),
+		parts: [{
+			drums: ["w..............."],
+			bass: "0.......2.......",
+			arp: "1.......3......."
+		}, {
+			drums: ["w.......w......."],
+			bass: "0.......2.......",
+			arp: "1...2...3...2...",
+			lead: [
+				[
+					0,
+					84,
+					3
+				],
+				[
+					4,
+					88,
+					3
+				],
+				[
+					8,
+					91,
+					8
+				],
+				[
+					32,
+					84,
+					3
+				],
+				[
+					36,
+					89,
+					3
+				],
+				[
+					40,
+					88,
+					6
+				],
+				[
+					50,
+					83,
+					10
+				]
+			]
+		}]
+	},
 	supper: {
 		calm: true,
 		bpm: 84,
@@ -15154,7 +16675,7 @@ var Area = class {
 				[1, 0],
 				[0, 1]
 			].find(([a, d]) => !g.passable(c + a, r + d));
-			if (!side || dice$1(c, r, what.length) > k) continue;
+			if (!side || dice$3(c, r, what.length) > k) continue;
 			CLUTTER[what](this.props, this, c * 2 + side[0] * .55, r * 2 + side[1] * .55, {
 				c,
 				r,
@@ -21584,14 +23105,15 @@ var cloth$1 = (color, fat = 1) => ({
 	stuff: CLOTH,
 	fat
 });
-var pam = () => who$1({
+/** The mayor: in the morning, out of bed at a quarter past three, and after she has put the phone down. */
+var pam = (how) => () => who$1({
 	skin: "#e6bfa2",
 	hair: "#d9b46a",
 	age: .8,
 	w: .98,
 	jaw: .5,
 	cheek: 1.3,
-	smile: .9,
+	smile: how === "day" ? .9 : .15,
 	smirk: 0,
 	brow: .7,
 	iris: "#4a7a9a",
@@ -21601,12 +23123,32 @@ var pam = () => who$1({
 		.18
 	]
 }, {
-	pants: "#e8e2d4",
-	sleeve: cloth$1("#f08a7a", 1),
+	pants: how === "day" || how === "noon" ? "#e8e2d4" : "#f0d8dc",
+	sleeve: cloth$1(how === "day" || how === "noon" ? "#f08a7a" : "#8fb4cc", how === "day" || how === "noon" ? 1 : 1.3),
+	...how === "robe" || how === "bare" ? { boots: [
+		"#f0c23a",
+		"#8a6a1a",
+		"#ffd95a",
+		.3
+	] } : {},
 	dress: (b, q) => {
-		loftShirt(b, "#ffffff", .86);
-		jacket(b, q, "#f08a7a", "#d96a5a");
-		b.put("torso", strap([
+		if (how === "day" || how === "noon") {
+			loftShirt(b, "#ffffff", .86);
+			jacket(b, q, "#f08a7a", "#d96a5a");
+		} else {
+			loftShirt(b, "#f0d8dc", .88);
+			longCoat(b, q, "#8fb4cc", "#f4f0e6");
+			b.put("torso", rbox(.4, .05, .32, .02), "#f4f0e6", CLOTH, {
+				y: .03,
+				z: .004
+			}).put("torso", rbox(.045, .22, .02, .008), "#f4f0e6", CLOTH, {
+				x: .05,
+				y: -.08,
+				z: .17,
+				rz: .12
+			});
+		}
+		if (how === "day") b.put("torso", strap([
 			[
 				-.13,
 				.46,
@@ -21622,12 +23164,13 @@ var pam = () => who$1({
 				.08,
 				.15
 			]
-		], .032, .003, 18), "#f4f0e0", CLOTH).put("foreL", rbox(.085, .13, .03, .01), "#20262b", PLASTIC, {
+		], .032, .003, 18), "#f4f0e0", CLOTH);
+		if (how === "day" || how === "robe") b.put("foreL", rbox(.085, .13, .03, .01), "#20262b", PLASTIC, {
 			y: -.17,
-			z: .045
+			z: .045 + (how === "robe" ? .016 : 0)
 		}).put("foreL", rbox(.07, .11, .008, .004), "#7dffb0", PLASTIC, {
 			y: -.17,
-			z: .062
+			z: .062 + (how === "robe" ? .016 : 0)
 		});
 	},
 	top: [bob("#d9b46a")]
@@ -22170,7 +23713,25 @@ var CAST3 = {
 	PAM: {
 		tint: "#ffa08a",
 		pitch: 372,
-		rig: pam
+		rig: pam("day")
+	},
+	PAMROBE: {
+		name: "PAM",
+		tint: "#ffa08a",
+		pitch: 372,
+		rig: pam("robe")
+	},
+	PAMBARE: {
+		name: "PAM",
+		tint: "#ffa08a",
+		pitch: 372,
+		rig: pam("bare")
+	},
+	PAMNOON: {
+		name: "PAM",
+		tint: "#ffa08a",
+		pitch: 372,
+		rig: pam("noon")
 	},
 	BETTINA: {
 		tint: "#cfe4ec",
@@ -23935,7 +25496,7 @@ var L1 = {
 };
 // src/chapters/panels.ts
 /** Puzzles that happen on a panel over the game. Each gives back an element, and calls `done` when it is solved. */
-var tick = (ok = true) => {
+var tick$1 = (ok = true) => {
 	E.app.snd.ui(ok ? "move" : "no");
 };
 /** Turn the pieces until the current gets from the battery to every lamp. Same seed, same puzzle, on both phones. */
@@ -24016,7 +25577,7 @@ function wires(title, text, seed, w, h, lamps, done) {
 		t.addEventListener("click", () => {
 			if (over) return;
 			now[i] = turn(now[i]);
-			tick();
+			tick$1();
 			draw();
 		});
 		tiles.push(t);
@@ -24046,7 +25607,7 @@ function radios(done, wrong) {
 	];
 	const keys = Array.from({ length: 10 }, (_, i) => btn("radio", () => {
 		on = i;
-		tick();
+		tick$1();
 		keys.forEach((k, j) => k.classList.toggle("main", j === i));
 		draw("Which one is it?");
 	}, `Radio ${i + 1}`));
@@ -24054,12 +25615,12 @@ function radios(done, wrong) {
 		out.textContent = s;
 	};
 	const ask = btn("", () => {
-		if (on < 0) return tick(false);
-		tick();
+		if (on < 0) return tick$1(false);
+		tick$1();
 		draw(on === real ? "... ... \"Weather. Um. Snow, I think. No. It could be snow.\"" : `Right away: "${same[on % 3]}"`);
 	}, "Ask about the weather");
 	const pull = btn("", () => {
-		if (on < 0) return tick(false);
+		if (on < 0) return tick$1(false);
 		if (on === real) {
 			draw("You pull the wire. \"...Did something change? I feel the same.\"");
 			E.app.snd.ui("heal");
@@ -24067,7 +25628,7 @@ function radios(done, wrong) {
 			return;
 		}
 		pulls--;
-		tick(false);
+		tick$1(false);
 		keys[on].classList.add("off");
 		draw(`Dead. Not even a hiss. ${pulls ? `${pulls} more and Dov cries.` : "Dov takes the box back."}`);
 		if (!pulls) setTimeout(wrong, 1300);
@@ -24119,7 +25680,7 @@ function wards(done, wrong) {
 	const bar = $("p", "answer", "");
 	const keys = W.map(([name, n, note], i) => btn("ward", () => {
 		on.has(i) ? on.delete(i) : on.add(i);
-		tick();
+		tick$1();
 		draw();
 	}, $("b", "", name), $("span", "", `${n} units. ${note}`)));
 	const sum = () => [...on].reduce((a, i) => a + W[i][1], 0);
@@ -24137,7 +25698,7 @@ function wards(done, wrong) {
 			E.app.snd.ui("heal");
 			done(true);
 		} else {
-			tick(false);
+			tick$1(false);
 			wrong();
 		}
 	}, "Switch it over");
@@ -24246,7 +25807,7 @@ function votes(start, names, done) {
 			(i + 1) % 8,
 			(i + 7) % 8
 		]) yes.has(k) ? yes.delete(k) : yes.add(k);
-		tick();
+		tick$1();
 		draw();
 		if (yes.size === 8) {
 			over = true;
@@ -24332,11 +25893,11 @@ function checkers(done) {
 	const keys = Array.from({ length: 64 }, (_, i) => btn("", () => {
 		if (mine.has(i) && !took) {
 			held = i;
-			tick();
+			tick$1();
 			return draw();
 		}
 		const w = held < 0 ? void 0 : ways(held).find((q) => q.to === i);
-		if (!w) return tick(false);
+		if (!w) return tick$1(false);
 		mine.delete(held);
 		mine.add(i);
 		if (w.over >= 0) {
@@ -24344,7 +25905,7 @@ function checkers(done) {
 			took++;
 		}
 		held = i;
-		tick();
+		tick$1();
 		if (took && ways(i).some((q) => q.over >= 0)) {
 			say.textContent = "You can jump again.";
 			return draw();
@@ -24388,19 +25949,19 @@ function sorter(title, belt, done) {
 		const was = on.indexOf(i);
 		if (was >= 0) on[was] = null;
 		held = held === i ? null : i;
-		tick();
+		tick$1();
 		draw();
 	}, t));
 	const bodies = belt.orders.map(([who, wants], i) => btn("order", () => {
 		if (over) return;
 		if (held === null) {
-			if (on[i] === null) return tick(false);
+			if (on[i] === null) return tick$1(false);
 			on[i] = null;
 		} else {
 			on[i] = held;
 			held = null;
 		}
-		tick();
+		tick$1();
 		draw();
 	}, $("b", "", who), $("span", "", wants), $("em", "")));
 	const draw = () => {
@@ -24425,7 +25986,7 @@ function sorter(title, belt, done) {
 			say.textContent = "Shift complete. Thank you, Todd.";
 			setTimeout(() => done(true), 1300);
 		} else {
-			tick(false);
+			tick$1(false);
 			say.textContent = `${right} of ${on.length} would get along. Tap a body to take its face off again.`;
 		}
 	};
@@ -24581,7 +26142,7 @@ function voiceLock(rounds, done) {
 					return play(q.tune[i], v);
 				}
 				if (i !== q.right) {
-					tick(false);
+					tick$1(false);
 					heard = -1;
 					say.textContent = "\"I'm sorry, you don't sound like yourself today.\"";
 					return;
@@ -28755,7 +30316,12 @@ var DAY = {
 	hemi: ["#dbe8f4", 1.25],
 	key: ["#fff1d8", 2.7],
 	fog: ["#c3d4df", .006],
-	lamp: 0
+	lamp: 0,
+	sun: [
+		-8,
+		11,
+		9
+	]
 };
 var RW = 31;
 var RH = 122;
@@ -31492,6 +33058,59 @@ function onThePhone(t, w) {
 		m.removeFromParent();
 	};
 }
+/** A blanket on four strips of tape, over window `c`. */
+function blanket(c, color) {
+	const b = new PropBuilder().add(rbox$2(2.1, 1.75, .07, .03), color, [
+		.95,
+		0,
+		0,
+		.3
+	], {
+		x: c * 2,
+		y: 1.72,
+		z: 1.24,
+		rz: c % 4 ? .02 : -.025
+	}).add(rbox$2(2.06, .14, .08, .02), "#fbf3e2", [
+		.95,
+		0,
+		0,
+		.3
+	], {
+		x: c * 2,
+		y: 1,
+		z: 1.25
+	});
+	for (const [q, y] of [
+		[-.95, 2.5],
+		[.95, 2.5],
+		[-.95, .98],
+		[.95, .98]
+	]) b.add(rbox$2(.3, .08, .02, .004), "#b9c0c6", STEEL, {
+		x: c * 2 + q,
+		y,
+		z: 1.3,
+		rz: q * y > 0 ? -.7 : .7
+	});
+	return b.build("#ffcf90", .1);
+}
+/** How much light there is in number 43 at night: `on` is the evening outside, `flame` the candle. Every frame, and back to normal when you leave. */
+function dimmer(t) {
+	const { stage } = E.app;
+	const air = stage.scene;
+	const usual = air.environmentIntensity;
+	t.leaving.push(() => {
+		air.environmentIntensity = usual;
+	});
+	return (on, flame) => {
+		air.environmentIntensity = usual * (.1 + flame * .16 + on * .9);
+		stage.hemi.intensity = .045 + flame * .03 + on * .6;
+		stage.key.intensity = .03 + on * 1.2;
+		stage.key.color.set("#ff9c50");
+		stage.hemi.color.set(on > .05 ? "#ffc890" : "#8fa0c8");
+		stage.lamp.intensity = .7 + on * 5.5;
+		E.lite.uLitOn.value = .02 + on * 2.3;
+	};
+}
 var WINDOWS = [
 	[
 		"w1",
@@ -31572,7 +33191,6 @@ var CH3 = [
 			const hung = () => WINDOWS.filter(([id]) => t.has(`hung:${id}`)).length;
 			await t.open("S", Math.PI);
 			const { group } = s.area;
-			const stage = E.app.stage;
 			const panes = /* @__PURE__ */ new Map();
 			for (const [id, c, color] of WINDOWS) {
 				const x = c * 2;
@@ -31625,40 +33243,8 @@ var CH3 = [
 			}
 			const hang = (id, tone = "") => {
 				const [, c, own] = WINDOWS.find((w) => w[0] === id);
-				const color = tone || own;
 				group.remove(panes.get(id));
-				const b = new PropBuilder().add(rbox$2(2.1, 1.75, .07, .03), color, [
-					.95,
-					0,
-					0,
-					.3
-				], {
-					x: c * 2,
-					y: 1.72,
-					z: 1.24,
-					rz: c % 4 ? .02 : -.025
-				}).add(rbox$2(2.06, .14, .08, .02), "#fbf3e2", [
-					.95,
-					0,
-					0,
-					.3
-				], {
-					x: c * 2,
-					y: 1,
-					z: 1.25
-				});
-				for (const [q, y] of [
-					[-.95, 2.5],
-					[.95, 2.5],
-					[-.95, .98],
-					[.95, .98]
-				]) b.add(rbox$2(.3, .08, .02, .004), "#b9c0c6", STEEL, {
-					x: c * 2 + q,
-					y,
-					z: 1.3,
-					rz: q * y > 0 ? -.7 : .7
-				});
-				group.add(b.build("#ffcf90", .1));
+				group.add(blanket(c, tone || own));
 			};
 			for (const [id] of WINDOWS) if (t.has(`hung:${id}`)) hang(id);
 			const pile = WINDOWS.map(([, , color], i) => {
@@ -31693,23 +33279,12 @@ var CH3 = [
 			let lit = t.has("dark");
 			let flame = lit ? 1 : 0;
 			let trim = 0;
-			const air = stage.scene;
-			const usual = air.environmentIntensity;
-			t.leaving.push(() => {
-				air.environmentIntensity = usual;
-			});
+			const light = dimmer(t);
 			t.every((q, dt) => {
 				dark += (hung() / 4 - dark) * Math.min(1, dt * 2);
 				flame += ((lit ? 1 : 0) - flame) * Math.min(1, dt * 1.2);
 				trim = Math.max(0, trim - dt * .5);
-				const on = 1 - dark;
-				air.environmentIntensity = usual * (.1 + flame * .16 + on * .9);
-				stage.hemi.intensity = .045 + flame * .03 + on * .6;
-				stage.key.intensity = .03 + on * 1.2;
-				stage.key.color.set("#ff9c50");
-				stage.hemi.color.set(on > .05 ? "#ffc890" : "#8fa0c8");
-				stage.lamp.intensity = .7 + on * 5.5;
-				E.lite.uLitOn.value = .02 + on * 2.3;
+				light(1 - dark, flame);
 				candle.intensity = flame * (12 + Math.sin(q * 11) * .7 + Math.sin(q * 23.7) * .5) * (1 - trim * .75);
 			});
 			if (!t.has("dark")) {
@@ -31912,6 +33487,1984 @@ var CH3 = [
 				top: 1.6
 			});
 			await t.until(() => t.has("slept"));
+		}
+	}
+];
+var PULL = 4;
+var COLD = 15;
+var Pools = class {
+	t = 0;
+	good = 0;
+	temp;
+	open;
+	/** What really comes through, with everything that runs at once sharing one pipe. */
+	flow = [
+		0,
+		0,
+		0
+	];
+	rise = [
+		0,
+		0,
+		0
+	];
+	wait = [
+		0,
+		0,
+		0
+	];
+	state = "on";
+	r;
+	constructor(r) {
+		this.r = r;
+		this.temp = [...r.from];
+		this.open = [...r.open];
+	}
+	/** A quarter turn. `d` is 1 for right, -1 for left. Right shuts one and three; number two is backwards. */
+	turn(i, d) {
+		if (this.wait[i] > 0 || this.state !== "on") return false;
+		const to = this.open[i] + (i === 1 ? d : -d);
+		if (to < 0 || to > 4) return false;
+		this.open[i] = to;
+		this.wait[i] = .5;
+		return true;
+	}
+	step(dt) {
+		if (this.state !== "on") return;
+		const { r } = this;
+		this.t += dt;
+		const sum = this.open.reduce((a, b) => a + b, 0) / 4;
+		const k = sum ? Math.min(1, r.water(this.t) / sum) : 0;
+		const heat = r.then && this.t > r.then.at ? r.then.heat : r.heat;
+		for (let i = 0; i < 3; i++) {
+			this.wait[i] = Math.max(0, this.wait[i] - dt);
+			this.flow[i] += (this.open[i] / 4 * k - this.flow[i]) * Math.min(1, dt * 2.5);
+			this.rise[i] = heat[i] - PULL * this.flow[i] * (this.temp[i] - COLD) / 50;
+			this.temp[i] = Math.max(COLD, this.temp[i] + this.rise[i] * dt);
+			if (this.temp[i] >= 90) {
+				this.state = "lost";
+				return;
+			}
+		}
+		if (!r.ok || this.temp.every((t) => t <= r.ok)) this.good += dt;
+		if (this.good >= r.hold) this.state = "won";
+	}
+};
+/** What a calm person would turn next: the hottest and fastest one up, the coolest one down. */
+function advice(p, slack = 0) {
+	const need = p.temp.map((t, i) => t + p.rise[i] * 5);
+	const hot = need.indexOf(Math.max(...need));
+	const cool = need.indexOf(Math.min(...need));
+	const more = (i) => [i, i === 1 ? 1 : -1];
+	const less = (i) => [i, i === 1 ? -1 : 1];
+	if (need[hot] - need[cool] < 6 + slack) return null;
+	if (p.open[hot] < 4) return more(hot);
+	if (p.open[cool] > 0) return less(cool);
+	const mid = 3 - hot - cool;
+	return p.open[mid] > 1 ? less(mid) : null;
+}
+var ROUNDS = [
+	{
+		from: [
+			58,
+			52,
+			55
+		],
+		heat: [
+			2.9,
+			.4,
+			1
+		],
+		water: () => 1.35,
+		open: [
+			1,
+			1,
+			1
+		],
+		hold: 18,
+		ok: 72
+	},
+	{
+		from: [
+			68,
+			71,
+			60
+		],
+		heat: [
+			.6,
+			2.9,
+			.9
+		],
+		then: {
+			at: 17,
+			heat: [
+				2.8,
+				.5,
+				1
+			]
+		},
+		water: () => 1.35,
+		open: [
+			3,
+			1,
+			2
+		],
+		hold: 24,
+		ok: 74
+	},
+	{
+		from: [
+			66,
+			64,
+			68
+		],
+		heat: [
+			.9,
+			.4,
+			2.9
+		],
+		then: {
+			at: 21,
+			heat: [
+				.5,
+				2.6,
+				.9
+			]
+		},
+		water: (t) => Math.max(.92, 1.35 - t * .05),
+		open: [
+			2,
+			2,
+			2
+		],
+		hold: 40
+	}
+];
+// src/chapters/panels3.ts
+/** The puzzles of the pump hall and of the vote. The same rules as in panels.ts: each gives back an element with a `solve` for the tests. */
+var tick = (ok = true) => {
+	E.app.snd.ui(ok ? "move" : "no");
+};
+var dice = (seed) => {
+	let s = seed >>> 0;
+	return (n) => {
+		s = Math.imul(s, 1664525) + 0x3c6ef35f >>> 0;
+		return Math.floor(s / 4294967296 * n);
+	};
+};
+/** Six valves, six pipes that cross each other, and three pools that need one each. You follow them with your eyes. */
+function pipes(seed, done) {
+	const N = 6;
+	const W = 420;
+	const H = 218;
+	const ROWS = 6;
+	const X = (i) => 38 + i * 68.8;
+	const Y = (r) => 8 + r * 202 / ROWS;
+	const WRONG = [
+		"The fountain in the square comes on.",
+		"It is raining in the bakery.",
+		"Every sprinkler on Orchard Lane starts up."
+	];
+	const say = $("p", "answer", "Three of these run to a pool. Nobody wrote down which.");
+	const board = $("div", "maze");
+	let round = 0;
+	let over = false;
+	let ends = [];
+	let keys = [];
+	let found = /* @__PURE__ */ new Set();
+	let water = [];
+	const lay = () => {
+		const rnd = dice(seed + round * 977);
+		const lane = Array.from({ length: N }, (_, i) => [i]);
+		const now = Array.from({ length: N }, (_, i) => i);
+		const over_ = [];
+		for (let r = 0; r < ROWS; r++) {
+			const top = [];
+			for (let i = (r + round) % 2; i < 5; i += 2) if (rnd(7)) {
+				[now[i], now[i + 1]] = [now[i + 1], now[i]];
+				top.push(now[i + (rnd(2) ? 1 : 0)]);
+			}
+			over_.push(top);
+			now.forEach((p, i) => {
+				lane[p][r + 1] = i;
+			});
+		}
+		const names = [
+			"Pool 1",
+			"Pool 2",
+			"Pool 3",
+			"Fountain",
+			"Bakery",
+			"Lawns"
+		];
+		ends = [];
+		for (let i = N; i > 0; i--) ends.push(names.splice(rnd(i), 1)[0]);
+		found = /* @__PURE__ */ new Set();
+		water = lane.map((l) => l.map((i, r) => r ? `C${X(l[r - 1])} ${Y(r - .45)} ${X(i)} ${Y(r - .55)} ${X(i)} ${Y(r)}` : `M${X(i)} ${Y(0)}`).join(" "));
+		const part = (p, r) => `M${X(lane[p][r])} ${Y(r)} C${X(lane[p][r])} ${Y(r + .55)} ${X(lane[p][r + 1])} ${Y(r + .45)} ${X(lane[p][r + 1])} ${Y(r + 1)}`;
+		const TONE = [
+			"#8d99a6",
+			"#a3978a",
+			"#8a9f98"
+		];
+		let svg = "";
+		for (let r = 0; r < ROWS; r++) for (const p of [...Array(N).keys()].sort((a, b) => Number(over_[r].includes(a)) - Number(over_[r].includes(b)))) svg += `<path d="${part(p, r)}" stroke="#0b1322" stroke-width="17"/><path d="${part(p, r)}" stroke="${TONE[p % 3]}" stroke-width="11"/><path d="${part(p, r)}" stroke="#ffffff38" stroke-width="3"/>`;
+		keys = Array.from({ length: N }, (_, i) => btn("tap", () => open(i), "ABCDEF"[i]));
+		board.replaceChildren($("div", "taps", ...keys), $("div", "run"), $("div", "ends", ...Array.from({ length: N }, (_, i) => $("span", ends[i].startsWith("Pool") ? "pool" : "", ends[i]))));
+		board.querySelector(".run").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" fill="none" stroke-linecap="round">${svg}</svg>`;
+		last = lane.map((l) => l[ROWS]);
+	};
+	let last = [];
+	let missed = 0;
+	let busy = false;
+	const open = (i) => {
+		if (over || busy || found.has(i)) return;
+		busy = true;
+		tick();
+		const s = board.querySelector("svg");
+		const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+		p.setAttribute("d", water[i]);
+		p.setAttribute("stroke", "#49c8ff");
+		p.setAttribute("stroke-width", "6");
+		s.append(p);
+		const len = p.getTotalLength();
+		p.style.strokeDasharray = String(len);
+		p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], {
+			duration: 900,
+			easing: "ease-in"
+		});
+		const { snd } = E.app;
+		if (snd.ok()) snd.noise(snd.sfx, snd.ctx.currentTime, .9, .1, 900, "bandpass", .7, 2200);
+		setTimeout(() => {
+			busy = false;
+			const to = ends[last[i]];
+			board.querySelectorAll(".ends span")[last[i]].classList.add(to.startsWith("Pool") ? "on" : "off");
+			if (to.startsWith("Pool")) {
+				found.add(i);
+				keys[i].classList.add("main");
+				E.app.snd.ui("heal");
+				say.textContent = found.size === 3 ? "Water in all three lines." : `${to} has water. ${3 - found.size} to go.`;
+				if (found.size === 3) {
+					over = true;
+					setTimeout(() => done(true), 1300);
+				}
+				return;
+			}
+			tick(false);
+			p.remove();
+			say.textContent = WRONG[missed++ % 3];
+			if (missed % 3 === 0) {
+				say.textContent = "Raj shuts everything and starts again at the top of the board.";
+				busy = true;
+				setTimeout(() => {
+					busy = false;
+					round++;
+					lay();
+				}, 1700);
+			}
+		}, 950);
+	};
+	lay();
+	const el = $("div", "puzzle pipes", $("div", "say", $("h2", "", "The sprinkler board"), $("p", "", "Follow each pipe down with your eyes. Open the three valves that end at a pool, and leave the others shut."), say), board);
+	el.solve = () => {
+		const next = ends.map((_e, i) => i).find((i) => ends[last[i]].startsWith("Pool") && !found.has(i));
+		if (next !== void 0) {
+			open(next);
+			setTimeout(() => el.solve(), 1050);
+		}
+	};
+	return el;
+}
+/** A mark goes round the rim. Pull when it is on the rust. Three good pulls and it lets go; each one is a bit narrower. */
+function heave(title, text, left, done) {
+	const WIDE = [
+		52,
+		42,
+		34
+	];
+	const AT = left ? [
+		215,
+		70,
+		300
+	] : [
+		60,
+		250,
+		140
+	];
+	let n = 0;
+	let over = false;
+	let angle = 0;
+	let lastT = E.app.clock.now();
+	const say = $("p", "answer", "It does not want to.");
+	const rim = $("div", "rim");
+	const key = btn("pull", () => pull(), "Pull");
+	const draw = () => {
+		const a = (AT[Math.min(n, 2)] - 90) * Math.PI / 180;
+		const w = WIDE[Math.min(n, 2)] * Math.PI / 360;
+		const P = (t, r) => `${100 + Math.cos(t) * r} ${100 + Math.sin(t) * r}`;
+		rim.innerHTML = `<svg viewBox="0 0 200 200" fill="none"><g class="iron" style="transform:rotate(${(left ? -1 : 1) * n * 34}deg)"><circle cx="100" cy="100" r="62" stroke="#4b6f8f" stroke-width="15"/><circle cx="100" cy="100" r="62" stroke="#ffffff2e" stroke-width="4"/>${[
+			0,
+			72,
+			144,
+			216,
+			288
+		].map((q) => `<path d="M100 100L${P(q * Math.PI / 180, 58)}" stroke="#4b6f8f" stroke-width="10"/>`).join("")}<circle cx="100" cy="100" r="15" fill="#33506a"/></g>${over ? "" : `<path d="M${P(a - w, 86)}A86 86 0 0 1 ${P(a + w, 86)}" stroke="#ffb04a" stroke-width="13"/>`}<g class="mark"><path d="M100 4L108 24L92 24Z" fill="#eaf4ff"/></g></svg>`;
+	};
+	const turn = () => {
+		if (!el.isConnected && seen) return;
+		seen ||= el.isConnected;
+		const t = E.app.clock.now();
+		const dt = Math.min(.1, Math.max(0, t - lastT));
+		lastT = t;
+		if (!over) angle = (angle + (left ? -1 : 1) * dt * (150 + n * 25) + 360) % 360;
+		rim.querySelector(".mark")?.style.setProperty("transform", `rotate(${angle}deg)`);
+		requestAnimationFrame(turn);
+	};
+	let seen = false;
+	const pull = () => {
+		if (over) return;
+		if (Math.abs((angle - AT[n] + 540) % 360 - 180) > WIDE[n] / 2 + 4) {
+			tick(false);
+			say.textContent = n ? "Your hands slip. It holds where it is." : "Your hands slip.";
+			return;
+		}
+		n++;
+		E.app.snd.impact(E.app.clock.now(), .6);
+		E.app.cam.shake(.2);
+		if (n === 3) {
+			over = true;
+			say.textContent = "It lets go all at once, and then it turns like any other wheel.";
+			E.app.snd.ui("heal");
+			setTimeout(() => done(true), 1300);
+		} else say.textContent = [
+			"",
+			"It gives a little. Rust comes down like tea.",
+			"More. Something in it clicks."
+		][n];
+		draw();
+	};
+	const el = $("div", "puzzle heave", $("div", "say", $("h2", "", title), $("p", "", text), say, key), rim);
+	draw();
+	requestAnimationFrame(turn);
+	el.solve = () => {
+		const f = () => {
+			if (over || !el.isConnected) return;
+			angle = AT[n];
+			pull();
+			setTimeout(f, 250);
+		};
+		f();
+	};
+	return el;
+}
+/** Three wheels and three thermometers. Turning goes through the shared list, so both phones see every wheel move. */
+function wheels(o, done) {
+	const p = new Pools(o.round);
+	let over = false;
+	let pilot = false;
+	let last = E.app.clock.now();
+	const say = $("p", "answer", "");
+	const bar = $("i");
+	const clock = $("b", "clock", "");
+	const cols = [
+		0,
+		1,
+		2
+	].map((i) => {
+		const key = (d, t) => btn("quarter", () => {
+			if (over || !o.mine()[i]) return tick(false);
+			o.send(i, d);
+		}, t);
+		const l = key(-1, "↺");
+		const r = key(1, "↻");
+		l.setAttribute("aria-label", `Wheel ${i + 1}, a quarter turn to the left`);
+		r.setAttribute("aria-label", `Wheel ${i + 1}, a quarter turn to the right`);
+		const deg = $("b", "deg", "");
+		const way = $("span", "way", "");
+		const fill = $("i");
+		const pipe = $("i");
+		const iron = $("div", "iron");
+		iron.innerHTML = "<svg viewBox=\"0 0 60 60\" fill=\"none\"><circle cx=\"30\" cy=\"30\" r=\"23\" stroke=\"#5d86ad\" stroke-width=\"7\"/><path d=\"M30 30V7M30 30L51.9 22.9M30 30L43.5 48.6M30 30L16.5 48.6M30 30L8.1 22.9\" stroke=\"#5d86ad\" stroke-width=\"4\"/><circle cx=\"30\" cy=\"7\" r=\"6\" fill=\"#ff6a4a\"/></svg>";
+		return {
+			el: $("div", "tank", $("small", "", `${i + 1}. ${o.who[i]}`), $("div", "read", deg, way), $("div", "glass", fill), $("div", "turns", l, iron, r), $("div", "stream", pipe)),
+			l,
+			r,
+			deg,
+			way,
+			fill,
+			pipe,
+			iron,
+			a: 0
+		};
+	});
+	const draw = () => {
+		const mine = o.mine();
+		cols.forEach((c, i) => {
+			const t = p.temp[i];
+			const ok = t <= (o.round.ok ?? 80);
+			c.deg.textContent = `${Math.round(t)}\u00b0`;
+			c.way.textContent = p.rise[i] > .25 ? "▲" : p.rise[i] < -.25 ? "▼" : "–";
+			c.el.classList.toggle("hot", !ok);
+			c.el.classList.toggle("worst", t > 84);
+			c.el.classList.toggle("theirs", !mine[i]);
+			c.fill.style.width = `${Math.max(3, Math.min(100, (t - 30) / 60 * 100))}%`;
+			c.pipe.style.width = `${Math.min(100, p.flow[i] * 100)}%`;
+			c.iron.style.transform = `rotate(${c.a * 90}deg)`;
+		});
+		const k = o.round.ok ? p.good / o.round.hold : p.t / o.round.hold;
+		bar.style.width = `${Math.min(100, k * 100)}%`;
+		const min = Math.floor(o.clock[0] + (o.clock[1] - o.clock[0]) * Math.min(1, k));
+		clock.textContent = `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
+		if (!over) say.textContent = p.temp.some((t) => t > 84) ? "That one is close to boiling." : o.round.ok && p.temp.some((t) => t > o.round.ok) ? `The clock only runs while all three are at ${o.round.ok}\u00b0 or less.` : p.r.water(p.t) < 1 ? "The water is getting less. There is not enough for all three." : o.text;
+	};
+	const run = () => {
+		if (!el.isConnected && seen) return;
+		seen ||= el.isConnected;
+		const t = E.app.clock.now();
+		let dt = Math.min(.25, Math.max(0, t - last)) * (pilot ? 5 : 1);
+		last = t;
+		if (el.isConnected && !over) {
+			for (; dt > 0; dt -= .033) p.step(Math.min(dt, .033));
+			if (pilot && Math.floor(p.t * 1.5) !== beat) {
+				beat = Math.floor(p.t * 1.5);
+				const a = advice(p);
+				if (a) o.send(...a);
+			}
+			o.tell(p);
+			if (p.state !== "on") {
+				over = true;
+				const won = p.state === "won";
+				E.app.snd.ui(won ? "heal" : "no");
+				draw();
+				say.textContent = won ? "Steady, all three." : "One of them touched ninety, and Raj drowns it with a fire hose. Back to where you were.";
+				setTimeout(() => done(won), won ? 900 : 2200);
+			}
+		}
+		draw();
+		requestAnimationFrame(run);
+	};
+	let seen = false;
+	let beat = -1;
+	const el = $("div", "puzzle hold", $("div", "line1", $("h2", "", o.title), clock, $("div", "time", bar)), say, $("div", "tanks", ...cols.map((c) => c.el)));
+	draw();
+	requestAnimationFrame(run);
+	el.hear = (i, d) => {
+		if (over) return;
+		if (p.turn(i, d)) {
+			cols[i].a += d;
+			E.app.snd.impact(E.app.clock.now(), .3);
+		} else E.app.snd.ui("no");
+	};
+	el.solve = () => {
+		pilot = true;
+	};
+	return el;
+}
+function film(title, text, frames, marks, right, done) {
+	const c = document.createElement("canvas");
+	c.width = frames[0]?.width ?? 480;
+	c.height = frames[0]?.height ?? 270;
+	const p = c.getContext("2d");
+	const say = $("p", "answer", "It plays over and over.");
+	const ring = $("i", "ring");
+	const box = $("div", "film", c, ring, $("span", "tag", "SHARED BY A NEIGHBOR. 2:58 A.M."));
+	let over = false;
+	let seen = false;
+	const play = () => {
+		if (!box.isConnected && seen) return;
+		seen ||= box.isConnected;
+		const f = frames[Math.floor(E.app.clock.now() * 8) % frames.length];
+		if (f) p.drawImage(f, 0, 0);
+		requestAnimationFrame(play);
+	};
+	const point = (x, y) => {
+		if (over) return;
+		ring.style.left = `${x * 100}%`;
+		ring.style.top = `${y * 100}%`;
+		ring.animate([
+			{
+				opacity: 1,
+				transform: "translate(-50%,-50%) scale(1.6)"
+			},
+			{
+				opacity: 1,
+				transform: "translate(-50%,-50%) scale(1)"
+			},
+			{
+				opacity: 0,
+				transform: "translate(-50%,-50%) scale(1)"
+			}
+		], 1100);
+		const m = marks.find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
+		if (!m) {
+			tick();
+			say.textContent = "White tiles. Nothing wrong with the tiles.";
+			return;
+		}
+		say.textContent = m.say;
+		if (m.id !== right) return tick();
+		over = true;
+		E.app.snd.ui("heal");
+		setTimeout(() => done(true), 1700);
+	};
+	box.addEventListener("pointerdown", (e) => {
+		const r = box.getBoundingClientRect();
+		point((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+	});
+	requestAnimationFrame(play);
+	const el = $("div", "puzzle nine-seconds", box, $("div", "say", $("h2", "", title), $("p", "", text), say));
+	el.solve = () => {
+		const m = marks.find((q) => q.id === right);
+		for (let i = 0; i < 25; i++) {
+			const x = m.x + m.w * (i % 5 + .5) / 5;
+			const y = m.y + m.h * (Math.floor(i / 5) + .5) / 5;
+			if (marks.find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) === m) return point(x, y);
+		}
+	};
+	el.marks = marks;
+	return el;
+}
+function ballots(slips, done) {
+	let i = 0;
+	let over = false;
+	const count = [
+		0,
+		0,
+		0
+	];
+	const say = $("p", "answer", "Pam reads it, then she hands it to you.");
+	const card = $("div", "slip");
+	const keys = [
+		"Yes",
+		"No",
+		"Neither"
+	].map((n, k) => btn("pile", () => put(k), $("b", "", n), $("span", "", "0")));
+	const draw = () => {
+		const s = slips[i];
+		keys.forEach((k, j) => {
+			k.querySelector("span").textContent = String(count[j]);
+		});
+		if (!s) {
+			card.replaceChildren($("p", "", "That was the last of this box."));
+			return;
+		}
+		const p = $("p", "", s.text);
+		card.replaceChildren(p);
+		if (s.boat) p.innerHTML = "<svg viewBox=\"0 0 120 74\" fill=\"none\" stroke=\"#2a3f7a\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 48L104 46L90 64L28 65Z\"/><path d=\"M58 46L60 8L92 40L60 41\"/><path d=\"M56 14L30 41L57 42\"/><path d=\"M4 70C14 64 20 76 30 70S48 64 58 70S76 76 86 70S104 64 116 70\"/></svg>";
+		card.animate([{
+			transform: "translateY(-14px) rotate(2deg)",
+			opacity: 0
+		}, {
+			transform: "rotate(-0.6deg)",
+			opacity: 1
+		}], 200);
+	};
+	const put = (k) => {
+		if (over || !slips[i]) return;
+		if (slips[i].pile !== k) {
+			tick(false);
+			say.textContent = "Pam puts it back in your hand. \"Read it again.\"";
+			return;
+		}
+		count[k]++;
+		i++;
+		tick();
+		say.textContent = i < slips.length ? `${slips.length - i} left in this box.` : "Pam writes it down twice, once for herself.";
+		draw();
+		if (i === slips.length) {
+			over = true;
+			E.app.snd.ui("heal");
+			setTimeout(() => done(true), 1500);
+		}
+	};
+	draw();
+	const el = $("div", "puzzle paper", $("div", "say", $("h2", "", "Help her count"), $("p", "", "Which pile does it go on?"), say, $("div", "piles", ...keys)), card);
+	el.solve = () => {
+		while (slips[i]) put(slips[i].pile);
+	};
+	return el;
+}
+// src/chapters/ch3b.ts
+/** Chapter 3, second half: a night in the pump hall, and a vote. */
+/** Three wheels, in metres. The same places as in pumphall.ts. */
+var WX = [
+	23.2,
+	26,
+	28.8
+];
+var KNOCK = {
+	id: "c3knock",
+	end: "X",
+	chapter: 3,
+	where: "Number 43, ten past three",
+	theme: "market",
+	music: "hush",
+	map: {
+		rows: HOME,
+		solid: "kzRTBbop",
+		marks: {
+			S: [10, 4],
+			mat: [4, 7]
+		}
+	},
+	props: {
+		k: ["kitchen", { shelf: true }],
+		z: ["kitchen", { sink: true }],
+		R: "stove",
+		p: "wallphone",
+		T: "fortwo",
+		B: "vise",
+		b: "goodbed",
+		o: "boots",
+		X: ["exit", { text: "PORCH" }]
+	},
+	try: {
+		lvl: 19,
+		xp: 90,
+		kits: 3,
+		text: "Somebody is knocking with both hands"
+	},
+	help: () => "Somebody is at the front door. It is past the kitchen table, by the boots.",
+	async play(t) {
+		const { s } = t;
+		await t.open("S", Math.PI);
+		const { group } = s.area;
+		for (const [, c, color] of WINDOWS) group.add(blanket(c, color));
+		const door = new PointLight("#ffa04a", 0, 12, 1.5);
+		door.position.set(8, 1.7, 17.2);
+		group.add(door);
+		let open = 0;
+		let want = 0;
+		const light = dimmer(t);
+		t.every((_q, dt) => {
+			open += (want - open) * Math.min(1, dt * 3);
+			light(.03 + open * .13, .5);
+			door.intensity = 2 + open * 26;
+		});
+		let knocking = true;
+		let last = 0;
+		const { snd } = E.app;
+		t.every((q) => {
+			if (!knocking || s.busy || q - last < 1.9 || !snd.ok()) return;
+			last = q;
+			for (const [i, k] of [
+				0,
+				.13,
+				.26,
+				.39,
+				.52
+			].entries()) snd.noise(snd.sfx, snd.ctx.currentTime + k, .07, i % 2 ? .3 : .4, 240, "lowpass", 1, 90);
+		});
+		t.goal("Somebody is at the door", "X");
+		t.spot("X", "Open it", async () => {
+			knocking = false;
+			s.dark.classList.add("on");
+			await s.wait(.3);
+			want = 1;
+			t.person("mat", "RAJ", { face: 0 });
+			s.dark.classList.remove("on");
+			await t.say(L3["a-noise-he-does-like"], { at: "mat" });
+			t.set("knocked");
+		}, { reach: 3.2 });
+		await t.until(() => t.has("knocked"));
+	}
+};
+var HALL = [
+	"###########################",
+	"#.........................#",
+	"#.........................#",
+	"#....~~~....~~~....~~~....#",
+	"#....~~~....~~~....~~~....#",
+	"#....~~~....~~~....~~~....#",
+	"#.........................#",
+	"#.........................#",
+	"#.........................#",
+	"#.........................#",
+	"#.........................#",
+	"#.........................#",
+	"#............S............#",
+	"#############X#############"
+];
+var HALL_MARKS = {
+	raj: [7, 8],
+	board: [9, 1],
+	w1: [12, 8],
+	w2: [13, 8],
+	w3: [14, 8],
+	pM: [12, 7],
+	pJ: [13, 7],
+	pT: [14, 7],
+	raj2: [15, 9],
+	pam: [11, 9],
+	rail: [16, 7],
+	eM: [1, 5],
+	eT: [1, 6],
+	eR: [2, 7],
+	out1: [23, 9],
+	out2: [24, 9],
+	out3: [25, 9],
+	west: [0, 6]
+};
+/** The hall, with everything that moves in it. */
+function pumpHall(t) {
+	const { s } = t;
+	const h = hall();
+	const a = s.area;
+	a.group.add(h.group);
+	if (a.water) a.water.visible = false;
+	const air = E.app.stage.scene;
+	const usual = air.environmentIntensity;
+	air.environmentIntensity = usual * .5;
+	t.leaving.push(() => {
+		air.environmentIntensity = usual;
+	});
+	let rig = null;
+	const work = { k: 0 };
+	let now = 0;
+	t.every((q, dt) => {
+		h.tick(q, dt);
+		now += (work.k - now) * Math.min(1, dt * 3);
+		if (rig) grip(rig, q, .55 + now * .45);
+	});
+	return {
+		h,
+		work,
+		jack: (on) => {
+			if (on && !rig) rig = t.robot("jack", WX[1], 14.75, 0);
+			if (rig) rig.root.visible = on;
+		}
+	};
+}
+/** Puts the two of them behind their wheels, hands on the iron. */
+function atWheels(t, on = true) {
+	const { s } = t;
+	for (const [who, i] of [["MAGS", 0], ["TEO", 2]]) {
+		const w = s.whose(who);
+		w.place(WX[i], 0, 14.98, 0);
+		w.push = on ? .62 : 0;
+	}
+	s.trail = [];
+}
+var REACTOR = {
+	id: "c3pumps",
+	end: "X",
+	chapter: 3,
+	where: "The pump hall",
+	theme: "hall",
+	music: "pumps",
+	map: {
+		rows: HALL,
+		solid: "",
+		marks: HALL_MARKS
+	},
+	props: { X: ["exit", { text: "PARK" }] },
+	people: { raj: ["RAJ", { face: .5 }] },
+	try: {
+		lvl: 19,
+		xp: 90,
+		kits: 3,
+		text: "Three pools, three wheels, and an hour to get through by hand"
+	},
+	help: (t) => t.has("under1") ? "The way out is the stairs on the south side." : !t.has("degree") ? "Raj is by the first pool." : !t.has("lines") ? "The sprinkler board is on the north wall, between the first two pools." : !t.has("two") ? "The three iron wheels are in front of the middle pool." : "Wheel one and wheel three are still stuck. Walk up to one and pull when the mark is on the orange part.",
+	async play(t) {
+		const { s } = t;
+		await t.open("S", Math.PI);
+		const { h, jack, work } = pumpHall(t);
+		const { snd } = E.app;
+		const w = (n) => s.whose(n);
+		const blink = async (f) => {
+			s.dark.classList.add("on");
+			await s.wait(.35);
+			f();
+			s.dark.classList.remove("on");
+			await s.wait(.3);
+		};
+		const rush = (sec, v, f = 700) => {
+			if (snd.ok()) snd.noise(snd.sfx, snd.ctx.currentTime, sec, v, f, "bandpass", .6, f * 1.6);
+		};
+		if (!t.has("degree")) {
+			t.goal("Talk to Raj, at the first pool", "raj");
+			const ask = async () => {
+				if (t.has("degree")) return;
+				await t.say(L3["a-degree-a-minute"], { at: "raj" });
+				t.set("degree");
+			};
+			t.zone("rajzone", (c) => c.r <= 10 && c.c <= 11, ask);
+			t.spot("raj", "Talk", ask, { when: () => !t.has("degree") });
+			await t.until(() => t.has("degree"));
+		}
+		if (!t.has("lines")) {
+			t.goal("Open the line from the pond: the board on the north wall", "board");
+			t.spot("board", "Open valves", async () => {
+				if (!await t.panel("pipes", (done) => pipes(4317, done))) return;
+				rush(2.4, .25, 420);
+				t.set("lines");
+			}, {
+				when: () => !t.has("lines"),
+				top: 3,
+				reach: 3,
+				x: 1
+			});
+			await t.until(() => t.has("lines"));
+		}
+		h.flow.fill(.1);
+		if (!t.has("two")) {
+			t.goal("Go to the three wheels", "w2");
+			const two = async () => {
+				if (t.has("two")) return;
+				await t.finish();
+				const l = L3["number-two"];
+				t.move("RAJ", "raj2", -2.2);
+				await t.apart("pM", "pT", "w2");
+				atWheels(t, false);
+				const view = {
+					yaw: .28,
+					tilt: .32,
+					far: 7.6
+				};
+				await t.shot(l.slice(0, 4), [
+					w("MAGS"),
+					w("TEO"),
+					w("RAJ")
+				], view);
+				await blink(() => jack(true));
+				await t.shot(l.slice(4), [
+					w("MAGS"),
+					w("TEO"),
+					w("RAJ")
+				], view);
+				work.k = 1;
+				h.spin[1] += 2;
+				snd.impact(s.now, .9, "jack");
+				E.app.cam.shake(.3);
+				await s.wait(1.1);
+				work.k = 0;
+				s.put(s.duo()[0], 13, 9, Math.PI);
+				s.put(s.duo()[1], 12, 9, Math.PI);
+				s.trail = [];
+				t.set("two");
+			};
+			t.zone("twozone", (c) => c.r >= 7 && c.r <= 10 && c.c >= 11 && c.c <= 16, two);
+			t.spot("w2", "Look", two, {
+				when: () => !t.has("two"),
+				top: 2
+			});
+			await t.until(() => t.has("two"));
+		}
+		jack(true);
+		if (t.people.get("RAJ")) t.move("RAJ", "raj2", -2.2);
+		if (!t.has("held")) {
+			const loose = () => !t.has("loose1") ? "w1" : !t.has("loose3") ? "w3" : "";
+			const aim = () => {
+				if (loose()) t.goal("Get wheels one and three loose", loose());
+			};
+			aim();
+			for (const [at, i, n] of [[
+				"w1",
+				0,
+				1
+			], [
+				"w3",
+				2,
+				3
+			]]) t.spot(at, "Pull", async () => {
+				s.whose("MAGS").push = 0;
+				if (!await t.panel(`loose${n}`, (done) => heave(`Number ${n === 1 ? "one" : "three"}`, "Nobody has turned it in two years. Pull when the mark is on the orange part.", n === 3, done))) return;
+				t.set(`loose${n}`);
+				h.spin[i] -= 1;
+				aim();
+			}, {
+				when: () => !t.has(`loose${n}`),
+				x: WX[i] - t.grid.at(at).x,
+				top: 2,
+				reach: 2.9
+			});
+			await t.until(() => !loose());
+			await t.finish();
+			await holding();
+		}
+		await blink(() => {
+			for (const q of [s.me, s.pal]) q.push = 0;
+			s.put(s.duo()[0], 12, 10, Math.PI);
+			s.put(s.duo()[1], 13, 10, Math.PI);
+			h.heat.fill(50);
+			h.flow.fill(.35);
+			h.park(true);
+			s.follow(true);
+		});
+		t.goal("Go back up", "X");
+		t.spot("X", "Go up", async () => {
+			t.set("night1");
+		}, { reach: 3 });
+		await t.until(() => t.has("night1"));
+		/** Three times at the wheels, with a talk in between, a mayor in rubber boots, and two hundred people on a hill. */
+		async function holding() {
+			const mags = w("MAGS");
+			const teo = w("TEO");
+			const talk = (l, yaw = .12, who = [mags, teo]) => t.shot(l, who, {
+				yaw,
+				tilt: .3,
+				far: 7.4,
+				high: .95
+			});
+			const l = L3["holding-it"];
+			const find = (from, start) => from.findIndex(([, q]) => q.startsWith(start));
+			const post = () => {
+				atWheels(t);
+				work.k = .4;
+			};
+			await blink(post);
+			const round = async (n, title, text, clock) => {
+				if (t.has(`held:${n}`)) return;
+				const look = (snap = false) => {
+					s.look([
+						26.4,
+						7.4,
+						25.6
+					], [
+						26,
+						-2.2,
+						13.2
+					], 38, 3, snap);
+				};
+				for (let go = 0;; go++) {
+					look();
+					h.spin.fill(0);
+					const id = `hold${n}x${go}`;
+					const base = ROUNDS[n];
+					const plan = {
+						...base,
+						water: (q) => base.water(q) * (1 + Math.min(go, 4) * .07)
+					};
+					const was = [...plan.open];
+					const tell = (p) => {
+						for (let i = 0; i < 3; i++) {
+							h.heat[i] = p.temp[i];
+							h.flow[i] = p.flow[i];
+							h.spin[i] = (p.open[i] - was[i]) * (i === 1 ? 1 : -1);
+						}
+						const busy = Math.max(...p.flow);
+						work.k = .3 + busy * .5;
+					};
+					const mine = () => s.human ? [
+						s.save.who === "mags",
+						true,
+						s.save.who === "teo"
+					] : [
+						true,
+						true,
+						true
+					];
+					if (await t.panel(id, (done) => wheels({
+						round: plan,
+						title,
+						text,
+						clock,
+						who: [
+							"Mags",
+							"JACK",
+							"Teo"
+						],
+						mine,
+						send: (i, d) => s.log.send({
+							k: "turn",
+							id,
+							i,
+							d
+						}),
+						tell
+					}, done), {
+						quit: false,
+						look: "low"
+					})) break;
+				}
+				s.watch = null;
+				t.set(`held:${n}`);
+			};
+			await round(0, "Holding it", "Left opens one and three. Number two is backwards. Hottest pool first.", [198, 211]);
+			const calls = find(l, "One's at");
+			const queue = find(l, "Who turned");
+			if (!t.has("chess")) {
+				await talk(l.slice(0, calls), .3, [
+					mags,
+					teo,
+					w("RAJ")
+				]);
+				t.set("chess");
+			}
+			if (!t.has("held:1")) {
+				h.heat.splice(0, 3, 68, 71, 60);
+				await talk(l.slice(calls, queue), -.15);
+			}
+			await round(1, "One and two are climbing", "The heat moves around. Watch the arrows, not only the numbers.", [211, 226]);
+			if (!t.has("queue")) {
+				await talk(l.slice(queue), .3, [
+					mags,
+					teo,
+					w("RAJ")
+				]);
+				t.set("queue");
+			}
+			if (!t.has("pamcame")) {
+				const p = L3["pam-comes"];
+				const strap = find(p, "She undoes");
+				snd.impact(s.now, 1);
+				await blink(() => {
+					t.person("pam", "PAM", {
+						as: "PAMROBE",
+						face: -.5
+					});
+					w("PAM").face(WX[1], 15);
+				});
+				await t.shot(p.slice(0, strap), [
+					mags,
+					teo,
+					w("PAM")
+				], {
+					yaw: .16,
+					tilt: .36,
+					far: 7.8
+				});
+				await blink(() => {
+					t.gone("PAM");
+					t.person("pam", "PAM", {
+						as: "PAMBARE",
+						face: -.5
+					});
+					w("PAM").face(WX[1], 15);
+					const phone = new PropBuilder().add(rbox$2(.17, .035, .1, .012), "#20262b", PAINT, { y: .97 }).add(rbox$2(.5, .01, .045, .004), "#f4f0e0", PAINT, {
+						x: .02,
+						y: .965,
+						ry: .3
+					}).add(rbox$2(.15, .006, .08, .002), "#ff8a5a", glow(1.4), { y: .95 }).build("#ffe0b0", .2);
+					phone.position.set(23.9, 0, 11.35);
+					s.area.group.add(phone);
+				});
+				await t.shot(p.slice(strap), [
+					mags,
+					teo,
+					w("PAM")
+				], {
+					yaw: .16,
+					tilt: .36,
+					far: 7.8
+				});
+				t.set("pamcame");
+			}
+			if (t.people.has("PAM")) await t.off("PAM");
+			atWheels(t);
+			await round(2, "Twenty minutes of leaves", "The main is nearly shut. Give it to whoever needs it most, and keep changing your mind.", [226, 246]);
+			if (!t.has("fifty")) {
+				const f = L3["fifty-people"];
+				const cough = find(f, "Under the floor");
+				await blink(() => {
+					h.park(true);
+					for (const q of [mags, teo]) q.push = 0;
+					mags.place(1.5, 0, 10.4, -Math.PI / 2 + .25);
+					teo.place(1.7, 0, 12.7, -Math.PI / 2 - .25);
+					s.trail = [];
+					t.move("RAJ", "eR", -Math.PI / 2);
+					const far = [
+						[
+							t.person("out1", "PAM", { as: "PAMBARE" }),
+							-5.4,
+							14.6
+						],
+						[
+							t.person("out2", "GUS"),
+							-7.2,
+							8.2
+						],
+						[
+							t.person("out3", "GUS2"),
+							-8.6,
+							7.4
+						]
+					];
+					t.every((q) => {
+						for (const [i, [p, x, z]] of far.entries()) {
+							p.pos.set(x, i ? (-x - 5) * .34 : 0, z);
+							p.heading = i ? .9 : Math.PI + .3;
+							p.hand = i ? 0 : 1;
+							if (i) p.gesture(q - .3 - Math.abs(Math.sin(q * 2 + i)) * .3);
+							p.rig.root.visible = true;
+						}
+					});
+				});
+				const view = {
+					yaw: Math.PI / 2 - .1,
+					tilt: -.04,
+					far: 7.6,
+					high: 1.95
+				};
+				await t.shot(f.slice(0, cough), [mags, teo], view);
+				rush(.5, .4, 180);
+				await s.wait(.5);
+				h.flow.fill(.9);
+				rush(4, .5, 260);
+				snd.boom();
+				E.app.cam.shake(.5);
+				await t.shot(f.slice(cough), [
+					mags,
+					teo,
+					w("RAJ")
+				], {
+					yaw: Math.PI / 2 - .35,
+					tilt: .02,
+					far: 7.8,
+					high: 1.7
+				});
+				for (const n of [
+					"PAM",
+					"GUS",
+					"GUS2"
+				]) t.gone(n);
+				t.set("fifty");
+			}
+			const u = L3["under-one"];
+			const hands = find(u, "Give them");
+			await blink(() => {
+				h.park(true);
+				t.move("RAJ", "raj2", -2.2);
+				atWheels(t);
+				mags.push = 0;
+				h.heat.fill(54);
+				h.flow.fill(.8);
+				work.k = 0;
+			});
+			await t.shot(u.slice(0, hands), [
+				mags,
+				teo,
+				w("RAJ")
+			], {
+				yaw: .2,
+				tilt: .28,
+				far: 7,
+				high: 1
+			});
+			await blink(() => {
+				teo.push = .35;
+				mags.place(WX[2] - .95, 0, 15.4, 1.2);
+			});
+			await t.shot(u.slice(hands), [mags, teo], {
+				yaw: -.3,
+				tilt: .24,
+				far: 4.8,
+				high: 1.05
+			});
+			teo.push = 0;
+			t.set("under1");
+			t.set("held");
+		}
+	}
+};
+/** What the night left on the street: buckets, and a few people who have forgotten how to go to bed. */
+var wet = [
+	[11, 37],
+	[9, 33],
+	[11, 29],
+	[12, 31],
+	[17, 32],
+	[25, 31],
+	[28, 33],
+	[34, 31],
+	[40, 31]
+].map(([c, r]) => [
+	"pails",
+	c,
+	r,
+	{ flat: true }
+]);
+var BACKHOME = {
+	id: "c3home",
+	end: "home",
+	chapter: 3,
+	where: "Orchard Lane, a quarter past four",
+	theme: "town",
+	music: "supper",
+	map: townMap({
+		S: [10, 39],
+		home: [44, 39],
+		a1: [13, 33],
+		a2: [20, 31],
+		a3: [21, 32],
+		a4: [29, 31],
+		a5: [36, 33]
+	}, [
+		...morningMore.filter(([p]) => p !== "grill"),
+		[
+			"pumpdoor",
+			9,
+			41,
+			{ w: 2 }
+		],
+		...wet
+	]),
+	props: townProps,
+	people: {
+		a1: ["NB3", { face: .3 }],
+		a2: ["GUS", { face: 1.1 }],
+		a3: ["GUS2", { face: -2 }],
+		a4: ["NB1", { face: 2.6 }],
+		a5: ["NB4", { face: -1 }]
+	},
+	try: {
+		lvl: 19,
+		xp: 90,
+		kits: 3,
+		text: "What would you do with a day off?"
+	},
+	help: () => "Number 43 has the yellow door. Follow Orchard Lane east.",
+	async play(t) {
+		await t.open("S", Math.PI);
+		t.stroll("back", L3["on-the-way-back"], () => true);
+		t.goal("Go home to number 43", "home");
+		t.spot("home", "Go in", async () => {
+			await t.finish();
+			t.set("homeagain");
+		}, { reach: 2.4 });
+		await t.until(() => t.has("homeagain"));
+	}
+};
+/** The whole town in front of the fountain. A lane stays free along it, and one up the middle. */
+var CROWD = [
+	...[
+		25,
+		29,
+		39
+	].map((c) => [c, 16]),
+	...[
+		25,
+		28,
+		29,
+		30,
+		34,
+		35,
+		37,
+		38
+	].map((c) => [c, 17]),
+	...[
+		26,
+		27,
+		28,
+		29,
+		30,
+		34,
+		35,
+		36,
+		37,
+		38
+	].map((c) => [c, 18]),
+	...[
+		25,
+		27,
+		28,
+		30,
+		33,
+		35,
+		36,
+		38,
+		39
+	].map((c) => [c, 19]),
+	...[
+		26,
+		28,
+		29,
+		31,
+		34,
+		36,
+		37
+	].map((c) => [c, 20])
+];
+var NOON = {
+	S: [24, 15],
+	pam: [30, 15],
+	delphine: [28, 12],
+	junie: [31, 15],
+	front: [33, 15],
+	screen: [32, 10],
+	door: [10, 41],
+	phone: [34, 13],
+	jphone: [34, 14],
+	urn: [37, 14],
+	pam2: [37, 13],
+	mM: [29, 15],
+	mT: [28, 15],
+	ears: [27, 15],
+	open: [32, 16],
+	bettina: [28, 16],
+	lindqvist: [30, 16],
+	carmen: [27, 16],
+	raj: [39, 15],
+	gus: [35, 16],
+	gus2: [37, 16],
+	abel: [31, 16],
+	carol: [38, 16],
+	yusuf: [26, 17],
+	warren: [36, 16],
+	neil: [39, 17],
+	tilly: [38, 14],
+	nb1: [26, 16],
+	nb2: [25, 18],
+	nb4: [33, 17]
+};
+var noonMore = [
+	...morningMore.filter(([p, c, r]) => ![
+		"bike",
+		"grill",
+		"checkers",
+		"bluephone"
+	].includes(p) && !(c >= 24 && c <= 40 && r >= 14 && r <= 20)),
+	[
+		"bluephone",
+		34,
+		13
+	],
+	[
+		"screenfeet",
+		31,
+		10,
+		{ w: 3 }
+	],
+	[
+		"pumpdoor",
+		9,
+		41,
+		{ w: 2 }
+	],
+	...CROWD.map(([c, r]) => [
+		"crowd",
+		c,
+		r
+	]),
+	...wet.slice(0, 5)
+];
+var look = Math.PI;
+var noonPeople = {
+	pam: ["PAM", {
+		as: "PAMNOON",
+		face: -.3
+	}],
+	delphine: ["DELPHINE", {
+		sit: .3,
+		face: .3,
+		z: .1
+	}],
+	junie: ["JUNIE", {
+		sit: .34,
+		face: -.4,
+		z: -.55
+	}],
+	bettina: ["BETTINA", { face: look }],
+	lindqvist: ["LINDQVIST", { face: look }],
+	carmen: ["CARMEN", { face: look }],
+	raj: ["RAJ", { face: -1.9 }],
+	gus: ["GUS", { face: look }],
+	gus2: ["GUS2", { face: look - .3 }],
+	abel: ["ABEL", { face: look }],
+	carol: ["CAROL", { face: look }],
+	yusuf: ["YUSUF", { face: look }],
+	warren: ["WARREN", { face: look }],
+	neil: ["NEIL", { face: look }],
+	tilly: ["TILLY", { face: look + .5 }],
+	nb1: ["NB1", { face: look }],
+	nb2: ["NB2", { face: look }],
+	nb4: ["NB4", { face: look }]
+};
+/** The big screen, over the fountain. It turns see-through like anything else when it hides somebody. */
+function bigScreen(t) {
+	const at = t.grid.at("screen");
+	const q = screen(5.6);
+	q.mesh.position.set(0, 1.58, .11);
+	t.s.area.raise(new PropBuilder().add(rbox$2(5.9, 3.45, .18, .05), "#1c2126", STEEL, { y: 1.58 }).add(rbox$2(.7, .1, .3, .03), "#3a4248", STEEL, { y: 3.36 }), at.x, 1.6, at.z, 5.9, 3.4, .3, [q.mesh]);
+	t.every((n) => q.tick(n));
+}
+var VIDEO = {
+	id: "c3video",
+	end: "door",
+	chapter: 3,
+	where: "The square, noon",
+	theme: "town",
+	music: "noon",
+	map: townMap(NOON, noonMore),
+	props: townProps,
+	people: noonPeople,
+	try: {
+		lvl: 19,
+		xp: 90,
+		kits: 3,
+		text: "Nine seconds of film, and a town that has not slept"
+	},
+	help: (t) => t.has("dontlook") ? "The stairs to the pump hall are at the south end of the west street, past the pond." : "Delphine is on the bench on the left side of the fountain.",
+	async play(t) {
+		const { s } = t;
+		await t.open("S", Math.PI / 2);
+		bigScreen(t);
+		if (!t.has("sawit")) {
+			const l = L3["the-video"];
+			const cut = l.findIndex(([who]) => who === "NEIGHBOR");
+			await t.apart("mM", "mT", "screen");
+			await t.shot(l.slice(0, cut), [s.me, s.pal], {
+				yaw: -.5,
+				tilt: .1,
+				far: 6.2,
+				high: 1.75
+			});
+			await t.say(l.slice(cut), { at: "pam" });
+			t.set("sawit");
+		}
+		const aim = () => t.has("dontlook") ? t.goal("Go and stand where he was standing: the pump hall, under the park", "door") : t.goal("Somebody on the bench is watching you, and not the screen", "delphine");
+		aim();
+		t.spot("delphine", "Talk", async () => {
+			await t.say(t.has("dontlook") ? L3["dont-look-at-the-robot"].slice(-1) : L3["dont-look-at-the-robot"], { at: "delphine" });
+			t.set("dontlook");
+			aim();
+		}, { top: 1.7 });
+		t.spot("door", "Go down", async () => {
+			t.set("goneback");
+		}, {
+			when: () => t.has("dontlook"),
+			reach: 3,
+			top: 2
+		});
+		await t.until(() => t.has("goneback"));
+	}
+};
+var PROOF = {
+	id: "c3proof",
+	end: "X",
+	chapter: 3,
+	where: "The pump hall, by day",
+	theme: "hall",
+	music: "hush",
+	map: {
+		rows: HALL,
+		solid: "",
+		marks: HALL_MARKS
+	},
+	props: { X: ["exit", { text: "PARK" }] },
+	try: {
+		lvl: 19,
+		xp: 90,
+		kits: 3,
+		text: "Two things that aren't so"
+	},
+	help: (t) => t.has("wheelwrong") ? "The way out is the stairs on the south side." : t.has("shadow") ? "Put your hands on the wheel he was turning, and turn it the way he does." : "In the film there is a wheel on both sides of him.",
+	async play(t) {
+		const { s } = t;
+		await t.open("S", Math.PI);
+		const { h } = pumpHall(t);
+		h.heat.fill(40);
+		h.flow.fill(.2);
+		const { frames, marks } = film$1();
+		const mags = s.whose("MAGS");
+		const teo = s.whose("TEO");
+		const view = {
+			yaw: .3,
+			tilt: .5,
+			far: 7.2,
+			high: .5
+		};
+		const there = async () => {
+			s.dark.classList.add("on");
+			await s.wait(.3);
+			teo.place(WX[1], 0, 14.9, 0);
+			mags.place(WX[1] + 2.5, 0, 17.6, -2.2);
+			s.trail = [];
+			s.dark.classList.remove("on");
+			await s.wait(.2);
+		};
+		const aim = () => t.has("wheelwrong") ? t.goal("Go back and tell them", "X") : t.has("shadow") ? t.goal("Turn the wheel the way he does", "w2") : t.goal("Find the place where he stands in the film", "w2");
+		aim();
+		if (!t.has("shadow")) {
+			for (const [at, i] of [["w1", 0], ["w3", 2]]) t.spot(at, "Stand here", () => {
+				s.flashHint("In the film there is a wheel on both sides of him.");
+			}, {
+				when: () => !t.has("shadow"),
+				x: WX[i] - t.grid.at(at).x,
+				top: 2,
+				reach: 2.4
+			});
+			t.spot("w2", "Stand here", async () => {
+				await there();
+				s.frameUp([{
+					x: teo.pos.x,
+					y: 0,
+					z: teo.pos.z,
+					h: 1.3,
+					own: true
+				}], [
+					teo.pos.x - .9,
+					.4,
+					teo.pos.z
+				], 2, {
+					yaw: .15,
+					tilt: .85,
+					far: 7
+				});
+				await t.caption("The light comes from the high window. Look at the floor.", 3.6);
+				if (!await t.panel("film1", (done) => film("Nine seconds", "You are standing where he stands. Something about that spot isn't the same. Put a finger on it.", frames, marks, "shadow", done))) {
+					s.watch = null;
+					return;
+				}
+				await t.shot(L3["the-first-thing-the-shadow"], [teo, mags], view);
+				t.set("shadow");
+				aim();
+			}, {
+				when: () => !t.has("shadow"),
+				top: 2,
+				reach: 2.4
+			});
+			await t.until(() => t.has("shadow"));
+		}
+		if (!t.has("wheelwrong")) {
+			t.spot("w2", "Turn it", async () => {
+				await there();
+				teo.push = .62;
+				s.frameUp([{
+					x: teo.pos.x,
+					y: 0,
+					z: teo.pos.z,
+					h: 1.3,
+					own: true
+				}], [
+					teo.pos.x,
+					.7,
+					teo.pos.z
+				], 2, {
+					yaw: .35,
+					tilt: .55,
+					far: 5.4
+				});
+				await s.wait(.7);
+				for (let i = 0; i < 3; i++) {
+					h.spin[1]++;
+					E.app.snd.impact(s.now, .5);
+					h.flow[1] = .3 + i * .3;
+					await s.wait(.55);
+				}
+				E.app.snd.noise(E.app.snd.sfx, E.app.snd.ctx.currentTime, 2.2, .3, 420, "bandpass", .6, 700);
+				await t.caption("You turn it to the right. Under the floor, water starts to run.", 2.8);
+				teo.push = 0;
+				if (!await t.panel("film2", (done) => film("Nine seconds", "They say he is shutting the water off. What gives it away?", frames, marks.map((m) => m.id === "shadow" ? {
+					...m,
+					say: "That is one. She asked for two."
+				} : m), "wheel", done))) {
+					s.watch = null;
+					return;
+				}
+				await t.shot(L3["the-second-thing-the-wheel"], [teo, mags], {
+					...view,
+					tilt: .34
+				});
+				t.set("wheelwrong");
+				aim();
+			}, {
+				id: "turn2",
+				when: () => !t.has("wheelwrong"),
+				top: 2,
+				reach: 2.9
+			});
+			await t.until(() => t.has("wheelwrong"));
+		}
+		t.spot("X", "Go up", async () => {
+			t.set("proofdone");
+		}, {
+			reach: 3,
+			when: () => t.has("wheelwrong")
+		});
+		await t.until(() => t.has("proofdone"));
+	}
+};
+/** The people you gave something to: a talk in the morning, a talk at the supper, a game, a story. Twelve of them. */
+var KNOWN = [
+	"bettina",
+	"lindqvist",
+	"carmen",
+	"abel",
+	"gus",
+	"warren",
+	"yusuf",
+	"neil",
+	"delphine",
+	"raj"
+];
+var helped = (t) => KNOWN.filter((k) => t.has(`met:${k}`) || t.has(`met2:${k}`)).length + Number(t.has("junie=0") || t.has("junie=1")) + Number(t.has("tilly=0") || t.has("tilly=1"));
+var SLIPS = [
+	{
+		text: "YES",
+		pile: 0
+	},
+	{
+		text: "no thank you",
+		pile: 1
+	},
+	{
+		text: "Yes. And about time.",
+		pile: 0
+	},
+	{
+		text: "",
+		pile: 2
+	},
+	{
+		text: "I don't want to know.\nSo, no.",
+		pile: 1
+	},
+	{
+		text: "I'd want to know.\n(yes)",
+		pile: 0
+	},
+	{
+		text: "",
+		pile: 2,
+		boat: true
+	},
+	{
+		text: "Ask my friend",
+		pile: 2
+	},
+	{
+		text: "yes yes yes",
+		pile: 0
+	},
+	{
+		text: "NO. I like it here.",
+		pile: 1
+	},
+	{
+		text: "I had to borrow a pen for this. Yes.",
+		pile: 0
+	},
+	{
+		text: "not if it means the trucks stop",
+		pile: 1
+	}
+];
+var CH3B = [
+	KNOCK,
+	REACTOR,
+	BACKHOME,
+	VIDEO,
+	PROOF,
+	{
+		id: "c3vote",
+		end: "urn",
+		chapter: 3,
+		where: "The square, in front of everybody",
+		theme: "town",
+		music: "noon",
+		map: townMap({
+			...NOON,
+			S: [10, 39]
+		}, [...noonMore, [
+			"ballots",
+			37,
+			14
+		]]),
+		props: townProps,
+		people: noonPeople,
+		try: {
+			lvl: 19,
+			xp: 90,
+			kits: 3,
+			text: "Nineteen hundred people, one blue phone, and a shoe box"
+		},
+		help: (t) => !t.has("spoke") ? "Back up the west street and along Main Street to the fountain." : !t.has("asked8") ? "Junie is on the edge of the fountain." : !t.has("lunch") ? "The mayor is next to the fountain." : "The shoe box is on the table on the right side of the square.",
+		async play(t) {
+			const { s } = t;
+			await t.open("S", Math.PI);
+			bigScreen(t);
+			const w = (n) => s.whose(n);
+			const mags = w("MAGS");
+			const teo = w("TEO");
+			const { snd } = E.app;
+			t.stroll("pickone", L3["pick-one-guy"], (c) => c.r <= 38);
+			const aim = () => {
+				if (!t.has("spoke")) t.goal("Go back to the fountain", "open");
+				else if (!t.has("asked8")) t.goal("Junie is climbing down", "junie");
+				else if (!t.has("lunch")) t.goal("Listen to the mayor", "pam");
+				else t.goal("Help Pam count", "urn");
+			};
+			aim();
+			const speech = async () => {
+				if (t.has("spoke")) return;
+				await t.finish();
+				const l = L3["in-front-of-everybody"];
+				const ground = l.findIndex(([, q]) => q.startsWith("Nineteen hundred people look"));
+				const hands = l.findIndex(([, q]) => q.startsWith("About a dozen"));
+				s.dark.classList.add("on");
+				await s.wait(.4);
+				const rim = {
+					x: 64,
+					y: .56,
+					z: 28.75
+				};
+				let up = true;
+				t.every(() => {
+					if (up) teo.pos.set(rim.x, rim.y, rim.z);
+				});
+				teo.place(rim.x, rim.y, rim.z, 0);
+				mags.place(66.3, 0, 30.2, -2.4);
+				s.trail = [];
+				const mike = new PropBuilder().add(rbox$2(.06, .16, .05, .015), "#20262b", PAINT, {}).add(ball$1(.035, 8), "#3a4248", STEEL, { y: .1 }).build("#ffe0b0", .2);
+				mike.position.set(0, -.3, .06);
+				teo.rig.bones.get("foreR")?.add(mike);
+				let speaking = true;
+				t.every((q) => {
+					if (speaking) teo.gesture(q - .4);
+				});
+				s.dark.classList.remove("on");
+				await t.shot(l.slice(0, ground), [teo, mags], {
+					yaw: .3,
+					tilt: .24,
+					far: 7,
+					high: 1.7
+				});
+				await t.shot(l.slice(ground, hands), [teo, mags], {
+					yaw: Math.PI - .5,
+					tilt: .44,
+					far: 8.4,
+					high: 1.1
+				});
+				const dozen = [
+					"BETTINA",
+					"LINDQVIST",
+					"CARMEN",
+					"GUS",
+					"ABEL",
+					"YUSUF",
+					"WARREN",
+					"NB1",
+					"NB2",
+					"NB4",
+					"RAJ"
+				].map((n) => s.whose(n));
+				for (const q of dozen) if (q) q.hand = 1;
+				const arms = new PropBuilder();
+				for (const [i, [c, r]] of CROWD.entries()) if (i % 4 === 1) arms.add(rbox$2(.1, .5, .1, .03), [
+					"#8fc0a0",
+					"#e8bc5a",
+					"#e0907a",
+					"#86aec4"
+				][i % 3], PAINT, {
+					x: c * 2 + .2,
+					y: 1.62,
+					z: r * 2 - .1,
+					rz: -.12
+				}).add(ball$1(.06, 8), "#c08a62", PAINT, {
+					x: c * 2 + .23,
+					y: 1.92,
+					z: r * 2 - .1
+				});
+				const raised = arms.build("#ffe0b0", .2);
+				s.area.group.add(raised);
+				await t.shot(l.slice(hands, hands + 2), [teo, mags], {
+					yaw: Math.PI - .5,
+					tilt: .36,
+					far: 8,
+					high: 1.2
+				});
+				for (const q of dozen) if (q) q.hand = 0;
+				raised.removeFromParent();
+				await t.shot(l.slice(hands + 2), [
+					teo,
+					mags,
+					w("BETTINA")
+				], {
+					yaw: Math.PI + .4,
+					tilt: .36,
+					far: 8.2,
+					high: 1.1
+				});
+				s.dark.classList.add("on");
+				await s.wait(.35);
+				up = speaking = false;
+				mike.removeFromParent();
+				s.put(mags, 33, 15, 0);
+				s.put(teo, 32, 15, 0);
+				s.follow(true);
+				s.dark.classList.remove("on");
+				t.set("spoke");
+				aim();
+			};
+			t.zone("speechzone", (c) => !t.has("spoke") && c.c >= 26 && c.c <= 38 && c.r >= 12 && c.r <= 18, speech);
+			t.spot("open", "Get up on the edge", speech, { when: () => !t.has("spoke") });
+			t.overhear("insquare", "ears", L3["in-the-square"], 15);
+			if (t.has("asked8")) t.gone("JUNIE");
+			t.spot("junie", "Watch her", async () => {
+				await t.finish();
+				const l = L3["junie-asks"];
+				const j = w("JUNIE");
+				s.dark.classList.add("on");
+				await s.wait(.3);
+				s.put(mags, 37, 15, -1.2);
+				s.put(teo, 36, 15, -1.3);
+				t.move("JUNIE", "jphone", Math.PI);
+				const end = t.grid.at("jphone");
+				j.sit = false;
+				j.place(62.4, 0, 29.9, 1.5);
+				s.trail = [];
+				s.dark.classList.remove("on");
+				const lit = new PropBuilder();
+				for (const [i, [c, r]] of CROWD.entries()) for (let n = 0; n < 2; n++) lit.add(rbox$2(.07, .12, .02, .005), "#bfe6ff", glow(3), {
+					x: c * 2 - .4 + n * .8,
+					y: 1.02 + (i * 7 + n) % 5 * .05,
+					z: r * 2 - .5
+				});
+				const glows = lit.build("#bfe6ff", 0);
+				glows.visible = false;
+				const wash = halo(9, "#143a52", 68, 1.3, 28.6);
+				wash.userData = {};
+				wash.visible = false;
+				s.area.group.add(glows, wash);
+				let k = 0;
+				t.every((_q, dt) => {
+					if (k >= 1) return;
+					k = Math.min(1, k + dt / 2.6);
+					const b = Math.min(1, k * 1.25);
+					j.pos.x = 62.4 + (end.x - 62.4) * b;
+					j.pos.z = 29.9 + (end.z - .35 - 29.9) * Math.max(0, (k - .72) / .28);
+					j.heading = k < .8 ? Math.PI / 2 : Math.PI;
+				});
+				const view = {
+					yaw: -.3,
+					tilt: .36,
+					far: 7,
+					high: .85
+				};
+				await t.shot(l.slice(0, 1), [
+					mags,
+					teo,
+					j
+				], view);
+				k = Math.max(k, .999);
+				const down = onThePhone(t, j);
+				E.app.snd.intensity = 0;
+				const hang = l.findIndex(([, q]) => q.startsWith("She hangs up"));
+				for (let i = 1; i < hang;) {
+					const eleven = l[i][0] === "ELEVEN";
+					let n = i + 1;
+					while (n < hang && l[n][0] === "ELEVEN" === eleven && l[n][0] !== "") n++;
+					glows.visible = wash.visible = eleven;
+					if (eleven && snd.ok()) for (let e = 1; e < 5; e++) for (let b = 0; b < 3; b++) snd.tone(snd.sfx, 440 * (1 + b * 7 % 5 * .045), snd.ctx.currentTime + e * .11 + b * .075, .06, .05 / e, "triangle", void 0, 1500);
+					await t.shot(l.slice(i, n), [
+						mags,
+						teo,
+						j
+					], view);
+					i = n;
+				}
+				glows.visible = wash.visible = false;
+				down();
+				await t.shot(l.slice(hang), [
+					mags,
+					teo,
+					j
+				], {
+					...view,
+					far: 7.8
+				});
+				await s.wait(1.8);
+				glows.removeFromParent();
+				wash.removeFromParent();
+				await t.off("JUNIE");
+				t.set("asked8");
+				aim();
+			}, {
+				when: () => t.has("spoke") && !t.has("asked8"),
+				top: 1.7
+			});
+			t.spot("pam", "Listen", async () => {
+				await t.finish();
+				const l = L3["who-does-lunch"];
+				const carol = l.findIndex(([who]) => who === "CAROL");
+				await t.apart("mM", "mT", "pam");
+				w("PAM").heading = -1.2;
+				const a = w("ABEL");
+				a.face(mags.pos.x, mags.pos.z);
+				await t.shot(l.slice(0, carol), [
+					mags,
+					teo,
+					w("PAM"),
+					a
+				], {
+					yaw: .35,
+					tilt: .42,
+					far: 7.4
+				});
+				s.dark.classList.add("on");
+				await s.wait(.3);
+				s.put(mags, 35, 15, .9);
+				s.put(teo, 34, 15, .9);
+				t.move("PAM", "pam2", 0);
+				for (const n of [
+					"CAROL",
+					"GUS",
+					"GUS2"
+				]) w(n).face(68, 30);
+				s.trail = [];
+				s.dark.classList.remove("on");
+				await t.shot(l.slice(carol), [
+					mags,
+					teo,
+					w("GUS"),
+					w("CAROL")
+				], {
+					yaw: -.35,
+					tilt: .46,
+					far: 8
+				});
+				t.set("lunch");
+				aim();
+			}, { when: () => t.has("asked8") && !t.has("lunch") });
+			if (t.has("lunch")) t.move("PAM", "pam2", 0);
+			t.spot("urn", "Help count", async () => {
+				const l = L3["the-count"];
+				const pam = w("PAM");
+				const up = async () => {
+					s.dark.classList.add("on");
+					await s.wait(.3);
+					s.put(mags, 36, 15, Math.PI - .5);
+					s.put(teo, 37, 15, Math.PI);
+					pam.heading = 0;
+					s.trail = [];
+					s.dark.classList.remove("on");
+				};
+				await up();
+				const view = {
+					yaw: .5,
+					tilt: .4,
+					far: 6.4
+				};
+				await t.shot(l, [
+					mags,
+					teo,
+					pam
+				], view);
+				while (!await t.panel("count", (done) => ballots(SLIPS, done), { quit: false }));
+				const n = helped(t);
+				const how = n >= 8 ? 2 : n >= 3 ? 1 : 0;
+				await t.shot(L3[[
+					"the-count.if-you-didnt-help-anybody",
+					"the-count.if-you-helped-a-few",
+					"the-count.if-you-helped-most-of"
+				][how]], [
+					mags,
+					teo,
+					pam
+				], {
+					...view,
+					far: 5.6
+				});
+				t.set(`vote=${how}`);
+				t.set("voted");
+			}, {
+				when: () => t.has("lunch"),
+				top: 2,
+				reach: 3
+			});
+			await t.until(() => t.has("voted"));
 		}
 	}
 ];
@@ -36056,1295 +39609,1614 @@ var bay = (p, c, r, w, h, color, t = "") => {
 	], "#ffffff", .1, .6);
 	if (t) p.text(t, x + w * T$1 / 2, y + h * T$1 - .45, .5, "#ffffff", .7);
 };
+var works1 = {
+	skin: "works",
+	paint(p) {
+		candy(p, 1, 15, 19, 4, "#e8b4c0");
+		candy(p, 22, 1, 7, 8, "#e8d0a0");
+		for (const r of [
+			4,
+			8,
+			12
+		]) bay(p, 2, r - 1, 17, 3, "#d88a9c");
+		guide(p, [
+			[10, 18],
+			[10, 13.4],
+			[19, 13.4],
+			[19, 5],
+			[27, 5]
+		]);
+		for (const [r, n] of [
+			[4, "3"],
+			[8, "2"],
+			[12, "1"]
+		]) {
+			p.hazard(5, r * T$1 - 1.5, 30, .24, .6, "#f0a8b8", "#ffffff");
+			p.hazard(5, r * T$1 + 1.26, 30, .24, .6, "#f0a8b8", "#ffffff");
+			p.text(n, 3.2, r * T$1, 2, "#f08aa0", .5);
+		}
+		p.text("PLEASE SMILE", 20, 28.2, 1.1, "#f08aa0", .45);
+		p.box(1, 2.6, 36, .12, "#f08aa0", .6);
+		pools(p, [
+			[4, 2],
+			[12, 2],
+			[19, 4],
+			[8, 6],
+			[15, 6],
+			[4, 10],
+			[12, 10],
+			[19, 9],
+			[8, 14],
+			[16, 14],
+			[25, 4],
+			[10, 17]
+		], "#ffe8d8", .42);
+	},
+	more: [
+		[
+			"trolley",
+			4,
+			5
+		],
+		[
+			"bags",
+			8,
+			2
+		],
+		[
+			"medcart",
+			14,
+			2
+		],
+		[
+			"trolley",
+			9,
+			5
+		],
+		[
+			"crates",
+			13,
+			9
+		],
+		[
+			"medcart",
+			6,
+			9
+		],
+		[
+			"stools",
+			19,
+			6
+		],
+		[
+			"boxed",
+			4,
+			14
+		],
+		[
+			"boxed",
+			5,
+			14
+		],
+		[
+			"bodies",
+			16,
+			14
+		],
+		[
+			"bodies",
+			17,
+			14
+		],
+		[
+			"toolbox",
+			11,
+			2,
+			{ flat: true }
+		],
+		[
+			"boxed",
+			23,
+			3
+		],
+		[
+			"easel",
+			17,
+			9,
+			{ text: "EVERY FACE\nHAS A PLACE" }
+		],
+		[
+			"meeting",
+			24,
+			3,
+			{ w: 2 }
+		],
+		[
+			"lashes",
+			12,
+			16
+		],
+		[
+			"pots",
+			1,
+			16
+		],
+		[
+			"pots",
+			19,
+			16
+		],
+		[
+			"bench2",
+			3,
+			18,
+			{
+				w: 2,
+				color: "#f0a8b8"
+			}
+		],
+		[
+			"bench2",
+			15,
+			18,
+			{
+				w: 2,
+				color: "#f0a8b8"
+			}
+		],
+		[
+			"cooler",
+			1,
+			18
+		],
+		[
+			"boxed",
+			6,
+			16
+		],
+		[
+			"boxed",
+			14,
+			16
+		],
+		[
+			"lockers",
+			22,
+			1
+		],
+		[
+			"lockers",
+			23,
+			1
+		],
+		[
+			"vat",
+			27,
+			1,
+			{ color: "#bfe0e8" }
+		],
+		[
+			"vat",
+			28,
+			2
+		],
+		[
+			"medcart",
+			24,
+			7
+		],
+		[
+			"trolley",
+			22,
+			7
+		],
+		[
+			"boxed",
+			27,
+			7
+		],
+		[
+			"boxed",
+			26,
+			7
+		],
+		[
+			"pots",
+			22,
+			3
+		],
+		[
+			"easel",
+			25,
+			1,
+			{ text: "NOBODY\nLEAVES\nALONE" }
+		],
+		[
+			"medcart",
+			19,
+			1
+		],
+		[
+			"trolley",
+			1,
+			14
+		],
+		[
+			"bags",
+			2,
+			14
+		],
+		[
+			"medcart",
+			20,
+			14
+		],
+		[
+			"trolley",
+			13,
+			14
+		],
+		[
+			"vat",
+			1,
+			12,
+			{ color: "#f0c4b0" }
+		],
+		[
+			"vat",
+			1,
+			8,
+			{ color: "#e8d0a8" }
+		],
+		[
+			"vat",
+			1,
+			4,
+			{ color: "#bfe0e8" }
+		]
+	]
+};
+var works2 = {
+	skin: "works",
+	paint(p) {
+		candy(p, 1, 1, 12, 9, "#e8b4c0");
+		candy(p, 14, 1, 9, 8, "#a9d0dc");
+		candy(p, 24, 1, 5, 8, "#e8d0a0");
+		bay(p, 18, 9.6, 5, 1.6, "#d88a9c", "WAITING");
+		bay(p, 14, 12.6, 3, 1.4, "#7fb4c4", "SHIPPING");
+		guide(p, [
+			[8, 9],
+			[8, 6],
+			[17, 6],
+			[17, 11.5],
+			[24.5, 11.5],
+			[24.5, 3],
+			[27, 3]
+		]);
+		p.rug(5, 8.4, 15, 4, "#f0c0cc", "#ffffff");
+		p.text("ASK A FRIEND", 12.6, 15.4, .9, "#f08aa0", .5);
+		p.hazard(2, 3.4, 18, .24, .6, "#f0a8b8", "#ffffff");
+		for (const [x, y] of [
+			[36.6, 8.4],
+			[38.4, 9.2],
+			[35.6, 9.8]
+		]) p.puddle(x, y, 1.2);
+		p.text("2", 38, 22.4, 2.4, "#f08aa0", .4);
+		pools(p, [
+			[3, 3],
+			[9, 3],
+			[3, 7],
+			[10, 7],
+			[16, 3],
+			[20, 6],
+			[17, 11],
+			[22, 12],
+			[27, 11],
+			[26, 4]
+		], "#ffe8d8", .42);
+	},
+	more: [
+		[
+			"stools",
+			2,
+			7
+		],
+		[
+			"medcart",
+			9,
+			3
+		],
+		[
+			"pots",
+			11,
+			6
+		],
+		[
+			"crates",
+			1,
+			6
+		],
+		[
+			"trolley",
+			18,
+			1
+		],
+		[
+			"bodies",
+			19,
+			8
+		],
+		[
+			"bodies",
+			20,
+			8
+		],
+		[
+			"cooler",
+			14,
+			7
+		],
+		[
+			"meeting",
+			25,
+			13,
+			{ w: 2 }
+		],
+		[
+			"vat",
+			14,
+			11,
+			{ color: "#e8d0a8" }
+		],
+		[
+			"crates",
+			22,
+			13
+		],
+		[
+			"bodies",
+			25,
+			10
+		],
+		[
+			"easel",
+			18,
+			13,
+			{ text: "GREAT\nCHOICE" }
+		],
+		[
+			"stools",
+			26,
+			6
+		],
+		[
+			"plinth",
+			3,
+			5,
+			{ flat: true }
+		],
+		[
+			"plinth",
+			5,
+			5,
+			{ flat: true }
+		],
+		[
+			"plinth",
+			7,
+			5,
+			{ flat: true }
+		],
+		[
+			"pots",
+			1,
+			1
+		],
+		[
+			"vat",
+			11,
+			1,
+			{ color: "#e8d0a8" }
+		],
+		[
+			"medcart",
+			1,
+			8
+		],
+		[
+			"bench2",
+			10,
+			9,
+			{
+				w: 2,
+				color: "#f0a8b8"
+			}
+		],
+		[
+			"filing",
+			1,
+			3
+		],
+		[
+			"cooler",
+			12,
+			4
+		],
+		[
+			"trolley",
+			11,
+			8
+		],
+		[
+			"drain2",
+			18,
+			4
+		],
+		[
+			"vat",
+			14,
+			1
+		],
+		[
+			"vat",
+			22,
+			1,
+			{ color: "#bfe0e8" }
+		],
+		[
+			"boxed",
+			21,
+			1
+		],
+		[
+			"buckets",
+			16,
+			4
+		],
+		[
+			"lockers",
+			14,
+			8
+		],
+		[
+			"pots",
+			22,
+			8
+		],
+		[
+			"toolbox",
+			19,
+			5,
+			{ flat: true }
+		],
+		[
+			"pallet",
+			22,
+			4,
+			{ load: "boxes" }
+		],
+		[
+			"boxed",
+			14,
+			13
+		],
+		[
+			"boxed",
+			15,
+			13
+		],
+		[
+			"bodies",
+			19,
+			10
+		],
+		[
+			"bodies",
+			20,
+			10
+		],
+		[
+			"bodies",
+			21,
+			10
+		],
+		[
+			"vat",
+			28,
+			10
+		],
+		[
+			"trolley",
+			24,
+			13
+		],
+		[
+			"pallet",
+			28,
+			13,
+			{ load: "wrap" }
+		],
+		[
+			"medcart",
+			17,
+			13
+		],
+		[
+			"boxed",
+			20,
+			13
+		],
+		[
+			"pots",
+			14,
+			10
+		],
+		[
+			"bench2",
+			27,
+			8,
+			{
+				w: 2,
+				color: "#f0a8b8"
+			}
+		],
+		[
+			"cooler",
+			28,
+			1
+		],
+		[
+			"lockers",
+			24,
+			1
+		],
+		[
+			"pots",
+			28,
+			5
+		],
+		[
+			"filing",
+			26,
+			1
+		]
+	]
+};
+var works3 = {
+	skin: "voices",
+	paint(p) {
+		for (const r of [
+			2,
+			5,
+			8,
+			11
+		]) for (const c of [3, 12]) bay(p, c, r - .5, 6, 2, "#4f6a74");
+		guide(p, [
+			[2, 13],
+			[2, 6.5],
+			[19, 6.5],
+			[25, 6.5],
+			[25, 4]
+		]);
+		[
+			[
+				"A",
+				6,
+				2
+			],
+			[
+				"C",
+				14.4,
+				2
+			],
+			[
+				"H",
+				6,
+				5
+			],
+			[
+				"L",
+				6,
+				8
+			],
+			[
+				"P",
+				14.4,
+				8
+			],
+			[
+				"S",
+				6,
+				11
+			],
+			[
+				"W",
+				14.4,
+				11
+			]
+		].forEach(([l, c, r]) => p.text(l, c * T$1, r * T$1 + 2.3, 1.2, "#7fa9b4", .55));
+		pools(p, [
+			[2, 3],
+			[10, 3],
+			[19, 3],
+			[10, 7],
+			[19, 9],
+			[2, 10],
+			[10, 12],
+			[18, 12]
+		], "#a9d0e4", .5);
+		pools(p, [
+			[6, 3.4],
+			[6, 6.4],
+			[6, 9.4],
+			[15, 9.4],
+			[6, 12.4],
+			[15, 12.4]
+		], "#ffb870", .32);
+		pools(p, [[14, 6.6]], "#ffd0a0", .8);
+		pools(p, [[25, 3]], "#ffffff", .9);
+	},
+	more: [
+		[
+			"trolley",
+			10,
+			9
+		],
+		[
+			"bags",
+			1,
+			1
+		],
+		[
+			"medcart",
+			19,
+			1
+		],
+		[
+			"filing",
+			9,
+			1
+		],
+		[
+			"filing",
+			10,
+			1,
+			{ open: true }
+		],
+		[
+			"pots",
+			19,
+			13
+		],
+		[
+			"trolley",
+			11,
+			13
+		],
+		[
+			"stools",
+			10,
+			5
+		],
+		[
+			"crates",
+			1,
+			8
+		],
+		[
+			"cooler",
+			20,
+			10
+		],
+		[
+			"workdesk",
+			13,
+			13
+		],
+		[
+			"pallet",
+			6,
+			13,
+			{ load: "boxes" }
+		],
+		[
+			"crates",
+			9,
+			11
+		],
+		[
+			"bags",
+			11,
+			2
+		],
+		[
+			"trolley",
+			19,
+			10
+		],
+		[
+			"stools",
+			1,
+			11
+		],
+		[
+			"crates",
+			18,
+			13
+		],
+		[
+			"medcart",
+			9,
+			8
+		],
+		[
+			"filing",
+			1,
+			4
+		],
+		[
+			"filing",
+			1,
+			5
+		],
+		[
+			"workdesk",
+			15,
+			13
+		],
+		[
+			"chair",
+			23,
+			5
+		],
+		[
+			"floorlamp",
+			28,
+			1
+		],
+		[
+			"lockers",
+			22,
+			9
+		]
+	]
+};
+var works4 = {
+	skin: "works",
+	paint(p) {
+		candy(p, 1, 1, 26, 11, "#e8b4c0", .24);
+		bay(p, 2, 3, 6, 4, "#7fb4c4", "DOCK 1");
+		bay(p, 19, 3, 6, 4, "#d88a9c", "DOCK 2");
+		bay(p, 3, 8, 7, 3, "#c9a45a", "RETURNS");
+		bay(p, 17, 8, 8, 3, "#7fb4c4", "READY");
+		p.text("12", 26, 14, .1, "#ffffff", 0);
+		guide(p, [
+			[13, 11],
+			[13, 2],
+			[11, 2]
+		]);
+		for (let i = 0; i < 5; i++) {
+			p.line([[5 + i * 9, 5], [5 + i * 9, 19]], "#7fa9b4", .12, .5);
+			p.text(String(i + 1), 9 + i * 9, 18.4, 1.6, "#7fa9b4", .45);
+		}
+		p.hazard(17, 2.6, 12, .4, .8, "#f0a8b8", "#ffffff");
+		tracks(p, [
+			[11, 1],
+			[12, 5],
+			[14, 9]
+		]);
+		p.text("THIS WAY HOME", 22.6, 5.4, 1.1, "#f08aa0", .5);
+		pools(p, [
+			[4, 4],
+			[13, 3],
+			[22, 4],
+			[4, 9],
+			[13, 8],
+			[22, 9]
+		], "#ffe8d8", .5);
+	},
+	more: [
+		[
+			"boxed",
+			19,
+			6
+		],
+		[
+			"boxed",
+			20,
+			6
+		],
+		[
+			"boxed",
+			22,
+			5
+		],
+		[
+			"boxed",
+			23,
+			5
+		],
+		[
+			"boxed",
+			8,
+			3
+		],
+		[
+			"boxed",
+			9,
+			3
+		],
+		[
+			"pallet",
+			3,
+			3,
+			{ load: "boxes" }
+		],
+		[
+			"boxed",
+			3,
+			10
+		],
+		[
+			"boxed",
+			4,
+			10
+		],
+		[
+			"bodies",
+			6,
+			11
+		],
+		[
+			"bodies",
+			7,
+			11
+		],
+		[
+			"trolley",
+			9,
+			6
+		],
+		[
+			"trolley",
+			16,
+			11
+		],
+		[
+			"crates",
+			17,
+			4
+		],
+		[
+			"crates",
+			21,
+			9
+		],
+		[
+			"boxed",
+			19,
+			10
+		],
+		[
+			"boxed",
+			20,
+			10
+		],
+		[
+			"meeting",
+			23,
+			9,
+			{ w: 2 }
+		],
+		[
+			"bags",
+			24,
+			3
+		],
+		[
+			"forklift",
+			5,
+			5,
+			{
+				w: 2,
+				turn: .2
+			}
+		],
+		[
+			"pallet",
+			9,
+			9,
+			{ load: "wrap" }
+		],
+		[
+			"pallet",
+			10,
+			9,
+			{ load: "boxes" }
+		],
+		[
+			"pallet",
+			20,
+			4,
+			{ load: "wrap" }
+		],
+		[
+			"pallet",
+			21,
+			4,
+			{ load: "wrap" }
+		],
+		[
+			"trolley",
+			18,
+			9
+		],
+		[
+			"boxed",
+			5,
+			9
+		],
+		[
+			"boxed",
+			6,
+			9
+		],
+		[
+			"bags",
+			8,
+			11
+		],
+		[
+			"crates",
+			18,
+			11
+		],
+		[
+			"boxed",
+			22,
+			7
+		],
+		[
+			"medcart",
+			7,
+			1
+		],
+		[
+			"easel",
+			16,
+			1,
+			{ text: "1,906\nHAPPY\nHOMES" }
+		],
+		[
+			"shutter",
+			9,
+			1,
+			{
+				w: 2,
+				wide: 2,
+				text: "DOCK 1"
+			}
+		],
+		[
+			"litter",
+			14,
+			4,
+			{ flat: true }
+		]
+	]
+};
+/** Behind the sky: wet steel, warm on the side of the lamps, blue on the side of the night. */
+var backsky = {
+	skin: "backsky",
+	paint(p) {
+		for (let c = 2; c < 41; c += 3) p.light(c * T$1, 21, 5, "#ffa850", .85);
+		for (const [c, r] of [
+			[8, 3],
+			[20, 3],
+			[31, 3],
+			[4, 8.4],
+			[12, 8.4],
+			[20, 8.4],
+			[28, 8.4],
+			[37, 8.4]
+		]) p.light(c * T$1, r * T$1, 5.5, "#ffb870", .4);
+		for (const [c, r] of [
+			[3, 9],
+			[11, 10],
+			[19, 8.4],
+			[27, 10],
+			[35, 8.6],
+			[39, 9.6],
+			[7, 2.6],
+			[18, 3.6],
+			[30, 2.4],
+			[33, 3.8]
+		]) {
+			p.puddle(c * T$1, r * T$1, 1.1);
+			p.puddle(c * T$1 + 1.2, r * T$1 + .4, .7);
+		}
+		for (const [c, t] of [
+			[3.5, "40"],
+			[11.5, "42"],
+			[19.5, "45"],
+			[27.5, "48"],
+			[36.5, "52"]
+		]) {
+			p.text(t, c * T$1, 17, 1.3, "#e0b45a", .4);
+			p.hazard((c - 2.6) * T$1, 20.6, 5.2 * T$1, .3, .7);
+		}
+	},
+	more: [
+		[
+			"spares",
+			1,
+			8
+		],
+		[
+			"toolbox",
+			2,
+			10,
+			{ flat: true }
+		],
+		[
+			"reel",
+			6,
+			8
+		],
+		[
+			"spares",
+			9,
+			10
+		],
+		[
+			"jerrycans",
+			14,
+			8
+		],
+		[
+			"lockers",
+			9,
+			8
+		],
+		[
+			"spares",
+			17,
+			10
+		],
+		[
+			"spool",
+			21,
+			10,
+			{ flat: true }
+		],
+		[
+			"reel",
+			17,
+			8
+		],
+		[
+			"toolbox",
+			26,
+			8,
+			{ flat: true }
+		],
+		[
+			"spares",
+			30,
+			10
+		],
+		[
+			"lockers",
+			25,
+			8
+		],
+		[
+			"contract",
+			35,
+			10
+		],
+		[
+			"spares",
+			33,
+			8
+		],
+		[
+			"brolly",
+			39,
+			8,
+			{ flat: true }
+		],
+		[
+			"bags",
+			40,
+			10
+		],
+		[
+			"lantern",
+			38,
+			8,
+			{ flat: true }
+		],
+		[
+			"reel",
+			40,
+			8
+		],
+		[
+			"crates",
+			5,
+			2
+		],
+		[
+			"spares",
+			11,
+			2
+		],
+		[
+			"lantern",
+			8,
+			4,
+			{ flat: true }
+		],
+		[
+			"pallet",
+			16,
+			2,
+			{ load: "wrap" }
+		],
+		[
+			"toolbox",
+			21,
+			2,
+			{ flat: true }
+		],
+		[
+			"spares",
+			23,
+			4
+		],
+		[
+			"lantern",
+			17,
+			4,
+			{ flat: true }
+		],
+		[
+			"reel",
+			28,
+			2
+		],
+		[
+			"crates",
+			35,
+			4
+		],
+		[
+			"lantern",
+			33,
+			2,
+			{ flat: true }
+		],
+		[
+			"jerrycans",
+			35,
+			2
+		]
+	]
+};
+/** The same house at midnight. Its light comes from the script: four windows that have to be covered, and a candle. */
+var night43 = {
+	skin: "home",
+	paint(p) {
+		p.rug(3.4, 6.2, 5.4, 4.2, "#8fb4ac", "#fbf3e2");
+		p.rug(16, 4.6, 4.4, 5, "#e8a88a", "#fbf3e2");
+		p.rug(27, 5.6, 5.4, 6, "#c9a45a", "#fbf3e2");
+		for (const x of [
+			12,
+			18,
+			28,
+			36
+		]) p.light(x, 3.4, 6, "#ff9a40", 1);
+		p.light(6, 9, 6, "#ff9a40", .5);
+		p.light(30, 10, 7, "#ff9a40", .5);
+		p.light(17, 10, 6, "#ff9a40", .5);
+	},
+	more: [
+		[
+			"shelf",
+			10,
+			1
+		],
+		[
+			"pots",
+			11,
+			6
+		],
+		[
+			"sofa2",
+			8,
+			6,
+			{
+				w: 2,
+				color: "#7fa39a"
+			}
+		],
+		[
+			"pots",
+			1,
+			7
+		],
+		[
+			"shelf",
+			13,
+			1
+		],
+		[
+			"bike",
+			13,
+			7,
+			{
+				flat: true,
+				color: "#ffc83a"
+			}
+		],
+		[
+			"toolbox",
+			13,
+			3,
+			{ flat: true }
+		],
+		[
+			"pots",
+			18,
+			7
+		],
+		[
+			"chair",
+			13,
+			5
+		],
+		[
+			"workdesk",
+			17,
+			1,
+			{ dead: true }
+		],
+		[
+			"pots",
+			6,
+			6
+		],
+		[
+			"candles",
+			3,
+			4,
+			{
+				flat: true,
+				y: .8,
+				z: .12
+			}
+		]
+	]
+};
+/** The pump hall: white tiles, blue water, and everything in its place, except that nothing runs. */
+var pumphall = {
+	skin: "pumps",
+	paint(p) {
+		for (const [i, c] of [
+			6,
+			13,
+			20
+		].entries()) {
+			const x = c * T$1, y = 8;
+			p.box(x - 4.4, 3.5999999999999996, 8.8, 8.8, "#8fb9d4", .35);
+			p.line([
+				[x - 4.4, 3.5999999999999996],
+				[x + 4.4, 3.5999999999999996],
+				[x + 4.4, 12.4],
+				[x - 4.4, 12.4],
+				[x - 4.4, 3.5999999999999996]
+			], "#2f74b0", .16, .8);
+			p.text(String(i + 1), x - 3.9, 11.95, .8, "#2f74b0", .7);
+			p.light(x, y, 7.5, "#4fb0ff", 1.5);
+		}
+		p.box(20.6, 13.6, 10.8, 5.2, "#e8d9a8", .4);
+		p.hazard(20.6, 13.3, 10.8, .3, .7);
+		p.hazard(20.6, 18.8, 10.8, .3, .7);
+		p.text("CALL OUT EVERY TURN", 26, 17.9, .55, "#6a5a34", .6);
+		p.line([[26, 25], [26, 19.2]], "#2f74b0", .2, .55);
+		p.line([
+			[26, 21.6],
+			[3, 21.6],
+			[3, 3],
+			[18, 3]
+		], "#2f74b0", .2, .55);
+		p.line([
+			[26, 21.6],
+			[49, 21.6],
+			[49, 3]
+		], "#2f74b0", .2, .55);
+		p.text("BOARD", 20, 4.3, .6, "#2f74b0", .6);
+		p.text("PARK", 2.6, 20.4, .6, "#2f74b0", .6);
+		for (const [x, y, w, h] of [
+			[
+				9,
+				20.3,
+				4.4,
+				2.6
+			],
+			[
+				17,
+				20.3,
+				4.4,
+				2.6
+			],
+			[
+				33,
+				20.3,
+				4.4,
+				2.6
+			],
+			[
+				41,
+				20.3,
+				4.4,
+				2.6
+			]
+		]) {
+			p.box(x, y, w, h, "#b9c6c8", .7);
+			p.line([
+				[x, y],
+				[x + w, y],
+				[x + w, y + h],
+				[x, y + h],
+				[x, y]
+			], "#7f9094", .08, .7);
+		}
+		p.light(45, 8.5, 7.5, "#ff8c2c", 3.4);
+		p.light(38.5, 12, 8, "#ff9c40", 1.6);
+		p.light(49, 15, 7, "#ff9c40", 1.4);
+		p.light(3, 12, 8, "#ffb870", 1);
+		p.light(26, 16, 8, "#eaf4ff", .2);
+		p.light(8, 18, 7, "#dff0ff", .5);
+		p.light(42, 18, 7, "#ffe2b8", .6);
+		for (const [x, y] of [
+			[17.6, 8.6],
+			[31.2, 10.6],
+			[45.4, 10.2]
+		]) p.puddle(x, y, .5);
+		p.cable(4, 3, 9, 20, "#2f7fc0", .05);
+		p.cable(30, 21, 38, 20.6, "#1b1c1f", .05);
+		p.grate(12, 13.9, 6, .4);
+		p.grate(34, 13.9, 6, .4);
+	},
+	more: [
+		[
+			"deadpump",
+			5,
+			11,
+			{
+				w: 2,
+				n: 1
+			}
+		],
+		[
+			"deadpump",
+			9,
+			11,
+			{
+				w: 2,
+				n: 2
+			}
+		],
+		[
+			"deadpump",
+			17,
+			11,
+			{
+				w: 2,
+				n: 3
+			}
+		],
+		[
+			"machine",
+			21,
+			11,
+			{
+				w: 2,
+				color: "#5f87a8"
+			}
+		],
+		[
+			"pipeboard",
+			9,
+			1,
+			{ w: 2 }
+		],
+		[
+			"queue",
+			16,
+			1
+		],
+		[
+			"queue",
+			17,
+			1
+		],
+		[
+			"workdesk",
+			3,
+			1
+		],
+		[
+			"filing",
+			4,
+			1
+		],
+		[
+			"lockers",
+			23,
+			1
+		],
+		[
+			"lockers",
+			24,
+			1
+		],
+		[
+			"cooler",
+			2,
+			1
+		],
+		[
+			"medcart",
+			18,
+			1
+		],
+		[
+			"reel",
+			1,
+			10
+		],
+		[
+			"spool",
+			3,
+			10,
+			{ flat: true }
+		],
+		[
+			"toolbox",
+			11,
+			10,
+			{ flat: true }
+		],
+		[
+			"toolbox",
+			16,
+			8,
+			{ flat: true }
+		],
+		[
+			"crates",
+			24,
+			11
+		],
+		[
+			"jerrycans",
+			25,
+			11
+		],
+		[
+			"buckets",
+			1,
+			11
+		],
+		[
+			"buckets",
+			3,
+			12
+		],
+		[
+			"stools",
+			9,
+			8
+		],
+		[
+			"pots",
+			25,
+			1
+		],
+		[
+			"meeting",
+			21,
+			8,
+			{ w: 2 }
+		],
+		[
+			"trolley",
+			19,
+			8
+		],
+		[
+			"easel",
+			15,
+			11,
+			{ text: "DAYS WITHOUT\nA PROBLEM\n731" }
+		],
+		[
+			"lockers",
+			12,
+			1
+		],
+		[
+			"cooler",
+			14,
+			1
+		],
+		[
+			"bench2",
+			23,
+			7,
+			{
+				w: 2,
+				color: "#8fb9d4"
+			}
+		],
+		[
+			"wheelspot",
+			12,
+			8
+		],
+		[
+			"wheelspot",
+			13,
+			8
+		],
+		[
+			"wheelspot",
+			14,
+			8
+		],
+		[
+			"ropes",
+			2,
+			8,
+			{ flat: true }
+		],
+		[
+			"pails",
+			10,
+			9,
+			{ flat: true }
+		],
+		[
+			"pails",
+			4,
+			8,
+			{ flat: true }
+		],
+		[
+			"bags",
+			1,
+			1
+		],
+		[
+			"chair",
+			5,
+			1
+		]
+	]
+};
 var DRESS = {
-	c3night: {
-		skin: "home",
-		paint(p) {
-			p.rug(3.4, 6.2, 5.4, 4.2, "#8fb4ac", "#fbf3e2");
-			p.rug(16, 4.6, 4.4, 5, "#e8a88a", "#fbf3e2");
-			p.rug(27, 5.6, 5.4, 6, "#c9a45a", "#fbf3e2");
-			for (const x of [
-				12,
-				18,
-				28,
-				36
-			]) p.light(x, 3.4, 6, "#ff9a40", 1);
-			p.light(6, 9, 6, "#ff9a40", .5);
-			p.light(30, 10, 7, "#ff9a40", .5);
-			p.light(17, 10, 6, "#ff9a40", .5);
-		},
-		more: [
-			[
-				"shelf",
-				10,
-				1
-			],
-			[
-				"pots",
-				11,
-				6
-			],
-			[
-				"sofa2",
-				8,
-				6,
-				{
-					w: 2,
-					color: "#7fa39a"
-				}
-			],
-			[
-				"pots",
-				1,
-				7
-			],
-			[
-				"shelf",
-				13,
-				1
-			],
-			[
-				"bike",
-				13,
-				7,
-				{
-					flat: true,
-					color: "#ffc83a"
-				}
-			],
-			[
-				"toolbox",
-				13,
-				3,
-				{ flat: true }
-			],
-			[
-				"pots",
-				18,
-				7
-			],
-			[
-				"chair",
-				13,
-				5
-			],
-			[
-				"workdesk",
-				17,
-				1,
-				{ dead: true }
-			],
-			[
-				"pots",
-				6,
-				6
-			],
-			[
-				"candles",
-				3,
-				4,
-				{
-					flat: true,
-					y: .8,
-					z: .12
-				}
-			]
-		]
-	},
-	c3sky: {
-		skin: "backsky",
-		paint(p) {
-			for (let c = 2; c < 41; c += 3) p.light(c * T$1, 21, 5, "#ffa850", .85);
-			for (const [c, r] of [
-				[8, 3],
-				[20, 3],
-				[31, 3],
-				[4, 8.4],
-				[12, 8.4],
-				[20, 8.4],
-				[28, 8.4],
-				[37, 8.4]
-			]) p.light(c * T$1, r * T$1, 5.5, "#ffb870", .4);
-			for (const [c, r] of [
-				[3, 9],
-				[11, 10],
-				[19, 8.4],
-				[27, 10],
-				[35, 8.6],
-				[39, 9.6],
-				[7, 2.6],
-				[18, 3.6],
-				[30, 2.4],
-				[33, 3.8]
-			]) {
-				p.puddle(c * T$1, r * T$1, 1.1);
-				p.puddle(c * T$1 + 1.2, r * T$1 + .4, .7);
-			}
-			for (const [c, t] of [
-				[3.5, "40"],
-				[11.5, "42"],
-				[19.5, "45"],
-				[27.5, "48"],
-				[36.5, "52"]
-			]) {
-				p.text(t, c * T$1, 17, 1.3, "#e0b45a", .4);
-				p.hazard((c - 2.6) * T$1, 20.6, 5.2 * T$1, .3, .7);
-			}
-		},
-		more: [
-			[
-				"spares",
-				1,
-				8
-			],
-			[
-				"toolbox",
-				2,
-				10,
-				{ flat: true }
-			],
-			[
-				"reel",
-				6,
-				8
-			],
-			[
-				"spares",
-				9,
-				10
-			],
-			[
-				"jerrycans",
-				14,
-				8
-			],
-			[
-				"lockers",
-				9,
-				8
-			],
-			[
-				"spares",
-				17,
-				10
-			],
-			[
-				"spool",
-				21,
-				10,
-				{ flat: true }
-			],
-			[
-				"reel",
-				17,
-				8
-			],
-			[
-				"toolbox",
-				26,
-				8,
-				{ flat: true }
-			],
-			[
-				"spares",
-				30,
-				10
-			],
-			[
-				"lockers",
-				25,
-				8
-			],
-			[
-				"contract",
-				35,
-				10
-			],
-			[
-				"spares",
-				33,
-				8
-			],
-			[
-				"brolly",
-				39,
-				8,
-				{ flat: true }
-			],
-			[
-				"bags",
-				40,
-				10
-			],
-			[
-				"lantern",
-				38,
-				8,
-				{ flat: true }
-			],
-			[
-				"reel",
-				40,
-				8
-			],
-			[
-				"crates",
-				5,
-				2
-			],
-			[
-				"spares",
-				11,
-				2
-			],
-			[
-				"lantern",
-				8,
-				4,
-				{ flat: true }
-			],
-			[
-				"pallet",
-				16,
-				2,
-				{ load: "wrap" }
-			],
-			[
-				"toolbox",
-				21,
-				2,
-				{ flat: true }
-			],
-			[
-				"spares",
-				23,
-				4
-			],
-			[
-				"lantern",
-				17,
-				4,
-				{ flat: true }
-			],
-			[
-				"reel",
-				28,
-				2
-			],
-			[
-				"crates",
-				35,
-				4
-			],
-			[
-				"lantern",
-				33,
-				2,
-				{ flat: true }
-			],
-			[
-				"jerrycans",
-				35,
-				2
-			]
-		]
-	},
-	c3faces: {
-		skin: "works",
-		paint(p) {
-			candy(p, 1, 15, 19, 4, "#e8b4c0");
-			candy(p, 22, 1, 7, 8, "#e8d0a0");
-			for (const r of [
-				4,
-				8,
-				12
-			]) bay(p, 2, r - 1, 17, 3, "#d88a9c");
-			guide(p, [
-				[10, 18],
-				[10, 13.4],
-				[19, 13.4],
-				[19, 5],
-				[27, 5]
-			]);
-			for (const [r, n] of [
-				[4, "3"],
-				[8, "2"],
-				[12, "1"]
-			]) {
-				p.hazard(5, r * T$1 - 1.5, 30, .24, .6, "#f0a8b8", "#ffffff");
-				p.hazard(5, r * T$1 + 1.26, 30, .24, .6, "#f0a8b8", "#ffffff");
-				p.text(n, 3.2, r * T$1, 2, "#f08aa0", .5);
-			}
-			p.text("PLEASE SMILE", 20, 28.2, 1.1, "#f08aa0", .45);
-			p.box(1, 2.6, 36, .12, "#f08aa0", .6);
-			pools(p, [
-				[4, 2],
-				[12, 2],
-				[19, 4],
-				[8, 6],
-				[15, 6],
-				[4, 10],
-				[12, 10],
-				[19, 9],
-				[8, 14],
-				[16, 14],
-				[25, 4],
-				[10, 17]
-			], "#ffe8d8", .42);
-		},
-		more: [
-			[
-				"trolley",
-				4,
-				5
-			],
-			[
-				"bags",
-				8,
-				2
-			],
-			[
-				"medcart",
-				14,
-				2
-			],
-			[
-				"trolley",
-				9,
-				5
-			],
-			[
-				"crates",
-				13,
-				9
-			],
-			[
-				"medcart",
-				6,
-				9
-			],
-			[
-				"stools",
-				19,
-				6
-			],
-			[
-				"boxed",
-				4,
-				14
-			],
-			[
-				"boxed",
-				5,
-				14
-			],
-			[
-				"bodies",
-				16,
-				14
-			],
-			[
-				"bodies",
-				17,
-				14
-			],
-			[
-				"toolbox",
-				11,
-				2,
-				{ flat: true }
-			],
-			[
-				"boxed",
-				23,
-				3
-			],
-			[
-				"easel",
-				17,
-				9,
-				{ text: "EVERY FACE\nHAS A PLACE" }
-			],
-			[
-				"meeting",
-				24,
-				3,
-				{ w: 2 }
-			],
-			[
-				"lashes",
-				12,
-				16
-			],
-			[
-				"pots",
-				1,
-				16
-			],
-			[
-				"pots",
-				19,
-				16
-			],
-			[
-				"bench2",
-				3,
-				18,
-				{
-					w: 2,
-					color: "#f0a8b8"
-				}
-			],
-			[
-				"bench2",
-				15,
-				18,
-				{
-					w: 2,
-					color: "#f0a8b8"
-				}
-			],
-			[
-				"cooler",
-				1,
-				18
-			],
-			[
-				"boxed",
-				6,
-				16
-			],
-			[
-				"boxed",
-				14,
-				16
-			],
-			[
-				"lockers",
-				22,
-				1
-			],
-			[
-				"lockers",
-				23,
-				1
-			],
-			[
-				"vat",
-				27,
-				1,
-				{ color: "#bfe0e8" }
-			],
-			[
-				"vat",
-				28,
-				2
-			],
-			[
-				"medcart",
-				24,
-				7
-			],
-			[
-				"trolley",
-				22,
-				7
-			],
-			[
-				"boxed",
-				27,
-				7
-			],
-			[
-				"boxed",
-				26,
-				7
-			],
-			[
-				"pots",
-				22,
-				3
-			],
-			[
-				"easel",
-				25,
-				1,
-				{ text: "NOBODY\nLEAVES\nALONE" }
-			],
-			[
-				"medcart",
-				19,
-				1
-			],
-			[
-				"trolley",
-				1,
-				14
-			],
-			[
-				"bags",
-				2,
-				14
-			],
-			[
-				"medcart",
-				20,
-				14
-			],
-			[
-				"trolley",
-				13,
-				14
-			],
-			[
-				"vat",
-				1,
-				12,
-				{ color: "#f0c4b0" }
-			],
-			[
-				"vat",
-				1,
-				8,
-				{ color: "#e8d0a8" }
-			],
-			[
-				"vat",
-				1,
-				4,
-				{ color: "#bfe0e8" }
-			]
-		]
-	},
-	c3levers: {
-		skin: "works",
-		paint(p) {
-			candy(p, 1, 1, 12, 9, "#e8b4c0");
-			candy(p, 14, 1, 9, 8, "#a9d0dc");
-			candy(p, 24, 1, 5, 8, "#e8d0a0");
-			bay(p, 18, 9.6, 5, 1.6, "#d88a9c", "WAITING");
-			bay(p, 14, 12.6, 3, 1.4, "#7fb4c4", "SHIPPING");
-			guide(p, [
-				[8, 9],
-				[8, 6],
-				[17, 6],
-				[17, 11.5],
-				[24.5, 11.5],
-				[24.5, 3],
-				[27, 3]
-			]);
-			p.rug(5, 8.4, 15, 4, "#f0c0cc", "#ffffff");
-			p.text("ASK A FRIEND", 12.6, 15.4, .9, "#f08aa0", .5);
-			p.hazard(2, 3.4, 18, .24, .6, "#f0a8b8", "#ffffff");
-			for (const [x, y] of [
-				[36.6, 8.4],
-				[38.4, 9.2],
-				[35.6, 9.8]
-			]) p.puddle(x, y, 1.2);
-			p.text("2", 38, 22.4, 2.4, "#f08aa0", .4);
-			pools(p, [
-				[3, 3],
-				[9, 3],
-				[3, 7],
-				[10, 7],
-				[16, 3],
-				[20, 6],
-				[17, 11],
-				[22, 12],
-				[27, 11],
-				[26, 4]
-			], "#ffe8d8", .42);
-		},
-		more: [
-			[
-				"stools",
-				2,
-				7
-			],
-			[
-				"medcart",
-				9,
-				3
-			],
-			[
-				"pots",
-				11,
-				6
-			],
-			[
-				"crates",
-				1,
-				6
-			],
-			[
-				"trolley",
-				18,
-				1
-			],
-			[
-				"bodies",
-				19,
-				8
-			],
-			[
-				"bodies",
-				20,
-				8
-			],
-			[
-				"cooler",
-				14,
-				7
-			],
-			[
-				"meeting",
-				25,
-				13,
-				{ w: 2 }
-			],
-			[
-				"vat",
-				14,
-				11,
-				{ color: "#e8d0a8" }
-			],
-			[
-				"crates",
-				22,
-				13
-			],
-			[
-				"bodies",
-				25,
-				10
-			],
-			[
-				"easel",
-				18,
-				13,
-				{ text: "GREAT\nCHOICE" }
-			],
-			[
-				"stools",
-				26,
-				6
-			],
-			[
-				"plinth",
-				3,
-				5,
-				{ flat: true }
-			],
-			[
-				"plinth",
-				5,
-				5,
-				{ flat: true }
-			],
-			[
-				"plinth",
-				7,
-				5,
-				{ flat: true }
-			],
-			[
-				"pots",
-				1,
-				1
-			],
-			[
-				"vat",
-				11,
-				1,
-				{ color: "#e8d0a8" }
-			],
-			[
-				"medcart",
-				1,
-				8
-			],
-			[
-				"bench2",
-				10,
-				9,
-				{
-					w: 2,
-					color: "#f0a8b8"
-				}
-			],
-			[
-				"filing",
-				1,
-				3
-			],
-			[
-				"cooler",
-				12,
-				4
-			],
-			[
-				"trolley",
-				11,
-				8
-			],
-			[
-				"drain2",
-				18,
-				4
-			],
-			[
-				"vat",
-				14,
-				1
-			],
-			[
-				"vat",
-				22,
-				1,
-				{ color: "#bfe0e8" }
-			],
-			[
-				"boxed",
-				21,
-				1
-			],
-			[
-				"buckets",
-				16,
-				4
-			],
-			[
-				"lockers",
-				14,
-				8
-			],
-			[
-				"pots",
-				22,
-				8
-			],
-			[
-				"toolbox",
-				19,
-				5,
-				{ flat: true }
-			],
-			[
-				"pallet",
-				22,
-				4,
-				{ load: "boxes" }
-			],
-			[
-				"boxed",
-				14,
-				13
-			],
-			[
-				"boxed",
-				15,
-				13
-			],
-			[
-				"bodies",
-				19,
-				10
-			],
-			[
-				"bodies",
-				20,
-				10
-			],
-			[
-				"bodies",
-				21,
-				10
-			],
-			[
-				"vat",
-				28,
-				10
-			],
-			[
-				"trolley",
-				24,
-				13
-			],
-			[
-				"pallet",
-				28,
-				13,
-				{ load: "wrap" }
-			],
-			[
-				"medcart",
-				17,
-				13
-			],
-			[
-				"boxed",
-				20,
-				13
-			],
-			[
-				"pots",
-				14,
-				10
-			],
-			[
-				"bench2",
-				27,
-				8,
-				{
-					w: 2,
-					color: "#f0a8b8"
-				}
-			],
-			[
-				"cooler",
-				28,
-				1
-			],
-			[
-				"lockers",
-				24,
-				1
-			],
-			[
-				"pots",
-				28,
-				5
-			],
-			[
-				"filing",
-				26,
-				1
-			]
-		]
-	},
-	c3voices: {
-		skin: "voices",
-		paint(p) {
-			for (const r of [
-				2,
-				5,
-				8,
-				11
-			]) for (const c of [3, 12]) bay(p, c, r - .5, 6, 2, "#4f6a74");
-			guide(p, [
-				[2, 13],
-				[2, 6.5],
-				[19, 6.5],
-				[25, 6.5],
-				[25, 4]
-			]);
-			[
-				[
-					"A",
-					6,
-					2
-				],
-				[
-					"C",
-					14.4,
-					2
-				],
-				[
-					"H",
-					6,
-					5
-				],
-				[
-					"L",
-					6,
-					8
-				],
-				[
-					"P",
-					14.4,
-					8
-				],
-				[
-					"S",
-					6,
-					11
-				],
-				[
-					"W",
-					14.4,
-					11
-				]
-			].forEach(([l, c, r]) => p.text(l, c * T$1, r * T$1 + 2.3, 1.2, "#7fa9b4", .55));
-			pools(p, [
-				[2, 3],
-				[10, 3],
-				[19, 3],
-				[10, 7],
-				[19, 9],
-				[2, 10],
-				[10, 12],
-				[18, 12]
-			], "#a9d0e4", .5);
-			pools(p, [
-				[6, 3.4],
-				[6, 6.4],
-				[6, 9.4],
-				[15, 9.4],
-				[6, 12.4],
-				[15, 12.4]
-			], "#ffb870", .32);
-			pools(p, [[14, 6.6]], "#ffd0a0", .8);
-			pools(p, [[25, 3]], "#ffffff", .9);
-		},
-		more: [
-			[
-				"trolley",
-				10,
-				9
-			],
-			[
-				"bags",
-				1,
-				1
-			],
-			[
-				"medcart",
-				19,
-				1
-			],
-			[
-				"filing",
-				9,
-				1
-			],
-			[
-				"filing",
-				10,
-				1,
-				{ open: true }
-			],
-			[
-				"pots",
-				19,
-				13
-			],
-			[
-				"trolley",
-				11,
-				13
-			],
-			[
-				"stools",
-				10,
-				5
-			],
-			[
-				"crates",
-				1,
-				8
-			],
-			[
-				"cooler",
-				20,
-				10
-			],
-			[
-				"workdesk",
-				13,
-				13
-			],
-			[
-				"pallet",
-				6,
-				13,
-				{ load: "boxes" }
-			],
-			[
-				"crates",
-				9,
-				11
-			],
-			[
-				"bags",
-				11,
-				2
-			],
-			[
-				"trolley",
-				19,
-				10
-			],
-			[
-				"stools",
-				1,
-				11
-			],
-			[
-				"crates",
-				18,
-				13
-			],
-			[
-				"medcart",
-				9,
-				8
-			],
-			[
-				"filing",
-				1,
-				4
-			],
-			[
-				"filing",
-				1,
-				5
-			],
-			[
-				"workdesk",
-				15,
-				13
-			],
-			[
-				"chair",
-				23,
-				5
-			],
-			[
-				"floorlamp",
-				28,
-				1
-			],
-			[
-				"lockers",
-				22,
-				9
-			]
-		]
-	},
-	c3load: {
-		skin: "works",
-		paint(p) {
-			candy(p, 1, 1, 26, 11, "#e8b4c0", .24);
-			bay(p, 2, 3, 6, 4, "#7fb4c4", "DOCK 1");
-			bay(p, 19, 3, 6, 4, "#d88a9c", "DOCK 2");
-			bay(p, 3, 8, 7, 3, "#c9a45a", "RETURNS");
-			bay(p, 17, 8, 8, 3, "#7fb4c4", "READY");
-			p.text("12", 26, 14, .1, "#ffffff", 0);
-			guide(p, [
-				[13, 11],
-				[13, 2],
-				[11, 2]
-			]);
-			for (let i = 0; i < 5; i++) {
-				p.line([[5 + i * 9, 5], [5 + i * 9, 19]], "#7fa9b4", .12, .5);
-				p.text(String(i + 1), 9 + i * 9, 18.4, 1.6, "#7fa9b4", .45);
-			}
-			p.hazard(17, 2.6, 12, .4, .8, "#f0a8b8", "#ffffff");
-			tracks(p, [
-				[11, 1],
-				[12, 5],
-				[14, 9]
-			]);
-			p.text("THIS WAY HOME", 22.6, 5.4, 1.1, "#f08aa0", .5);
-			pools(p, [
-				[4, 4],
-				[13, 3],
-				[22, 4],
-				[4, 9],
-				[13, 8],
-				[22, 9]
-			], "#ffe8d8", .5);
-		},
-		more: [
-			[
-				"boxed",
-				19,
-				6
-			],
-			[
-				"boxed",
-				20,
-				6
-			],
-			[
-				"boxed",
-				22,
-				5
-			],
-			[
-				"boxed",
-				23,
-				5
-			],
-			[
-				"boxed",
-				8,
-				3
-			],
-			[
-				"boxed",
-				9,
-				3
-			],
-			[
-				"pallet",
-				3,
-				3,
-				{ load: "boxes" }
-			],
-			[
-				"boxed",
-				3,
-				10
-			],
-			[
-				"boxed",
-				4,
-				10
-			],
-			[
-				"bodies",
-				6,
-				11
-			],
-			[
-				"bodies",
-				7,
-				11
-			],
-			[
-				"trolley",
-				9,
-				6
-			],
-			[
-				"trolley",
-				16,
-				11
-			],
-			[
-				"crates",
-				17,
-				4
-			],
-			[
-				"crates",
-				21,
-				9
-			],
-			[
-				"boxed",
-				19,
-				10
-			],
-			[
-				"boxed",
-				20,
-				10
-			],
-			[
-				"meeting",
-				23,
-				9,
-				{ w: 2 }
-			],
-			[
-				"bags",
-				24,
-				3
-			],
-			[
-				"forklift",
-				5,
-				5,
-				{
-					w: 2,
-					turn: .2
-				}
-			],
-			[
-				"pallet",
-				9,
-				9,
-				{ load: "wrap" }
-			],
-			[
-				"pallet",
-				10,
-				9,
-				{ load: "boxes" }
-			],
-			[
-				"pallet",
-				20,
-				4,
-				{ load: "wrap" }
-			],
-			[
-				"pallet",
-				21,
-				4,
-				{ load: "wrap" }
-			],
-			[
-				"trolley",
-				18,
-				9
-			],
-			[
-				"boxed",
-				5,
-				9
-			],
-			[
-				"boxed",
-				6,
-				9
-			],
-			[
-				"bags",
-				8,
-				11
-			],
-			[
-				"crates",
-				18,
-				11
-			],
-			[
-				"boxed",
-				22,
-				7
-			],
-			[
-				"medcart",
-				7,
-				1
-			],
-			[
-				"easel",
-				16,
-				1,
-				{ text: "1,906\nHAPPY\nHOMES" }
-			],
-			[
-				"shutter",
-				9,
-				1,
-				{
-					w: 2,
-					wide: 2,
-					text: "DOCK 1"
-				}
-			],
-			[
-				"litter",
-				14,
-				4,
-				{ flat: true }
-			]
-		]
-	},
+	c3knock: night43,
+	c3pumps: pumphall,
+	c3proof: pumphall,
+	c3night: night43,
+	c3sky: backsky,
+	c3faces: works1,
+	c3levers: works2,
+	c3voices: works3,
+	c3load: works4,
 	c3house: home,
 	yard,
 	drain,
@@ -37373,7 +41245,8 @@ var DRESS = {
 var PARTS = [
 	...CH1,
 	...CH2,
-	...CH3
+	...CH3,
+	...CH3B
 ];
 /** Pieces that can be tried from level select but are not in the story yet, and can't be saved in. */
 var DRAFTS = [];
@@ -37392,6 +41265,8 @@ var Walker = class {
 	/** Leans into something heavy, 0 to 1. */
 	push = 0;
 	sit = false;
+	/** A hand up, 0 to 1. */
+	hand = 0;
 	/** Counts footsteps, so the sound knows when to play. */
 	steps = 0;
 	stride = 0;
@@ -37400,6 +41275,7 @@ var Walker = class {
 	lean = 0;
 	seed = Math.random() * 9;
 	wave = -9;
+	held = 0;
 	constructor(rig) {
 		this.rig = rig;
 	}
@@ -37433,6 +41309,8 @@ var Walker = class {
 		const s = sin(this.stride);
 		const idle = sin(t * 1.9 + this.seed);
 		const w = max(0, 1 - Math.abs(t - this.wave - .45) / .45);
+		this.held += (this.hand - this.held) * min(1, dt * 5);
+		const up = this.held;
 		if (this.sit) {
 			rig.shift("hips", 0, -.36, 0);
 			rig.rot("torso", .18 + idle * .02);
@@ -37442,6 +41320,10 @@ var Walker = class {
 				rig.rot(`foot${n}`, 1.35);
 				rig.rot(`arm${n}`, -.75 - w * .9, 0, k * .05);
 				rig.rot(`fore${n}`, -.5);
+			}
+			if (up > .02) {
+				rig.rot("armR", -.75 - up * 2.05, 0, up * .12);
+				rig.rot("foreR", -.5 * (1 - up));
 			}
 			return;
 		}
@@ -37454,6 +41336,10 @@ var Walker = class {
 			rig.rot(`foot${n}`, max(0, -sin(this.stride - .7) * k) * go * .95 + lean * .2);
 			rig.rot(`arm${n}`, -s * k * go * .6 * (1 - lean) - lean * 1.35 - (k > 0 ? w * 1.1 : 0), 0, k * (.09 - lean * .05));
 			rig.rot(`fore${n}`, -.18 - go * .5 - lean * .25 - (k > 0 ? w * .7 : 0));
+		}
+		if (up > .02) {
+			rig.rot("armR", -up * 2.85, 0, up * .16);
+			rig.rot("foreR", -.18 * (1 - up));
 		}
 	}
 };
@@ -37615,11 +41501,26 @@ var Tale = class {
 		const p = this.grid.at(at);
 		p.x += o.x ?? 0;
 		p.z += o.z ?? 0;
-		const w = new Walker(CAST[who].rig());
+		const w = new Walker(CAST[o.as ?? who].rig());
 		if (o.sit !== void 0) w.sit = true;
+		const { faces } = this.s;
+		const own = `${who}:own`;
+		if (o.as) {
+			if (!faces.has(own)) {
+				this.s.makeFaces([who]);
+				faces.set(own, faces.get(who));
+			}
+			this.s.makeFaces([o.as]);
+			faces.set(who, faces.get(o.as));
+		} else if (faces.has(own)) faces.set(who, faces.get(own));
 		w.place(p.x, o.y ?? o.sit ?? 0, p.z, o.face ?? 0);
 		this.people.set(who, w);
 		this.stand(who, at);
+		const body = this.grid.folk.get(at);
+		if (body && !o.y) {
+			body.x = p.x;
+			body.z = p.z;
+		}
 		this.s.extras.push(w);
 		E.app.stage.scene.add(w.rig.root);
 		return w;
@@ -37636,6 +41537,16 @@ var Tale = class {
 		this.pets.push(r);
 	}
 	pets = [];
+	/** One of the four robots, standing around. It goes when the place goes. */
+	robot(kind, x, z, face, k = .74) {
+		const r = E.tables.robots[kind]();
+		r.root.scale.setScalar(k);
+		r.root.position.set(x, 0, z);
+		r.root.rotation.y = face;
+		this.s.area.group.add(r.root);
+		this.pets.push(r);
+		return r;
+	}
 	/** What is left of TALLYMAN. */
 	wreck(at) {
 		this.taken(at);
@@ -37885,6 +41796,18 @@ var Tale = class {
 		s.follow(true);
 		s.dark.classList.remove("on");
 		await s.wait(.3);
+	}
+	/** A few words at the bottom while nobody can walk: what you should be looking at. */
+	async caption(text, sec) {
+		const { nudge } = this.s;
+		this.s.hint(text);
+		nudge.classList.remove("hide");
+		try {
+			await this.s.wait(sec);
+		} finally {
+			this.s.hint("");
+			nudge.classList.add("hide");
+		}
 	}
 	/** Somebody goes and stands somewhere else. */
 	move(who, at, face = 0) {
@@ -38392,10 +42315,13 @@ var Tale = class {
 			id,
 			ok: 0
 		}), "Leave it for now"))]);
+		if (o.look) box.classList.add(o.look);
+		const hear = body.hear;
 		try {
 			for (;;) {
 				const e = await s.event();
 				if (e.k === "panel" && e.id === id) return e.ok === 1;
+				if (e.k === "turn" && e.id === id) hear?.(e.i, e.d);
 			}
 		} finally {
 			box.remove();
@@ -41942,20 +45868,9 @@ var Story = class {
 		else if ((ix || iy) && !this.slide.length) {
 			const g = a.grid;
 			const v = 4.5 * dt;
-			const { x, y, z } = me.pos;
-			if (g.fits(x + ix * v, z, y)) me.pos.x += ix * v;
-			if (g.fits(me.pos.x, z + iy * v, y)) me.pos.z += iy * v;
-			if (Math.hypot(me.pos.x - x, me.pos.z - z) < v * .25) {
-				const c = g.of(x, z);
-				if (Math.abs(iy) > Math.abs(ix) && g.step(c, {
-					c: c.c,
-					r: c.r + Math.sign(iy)
-				})) me.pos.x += Math.sign(c.c * 2 - x) * Math.min(v, Math.abs(c.c * 2 - x));
-				else if (Math.abs(ix) >= Math.abs(iy) && g.step(c, {
-					c: c.c + Math.sign(ix),
-					r: c.r
-				})) me.pos.z += Math.sign(c.r * 2 - z) * Math.min(v, Math.abs(c.r * 2 - z));
-			}
+			const to = g.walk(me.pos.x, me.pos.z, me.pos.y, ix * v, iy * v);
+			me.pos.x = to.x;
+			me.pos.z = to.z;
 			me.heading = Math.atan2(ix, iy);
 			this.idle = 0;
 		}

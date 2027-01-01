@@ -2113,3 +2113,67 @@ h3.sect:not(:first-child) {
   .box:has(.puzzle.sorter) .row { margin-top: 6px; }
   .box:has(.puzzle.sorter) .row button { min-height: 36px; padding: 6px; }
 }
+/* ---- the pump hall and the vote */
+.box:has(.puzzle.pipes), .box:has(.puzzle.nine-seconds), .box:has(.puzzle.paper) { width: min(740px, 96vw); max-width: none; }
+.puzzle.pipes { grid-template-columns: minmax(150px, 0.55fr) 1fr; }
+.puzzle.pipes h2 { font-size: 21px; }
+.puzzle .maze { width: 100%; }
+.puzzle .taps, .puzzle .ends { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; padding: 0 2%; }
+.puzzle .tap { min-height: 40px; padding: 0; background: #2b3a5c; color: #eef4ff; border: 1px solid #4a5f8c; border-radius: 50px; font-family: inherit; font-weight: 700; }
+.puzzle .tap.main { background: #1d6a96; border-color: #7fd8ff; }
+.puzzle .run svg { display: block; width: 100%; height: min(218px, 46vh); }
+.puzzle .ends span { text-align: center; font-size: 12px; font-weight: 600; color: #9fb0cc; line-height: 1.1; }
+.puzzle .ends .pool { color: #7fd8ff; }
+.puzzle .ends .on { color: #0b1322; background: #7fd8ff; border-radius: 3px; }
+.puzzle .ends .off { color: var(--bad); }
+.puzzle.heave { grid-template-columns: minmax(200px, 1fr) auto; }
+.puzzle .rim svg { display: block; width: min(230px, 56vh); }
+.puzzle .rim .iron { transform-origin: 100px 100px; transition: transform 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.puzzle .rim .mark { transform-origin: 100px 100px; }
+.puzzle .say > .pull { background: #a8551c; border-color: #ffc75a; color: #fff6e0; min-height: 52px; font-size: 18px; }
+/* the wheels: low on the screen, so you can see who is turning them */
+.panel.low { align-items: flex-end; background: linear-gradient(#05080f00 30%, #05080fb0); }
+.panel.low .box { width: min(620px, 94vw); padding: 8px 14px 10px; background: #10182ae0; }
+.puzzle.hold { display: block; }
+.puzzle.hold .line1 { display: flex; align-items: center; gap: 12px; }
+.puzzle.hold .line1 h2 { margin: 0; font-size: 18px; }
+.puzzle.hold .clock { font-size: 19px; color: var(--gold); font-variant-numeric: tabular-nums; }
+.puzzle.hold .time { flex: 1; height: 7px; background: #16233c; border-radius: 4px; overflow: hidden; }
+.puzzle.hold .time i { display: block; height: 100%; background: var(--ok); }
+.puzzle.hold .answer { min-height: 0; margin: 5px 0; padding: 4px 9px; font-size: 13px; }
+.puzzle .tanks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.puzzle .tank { background: #0b1424; border: 1px solid #2b4568; border-radius: 5px; padding: 5px 7px 6px; display: grid; gap: 4px; }
+.puzzle .tank.hot { border-color: #ffb04a; }
+.puzzle .tank.worst { border-color: var(--bad); background: #2a1018; }
+.puzzle .tank small { color: #9fb0cc; font-size: 12px; font-weight: 600; }
+.puzzle .tank .read { display: flex; justify-content: space-between; align-items: baseline; margin-top: -4px; }
+.puzzle .tank .deg { font-size: 23px; line-height: 1; font-variant-numeric: tabular-nums; }
+.puzzle .tank.hot .deg { color: #ffc75a; }
+.puzzle .tank.worst .deg { color: var(--bad); }
+.puzzle .glass, .puzzle .stream { height: 6px; border-radius: 3px; overflow: hidden; background: #16233c; }
+.puzzle .glass i { display: block; height: 100%; background: #e8793a; }
+.puzzle .stream i { display: block; height: 100%; background: #49c8ff; }
+.puzzle .turns { display: grid; grid-template-columns: 1fr 40px 1fr; gap: 5px; align-items: center; }
+.puzzle .turns .iron { width: 40px; height: 40px; transition: transform 0.45s ease-out; }
+.puzzle .quarter { min-height: 44px; padding: 0; font-size: 23px; background: #2b3a5c; color: #eef4ff; border: 1px solid #4a5f8c; border-radius: 5px; }
+.puzzle .quarter:active { background: #3a4d78; }
+.puzzle .tank.theirs .quarter { opacity: 0.3; }
+.puzzle.nine-seconds { grid-template-columns: 1.7fr 1fr; }
+.puzzle .film { position: relative; cursor: crosshair; touch-action: none; }
+.puzzle .film canvas { display: block; width: 100%; border-radius: 3px; }
+.puzzle .film .tag { position: absolute; left: 0; bottom: 0; background: #05080fc8; color: #fff; font-size: 11.5px; font-weight: 700; padding: 3px 8px; pointer-events: none; }
+.puzzle .film .ring { position: absolute; width: 44px; height: 44px; border: 3px solid #ffc75a; border-radius: 50%; opacity: 0; pointer-events: none; }
+.puzzle.paper { grid-template-columns: 1fr 1fr; }
+.puzzle .slip { background: #f4eedd; border-radius: 2px; min-height: 170px; display: grid; place-items: center; padding: 14px; box-shadow: 0 6px 18px #0008; }
+.puzzle .slip p { color: #2a3f7a; font: 600 24px/1.25 'Segoe Print', 'Bradley Hand', 'Comic Sans MS', cursive; text-align: center; margin: 0; }
+.puzzle .slip svg { width: 190px; }
+.puzzle .piles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; }
+.puzzle .pile { min-height: 54px; background: #2b3a5c; color: #eef4ff; border: 1px solid #4a5f8c; border-radius: 5px; font-family: inherit; }
+.puzzle .pile b, .puzzle .pile span { display: block; }
+.puzzle .pile span { font-size: 13px; opacity: 0.85; }
+@media (max-height: 420px) {
+  .puzzle.hold .line1 h2 { font-size: 16px; }
+  .puzzle .quarter { min-height: 38px; }
+  .puzzle .turns .iron { width: 36px; height: 36px; }
+  .puzzle .slip { min-height: 140px; }
+}

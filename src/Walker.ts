@@ -10,6 +10,8 @@ export class Walker {
   /** Leans into something heavy, 0 to 1. */
   push = 0;
   sit = false;
+  /** A hand up, 0 to 1. */
+  hand = 0;
   /** Counts footsteps, so the sound knows when to play. */
   steps = 0;
   private stride = 0;
@@ -18,6 +20,7 @@ export class Walker {
   private lean = 0;
   private seed = Math.random() * 9;
   private wave = -9;
+  private held = 0;
 
   constructor(readonly rig: Rig) {}
   place(x: number, y: number, z: number, heading = this.heading): void {
@@ -47,11 +50,14 @@ export class Walker {
     const s = sin(this.stride);
     const idle = sin(t * 1.9 + this.seed);
     const w = max(0, 1 - Math.abs(t - this.wave - 0.45) / 0.45);
+    this.held += (this.hand - this.held) * min(1, dt * 5);
+    const up = this.held;
     if (this.sit) {
       rig.shift('hips', 0, -0.36, 0);
       rig.rot('torso', 0.18 + idle * 0.02);
       rig.rot('head', 0.05 + idle * 0.03, sin(t * 0.5 + this.seed) * 0.25);
       for (const [n, k] of [['L', -1], ['R', 1]] as const) { rig.rot(`leg${n}`, -1.45, 0, k * 0.12); rig.rot(`foot${n}`, 1.35); rig.rot(`arm${n}`, -0.75 - w * 0.9, 0, k * 0.05); rig.rot(`fore${n}`, -0.5); }
+      if (up > 0.02) { rig.rot('armR', -0.75 - up * 2.05, 0, up * 0.12); rig.rot('foreR', -0.5 * (1 - up)); }
       return;
     }
     rig.shift('hips', 0, Math.abs(s) * go * 0.035 + idle * 0.006 - lean * 0.08, 0);
@@ -64,5 +70,6 @@ export class Walker {
       rig.rot(`arm${n}`, -s * k * go * 0.6 * (1 - lean) - lean * 1.35 - (k > 0 ? w * 1.1 : 0), 0, k * (0.09 - lean * 0.05));
       rig.rot(`fore${n}`, -0.18 - go * 0.5 - lean * 0.25 - (k > 0 ? w * 0.7 : 0));
     }
+    if (up > 0.02) { rig.rot('armR', -up * 2.85, 0, up * 0.16); rig.rot('foreR', -0.18 * (1 - up)); }
   }
 }

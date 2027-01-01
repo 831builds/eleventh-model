@@ -4,7 +4,7 @@ import { Voice } from './voice';
 
 const KEY = 'eleventh.room';
 /** Goes up when two builds can no longer play together. */
-const BUILD = 4;
+const BUILD = 5;
 type Hero = 'mags' | 'teo';
 interface Kept { code: string; slot: Seat; key: string; name: string; mate: string }
 const NAME: Record<Hero, string> = { mags: 'Mags', teo: 'Teo' };

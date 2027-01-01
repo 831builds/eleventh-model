@@ -1,6 +1,7 @@
 /** Things that only exist in and around Commons. */
 import * as THREE from 'three';
 import type { Area } from './Area';
+import { folk } from './pumphall';
 import { ball, CERAMIC, CHROME, cyl, glow, halo, PAINT, PropBuilder, rbox, ring, RUBBER, sign, STEEL, texture, type Stuff } from './engine';
 
 type O = Record<string, any> & { c: number; r: number; first: boolean };
@@ -10,6 +11,7 @@ const CLOTH: Stuff = [0.92, 0, 0, 0.2];
 const LEAF: Stuff = [0.95, 0, 0, 0.5];
 const SOFT: Stuff = [0.8, 0, 0, 0.3];
 const CLEAN: Stuff = [0.35, 0.05, 0, 0.1];
+const TILE3 = 2;
 
 export const PROPS3: Record<string, Prop> = {
   /** The outside of Commons: a hundred and forty feet of plain gray wall, with a hole in it for the gate. Drawn once, `wide` tiles from the hole. */
@@ -287,6 +289,54 @@ export const PROPS3: Record<string, Prop> = {
     b.add(cyl(0.02, 0.02, 1.7, 8), '#8a6844', WOOD, { x: x + 0.34, y: 1.25, z: z - 0.26 }).add(cyl(0.02, 1, 0.34, 8, 0.004), '#a8404a', CLOTH, { x: x + 0.22, y: 2.12, z: z - 0.16 }).add(rbox(0.1, 0.14, 0.08, 0.02), '#c9ced4', PAINT, { x: x + 0.34, y: 0.82, z: z - 0.26 });
   },
   /** Crates of spare evening. */
+  /** A cooling pump as big as a car. It is off, and it says it is fine. Two tiles. */
+  deadpump(b, a, x, z, o) {
+    const X = x + 1;
+    b.add(rbox(3.5, 0.25, 1.5, 0.05), '#8b979c', STEEL, { x: X, y: 0.12, z }).add(cyl(0.52, 0.52, 1.7, 26), '#2f74b0', PAINT, { x: X - 0.75, y: 0.82, z, rz: Math.PI / 2 }).add(cyl(0.6, 0.6, 0.3, 26), '#255e90', PAINT, { x: X + 0.25, y: 0.82, z, rz: Math.PI / 2 }).add(cyl(0.7, 0.7, 0.52, 28), '#3f86c4', PAINT, { x: X + 0.95, y: 0.82, z, rx: Math.PI / 2 }).add(ring(0.72, 0.06, 28), '#255e90', PAINT, { x: X + 0.95, y: 0.82, z: z + 0.24 });
+    for (let i = 0; i < 7; i++) b.add(ring(0.53, 0.035, 22), '#2a6aa2', PAINT, { x: X - 1.45 + i * 0.22, y: 0.82, z, ry: Math.PI / 2 });
+    b.add(cyl(0.2, 0.2, 0.7, 14), '#5f87a8', PAINT, { x: X + 1.5, y: 1.1, z, rz: Math.PI / 2 }).add(rbox(0.5, 0.34, 0.1, 0.03), '#20262b', PAINT, { x: X - 0.75, y: 1.42, z: z + 0.1, rx: -0.5 }).add(rbox(0.36, 0.1, 0.03, 0.01), '#7dffb0', glow(1.4), { x: X - 0.75, y: 1.44, z: z + 0.16, rx: -0.5 });
+    a.group.add(sign({ text: `PUMP ${o.n ?? 1}`, color: '#eaf4ff', w: 0.9, h: 0.24, box: true }, X - 0.7, 0.7, z + 0.56, 0.9));
+  },
+  /** The sprinkler board: six valves on the wall and nothing written under them. Two tiles. */
+  pipeboard(b, _a, x, z) {
+    const X = x + 1;
+    b.add(rbox(3.3, 1.9, 0.12, 0.04), '#e9eff0', CLEAN, { x: X, y: 1.45, z: z - 0.78 });
+    for (let i = 0; i < 6; i++) {
+      const px = X - 1.35 + i * 0.54;
+      b.add(cyl(0.055, 0.055, 2.3, 10), ['#8d99a6', '#a3978a', '#8a9f98'][i % 3], STEEL, { x: px, y: 1.25, z: z - 0.62 }).add(ring(0.15, 0.028, 18), i % 2 ? '#d8574a' : '#c9a23a', PAINT, { x: px, y: 1.55, z: z - 0.5 }).add(rbox(0.28, 0.035, 0.03, 0.01), i % 2 ? '#d8574a' : '#c9a23a', PAINT, { x: px, y: 1.55, z: z - 0.5 }).add(rbox(0.3, 0.12, 0.01, 0.003), '#f4eedd', PAINT, { x: px, y: 1.95, z: z - 0.7, rz: (i % 3 - 1) * 0.06 });
+    }
+  },
+  /** Where an iron wheel of the pump hall stands. The script builds the wheel itself. */
+  wheelspot() {},
+  /** What the computer thinks: everything in range. */
+  queue(b, a, x, z) {
+    b.add(rbox(1.7, 0.75, 0.8, 0.06), '#dfe7e8', CLEAN, { x, y: 0.38, z: z - 0.2 }).add(rbox(1.5, 0.08, 0.5, 0.02), '#5f6c72', PAINT, { x, y: 0.8, z: z - 0.05, rx: 0.16 }).add(rbox(1.5, 0.95, 0.08, 0.03), '#20262b', PAINT, { x, y: 1.5, z: z - 0.5 });
+    a.group.add(sign({ text: 'ALL IN RANGE', sub: 'POWER NEEDED ELSEWHERE TONIGHT. THANK YOU.', color: '#7dffb0', w: 1.4, h: 0.85 }, x, 1.5, z - 0.45, 1.1), halo(2.6, '#1c6a48', x, 1.5, z - 0.2));
+  },
+  /** Stairs that go down under the park. Two tiles; you come to it from the north. */
+  pumpdoor(b, a, x, z) {
+    const X = x + 1;
+    b.add(new THREE.BoxGeometry(3.3, 0.03, 1.7), '#0d1216', CLEAN, { x: X, y: 0.02, z: z + 0.05 });
+    for (let i = 0; i < 4; i++) b.add(new THREE.BoxGeometry(3.1, 0.03, 0.3), ['#b4bcbe', '#8b9598', '#5f6a6e', '#364044'][i], CLEAN, { x: X, y: 0.045 - i * 0.004, z: z - 0.62 + i * 0.36 });
+    for (const s of [-1, 1]) b.add(rbox(0.24, 0.9, 1.9, 0.05), '#dfe7e8', CLEAN, { x: X + s * 1.75, y: 0.45, z: z + 0.02 }).add(cyl(0.03, 0.03, 1.8, 7), '#5f87a8', STEEL, { x: X + s * 1.75, y: 1.02, z, rx: Math.PI / 2 });
+    b.add(rbox(3.7, 0.9, 0.24, 0.05), '#dfe7e8', CLEAN, { x: X, y: 0.45, z: z + 0.92 }).add(rbox(3.72, 0.16, 0.26, 0.02), '#3f86c4', PAINT, { x: X, y: 0.72, z: z + 0.92 });
+    b.add(cyl(0.05, 0.05, 2.3, 8), '#3f4a4e', STEEL, { x: X - 1.75, y: 1.15, z: z - 0.95 }).add(rbox(1.5, 0.42, 0.06, 0.02), '#2f6f86', PAINT, { x: X - 1.15, y: 2.1, z: z - 0.95 });
+    a.group.add(sign({ text: 'PUMP HALL', color: '#ffffff', w: 1.4, h: 0.32 }, X - 1.15, 2.1, z - 0.9, 0.9), halo(3, '#2a5a7a', X, 0.5, z + 0.1));
+  },
+  /** Two feet of steel for a screen that is hung on by the script. Three tiles. */
+  screenfeet(b, _a, x, z) { for (const s of [-1, 1]) b.add(rbox(0.9, 0.18, 1.5, 0.04), '#2a3036', STEEL, { x: x + TILE3 + s * 2.3, y: 0.09, z }).add(rbox(0.16, 1.5, 0.16, 0.03), '#3a4248', STEEL, { x: x + TILE3 + s * 2.3, y: 0.9, z }); },
+  /** A card table, a shoe box with a slot in it, and not enough pens. */
+  ballots(b, _a, x, z) {
+    b.add(rbox(1.7, 0.06, 0.95, 0.02), '#8a5f3a', WOOD, { x, y: 0.74, z });
+    for (const s of [-1, 1]) for (const q of [-1, 1]) b.add(cyl(0.025, 0.025, 0.72, 6), '#5f6a6e', STEEL, { x: x + s * 0.74, y: 0.36, z: z + q * 0.38 });
+    b.add(rbox(0.52, 0.32, 0.34, 0.02), '#d8c9a4', WOOD, { x: x - 0.4, y: 0.93, z }).add(new THREE.BoxGeometry(0.26, 0.01, 0.04), '#1c1a16', PAINT, { x: x - 0.4, y: 1.095, z });
+    for (let i = 0; i < 14; i++) b.add(new THREE.BoxGeometry(0.15, 0.004, 0.1), i % 3 ? '#f8f3e4' : '#efe6cc', PAINT, { x: x + 0.1 + ((i * 7) % 10) * 0.06, y: 0.775 + i * 0.003, z: z - 0.3 + ((i * 5) % 9) * 0.07, ry: i * 1.3 });
+    for (let i = 0; i < 2; i++) b.add(cyl(0.008, 0.008, 0.15, 5), i ? '#2f4f8a' : '#1c1a16', PAINT, { x: x + 0.3 + i * 0.16, y: 0.83, z: z + 0.26, rz: Math.PI / 2, ry: 0.5 + i });
+  },
+  /** One tile of a crowd. `turn` is where they look. */
+  crowd(b, _a, x, z, o) { const n = o.c * 31 + o.r * 7; for (const [i, dx, dz] of [[0, -0.5, -0.36], [1, 0.45, -0.1], [2, -0.12, 0.55]] as const) folk(b, n + i * 13, x + dx + Math.sin(n * 3 + i) * 0.14, 0, z + dz + Math.cos(n * 5 + i) * 0.12, (o.turn ?? Math.PI) + Math.sin(n + i * 2) * 0.3); },
+  /** Somebody left their buckets where they were standing. */
+  pails(b, _a, x, z, o) { for (let i = 0; i < 3; i++) b.add(cyl(0.17, 0.13, 0.28, 12, 0.01), ['#d8574a', '#5f87a0', '#c9d2da', '#f0c86a'][(i + o.c) % 4], PAINT, { x: x - 0.45 + i * 0.42, y: i === 1 ? 0.13 : 0.14, z: z + Math.sin(i * 4 + o.r) * 0.3, rz: i === 1 ? 1.5 : 0 }); },
   spares(b, _a, x, z, o) { b.add(rbox(1.5, 0.8, 1, 0.04), '#6a5038', WOOD, { x, y: 0.4, z, ry: 0.1 }); for (let i = 0; i < 6; i++) b.add(ball(0.17, 12), (i + o.c) % 4 ? '#ffd8a0' : '#b0a0e0', glow((i + o.c) % 3 ? 0.25 : 1.2), { x: x - 0.45 + (i % 3) * 0.44, y: 0.88, z: z - 0.2 + Math.floor(i / 3) * 0.4 }); b.add(rbox(0.7, 0.24, 0.01, 0.003), '#f0e4c8', PAINT, { x, y: 0.45, z: z + 0.51, ry: 0.1 }); },
 };
 /** Where the ladder is at `k`, 0 to 1: how high, and how far north. It starts at the hedge and stops at the sky. */

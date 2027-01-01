@@ -95,12 +95,54 @@ export class Grid {
   taken(c: number, r: number): boolean { return this.full.has(r * this.w + c); }
   roomy(c: number, r: number): boolean { return this.passable(c, r) || ((this.folk.has(this.ch(c, r)) || [...this.stood.values()].includes(r * this.w + c)) && !this.full.has(r * this.w + c) && !this.blockAt(c, r) && this.kind(c, r) === 'floor'); }
   /** Can someone standing at height `y` be here? */
-  fits(x: number, z: number, y: number, rad = 0.42): boolean {
+  fits(x: number, z: number, y: number, rad = 0.42): boolean { return this.ground(x, z, y, rad) && this.deepIn(x, z, rad) <= 0; }
+  /** How far inside somebody you are: 0 or less is beside them. */
+  private deepIn(x: number, z: number, rad = 0.42): number { let m = -9; for (const f of this.folk.values()) m = Math.max(m, f.r + rad - Math.hypot(f.x - x, f.z - z)); return m; }
+  /** One step, `dx` and `dz` long. You slide along walls and round people. Wherever you already are, there is always a way out. */
+  walk(x: number, z: number, y: number, dx: number, dz: number): { x: number; z: number } {
+    const rad = 0.42;
+    const v = Math.hypot(dx, dz);
+    const from = { x, z };
+    const inWall = !this.ground(x, z, y);
+    const home = this.of(x, z);
+    // caught on the edge of something: towards the middle of your own tile is always allowed
+    const free = (nx: number, nz: number): boolean => this.ground(nx, nz, y) || (inWall && this.roomy(home.c, home.r) && Math.hypot(nx - home.c * TILE, nz - home.r * TILE) < Math.hypot(x - home.c * TILE, z - home.r * TILE));
+    if (free(x + dx, z)) x += dx;
+    if (free(x, z + dz)) z += dz;
+    // a gentle push round corners
+    if (Math.hypot(x - from.x, z - from.z) < v * 0.25) {
+      const side = (o: number): number => Math.sign(o) * Math.min(v, Math.abs(o));
+      if (Math.abs(dz) > Math.abs(dx) && this.step(home, { c: home.c, r: home.r + Math.sign(dz) })) { const nx = x + side(home.c * TILE - x); if (free(nx, z)) x = nx; } else if (Math.abs(dx) >= Math.abs(dz) && this.step(home, { c: home.c + Math.sign(dx), r: home.r })) { const nz = z + side(home.r * TILE - z); if (free(x, nz)) z = nz; }
+    }
+    // whoever you are already standing in doesn't hold you: nobody is ever in your way from the inside
+    if (this.deepIn(from.x, from.z) > 0 || this.deepIn(x, z) <= 0) return { x, z };
+    // somebody stands there: round them, on the side you were already leaning to
+    for (const f of this.folk.values()) {
+      const need = f.r + rad + 0.001;
+      const ax = from.x - f.x;
+      const az = from.z - f.z;
+      const d = Math.hypot(ax, az);
+      if (Math.hypot(x - f.x, z - f.z) >= need) continue;
+      const way = (ax * dz - az * dx) / (d * v);
+      const lean = Math.sign(way) || 1;
+      // head on, the other side is fine too; once you lean to one side you stay on it, or you would tremble
+      for (const s of Math.abs(way) < 0.25 ? [lean, -lean] : [lean]) {
+        const turn = (s * v * 0.8) / need;
+        const a = Math.atan2(az, ax) + turn;
+        const r = Math.max(need, Math.min(d, need + 0.02));
+        const q = { x: f.x + Math.cos(a) * r, z: f.z + Math.sin(a) * r };
+        if (this.ground(q.x, q.z, y) && this.deepIn(q.x, q.z) <= 0) return q;
+      }
+      return from;
+    }
+    return from;
+  }
+  /** Solid floor under all of you, and nothing built there. */
+  private ground(x: number, z: number, y: number, rad = 0.42): boolean {
     for (const dx of [-rad, rad]) for (const dz of [-rad, rad]) {
       const p = this.of(x + dx, z + dz);
       if (!this.roomy(p.c, p.r) || Math.abs(this.height(x + dx, z + dz) - y) > 0.55) return false;
     }
-    for (const f of this.folk.values()) if (Math.hypot(f.x - x, f.z - z) < f.r + rad) return false;
     return true;
   }
   /** Can you step from one tile to the next? */

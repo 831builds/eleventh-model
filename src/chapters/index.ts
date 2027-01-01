@@ -2,10 +2,11 @@
 import { CH1 } from './ch1';
 import { CH2 } from './ch2';
 import { CH3 } from './ch3';
+import { CH3B } from './ch3b';
 import { DRESS } from '../dressing';
 import type { PartDef } from './tale';
 
-export const PARTS: PartDef[] = [...CH1, ...CH2, ...CH3];
+export const PARTS: PartDef[] = [...CH1, ...CH2, ...CH3, ...CH3B];
 /** Pieces that can be tried from level select but are not in the story yet, and can't be saved in. */
 export const DRAFTS: PartDef[] = [];
 export const partOf = (id: string): PartDef | undefined => [...PARTS, ...DRAFTS].find((p) => p.id === id);

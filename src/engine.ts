@@ -72,6 +72,8 @@ export function ripple(): THREE.Texture {
 }
 
 let sun = [6, 12, 5];
+/** Where the light comes from everywhere in Commons. It is bolted on, so every shadow in town goes the same way: west, to the bakery. */
+export const BOLTED: [number, number, number] = [12, 9.5, 5];
 let usual = 0;
 /** How far the shadows normally reach. */
 const reach0 = (s: any): number => (usual ||= s.key.shadow.camera.right);
@@ -111,7 +113,7 @@ export function place(name: 'yard' | 'drain' | 'street' | 'tunnel' | 'town'): vo
   s.scene.fog.density = story ? 0.014 : 0.026;
   // the light of a sun that never goes down: low, warm, with long shadows over a wider piece of ground
   const wide = name === 'town' ? 17 : reach0(s);
-  sun = name === 'town' ? [-8, 11, 9] : [6, 12, 5];
+  sun = name === 'town' ? BOLTED : [6, 12, 5];
   if (name === 'town') {
     s.hemi.intensity = 1.5;
     s.hemi.color.set('#ffe6cc');
@@ -128,8 +130,9 @@ export function place(name: 'yard' | 'drain' | 'street' | 'tunnel' | 'town'): vo
 }
 
 /** The light and the weather of one place, on top of `place`. */
-export function mood(k: { hemi: readonly [string, number]; key: readonly [string, number]; fog: readonly [string, number]; lamp: number }): void {
+export function mood(k: { hemi: readonly [string, number]; key: readonly [string, number]; fog: readonly [string, number]; lamp: number; sun?: readonly number[] }): void {
   const s = E.app.stage;
+  if (k.sun) sun = [...k.sun];
   s.hemi.color.set(k.hemi[0]);
   s.hemi.intensity = k.hemi[1];
   s.key.color.set(k.key[0]);

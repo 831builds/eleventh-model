@@ -1573,15 +1573,9 @@ export class Story {
     else if ((ix || iy) && !this.slide.length) {
       const g = a.grid;
       const v = 4.5 * dt;
-      const { x, y, z } = me.pos;
-      if (g.fits(x + ix * v, z, y)) me.pos.x += ix * v;
-      if (g.fits(me.pos.x, z + iy * v, y)) me.pos.z += iy * v;
-      // a gentle push round corners
-      if (Math.hypot(me.pos.x - x, me.pos.z - z) < v * 0.25) {
-        const c = g.of(x, z);
-        if (Math.abs(iy) > Math.abs(ix) && g.step(c, { c: c.c, r: c.r + Math.sign(iy) })) me.pos.x += Math.sign(c.c * TILE - x) * Math.min(v, Math.abs(c.c * TILE - x));
-        else if (Math.abs(ix) >= Math.abs(iy) && g.step(c, { c: c.c + Math.sign(ix), r: c.r })) me.pos.z += Math.sign(c.r * TILE - z) * Math.min(v, Math.abs(c.r * TILE - z));
-      }
+      const to = g.walk(me.pos.x, me.pos.z, me.pos.y, ix * v, iy * v);
+      me.pos.x = to.x;
+      me.pos.z = to.z;
       me.heading = Math.atan2(ix, iy);
       this.idle = 0;
     }

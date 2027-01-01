@@ -10,7 +10,7 @@ import type { Walker } from '../Walker';
 import type { PartDef, Tale } from './tale';
 
 /** Real daylight, on the road outside. */
-const DAY: PartDef['light'] = { hemi: ['#dbe8f4', 1.25], key: ['#fff1d8', 2.7], fog: ['#c3d4df', 0.006], lamp: 0 };
+const DAY: PartDef['light'] = { hemi: ['#dbe8f4', 1.25], key: ['#fff1d8', 2.7], fog: ['#c3d4df', 0.006], lamp: 0, sun: [-8, 11, 9] };
 
 /* ------------------------------------------------------------------ 1: the orchard road ---- */
 const RW = 31;
@@ -179,20 +179,20 @@ function town(): string[] {
 
 const TOWN_ROWS = town();
 /** Where everybody stands in the morning. */
-const MORNING: Record<string, [number, number]> = {
+export const MORNING: Record<string, [number, number]> = {
   S: [31, 39], home: [44, 39], works: [54, 19], pam: [40, 38],
   bettina: [15, 16], lindqvist: [21, 16], carmen: [48, 16], abel: [5, 16], junie: [32, 15], delphine: [42, 21], raj: [44, 22], gus: [20, 24], gus2: [22, 24], warren: [44, 24], yusuf: [47, 24], tilly: [49, 35], neil: [58, 38],
   six1: [35, 23], six2: [26, 24], six3: [37, 28], dog1: [11, 16], dog2: [12, 17], hen1: [20, 31], hen2: [22, 32], day1: [48, 9], day2: [50, 9],
   phone: [34, 13], crewM: [34, 14], crewT: [35, 15], modbot: [50, 19],
 };
-const morningMore: More[] = [
+export const morningMore: More[] = [
   ['loaves', 14, 16], ['cobbler', 20, 16], ['blooms', 47, 16], ['blooms', 49, 16, {}], ['checkers', 31, 15], ['bluephone', 34, 13], ['grill', 46, 24],
   ...([[26, 16], [27, 16], [28, 16], [38, 22], [39, 22]] as const).map(([c, r], i): More => ['bike', c, r, { turn: 0.25, color: ['#d8574a', '#8fb4ac', '#f0c86a', '#6d8f96', '#e8a88a'][i] }]),
   ...([[2, 11], [22, 11], [47, 11], [6, 33], [26, 33], [38, 33], [47, 33], [12, 33], [60, 26], [35, 40], [3, 2], [24, 2], [41, 2], [54, 2]] as const).map(([c, r]): More => ['tuft', c, r, { flat: true }]),
   ['tub', 24, 16], ['tub', 40, 16], ['pots', 43, 38, { flat: true }], ['pots', 58, 26], ['pots', 6, 7], ['blooms', 30, 7], ['blooms', 33, 7],
 ];
-const townMap = (marks: Record<string, [number, number]>, more: More[]): GridDef => ({ rows: TOWN_ROWS, solid: 'PtTsuhflFGCDwo', sections: true, houses: HOUSES, marks, more });
-const townProps: PartDef['props'] = {
+export const townMap = (marks: Record<string, [number, number]>, more: More[]): GridDef => ({ rows: TOWN_ROWS, solid: 'PtTsuhflFGCDwo', sections: true, houses: HOUSES, marks, more });
+export const townProps: PartDef['props'] = {
   P: 'post', t: 'tree', T: ['tree', {}], o: 'fruit', s: 'seat', u: 'tub', h: 'hedge', f: 'picket', l: 'letterbox', F: 'fountain', G: 'swings', C: 'car', D: 'shut', w: ['way', { text: 'MAIN ST' }], A: ['arch', { text: 'COMMONS' }],
 };
 const morningPeople: PartDef['people'] = {
@@ -261,7 +261,7 @@ const ARRIVE: PartDef = {
 
 /* ------------------------------------------------------------------ 2b: number 43 ---- */
 /* k kitchen with a shelf, z sink, R stove, p the phone, T table, B bench with the vise, b beds, o boots, X out */
-const HOME = [
+export const HOME = [
   '####################',
   '#kzRkp.#....#..B...#',
   '#......#.b..#......#',
@@ -916,7 +916,7 @@ function downpour(x: number, z: number, w: number, d: number): Mesh {
 
 /* ------------------------------------------------------------------ 6: the free house, at night ---- */
 /** A telephone at somebody's ear. Gives back what takes it away again. */
-function onThePhone(t: Tale, w: Walker): () => void {
+export function onThePhone(t: Tale, w: Walker): () => void {
   const m = new PropBuilder().add(rbox(0.05, 0.24, 0.06, 0.02), '#f4f6f8', PAINT, {}).add(rbox(0.06, 0.06, 0.08, 0.02), '#dfe5ea', PAINT, { y: 0.1, z: 0.02 }).add(rbox(0.06, 0.06, 0.08, 0.02), '#dfe5ea', PAINT, { y: -0.1, z: 0.02 }).build('#ffe0b0', 0.2);
   m.position.set(-0.13, 0.04, 0.05);
   m.rotation.z = -0.16;
@@ -925,7 +925,29 @@ function onThePhone(t: Tale, w: Walker): () => void {
   t.every((q) => { if (on) w.gesture(q - 0.3); });
   return () => { on = false; m.removeFromParent(); };
 }
-const WINDOWS: [id: string, c: number, color: string][] = [['w1', 6, '#8fb4ac'], ['w2', 9, '#c98a5a'], ['w3', 14, '#a08ab8'], ['w4', 18, '#c9a45a']];
+/** A blanket on four strips of tape, over window `c`. */
+export function blanket(c: number, color: string): Mesh {
+  const b = new PropBuilder().add(rbox(2.1, 1.75, 0.07, 0.03), color, [0.95, 0, 0, 0.3], { x: c * TILE, y: 1.72, z: 1.24, rz: c % 4 ? 0.02 : -0.025 }).add(rbox(2.06, 0.14, 0.08, 0.02), '#fbf3e2', [0.95, 0, 0, 0.3], { x: c * TILE, y: 1.0, z: 1.25 });
+  for (const [q, y] of [[-0.95, 2.5], [0.95, 2.5], [-0.95, 0.98], [0.95, 0.98]] as const) b.add(rbox(0.3, 0.08, 0.02, 0.004), '#b9c0c6', STEEL, { x: c * TILE + q, y, z: 1.3, rz: q * y > 0 ? -0.7 : 0.7 });
+  return b.build('#ffcf90', 0.1);
+}
+/** How much light there is in number 43 at night: `on` is the evening outside, `flame` the candle. Every frame, and back to normal when you leave. */
+export function dimmer(t: Tale): (on: number, flame: number) => void {
+  const { stage } = E.app;
+  const air = stage.scene as unknown as { environmentIntensity: number };
+  const usual = air.environmentIntensity;
+  t.leaving.push(() => { air.environmentIntensity = usual; });
+  return (on, flame) => {
+    air.environmentIntensity = usual * (0.1 + flame * 0.16 + on * 0.9);
+    stage.hemi.intensity = 0.045 + flame * 0.03 + on * 0.6;
+    stage.key.intensity = 0.03 + on * 1.2;
+    stage.key.color.set('#ff9c50');
+    stage.hemi.color.set(on > 0.05 ? '#ffc890' : '#8fa0c8');
+    stage.lamp.intensity = 0.7 + on * 5.5;
+    E.lite.uLitOn.value = 0.02 + on * 2.3;
+  };
+}
+export const WINDOWS: [id: string, c: number, color: string][] = [['w1', 6, '#8fb4ac'], ['w2', 9, '#c98a5a'], ['w3', 14, '#a08ab8'], ['w4', 18, '#c9a45a']];
 const NIGHT: PartDef = {
   id: 'c3night', end: 'bed1', chapter: 3, where: 'Number 43, midnight', theme: 'market', music: 'candle',
   map: { rows: HOME, solid: 'kzRTBbop', marks: { bed1: [9, 2], bed2: [16, 4], w1: [6, 1], w2: [9, 1], w3: [14, 1], w4: [18, 1], atPhone: [5, 2], sink: [2, 2], byBench: [14, 2] } },
@@ -937,7 +959,6 @@ const NIGHT: PartDef = {
     const hung = (): number => WINDOWS.filter(([id]) => t.has(`hung:${id}`)).length;
     await t.open('S', Math.PI);
     const { group } = s.area!;
-    const stage = E.app.stage;
     // an evening that won't stop, one window at a time
     const panes = new Map<string, Group>();
     for (const [id, c, color] of WINDOWS) {
@@ -959,11 +980,8 @@ const NIGHT: PartDef = {
     }
     const hang = (id: string, tone = ''): void => {
       const [, c, own] = WINDOWS.find((w) => w[0] === id)!;
-      const color = tone || own;
       group.remove(panes.get(id)!);
-      const b = new PropBuilder().add(rbox(2.1, 1.75, 0.07, 0.03), color, [0.95, 0, 0, 0.3], { x: c * TILE, y: 1.72, z: 1.24, rz: c % 4 ? 0.02 : -0.025 }).add(rbox(2.06, 0.14, 0.08, 0.02), '#fbf3e2', [0.95, 0, 0, 0.3], { x: c * TILE, y: 1.0, z: 1.25 });
-      for (const [q, y] of [[-0.95, 2.5], [0.95, 2.5], [-0.95, 0.98], [0.95, 0.98]] as const) b.add(rbox(0.3, 0.08, 0.02, 0.004), '#b9c0c6', STEEL, { x: c * TILE + q, y, z: 1.3, rz: q * y > 0 ? -0.7 : 0.7 });
-      group.add(b.build('#ffcf90', 0.1));
+      group.add(blanket(c, tone || own));
     };
     for (const [id] of WINDOWS) if (t.has(`hung:${id}`)) hang(id);
     // two folded blankets on each bed, until somebody takes them
@@ -982,21 +1000,12 @@ const NIGHT: PartDef = {
     let lit = t.has('dark');
     let flame = lit ? 1 : 0;
     let trim = 0;
-    const air = stage.scene as unknown as { environmentIntensity: number };
-    const usual = air.environmentIntensity;
-    t.leaving.push(() => { air.environmentIntensity = usual; });
+    const light = dimmer(t);
     t.every((q, dt) => {
       dark += (hung() / 4 - dark) * Math.min(1, dt * 2);
       flame += ((lit ? 1 : 0) - flame) * Math.min(1, dt * 1.2);
       trim = Math.max(0, trim - dt * 0.5);
-      const on = 1 - dark;
-      air.environmentIntensity = usual * (0.1 + flame * 0.16 + on * 0.9);
-      stage.hemi.intensity = 0.045 + flame * 0.03 + on * 0.6;
-      stage.key.intensity = 0.03 + on * 1.2;
-      stage.key.color.set('#ff9c50');
-      stage.hemi.color.set(on > 0.05 ? '#ffc890' : '#8fa0c8');
-      stage.lamp.intensity = 0.7 + on * 5.5;
-      E.lite.uLitOn.value = 0.02 + on * 2.3;
+      light(1 - dark, flame);
       candle.intensity = flame * (12 + Math.sin(q * 11) * 0.7 + Math.sin(q * 23.7) * 0.5) * (1 - trim * 0.75);
     });
     if (!t.has('dark')) {

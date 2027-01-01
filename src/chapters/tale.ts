@@ -32,14 +32,14 @@ export interface PartDef {
   /** Outdoors, but without the city in the distance. */
   bare?: boolean;
   /** Real daylight, for places that are not under the painted sky. */
-  light?: { hemi: [string, number]; key: [string, number]; fog: [string, number]; lamp: number };
+  light?: { hemi: [string, number]; key: [string, number]; fog: [string, number]; lamp: number; sun?: [number, number, number] };
   try: { lvl: number; xp: number; kits: number; text: string };
   /** After half a minute of nothing, a nudge. */
   help?: (t: Tale) => string;
   play: (t: Tale) => Promise<void>;
 }
 
-export interface Stand { sit?: number; face?: number; y?: number; x?: number; z?: number }
+export interface Stand { /** The same person in other clothes: a name from the cast. */ as?: string; sit?: number; face?: number; y?: number; x?: number; z?: number }
 interface Prowler { line?: (c: Cell) => boolean; near?: number; id: string; rig: Rig; way: { x: number; z: number }[]; leg: number; k: number; speed: number; kinds: string[]; wait: number; more: Rig[] }
 /** Experience for beating one of each. */
 const XP: Record<string, number> = { hound: 25, drone: 25, badge: 35, tagger: 35, reefer: 25, icebreaker: 50, lockjaw: 55, tallyman: 130, octet: 180, greeter: 40, keeper: 200, hugger: 60, modbot: 90, yesman: 80, mirror: 70 };
@@ -137,11 +137,21 @@ export class Tale {
     const p = this.grid.at(at);
     p.x += o.x ?? 0;
     p.z += o.z ?? 0;
-    const w = new Walker(CAST[who].rig!());
+    const w = new Walker(CAST[o.as ?? who].rig!());
     if (o.sit !== undefined) w.sit = true;
+    // the small picture wears what they wear
+    const { faces } = this.s;
+    const own = `${who}:own`;
+    if (o.as) {
+      if (!faces.has(own)) { this.s.makeFaces([who]); faces.set(own, faces.get(who)!); }
+      this.s.makeFaces([o.as]);
+      faces.set(who, faces.get(o.as)!);
+    } else if (faces.has(own)) faces.set(who, faces.get(own)!);
     w.place(p.x, o.y ?? o.sit ?? 0, p.z, o.face ?? 0);
     this.people.set(who, w);
     this.stand(who, at);
+    const body = this.grid.folk.get(at);
+    if (body && !o.y) { body.x = p.x; body.z = p.z; }
     this.s.extras.push(w);
     E.app.stage.scene.add(w.rig.root);
     return w;
@@ -149,6 +159,8 @@ export class Tale {
   /** Biscuit, sitting. */
   dog(at: string, face = 0): void { this.stand(`dog ${at}`, at); const r = E.tables.robots.hound() as Rig; const p = this.grid.at(at); r.root.scale.setScalar(0.62); r.root.position.set(p.x, -0.12, p.z); r.root.rotation.set(-0.32, face, 0, 'YXZ'); this.s.area!.group.add(r.root); this.pets.push(r); }
   private pets: Rig[] = [];
+  /** One of the four robots, standing around. It goes when the place goes. */
+  robot(kind: string, x: number, z: number, face: number, k = 0.74): Rig { const r = E.tables.robots[kind]() as Rig; r.root.scale.setScalar(k); r.root.position.set(x, 0, z); r.root.rotation.y = face; this.s.area!.group.add(r.root); this.pets.push(r); return r; }
   /** What is left of TALLYMAN. */
   wreck(at: string): void { this.taken(at); const r = E.tables.robots.tallyman() as Rig; const p = this.grid.at(at); r.root.scale.setScalar(0.62); r.root.position.set(p.x + 1, 0.3, p.z); r.root.rotation.set(0, 0.6, 1.45); this.s.area!.group.add(r.root); this.pets.push(r); }
   private stand(who: string, at: string): void {
@@ -278,6 +290,8 @@ export class Tale {
     s.dark.classList.remove('on');
     await s.wait(0.3);
   }
+  /** A few words at the bottom while nobody can walk: what you should be looking at. */
+  async caption(text: string, sec: number): Promise<void> { const { nudge } = this.s; this.s.hint(text); nudge.classList.remove('hide'); try { await this.s.wait(sec); } finally { this.s.hint(''); nudge.classList.add('hide'); } }
   /** Somebody goes and stands somewhere else. */
   move(who: string, at: string, face = 0): void { const w = this.people.get(who); const p = this.grid.at(at); if (!w) return; this.leave(who); w.place(p.x, 0, p.z, face); this.stand(who, at); }
   /** A choice. With a friend you both pick, and it counts when you agree. */
@@ -510,12 +524,15 @@ export class Tale {
   }
 
   /* ---- puzzles on a panel. Either of you can solve it; both see it happen. ---- */
-  async panel(id: string, make: (done: (ok: boolean) => void) => HTMLElement, o: { quit?: boolean } = {}): Promise<boolean> {
+  async panel(id: string, make: (done: (ok: boolean) => void) => HTMLElement, o: { quit?: boolean; /** How the panel lies on the screen. */ look?: string } = {}): Promise<boolean> {
     const { s } = this;
     if (s.log.fast) { for (;;) { const e = await s.event(); if (e.k === 'panel' && e.id === id) return e.ok === 1; } }
     const body = make((ok) => s.log.send({ k: 'panel', id, ok: ok ? 1 : 0 }));
     const box = s.panel(body, ...(o.quit === false ? [] : [$('div', 'row', btn('', () => s.log.send({ k: 'panel', id, ok: 0 }), 'Leave it for now'))]));
-    try { for (;;) { const e = await s.event(); if (e.k === 'panel' && e.id === id) return e.ok === 1; } } finally { box.remove(); }
+    if (o.look) box.classList.add(o.look);
+    // a puzzle you do together hears what either of you turns
+    const hear = (body as unknown as { hear?: (i: number, d: number) => void }).hear;
+    try { for (;;) { const e = await s.event(); if (e.k === 'panel' && e.id === id) return e.ok === 1; if (e.k === 'turn' && e.id === id) hear?.(e.i, e.d); } } finally { box.remove(); }
   }
 
   /* ---- talking while you walk ---- */

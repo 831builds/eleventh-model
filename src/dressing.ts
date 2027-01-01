@@ -367,7 +367,28 @@ const night43: Dress = {
     ['shelf', 10, 1], ['pots', 11, 6], ['sofa2', 8, 6, { w: 2, color: '#7fa39a' }], ['pots', 1, 7], ['shelf', 13, 1], ['bike', 13, 7, { flat: true, color: '#ffc83a' }], ['toolbox', 13, 3, { flat: true }], ['pots', 18, 7], ['chair', 13, 5], ['workdesk', 17, 1, { dead: true }], ['pots', 6, 6], ['candles', 3, 4, { flat: true, y: 0.8, z: 0.12 }]
   ],
 };
+/** The pump hall: white tiles, blue water, and everything in its place, except that nothing runs. */
+const pumphall: Dress = {
+  skin: 'pumps',
+  paint(p) {
+    for (const [i, c] of [6, 13, 20].entries()) { const x = c * T, y = 4 * T; p.box(x - 4.4, y - 4.4, 8.8, 8.8, '#8fb9d4', 0.35); p.line([[x - 4.4, y - 4.4], [x + 4.4, y - 4.4], [x + 4.4, y + 4.4], [x - 4.4, y + 4.4], [x - 4.4, y - 4.4]], '#2f74b0', 0.16, 0.8); p.text(String(i + 1), x - 3.9, y + 3.95, 0.8, '#2f74b0', 0.7); p.light(x, y, 7.5, '#4fb0ff', 1.5); }
+    // the place to stand, and the lines that say how to get there
+    p.box(20.6, 13.6, 10.8, 5.2, '#e8d9a8', 0.4); p.hazard(20.6, 13.3, 10.8, 0.3, 0.7); p.hazard(20.6, 18.8, 10.8, 0.3, 0.7); p.text('CALL OUT EVERY TURN', 26, 17.9, 0.55, '#6a5a34', 0.6);
+    p.line([[26, 25], [26, 19.2]], '#2f74b0', 0.2, 0.55); p.line([[26, 21.6], [3, 21.6], [3, 3], [18, 3]], '#2f74b0', 0.2, 0.55); p.line([[26, 21.6], [49, 21.6], [49, 3]], '#2f74b0', 0.2, 0.55); p.text('BOARD', 20, 4.3, 0.6, '#2f74b0', 0.6); p.text('PARK', 2.6, 20.4, 0.6, '#2f74b0', 0.6);
+    for (const [x, y, w, h] of [[9, 20.3, 4.4, 2.6], [17, 20.3, 4.4, 2.6], [33, 20.3, 4.4, 2.6], [41, 20.3, 4.4, 2.6]]) { p.box(x, y, w, h, '#b9c6c8', 0.7); p.line([[x, y], [x + w, y], [x + w, y + h], [x, y + h], [x, y]], '#7f9094', 0.08, 0.7); }
+    // the evening lies on the floor under its window, and a long way in
+    p.light(45, 8.5, 7.5, '#ff8c2c', 3.4); p.light(38.5, 12, 8, '#ff9c40', 1.6); p.light(49, 15, 7, '#ff9c40', 1.4); p.light(3, 12, 8, '#ffb870', 1); p.light(26, 16, 8, '#eaf4ff', 0.2); p.light(8, 18, 7, '#dff0ff', 0.5); p.light(42, 18, 7, '#ffe2b8', 0.6);
+    for (const [x, y] of [[17.6, 8.6], [31.2, 10.6], [45.4, 10.2]]) p.puddle(x, y, 0.5);
+    p.cable(4, 3, 9, 20, '#2f7fc0', 0.05); p.cable(30, 21, 38, 20.6, '#1b1c1f', 0.05); p.grate(12, 13.9, 6, 0.4); p.grate(34, 13.9, 6, 0.4);
+  },
+  more: [
+    ['deadpump', 5, 11, { w: 2, n: 1 }], ['deadpump', 9, 11, { w: 2, n: 2 }], ['deadpump', 17, 11, { w: 2, n: 3 }], ['machine', 21, 11, { w: 2, color: '#5f87a8' }], ['pipeboard', 9, 1, { w: 2 }], ['queue', 16, 1], ['queue', 17, 1],
+    ['workdesk', 3, 1], ['filing', 4, 1], ['lockers', 23, 1], ['lockers', 24, 1], ['cooler', 2, 1], ['medcart', 18, 1], ['reel', 1, 10], ['spool', 3, 10, { flat: true }], ['toolbox', 11, 10, { flat: true }], ['toolbox', 16, 8, { flat: true }], ['crates', 24, 11], ['jerrycans', 25, 11], ['buckets', 1, 11], ['buckets', 3, 12], ['stools', 9, 8], ['pots', 25, 1], ['meeting', 21, 8, { w: 2 }], ['trolley', 19, 8], ['easel', 15, 11, { text: 'DAYS WITHOUT\nA PROBLEM\n731' }],
+    ['lockers', 12, 1], ['cooler', 14, 1], ['bench2', 23, 7, { w: 2, color: '#8fb9d4' }], ['wheelspot', 12, 8], ['wheelspot', 13, 8], ['wheelspot', 14, 8], ['ropes', 2, 8, { flat: true }], ['pails', 10, 9, { flat: true }], ['pails', 4, 8, { flat: true }], ['bags', 1, 1], ['chair', 5, 1],
+  ],
+};
 export const DRESS: Record<string, Dress> = {
+  c3knock: night43, c3pumps: pumphall, c3proof: pumphall,
   c3night: night43,
   c3sky: backsky,
   c3faces: works1, c3levers: works2, c3voices: works3, c3load: works4,

@@ -631,6 +631,8 @@ export class Tale {
     if (!this.under.size) for (const l of this.fences.values()) for (const m of l) if (m.visible) m.position.y = Math.sin(t * 40 + m.position.x) * 0.008;
     void this.marks;
   }
-  close(): void { this.strip?.remove(); this.s.root.classList.remove('talking'); for (const p of [...this.prowlers]) this.drop(p); for (const r of this.pets) r.dispose(); this.pets = []; }
+  /** Put back what a part changed for everybody, like the light of the whole game. */
+  readonly leaving: (() => void)[] = [];
+  close(): void { for (const f of this.leaving.splice(0)) f(); this.strip?.remove(); this.s.root.classList.remove('talking'); for (const p of [...this.prowlers]) this.drop(p); for (const r of this.pets) r.dispose(); this.pets = []; }
 }
 export { halo };

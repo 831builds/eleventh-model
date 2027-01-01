@@ -124,6 +124,15 @@ export const SONGS: Record<string, Song> = {
       { drums: ['k...k...k...k.k.', '....c.......c.cc', 'hhhhhhhhhhhhhhhh', 'b...............'], bass: '0.A.0.A.0.A.0.2.', arp: '1232123212321232', lead: [[0, 88, 3], [3, 86, 3], [6, 84, 4], [12, 79, 4], [16, 86, 3], [19, 83, 3], [22, 80, 6], [32, 84, 3], [35, 83, 3], [38, 81, 4], [44, 76, 4], [48, 77, 3], [51, 81, 3], [54, 85, 8]] },
     ],
   },
+  /* Number 43, one candle: a few notes on something like a piano, and a lot of room between them */
+  candle: {
+    calm: true, bpm: 60, chords: [[36, 55, 60, 64], [33, 57, 60, 64], [41, 57, 60, 65], [43, 55, 59, 65]],
+    pad: { vol: 0.03, cut: 420 }, bass: v('triangle', 300, 0.36, 10), arp: v('triangle', 1800, 0.13, 3.5, { oct: 0 }), lead: v('triangle', 2200, 0.13, 1),
+    parts: [
+      { drums: ['................'], bass: '0...............', arp: '..1...2...3.....' },
+      { drums: ['................'], bass: '0...............', arp: '....2.......3...', lead: [[2, 76, 6], [10, 74, 5], [16, 72, 10], [34, 69, 6], [42, 72, 5], [48, 71, 12]] },
+    ],
+  },
   /* Behind the sky: rain on steel, and one line that goes up like somebody breathing out */
   downpour: {
     calm: true, bpm: 72, chords: [[33, 57, 60, 64], [29, 57, 60, 65], [36, 55, 60, 64], [31, 55, 59, 62]],

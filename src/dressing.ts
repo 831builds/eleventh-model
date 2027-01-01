@@ -356,7 +356,19 @@ const backsky: Dress = {
     ['crates', 5, 2], ['spares', 11, 2], ['lantern', 8, 4, { flat: true }], ['pallet', 16, 2, { load: 'wrap' }], ['toolbox', 21, 2, { flat: true }], ['spares', 23, 4], ['lantern', 17, 4, { flat: true }], ['reel', 28, 2], ['crates', 35, 4], ['lantern', 33, 2, { flat: true }], ['jerrycans', 35, 2],
   ],
 };
+/** The same house at midnight. Its light comes from the script: four windows that have to be covered, and a candle. */
+const night43: Dress = {
+  skin: 'home',
+  paint(p) {
+    p.rug(3.4, 6.2, 5.4, 4.2, '#8fb4ac', '#fbf3e2'); p.rug(16, 4.6, 4.4, 5, '#e8a88a', '#fbf3e2'); p.rug(27, 5.6, 5.4, 6, '#c9a45a', '#fbf3e2');
+    for (const x of [12, 18, 28, 36]) p.light(x, 3.4, 6, '#ff9a40', 1); p.light(6, 9, 6, '#ff9a40', 0.5); p.light(30, 10, 7, '#ff9a40', 0.5); p.light(17, 10, 6, '#ff9a40', 0.5);
+  },
+  more: [
+    ['shelf', 10, 1], ['pots', 11, 6], ['sofa2', 8, 6, { w: 2, color: '#7fa39a' }], ['pots', 1, 7], ['shelf', 13, 1], ['bike', 13, 7, { flat: true, color: '#ffc83a' }], ['toolbox', 13, 3, { flat: true }], ['pots', 18, 7], ['chair', 13, 5], ['workdesk', 17, 1, { dead: true }], ['pots', 6, 6], ['candles', 3, 4, { flat: true, y: 0.8, z: 0.12 }]
+  ],
+};
 export const DRESS: Record<string, Dress> = {
+  c3night: night43,
   c3sky: backsky,
   c3faces: works1, c3levers: works2, c3voices: works3, c3load: works4,
   c3house: home,

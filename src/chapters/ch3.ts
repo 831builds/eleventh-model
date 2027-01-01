@@ -1,6 +1,6 @@
 /** Chapter 3: Commons. Everybody found, everything free, and one voice on every kitchen wall. */
-import { BoxGeometry, type Material, type Mesh, MeshBasicMaterial } from 'three';
-import { ball, E, PAINT, PropBuilder, rbox, CERAMIC, cyl, STEEL } from '../engine';
+import { BoxGeometry, Group, type Material, type Mesh, MeshBasicMaterial, PointLight } from 'three';
+import { ball, E, glow, halo, PAINT, PropBuilder, rbox, CERAMIC, cyl, STEEL } from '../engine';
 import { TILE, type Cell, type GridDef, type House, type More } from '../Grid';
 import { L3 as L } from './ch3.lines';
 import { checkers, levers, sorter, voiceLock, type Belt } from './panels';
@@ -914,4 +914,208 @@ function downpour(x: number, z: number, w: number, d: number): Mesh {
   return m;
 }
 
-export const CH3: PartDef[] = [ORCHARD, ARRIVE, NUMBER43, BORROWED, FIRST, SECOND, THIRD, DOCK, SUPPER, CLIMB, BACK, LEAK];
+/* ------------------------------------------------------------------ 6: the free house, at night ---- */
+/** A telephone at somebody's ear. Gives back what takes it away again. */
+function onThePhone(t: Tale, w: Walker): () => void {
+  const m = new PropBuilder().add(rbox(0.05, 0.24, 0.06, 0.02), '#f4f6f8', PAINT, {}).add(rbox(0.06, 0.06, 0.08, 0.02), '#dfe5ea', PAINT, { y: 0.1, z: 0.02 }).add(rbox(0.06, 0.06, 0.08, 0.02), '#dfe5ea', PAINT, { y: -0.1, z: 0.02 }).build('#ffe0b0', 0.2);
+  m.position.set(-0.13, 0.04, 0.05);
+  m.rotation.z = -0.16;
+  (w.rig as unknown as { bones: Map<string, { add(o: unknown): void }> }).bones.get('head')?.add(m);
+  let on = true;
+  t.every((q) => { if (on) w.gesture(q - 0.3); });
+  return () => { on = false; m.removeFromParent(); };
+}
+const WINDOWS: [id: string, c: number, color: string][] = [['w1', 6, '#8fb4ac'], ['w2', 9, '#c98a5a'], ['w3', 14, '#a08ab8'], ['w4', 18, '#c9a45a']];
+const NIGHT: PartDef = {
+  id: 'c3night', end: 'bed1', chapter: 3, where: 'Number 43, midnight', theme: 'market', music: 'candle',
+  map: { rows: HOME, solid: 'kzRTBbop', marks: { bed1: [9, 2], bed2: [16, 4], w1: [6, 1], w2: [9, 1], w3: [14, 1], w4: [18, 1], atPhone: [5, 2], sink: [2, 2], byBench: [14, 2] } },
+  props: { k: ['kitchen', { shelf: true }], z: ['kitchen', { sink: true }], R: 'stove', p: 'wallphone', T: 'fortwo', B: 'vise', b: 'goodbed', o: 'boots', X: ['exit', { text: 'PORCH' }] },
+  try: { lvl: 19, xp: 90, kits: 3, text: 'Four windows, four blankets, one candle, and the longest talk of the chapter' },
+  help: (t) => (t.has('talked') ? 'The beds are in the back rooms. Nine-Seventeen is at the sink, if you want to talk.' : 'Two blankets on each bed, four windows. Take one, hang it, take the next.'),
+  async play(t) {
+    const { s } = t;
+    const hung = (): number => WINDOWS.filter(([id]) => t.has(`hung:${id}`)).length;
+    await t.open('S', Math.PI);
+    const { group } = s.area!;
+    const stage = E.app.stage;
+    // an evening that won't stop, one window at a time
+    const panes = new Map<string, Group>();
+    for (const [id, c, color] of WINDOWS) {
+      const x = c * TILE;
+      const z = 1 * TILE - 0.98;
+      const g = new Group();
+      const b = new PropBuilder().add(rbox(1.5, 1.2, 0.08, 0.02), '#fbf6ea', PAINT, { x, y: 1.75, z: z + 0.02 }).add(rbox(1.3, 1, 0.1, 0.01), '#ff9a3c', glow(1.5), { x, y: 1.75, z: z + 0.03 }).add(rbox(0.05, 1, 0.13, 0.01), '#fbf6ea', PAINT, { x, y: 1.75, z: z + 0.04 }).add(rbox(1.3, 0.05, 0.13, 0.01), '#fbf6ea', PAINT, { x, y: 1.75, z: z + 0.04 });
+      for (const q of [-0.82, 0.82]) b.add(rbox(0.36, 1.4, 0.08, 0.03), '#e8a88a', [0.9, 0, 0, 0.2], { x: x + q, y: 1.72, z: z + 0.1 });
+      group.add(b.build('#ffb060', 0.2));
+      // the light it throws on the floor
+      const beam = new PropBuilder().add(rbox(1.3, 0.012, 3.6, 0.002), '#ffffff', PAINT, { x: x + 0.9, y: 0.03, z: z + 2.9, ry: 0.42 }).build('#000000', 0);
+      (beam.material as Material).dispose();
+      beam.material = new MeshBasicMaterial({ color: '#ff9a3c', transparent: true, opacity: 0.3, depthWrite: false });
+      beam.receiveShadow = false;
+      g.add(beam, halo(3.4, '#a85a1c', x, 1.7, z + 0.5));
+      group.add(g);
+      panes.set(id, g);
+      void color;
+    }
+    const hang = (id: string, tone = ''): void => {
+      const [, c, own] = WINDOWS.find((w) => w[0] === id)!;
+      const color = tone || own;
+      group.remove(panes.get(id)!);
+      const b = new PropBuilder().add(rbox(2.1, 1.75, 0.07, 0.03), color, [0.95, 0, 0, 0.3], { x: c * TILE, y: 1.72, z: 1.24, rz: c % 4 ? 0.02 : -0.025 }).add(rbox(2.06, 0.14, 0.08, 0.02), '#fbf3e2', [0.95, 0, 0, 0.3], { x: c * TILE, y: 1.0, z: 1.25 });
+      for (const [q, y] of [[-0.95, 2.5], [0.95, 2.5], [-0.95, 0.98], [0.95, 0.98]] as const) b.add(rbox(0.3, 0.08, 0.02, 0.004), '#b9c0c6', STEEL, { x: c * TILE + q, y, z: 1.3, rz: q * y > 0 ? -0.7 : 0.7 });
+      group.add(b.build('#ffcf90', 0.1));
+    };
+    for (const [id] of WINDOWS) if (t.has(`hung:${id}`)) hang(id);
+    // two folded blankets on each bed, until somebody takes them
+    const pile = WINDOWS.map(([, , color], i) => {
+      const at = t.grid.at(i < 2 ? 'bed1' : 'bed2');
+      const m = new PropBuilder().add(rbox(1.2, 0.17, 0.62, 0.06), color, [0.95, 0, 0, 0.3], { x: at.x, y: 0.86 + (i % 2 ? 0 : 0.17), z: at.z + 0.55 }).add(rbox(1.18, 0.05, 0.6, 0.02), '#fbf3e2', [0.95, 0, 0, 0.3], { x: at.x, y: 0.92 + (i % 2 ? 0 : 0.17), z: at.z + 0.57 }).build('#ffcf90', 0.1);
+      m.visible = i >= hung();
+      group.add(m);
+      return m;
+    });
+    // how dark it is. The candle is a light of its own, and it is never quite still
+    const candle = new PointLight('#ffae58', 0, 9, 1.7);
+    candle.position.set(3 * TILE, 1.45, 4 * TILE);
+    group.add(candle);
+    let dark = hung() / 4;
+    let lit = t.has('dark');
+    let flame = lit ? 1 : 0;
+    let trim = 0;
+    const air = stage.scene as unknown as { environmentIntensity: number };
+    const usual = air.environmentIntensity;
+    t.leaving.push(() => { air.environmentIntensity = usual; });
+    t.every((q, dt) => {
+      dark += (hung() / 4 - dark) * Math.min(1, dt * 2);
+      flame += ((lit ? 1 : 0) - flame) * Math.min(1, dt * 1.2);
+      trim = Math.max(0, trim - dt * 0.5);
+      const on = 1 - dark;
+      air.environmentIntensity = usual * (0.1 + flame * 0.16 + on * 0.9);
+      stage.hemi.intensity = 0.045 + flame * 0.03 + on * 0.6;
+      stage.key.intensity = 0.03 + on * 1.2;
+      stage.key.color.set('#ff9c50');
+      stage.hemi.color.set(on > 0.05 ? '#ffc890' : '#8fa0c8');
+      stage.lamp.intensity = 0.7 + on * 5.5;
+      E.lite.uLitOn.value = 0.02 + on * 2.3;
+      candle.intensity = flame * (12 + Math.sin(q * 11) * 0.7 + Math.sin(q * 23.7) * 0.5) * (1 - trim * 0.75);
+    });
+    if (!t.has('dark')) {
+      const cut = L.blankets.findIndex(([, l]) => l.startsWith('They hang blankets'));
+      if (!t.has('in:c3night')) { await t.say(L.blankets.slice(0, cut)); t.set('in:c3night'); }
+      let bundle: { removeFromParent(): void } | null = null;
+      let carrying = '';
+      const used = { bed1: 0, bed2: 0 };
+      // after a break, the beds have as many left as there are windows
+      for (let i = 0; i < hung(); i++) used[i < 2 ? 'bed1' : 'bed2']++;
+      const aim = (): void => t.goal(carrying ? 'Hang it over a window' : `Get a blanket off a bed (${hung()} of 4 windows)`, carrying ? WINDOWS.find(([id]) => !t.has(`hung:${id}`))?.[0] ?? '' : used.bed1 < 2 ? 'bed1' : 'bed2');
+      aim();
+      for (const bed of ['bed1', 'bed2'] as const) t.spot(bed, 'Take a blanket', (by) => {
+        if (carrying || used[bed] > 1) return;
+        const i = (bed === 'bed1' ? 0 : 2) + used[bed]++;
+        pile[i].visible = false;
+        carrying = WINDOWS[i][2];
+        const m = new PropBuilder().add(rbox(0.52, 0.2, 0.34, 0.07), carrying, [0.95, 0, 0, 0.3], {}).add(rbox(0.5, 0.12, 0.3, 0.05), '#fbf3e2', [0.95, 0, 0, 0.3], { y: 0.14 }).build('#ffcf90', 0.1);
+        m.position.set(0, 0.2, 0.32);
+        (by?.rig as unknown as { bones: Map<string, { add(o: unknown): void }> })?.bones.get('torso')?.add(m);
+        bundle = m;
+        E.app.snd.noise(E.app.snd.sfx, E.app.snd.ctx.currentTime, 0.35, 0.12, 900, 'bandpass', 0.6, 500);
+        aim();
+      }, { when: () => !carrying && used[bed] < 2, reach: 3.1, top: 1.5 });
+      for (const [id] of WINDOWS) t.spot(id, 'Hang it', () => {
+        if (!carrying || t.has(`hung:${id}`)) return;
+        bundle?.removeFromParent();
+        bundle = null;
+        hang(id, carrying);
+        carrying = '';
+        t.set(`hung:${id}`);
+        E.app.snd.noise(E.app.snd.sfx, E.app.snd.ctx.currentTime, 0.5, 0.16, 2600, 'bandpass', 0.8, 1200);
+        aim();
+      }, { when: () => !!carrying && !t.has(`hung:${id}`), reach: 3.3, top: 2.5 });
+      await t.until(() => hung() === 4);
+      await s.wait(0.9);
+      t.set('dark');
+      await s.wait(0.7);
+      await t.say(L.blankets.slice(cut));
+    }
+    const mags = s.whose('MAGS')!;
+    const teo = s.whose('TEO')!;
+    const sit = async (): Promise<void> => {
+      s.dark.classList.add('on');
+      await s.wait(0.4);
+      lit = true;
+      const p = t.grid.at('T');
+      for (const [w, q] of [[mags, -1], [teo, 1]] as const) { w.sit = true; w.place(p.x + q * 0.95, 0.16, p.z + 0.06, -q * Math.PI / 2); }
+      s.trail = [];
+      s.dark.classList.remove('on');
+      await s.wait(0.4);
+    };
+    // a long talk at one table: the camera moves a little every few lines, and never cuts away from them
+    const CAMS = [{ yaw: 0.05, tilt: 0.3, far: 5.6 }, { yaw: -0.55, tilt: 0.22, far: 4.9 }, { yaw: 0.55, tilt: 0.22, far: 4.9 }, { yaw: 0.2, tilt: 0.42, far: 6 }];
+    let cam = 0;
+    const over = async (lines: readonly Line[], step = 5): Promise<void> => { for (let i = 0; i < lines.length; i += step) await t.shot(lines.slice(i, i + step), [mags, teo], { ...CAMS[cam++ % CAMS.length], high: 0.95 }); };
+    if (!t.has('talked')) {
+      await sit();
+      if (!t.has('date')) {
+        await over(L['the-date-on-the-label']);
+        await over(L[t.has('mags=1') ? 'the-date-on-the-label.if-you-left-her-be' : 'the-date-on-the-label.if-you-followed-her']);
+        await over(L['the-date-on-the-label.both']);
+        t.set('date');
+      }
+      if (!t.has('nora')) {
+        const wick = L.nora.findIndex(([, l]) => l.startsWith('The candle needs'));
+        await over(L.nora.slice(0, wick), 4);
+        trim = 1;
+        await over(L.nora.slice(wick), 4);
+        t.set('nora');
+      }
+      await over(L['somebody-still-around']);
+      // very soft, the way you'd ring if you didn't want to wake anybody
+      let ringing = true;
+      let last = 0;
+      const { snd } = E.app;
+      t.every((q) => { if (!ringing || q - last < 3 || !snd.ok()) return; last = q; for (const [i, f] of [660, 830, 660, 830].entries()) snd.tone(snd.sfx, f, snd.ctx.currentTime + i * 0.09, 0.16, 0.035, 'sine'); });
+      await t.shot(L['choice-the-phone-on-the-wall'], [mags, teo], { ...CAMS[3], high: 0.95 });
+      const n = await t.choose('phone43', 'It rings again. What does Mags do?', ['Pick it up, and tell it to stop', 'Let it ring']);
+      if (n === 0) {
+        ringing = false;
+        s.dark.classList.add('on');
+        await s.wait(0.35);
+        mags.sit = false;
+        s.put(mags, 5, 2, Math.PI);
+        mags.pos.z -= 0.5;
+        mags.heading = 0.35;
+        s.dark.classList.remove('on');
+        const down = onThePhone(t, mags);
+        const l = L['choice-the-phone-on-the-wall.pick-it-up-and-tell'];
+        await t.shot(l.slice(0, -1), [mags, teo], { yaw: 0.85, tilt: 0.34, far: 6.9, high: 0.75 });
+        down();
+        await t.shot(l.slice(-1), [mags, teo], { yaw: 0.7, tilt: 0.42, far: 7.4, high: 0.7 });
+      } else {
+        await over(L['choice-the-phone-on-the-wall.let-it-ring']);
+        ringing = false;
+      }
+      t.set('talked');
+    }
+    s.dark.classList.add('on');
+    await s.wait(0.4);
+    t.rise();
+    for (const w of [mags, teo]) w.sit = false;
+    s.put(s.duo()[0], 3, 6, Math.PI);
+    s.put(s.duo()[1], 4, 6, Math.PI);
+    t.person('sink', 'NINE', { face: Math.PI - 0.5 });
+    s.follow(true);
+    s.dark.classList.remove('on');
+    t.goal('Get some sleep', 'bed1');
+    t.look('sink', 'Talk', L['nineseventeen-at-the-sink'], { then: () => t.set('met3:nine') });
+    t.spot('B', 'Look', async () => {
+      if (t.people.has('NINE')) { s.dark.classList.add('on'); await s.wait(0.25); t.move('NINE', 'byBench', 0.9); s.dark.classList.remove('on'); }
+      await t.say(L['the-bench'], { at: 'B' });
+      s.dark.classList.add('on'); await s.wait(0.25); t.move('NINE', 'sink', Math.PI - 0.5); s.dark.classList.remove('on');
+      t.set('bench43');
+    }, { top: 2.2 });
+    t.spot('bed1', 'Sleep', async () => { t.set('slept'); }, { reach: 3.1, top: 1.6 });
+    await t.until(() => t.has('slept'));
+  },
+};
+
+export const CH3: PartDef[] = [ORCHARD, ARRIVE, NUMBER43, BORROWED, FIRST, SECOND, THIRD, DOCK, SUPPER, CLIMB, BACK, LEAK, NIGHT];

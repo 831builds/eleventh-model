@@ -1439,6 +1439,7 @@ export class Story {
     this.put(w, spot.c, spot.r, w.heading);
     this.stuck = 0;
   }
+  private fetched = false;
   canSend(): boolean { return !this.human && (!!this.tale || this.save.at === 'drain') && !!this.area?.plates.size && !this.latched; }
   send(): void {
     if (this.busy || !this.canSend()) return;
@@ -1457,6 +1458,8 @@ export class Story {
         return;
       }
     }
+    // somewhere they can't walk from: they come to you first, and then it works from there
+    if (free.length && !this.fetched) { this.fetched = true; this.beside(this.me); this.send(); this.fetched = false; return; }
     E.app.snd.ui('no');
     this.flashHint('There is no free plate to stand on.');
   }

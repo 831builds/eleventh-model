@@ -41146,6 +41146,7 @@ var Story = class {
 		this.put(w, spot.c, spot.r, w.heading);
 		this.stuck = 0;
 	}
+	fetched = false;
 	canSend() {
 		return !this.human && (!!this.tale || this.save.at === "drain") && !!this.area?.plates.size && !this.latched;
 	}
@@ -41174,6 +41175,13 @@ var Story = class {
 				E.app.snd.ui("pick");
 				return;
 			}
+		}
+		if (free.length && !this.fetched) {
+			this.fetched = true;
+			this.beside(this.me);
+			this.send();
+			this.fetched = false;
+			return;
 		}
 		E.app.snd.ui("no");
 		this.flashHint("There is no free plate to stand on.");

@@ -6,6 +6,7 @@ import { L3 as L } from './ch3.lines';
 import { blanket, dimmer, HOME, morningMore, onThePhone, townMap, townProps, WINDOWS } from './ch3';
 import { ballots, film as filmPanel, heave, pipes, wheels, type Slip } from './panels3';
 import { ROUNDS, type Pools } from './pools';
+import { settled } from './sides3';
 import { film, grip, hall, screen, type Hall } from '../pumphall';
 import type { Line } from '../lines';
 import type { Walker } from '../Walker';
@@ -405,7 +406,7 @@ const PROOF: PartDef = {
 /* ------------------------------------------------------------------ 8c: in front of everybody ---- */
 /** The people you gave something to: a talk in the morning, a talk at the supper, a game, a story. Twelve of them. */
 const KNOWN = ['bettina', 'lindqvist', 'carmen', 'abel', 'gus', 'warren', 'yusuf', 'neil', 'delphine', 'raj'];
-export const helped = (t: Tale): number => KNOWN.filter((k) => t.has(`met:${k}`) || t.has(`met2:${k}`)).length + Number(t.has('junie=0') || t.has('junie=1')) + Number(t.has('tilly=0') || t.has('tilly=1'));
+export const helped = (t: Tale): number => KNOWN.filter((k) => t.has(`met:${k}`) || t.has(`met2:${k}`)).length + Number(t.has('junie=0') || t.has('junie=1')) + Number(t.has('tilly=0') || t.has('tilly=1')) + settled(t);
 const SLIPS: Slip[] = [
   { text: 'YES', pile: 0 }, { text: 'no thank you', pile: 1 }, { text: 'Yes. And about time.', pile: 0 }, { text: '', pile: 2 }, { text: "I don't want to know.\nSo, no.", pile: 1 }, { text: "I'd want to know.\n(yes)", pile: 0 },
   { text: '', pile: 2, boat: true }, { text: 'Ask my friend', pile: 2 }, { text: 'yes yes yes', pile: 0 }, { text: 'NO. I like it here.', pile: 1 }, { text: 'I had to borrow a pen for this. Yes.', pile: 0 }, { text: 'not if it means the trucks stop', pile: 1 },

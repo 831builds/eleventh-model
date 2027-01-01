@@ -387,7 +387,22 @@ const pumphall: Dress = {
     ['lockers', 12, 1], ['cooler', 14, 1], ['bench2', 23, 7, { w: 2, color: '#8fb9d4' }], ['wheelspot', 12, 8], ['wheelspot', 13, 8], ['wheelspot', 14, 8], ['ropes', 2, 8, { flat: true }], ['pails', 10, 9, { flat: true }], ['pails', 4, 8, { flat: true }], ['bags', 1, 1], ['chair', 5, 1],
   ],
 };
+const studio: Dress = {
+  skin: 'studio',
+  paint(p) {
+    const x = 16, y = 12; for (const [r, c] of [[6.2, '#5a4a52'], [5.9, '#3a3540'], [4.6, '#6a3438'], [4.3, '#57292e']] as const) { p.c.fillStyle = c; p.c.beginPath(); p.c.arc(x, y - 1.6, r, 0, 7); p.c.fill(); }
+    p.light(16, 8.6, 6, '#ffd9a0', 1.3); p.light(7, 8, 5, '#8fb8e0', 0.8); p.light(25, 8, 5, '#ffc88a', 1); p.light(16, 19, 6, '#8fa8d0', 0.6);
+    p.cable(12, 8, 8, 6, '#c8442c', 0.05); p.cable(20, 8, 25, 7, '#2f7fc0', 0.05); p.cable(25, 7, 27, 12, '#1b1c1f', 0.07); p.cable(8, 6, 6, 12, '#1b1c1f', 0.07);
+  },
+  more: [['wheelspot', 5, 3], ['wheelspot', 11, 3], ['wheelspot', 3, 5], ['wheelspot', 3, 6], ['wheelspot', 13, 5], ['wheelspot', 13, 6], ['wheelspot', 8, 4], ['chair', 11, 5], ['stools', 4, 7], ['bags', 12, 8], ['toolbox', 10, 9, { flat: true }]],
+};
+const shed: Dress = {
+  skin: 'shed',
+  paint(p) { p.rug(6, 4.6, 7, 4.4, '#7a2f35', '#d9b46a'); p.light(10, 5, 7, '#ffcf8a', 1.5); p.light(3, 9, 5, '#ffb870', 0.9); p.light(17, 5, 5, '#ffcf8a', 1); for (let i = 0; i < 9; i++) p.box(2 + p.rnd() * 16, 3 + p.rnd() * 8, 0.3, 0.22, '#f0e8d4', 0.7); },
+  more: [['books', 1, 1, { w: 2 }], ['catalog', 4, 1], ['books', 5, 1, { w: 2 }], ['books', 7, 1, { w: 2 }], ['filing', 9, 1], ['books', 8, 5, { w: 2 }], ['cot', 1, 4], ['floorlamp', 3, 1], ['crates', 9, 4], ['stools', 3, 4], ['pots', 9, 6], ['candles', 4, 1, { flat: true, y: 1.5, z: -0.4 }], ['luggage', 1, 6], ['wheelspot', 1, 5]],
+};
 export const DRESS: Record<string, Dress> = {
+  c3studio: studio, c3shed: shed,
   c3knock: night43, c3pumps: pumphall, c3proof: pumphall,
   c3night: night43,
   c3sky: backsky,

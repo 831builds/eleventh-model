@@ -22,7 +22,7 @@ import { PROPS } from './props';
 import { SKINS } from './look';
 import { Walker } from './Walker';
 
-interface Spot { id: string; x: number; z: number; reach: number; label: string; run: () => Promise<void> | void; when?: () => boolean; goal?: () => boolean; top?: number }
+interface Spot { id: string; x: number; z: number; reach: number; label: string; run: () => Promise<void> | void; when?: () => boolean; goal?: () => boolean; top?: number; /** When somebody has more than one thing to say, this one goes first. */ first?: boolean }
 
 const WHERE: Record<string, string> = { yard: 'The pump yard', drain: 'The storm drain', gate: 'The sluice room', door: 'The last door', won: 'The hand switch', ...Object.fromEntries([...PARTS, ...DRAFTS].map((p) => [p.id, p.where])) };
 /** What a player has when they get to each part, for level select. */
@@ -403,7 +403,13 @@ export class Story {
       : `You haven't passed a checkpoint since you started playing ${ago}. You'll start again from ${WHERE[this.save.at].replace(/^The/, 'the')}.`;
     const p = this.panel($('h2', '', 'Are you sure?'), $('p', '', text), $('div', 'row', btn('main', () => p.remove(), 'Keep playing'), btn('', () => { p.remove(); go(); }, 'Main menu')));
   }
+  /** Seconds since the clock was last written down. It runs while you play and stops when you pause. */
+  private spent = 0;
+  private bank(): void { const ch = chapterOf(this.save.at); const time = [...(this.save.time ?? [])]; for (let i = 0; i <= ch; i++) time[i] ??= 0; time[ch] += this.spent; this.spent = 0; this.save.time = time; }
+  /** How long somebody really took for a chapter, in words. */
+  private took(ch: number): string { const m = Math.round((this.save.time?.[ch] ?? 0) / 60); return m < 60 ? `${m} minute${m === 1 ? '' : 's'}` : `${Math.floor(m / 60)} hour${m < 120 ? '' : 's'}${m % 60 ? ` and ${m % 60} minute${m % 60 === 1 ? '' : 's'}` : ''}`; }
   async advance(at: At, first = false): Promise<void> {
+    if (!first) this.bank();
     if (!first) this.checkpoint(WHERE[at]);
     if (!this.shared) return void this.keep({ at });
     if (!first) this.keep({ at });
@@ -442,6 +448,8 @@ export class Story {
       await p.play(new Tale(this, p));
       this.dark.classList.add('on');
       const n = PARTS[i + 1];
+      // the end of a chapter says how long it took you. Only when you played all of it, and not in level select
+      if (n?.chapter !== p.chapter && !this.trying) { this.bank(); if (this.has0(`title${p.chapter}`) && (this.save.time?.[p.chapter] ?? 0) > 600) await this.title(CHAPTERS[p.chapter].split(': ')[0], CHAPTERS[p.chapter].split(': ')[1], `The end of the chapter. You played it for ${this.took(p.chapter)}.`); }
       if (n) { await this.advance(n.id); continue; }
       this.keep({ done: true, started: false });
       await this.title('', 'The Eleventh Model', 'This is as far as it is built. The story goes on from here.');
@@ -1553,6 +1561,7 @@ export class Story {
   /* ---------------------------------------------------------------- every frame ---- */
   frame(t: number): void {
     const dt = Math.min(0.05, Math.max(0, t - this.last));
+    if (this.on && t - this.last < 1) this.spent += Math.max(0, t - this.last);
     this.last = t;
     const due = this.timers.filter((q) => q.t <= t);
     if (due.length) {
@@ -1594,7 +1603,7 @@ export class Story {
     if (this.lever) this.lever.rotation.x = 1.15 - 1.15 * Math.min(1, Math.max(0, (t - this.throwAt) / 0.5)) ** 3;
 
     // what is in reach
-    this.near = this.free && !this.grab ? this.spots.filter((s) => (s.when?.() ?? true) && this.distTo(s) < s.reach).sort((p, q) => this.distTo(p) - this.distTo(q))[0] ?? null : this.near;
+    this.near = this.free && !this.grab ? this.spots.filter((s) => (s.when?.() ?? true) && this.distTo(s) < s.reach).sort((p, q) => this.distTo(p) - (p.first ? 1 : 0) - this.distTo(q) + (q.first ? 1 : 0))[0] ?? null : this.near;
     const b = this.free && !this.grab ? this.handy() : null;
     const label = this.grab ? 'Let go' : b && (!this.near || this.distTo(this.near) > 1.4) ? 'Grab' : this.near?.label ?? 'Use';
     if (this.useKey.textContent !== label) this.useKey.textContent = label;

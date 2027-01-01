@@ -290,3 +290,90 @@ export function ballots(slips: Slip[], done: (ok: boolean) => void): HTMLElement
   (el as any).solve = (): void => { while (slips[i]) put(slips[i].pile); };
   return el;
 }
+
+/* ---- where the signal goes ---- */
+/** A beam from the tower, mirrors on rooftops, and four towns it has to pass through. Tap a mirror to turn it. */
+export function mirrors(seed: number, towns: string[], done: (ok: boolean) => void): HTMLElement {
+  const W = 8;
+  const H = 5;
+  const key = (x: number, y: number): number => y * W + x;
+  const rnd = dice(seed);
+  /** Follows the beam: every square it crosses, in order, and where it bends. */
+  const shine = (m: Map<number, number>): { path: number[]; pts: [number, number][]; bends: number } => {
+    let x = -1, y = 2, dx = 1, dy = 0, bends = 0;
+    const path: number[] = [];
+    const pts: [number, number][] = [[-0.5, 2]];
+    for (let i = 0; i < 90; i++) {
+      x += dx; y += dy;
+      if (x < 0 || y < 0 || x >= W || y >= H) { pts.push([x - dx * 0.5, y - dy * 0.5]); break; }
+      path.push(key(x, y));
+      const k = m.get(key(x, y));
+      if (k === undefined) continue;
+      // 0 leans like a slash, 1 like a backslash
+      [dx, dy] = k ? [dy, dx] : [-dy, -dx];
+      bends++;
+      pts.push([x, y]);
+    }
+    return { path, pts, bends };
+  };
+  let want = new Map<number, number>();
+  let at: number[] = [];
+  for (let go = 0; go < 4000; go++) {
+    const m = new Map<number, number>();
+    while (m.size < 10) m.set(key(rnd(W), rnd(H)), rnd(2));
+    const s = shine(m);
+    const free = [...new Set(s.path)].filter((k) => !m.has(k));
+    if (s.bends < 7 || free.length < 11 || s.path.length > 60) continue;
+    want = m;
+    at = [0.2, 0.45, 0.7, 0.98].map((q) => free[Math.min(free.length - 1, Math.floor(q * free.length))]);
+    break;
+  }
+  const now = new Map([...want].map(([k, v]) => [k, rnd(3) ? 1 - v : v]));
+  let over = false;
+  const say = $('p', 'answer', '');
+  const board = $('div', 'sky-map');
+  const draw = (): void => {
+    const s = shine(now);
+    const lit = at.map((k) => s.path.includes(k));
+    const P = (x: number, y: number): string => `${30 + x * 50} ${30 + y * 44}`;
+    board.innerHTML = `<svg viewBox="0 0 410 236" fill="none">${Array.from({ length: W * H }, (_, i) => `<circle cx="${30 + (i % W) * 50}" cy="${30 + Math.floor(i / W) * 44}" r="1.6" fill="#4a5f8c"/>`).join('')}<path d="M${s.pts.map(([x, y]) => P(x, y)).join('L')}" stroke="#ff6a5a" stroke-width="9" stroke-linejoin="round" opacity=".28"/><path d="M${s.pts.map(([x, y]) => P(x, y)).join('L')}" stroke="#ffd0c8" stroke-width="2.6" stroke-linejoin="round"/>${at.map((k, i) => `<g transform="translate(${P(k % W, Math.floor(k / W))})"><rect x="-9" y="-9" width="18" height="18" rx="3" fill="${lit[i] ? '#ffc75a' : '#1a2740'}" stroke="${lit[i] ? '#fff2cc' : '#6f86b0'}" stroke-width="2"/><text y="21" text-anchor="middle" font-size="10.5" font-weight="700" fill="${lit[i] ? '#ffe2a0' : '#9fb0cc'}">${towns[i]}</text></g>`).join('')}</svg>`;
+    const svg = board.firstChild as SVGElement;
+    for (const [k, v] of now) {
+      const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+      g.setAttribute('transform', `translate(${P(k % W, Math.floor(k / W))})`);
+      g.innerHTML = `<rect x="-22" y="-20" width="44" height="40" fill="transparent"/><path d="M${v ? '-12 -12L12 12' : '-12 12L12 -12'}" stroke="#0b1322" stroke-width="10" stroke-linecap="round"/><path d="M${v ? '-12 -12L12 12' : '-12 12L12 -12'}" stroke="${s.path.includes(k) ? '#dff4ff' : '#7f95bd'}" stroke-width="6" stroke-linecap="round"/>`;
+      g.addEventListener('pointerdown', (e) => { e.stopPropagation(); flip(k); });
+      svg.append(g);
+    }
+    const n = lit.filter(Boolean).length;
+    say.textContent = n === 4 ? 'All four. From San Jose to Vallejo.' : n ? `${n} of 4 towns would hear you.` : 'Nobody would hear you yet.';
+    if (n === 4 && !over) { over = true; E.app.snd.ui('heal'); setTimeout(() => done(true), 1400); }
+  };
+  const flip = (k: number): void => { if (over) return; now.set(k, 1 - now.get(k)!); tick(); draw(); };
+  draw();
+  const el = $('div', 'puzzle skyline', $('div', 'say', $('h2', '', 'Line up the dishes'), $('p', '', 'The signal leaves the tower on the left and bounces off every dish it meets. Tap a dish to turn it. It has to cross all four towns.'), say), board);
+  (el as any).solve = (): void => { for (const [k, v] of want) now.set(k, v); draw(); };
+  return el;
+}
+
+/* ---- a letter and a pencil ---- */
+/** Tap a line to cross it out. `keep` are the ones he wrote himself. Done is true when only those are left. */
+export function letter(lines: string[], keep: number[], done: (ok: boolean) => void): HTMLElement {
+  const out = new Set<number>();
+  let over = false;
+  const say = $('p', 'answer', 'He holds out the pencil, and then he looks at the fence.');
+  const rows = lines.map((l, i) => btn('line', () => { if (over) return; out.has(i) ? out.delete(i) : out.add(i); tick(); rows[i].classList.toggle('struck', out.has(i)); }, l));
+  const give = btn('', () => {
+    if (over) return;
+    const left = lines.map((_l, i) => i).filter((i) => !out.has(i));
+    if (!left.length) { tick(false); say.textContent = 'He turns the page over, to see if there is anything on the back.'; return; }
+    const polite = left.some((i) => !keep.includes(i));
+    if (!polite && left.length < keep.length) { tick(false); say.textContent = '"I did mean that one," he says, and points to a line you crossed out.'; return; }
+    over = true;
+    E.app.snd.ui(polite ? 'move' : 'heal');
+    setTimeout(() => done(!polite), 600);
+  }, 'Give it back');
+  const el = $('div', 'puzzle letter', $('div', 'page', ...rows), $('div', 'say', $('h2', '', "Warren's letter"), $('p', '', 'He wrote it with help. Cross out as much as you like, or leave it.'), say, give));
+  (el as any).solve = (): void => { lines.forEach((_l, i) => { if (out.has(i) === keep.includes(i)) rows[i].click(); }); give.click(); };
+  return el;
+}

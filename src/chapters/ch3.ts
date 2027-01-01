@@ -7,6 +7,7 @@ import { checkers, levers, sorter, voiceLock, type Belt } from './panels';
 import { climbAt, faces, skyTop, TOP_Y, waiting } from '../props3';
 import type { Line } from '../lines';
 import type { Walker } from '../Walker';
+import { daySides, supperSide } from './sides3';
 import type { PartDef, Tale } from './tale';
 
 /** Real daylight, on the road outside. */
@@ -100,7 +101,7 @@ const W = 64;
 const H = 44;
 /* Too big to draw by hand, so it is put together from strips. , grass . pavement : road _ square - path % house
    P lamp t tree o fruit tree s bench u flowers h hedge f fence l letterbox. Places have names in `marks`. */
-const HOUSES: House[] = [
+export const HOUSES: House[] = [
   // the top row, with their backs to the sky
   { c: 3, r: 3, w: 4, h: 4, wall: '#f0d9b8', roof: '#8a5a4a' }, { c: 13, r: 3, w: 4, h: 4, wall: '#cfe0dc', roof: '#5f6f78' }, { c: 19, r: 3, w: 5, h: 4, wall: '#f3e6cf', roof: '#7d5a4c' },
   { c: 27, r: 3, w: 10, h: 4, kind: 'hall', wall: '#efe4d2', roof: '#6f8f8a', text: 'COMMONS HALL' },
@@ -177,13 +178,13 @@ function town(): string[] {
 }
 
 
-const TOWN_ROWS = town();
+export const TOWN_ROWS = town();
 /** Where everybody stands in the morning. */
 export const MORNING: Record<string, [number, number]> = {
   S: [31, 39], home: [44, 39], works: [54, 19], pam: [40, 38],
   bettina: [15, 16], lindqvist: [21, 16], carmen: [48, 16], abel: [5, 16], junie: [32, 15], delphine: [42, 21], raj: [44, 22], gus: [20, 24], gus2: [22, 24], warren: [44, 24], yusuf: [47, 24], tilly: [49, 35], neil: [58, 38],
   six1: [35, 23], six2: [26, 24], six3: [37, 28], dog1: [11, 16], dog2: [12, 17], hen1: [20, 31], hen2: [22, 32], day1: [48, 9], day2: [50, 9],
-  phone: [34, 13], crewM: [34, 14], crewT: [35, 15], modbot: [50, 19],
+  sunny: [57, 38], cards: [21, 24], towel: [17, 31], phone: [34, 13], crewM: [34, 14], crewT: [35, 15], modbot: [50, 19],
 };
 export const morningMore: More[] = [
   ['loaves', 14, 16], ['cobbler', 20, 16], ['blooms', 47, 16], ['blooms', 49, 16, {}], ['checkers', 31, 15], ['bluephone', 34, 13], ['grill', 46, 24],
@@ -228,6 +229,7 @@ function morning(t: Tale): void {
     await t.choose('tilly', 'Something that happened, that you never told a phone.', ['Mags: the hot tubs on Bayview', 'Teo: four hundred job letters']);
     await t.say(L['tilly-behind-a-hedge.if-mags-tells-her-about'], { at: 'tilly' });
   });
+  daySides(t);
   t.overhear('six', 'six1', L['the-six'].slice(1));
   t.overhear('dog', 'dog1', L['the-dog-question']);
   t.overhear('hendersons', 'hen1', L['the-hendersons']);
@@ -579,7 +581,7 @@ const TABLE = Array.from({ length: 15 }, (_, i) => 24 + i);
 const NORTH: Record<string, number> = { yusuf: 23, lindqvist: 26, abel: 27, carmen: 28, bettina: 29, gus: 30, gus2: 31, junie: 32, warren: 33, delphine: 34, nine: 35, carol: 36, nb1: 38 };
 const SOUTH: Record<string, number> = { nb2: 25, nb3: 27, nb4: 36, nb5: 38 };
 const EVENING: Record<string, [number, number]> = {
-  S: [51, 19], ladder: [60, 1], pam: [44, 19], raj: [40, 20], tilly: [21, 20], seats: [31, 20], s0: [33, 20], s1: [31, 20], s2: [32, 20], bins: [15, 11], binM: [16, 11], binT: [18, 11], lane: [55, 9],
+  S: [51, 19], ladder: [60, 1], pam: [44, 19], raj: [40, 20], tilly: [21, 20], nextto: [24, 18], seats: [31, 20], s0: [33, 20], s1: [31, 20], s2: [32, 20], bins: [15, 11], binM: [16, 11], binT: [18, 11], lane: [55, 9],
   ...Object.fromEntries(Object.entries(NORTH).map(([k, c]) => [k, [c, 18]])), ...Object.fromEntries(Object.entries(SOUTH).map(([k, c]) => [k, [c, 20]])),
 };
 const eveningMore: More[] = [
@@ -609,9 +611,10 @@ const SUPPER: PartDef = {
     t.stroll('rice', L.rice, () => true);
     t.stroll('reading', L['reading-glasses'], (c) => c.c <= 34);
     const talk = (at: string, lines: () => readonly Line[], o: { then?: () => void; top?: number } = {}): void => t.look(at, 'Talk', lines, { top: o.top ?? 1.7, then: () => { t.set('met2:' + at); o.then?.(); } });
-    for (const [at, k] of [['bettina', 'bettina'], ['carmen', 'carmen'], ['abel', 'abel'], ['yusuf', 'yusuf-with-an-empty-chair-beside-him'], ['warren', 'warren-nine-chairs-away'], ['raj', 'raj'], ['tilly', 'tilly-with-a-covered-basket']] as const) talk(at, () => L[k], { top: at === 'raj' || at === 'tilly' ? 2.2 : 1.7 });
+    for (const [at, k] of [['bettina', 'bettina'], ['carmen', 'carmen'], ['abel', 'abel'], ['yusuf', 'yusuf-with-an-empty-chair-beside-him'], ['warren', 'warren-nine-chairs-away'], ['raj', 'raj'], ['tilly', 'tilly-with-a-covered-basket']] as const) if (!(t.has('letter=0') && (at === 'yusuf' || at === 'warren'))) talk(at, () => L[k], { top: at === 'raj' || at === 'tilly' ? 2.2 : 1.7 });
     talk('lindqvist', () => L['mr-lindqvist'], { then: () => t.set('boots') });
     talk('junie', () => L[t.has('junie=1') ? 'junie.if-you-let-her-win' : 'junie.if-you-played-her-for'], { top: 1.4 });
+    supperSide(t);
     t.overhear('six2', 'nb2', L['the-six-2'], 5);
     t.overhear('vote', 'nb5', L['the-vote'], 5);
     const aim = (): void => (t.has('moved') ? t.goal('Find the ladder: the hedge past the last lamp', 'ladder') : t.goal('Sit down at the table when you are ready', 'seats'));
@@ -862,6 +865,7 @@ const LEAK: PartDef = {
     const { s } = t;
     await t.open('S', Math.PI);
     s.dark.classList.add('on');
+    if (t.has('letter=0')) { t.gone('WARREN'); t.person('nextto', 'WARREN', { as: 'WARRENSUIT', sit: 0.16, z: 0.3, face: 0 }); }
     s.scene();
     const hole = new PropBuilder().add(rbox(7, 5.4, 0.2, 0.01), '#0a101c', [1, 0, 0, 0], {}).build('#000000', 0);
     hole.position.set(98, 15.4, -13.7);

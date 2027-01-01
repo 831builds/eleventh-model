@@ -830,6 +830,39 @@ var SKINS = {
 		fog: ["#0a1020", .011],
 		lamp: 13
 	}),
+	studio: skin({
+		lit: 2.2,
+		ground: "carpet",
+		floor: "#3a3540",
+		dirt: "#1c1a20",
+		wet: 0,
+		wear: .15,
+		wall: "fence",
+		tint: "#5a6068",
+		cap: "#23262c",
+		trim: "#3a4048",
+		hemi: ["#7f92b8", .4],
+		key: ["#c4d4f0", .7],
+		fog: ["#070a12", .008],
+		lamp: 6
+	}),
+	shed: skin({
+		lit: 3.4,
+		ground: "planks",
+		floor: "#8a6a4a",
+		dirt: "#3a2a1c",
+		wet: 0,
+		wear: .5,
+		wall: "panel",
+		top: "#4a3a2a",
+		tint: "#c9b08a",
+		cap: "#1a140e",
+		trim: "#6a4a30",
+		hemi: ["#d8c0a0", .42],
+		key: ["#ffd9a0", .9],
+		fog: ["#120d08", .012],
+		lamp: 11
+	}),
 	pumps: skin({
 		lit: 1.5,
 		ground: "tiles",
@@ -2141,7 +2174,7 @@ var dice$3 = (c, r, n = 0) => {
 };
 var of = (l, o, n = 0) => l[Math.floor(dice$3(o.c, o.r, n) * l.length)];
 /** A square-edged box: twelve triangles instead of three hundred. */
-var box = (w, h, d) => new BoxGeometry(w, h, d);
+var box$1 = (w, h, d) => new BoxGeometry(w, h, d);
 /** Puts pieces down around one point, turned as a whole. */
 function kit(b, X, Z, turn = 0) {
 	const [s, c] = [Math.sin(turn), Math.cos(turn)];
@@ -2174,13 +2207,13 @@ var CLUTTER = {
 				-.5,
 				0,
 				.5
-			]) p(box(.1, .09, 1.1), "#5e4a34", WOOD$3, q, y + .05);
-			for (let i = 0; i < 6; i++) p(box(1.25, .025, .14), i % 2 ? "#8a6e4e" : "#7a6044", WOOD$3, (dice$3(k, i, o.c) - .5) * .04, y + .11, -.46 + i * .185);
+			]) p(box$1(.1, .09, 1.1), "#5e4a34", WOOD$3, q, y + .05);
+			for (let i = 0; i < 6; i++) p(box$1(1.25, .025, .14), i % 2 ? "#8a6e4e" : "#7a6044", WOOD$3, (dice$3(k, i, o.c) - .5) * .04, y + .11, -.46 + i * .185);
 		}
 		if (o.load === "sacks") for (let i = 0; i < 8; i++) p(rbox$2(.6, .2, .42, .09), i % 3 ? "#cdbf9e" : "#b8a886", CLOTH$4, i % 2 ? .31 : -.31, n * .15 + .1 + Math.floor(i / 4) * .19, Math.floor(i / 2) % 2 * .46 - .22, { ry: i % 3 * .06 });
 		if (o.load === "boxes") for (let i = 0; i < 7; i++) {
-			p(box(.5, .42, .44), i % 2 ? "#a9845a" : "#9a764e", MATTE, i % 2 * .54 - .27, n * .15 + .21 + Math.floor(i / 4) * .43, Math.floor(i / 2) % 2 * .48 - .24);
-			p(box(.51, .425, .05), "#cbb283", MATTE, i % 2 * .54 - .27, n * .15 + .21 + Math.floor(i / 4) * .43, Math.floor(i / 2) % 2 * .48 - .24);
+			p(box$1(.5, .42, .44), i % 2 ? "#a9845a" : "#9a764e", MATTE, i % 2 * .54 - .27, n * .15 + .21 + Math.floor(i / 4) * .43, Math.floor(i / 2) % 2 * .48 - .24);
+			p(box$1(.51, .425, .05), "#cbb283", MATTE, i % 2 * .54 - .27, n * .15 + .21 + Math.floor(i / 4) * .43, Math.floor(i / 2) % 2 * .48 - .24);
 		}
 		if (o.load === "wrap") {
 			p(rbox$2(1.15, 1.15, 1, .08), "#5f7480", [
@@ -2189,7 +2222,7 @@ var CLUTTER = {
 				0,
 				.1
 			], 0, n * .15 + .6);
-			for (let i = 0; i < 4; i++) p(box(1.18, .02, 1.03), "#8fa4b0", [
+			for (let i = 0; i < 4; i++) p(box$1(1.18, .02, 1.03), "#8fa4b0", [
 				.2,
 				0,
 				0,
@@ -2235,21 +2268,21 @@ var CLUTTER = {
 			y: .72,
 			z
 		});
-		for (let i = 0; i < 6; i++) b.add(box(.09, 1, .06), c, PAINT, {
+		for (let i = 0; i < 6; i++) b.add(box$1(.09, 1, .06), c, PAINT, {
 			x: X - 1.25 + i * .5,
 			y: .72,
 			z: z + .77
 		});
-		b.add(box(3.1, .08, .1), "#2a2d33", STEEL, {
+		b.add(box$1(3.1, .08, .1), "#2a2d33", STEEL, {
 			x: X,
 			y: 1.3,
 			z: z + .74
-		}).add(box(1.5, .07, 1.5), "#2a2d30", RUBBER, {
+		}).add(box$1(1.5, .07, 1.5), "#2a2d30", RUBBER, {
 			x: X - .76,
 			y: 1.38,
 			z,
 			rx: .06
-		}).add(box(1.5, .07, 1.5), "#2a2d30", RUBBER, {
+		}).add(box$1(1.5, .07, 1.5), "#2a2d30", RUBBER, {
 			x: X + .76,
 			y: 1.62,
 			z: z - .35,
@@ -2290,10 +2323,10 @@ var CLUTTER = {
 	},
 	jersey(b, _a, x, z, o) {
 		const p = kit(b, x, z, o.turn ?? 0);
-		p(box(1.96, .28, .6), "#a9a59c", MATTE, 0, .14);
-		p(box(1.96, .3, .4), "#b3afa6", MATTE, 0, .42);
-		p(box(1.96, .36, .24), "#bdb9b0", MATTE, 0, .72);
-		for (const s of [-.6, .6]) p(box(.34, .16, .26), "#d6782c", PAINT, s, .76, 0);
+		p(box$1(1.96, .28, .6), "#a9a59c", MATTE, 0, .14);
+		p(box$1(1.96, .3, .4), "#b3afa6", MATTE, 0, .42);
+		p(box$1(1.96, .36, .24), "#bdb9b0", MATTE, 0, .72);
+		for (const s of [-.6, .6]) p(box$1(.34, .16, .26), "#d6782c", PAINT, s, .76, 0);
 	},
 	car(b, _a, x, z, o) {
 		const X = x + 1;
@@ -2321,15 +2354,15 @@ var CLUTTER = {
 		]) if (!o.wreck || dx > 0 || dz < 0) {
 			p(ring$1(.25, .11, 16), "#17181b", RUBBER, dx, .35, dz);
 			p(cyl$1(.16, .16, .12, 12), "#8a9099", CHROME, dx, .35, dz, { rx: Math.PI / 2 });
-		} else p(box(.3, .3, .3), "#5e4a34", WOOD$3, dx, .15, dz - .1);
+		} else p(box$1(.3, .3, .3), "#5e4a34", WOOD$3, dx, .15, dz - .1);
 		for (const s of [-.55, .55]) {
-			p(box(.05, .15, .32), "#d8dfe4", CLEAN$2, 1.95, .7, s);
-			p(box(.05, .13, .3), "#8c1f1a", CLEAN$2, -1.95, .72, s);
+			p(box$1(.05, .15, .32), "#d8dfe4", CLEAN$2, 1.95, .7, s);
+			p(box$1(.05, .13, .3), "#8c1f1a", CLEAN$2, -1.95, .72, s);
 		}
-		p(box(.06, .12, 1.5), "#23262b", STEEL, 1.96, .45);
-		p(box(.06, .12, 1.5), "#23262b", STEEL, -1.96, .45);
-		p(box(.03, .02, 1.62), "#15171a", PAINT, .6, .93);
-		p(box(.02, .24, .34), "#ff8a2b", [
+		p(box$1(.06, .12, 1.5), "#23262b", STEEL, 1.96, .45);
+		p(box$1(.06, .12, 1.5), "#23262b", STEEL, -1.96, .45);
+		p(box$1(.03, .02, 1.62), "#15171a", PAINT, .6, .93);
+		p(box$1(.02, .24, .34), "#ff8a2b", [
 			.8,
 			0,
 			.35,
@@ -2338,19 +2371,19 @@ var CLUTTER = {
 	},
 	booth(b, a, x, z, o) {
 		const X = x + 1;
-		b.add(box(2.9, 1.05, 1.8), "#8d9aa0", PAINT, {
+		b.add(box$1(2.9, 1.05, 1.8), "#8d9aa0", PAINT, {
 			x: X,
 			y: .52,
 			z
-		}).add(box(2.9, .24, 1.8), "#7c888e", PAINT, {
+		}).add(box$1(2.9, .24, 1.8), "#7c888e", PAINT, {
 			x: X,
 			y: 2.32,
 			z
-		}).add(box(3.3, .1, 2.2), "#3a4046", STEEL, {
+		}).add(box$1(3.3, .1, 2.2), "#3a4046", STEEL, {
 			x: X,
 			y: 2.48,
 			z
-		}).add(box(2.7, 1.15, 1.6), "#ffdca0", [
+		}).add(box$1(2.7, 1.15, 1.6), "#ffdca0", [
 			.3,
 			0,
 			.35,
@@ -2365,12 +2398,12 @@ var CLUTTER = {
 			-.5,
 			.45,
 			1.42
-		]) b.add(box(.09, 1.2, 1.82), "#6c777d", PAINT, {
+		]) b.add(box$1(.09, 1.2, 1.82), "#6c777d", PAINT, {
 			x: X + dx,
 			y: 1.62,
 			z
 		});
-		b.add(box(.8, .5, .5), "#1c2229", PAINT, {
+		b.add(box$1(.8, .5, .5), "#1c2229", PAINT, {
 			x: X - .8,
 			y: 1.3,
 			z
@@ -2391,17 +2424,17 @@ var CLUTTER = {
 			x,
 			y: .15,
 			z
-		}).add(box(1.3, .09, .09), "#5b626e", STEEL, {
+		}).add(box$1(1.3, .09, .09), "#5b626e", STEEL, {
 			x,
 			y: 5.1,
 			z: z + .1
 		});
-		for (const s of [-.42, .42]) b.add(box(.5, .34, .2), "#2a2d33", STEEL, {
+		for (const s of [-.42, .42]) b.add(box$1(.5, .34, .2), "#2a2d33", STEEL, {
 			x: x + s,
 			y: 5,
 			z: z + .2,
 			rx: .5
-		}).add(box(.42, .26, .05), c, glow(5), {
+		}).add(box$1(.42, .26, .05), c, glow(5), {
 			x: x + s,
 			y: 4.95,
 			z: z + .31,
@@ -2418,7 +2451,7 @@ var CLUTTER = {
 				"#c79a1c",
 				"#3f5a4a"
 			][i], PAINT, 0, .21);
-			p(box(.16, .05, .05), "#2a2d33", STEEL, 0, .45);
+			p(box$1(.16, .05, .05), "#2a2d33", STEEL, 0, .45);
 		}
 	},
 	spool(b, _a, x, z, o) {
@@ -2435,12 +2468,12 @@ var CLUTTER = {
 			y: .62,
 			z
 		});
-		for (let i = 0; i < 7; i++) b.add(box(.06, .5, .03), "#1c1e22", STEEL, {
+		for (let i = 0; i < 7; i++) b.add(box$1(.06, .5, .03), "#1c1e22", STEEL, {
 			x: x - .5 + i * .11,
 			y: .62,
 			z: z + .43
 		});
-		b.add(box(.4, .3, .05), "#22262c", STEEL, {
+		b.add(box$1(.4, .3, .05), "#22262c", STEEL, {
 			x: x + .45,
 			y: .7,
 			z: z + .43
@@ -2453,7 +2486,7 @@ var CLUTTER = {
 			y: 1.3,
 			z: z - .2
 		});
-		for (const s of [-.6, .6]) b.add(box(.1, .2, .9), "#2a2d33", STEEL, {
+		for (const s of [-.6, .6]) b.add(box$1(.1, .2, .9), "#2a2d33", STEEL, {
 			x: x + s,
 			y: .1,
 			z
@@ -2480,16 +2513,16 @@ var CLUTTER = {
 	trolley(b, _a, x, z, o) {
 		const p = kit(b, x, z, o.turn ?? dice$3(o.c, o.r) * 6);
 		for (let i = 0; i < 6; i++) {
-			p(box(.02, .42, .02), "#aab2bd", CHROME, -.4 + i * .16, .75, .27);
-			p(box(.02, .42, .02), "#aab2bd", CHROME, -.4 + i * .16, .75, -.27);
+			p(box$1(.02, .42, .02), "#aab2bd", CHROME, -.4 + i * .16, .75, .27);
+			p(box$1(.02, .42, .02), "#aab2bd", CHROME, -.4 + i * .16, .75, -.27);
 		}
 		for (const y of [
 			.54,
 			.75,
 			.96
-		]) for (const q of [-.27, .27]) p(box(.86, .025, .025), "#aab2bd", CHROME, 0, y, q);
-		p(box(.84, .02, .52), "#8a929c", CHROME, 0, .54);
-		p(box(.8, .02, .4), "#8a929c", CHROME, .02, .2);
+		]) for (const q of [-.27, .27]) p(box$1(.86, .025, .025), "#aab2bd", CHROME, 0, y, q);
+		p(box$1(.84, .02, .52), "#8a929c", CHROME, 0, .54);
+		p(box$1(.8, .02, .4), "#8a929c", CHROME, .02, .2);
 		p(cyl$1(.025, .025, .56, 8), "#c8344c", PAINT, -.52, 1.02, 0, { rx: Math.PI / 2 });
 		for (const [q, w] of [
 			[-.35, .2],
@@ -2521,19 +2554,19 @@ var CLUTTER = {
 	forklift(b, a, x, z, o) {
 		const p = kit(b, x + 1, z, o.turn ?? 0);
 		p(rbox$2(1.7, .7, 1.1, .1), "#d9822a", PAINT, 0, .62);
-		p(box(.6, .5, .9), "#2a2d33", PAINT, -.55, 1.05);
+		p(box$1(.6, .5, .9), "#2a2d33", PAINT, -.55, 1.05);
 		for (const [q, w] of [
 			[-.35, .48],
 			[-.35, -.48],
 			[.62, .48],
 			[.62, -.48]
-		]) p(box(.07, 1.3, .07), "#23262c", STEEL, q, 1.6, w);
-		p(box(1.1, .07, 1.1), "#23262c", STEEL, .13, 2.26);
+		]) p(box$1(.07, 1.3, .07), "#23262c", STEEL, q, 1.6, w);
+		p(box$1(1.1, .07, 1.1), "#23262c", STEEL, .13, 2.26);
 		for (const w of [-.3, .3]) {
-			p(box(.1, 2.5, .12), "#5b626e", STEEL, 1, 1.35, w);
-			p(box(1.1, .06, .14), "#8a9099", STEEL, 1.6, .16, w);
+			p(box$1(.1, 2.5, .12), "#5b626e", STEEL, 1, 1.35, w);
+			p(box$1(1.1, .06, .14), "#8a9099", STEEL, 1.6, .16, w);
 		}
-		p(box(.08, .5, .9), "#3a4048", STEEL, 1.07, .45);
+		p(box$1(.08, .5, .9), "#3a4048", STEEL, 1.07, .45);
 		for (const [q, w] of [
 			[-.55, .52],
 			[-.55, -.52],
@@ -2557,11 +2590,11 @@ var CLUTTER = {
 			x,
 			y: 2.28,
 			z
-		}).add(box(.88, 1.8, .05), "#3f82b0", PAINT, {
+		}).add(box$1(.88, 1.8, .05), "#3f82b0", PAINT, {
 			x,
 			y: 1.05,
 			z: z + .61
-		}).add(box(.05, .16, .06), "#d8dde4", CHROME, {
+		}).add(box$1(.05, .16, .06), "#d8dde4", CHROME, {
 			x: x + .34,
 			y: 1.05,
 			z: z + .65
@@ -2604,13 +2637,13 @@ var CLUTTER = {
 				rx: Math.PI / 2,
 				rz: t
 			});
-			else if (k === 2) b.add(box(.24, .006, .17), "#d8d2c0", MATTE, {
+			else if (k === 2) b.add(box$1(.24, .006, .17), "#d8d2c0", MATTE, {
 				x: X,
 				y: .008,
 				z: Z,
 				ry: t
 			});
-			else if (k === 3) b.add(box(.2, .1, .1), "#8a5a48", MATTE, {
+			else if (k === 3) b.add(box$1(.2, .1, .1), "#8a5a48", MATTE, {
 				x: X,
 				y: .05,
 				z: Z,
@@ -2689,19 +2722,19 @@ var CLUTTER = {
 	produce(b, _a, x, z, o) {
 		for (let k = 0; k < 2; k++) {
 			const X = x + k * .86 - .43;
-			b.add(box(.8, .09, .6), "#7a5a38", WOOD$3, {
+			b.add(box$1(.8, .09, .6), "#7a5a38", WOOD$3, {
 				x: X,
 				y: .42,
 				z
-			}).add(box(.8, .2, .04), "#8a6844", WOOD$3, {
+			}).add(box$1(.8, .2, .04), "#8a6844", WOOD$3, {
 				x: X,
 				y: .5,
 				z: z + .3
-			}).add(box(.8, .2, .04), "#8a6844", WOOD$3, {
+			}).add(box$1(.8, .2, .04), "#8a6844", WOOD$3, {
 				x: X,
 				y: .5,
 				z: z - .3
-			}).add(box(.7, .38, .5), "#5e4630", WOOD$3, {
+			}).add(box$1(.7, .38, .5), "#5e4630", WOOD$3, {
 				x: X,
 				y: .19,
 				z
@@ -2727,12 +2760,12 @@ var CLUTTER = {
 	shutter(b, a, x, z, o) {
 		const w = (o.wide ?? 1) * 2 - .15;
 		const X = x + (o.wide ?? 1) - 1;
-		b.add(box(w, 2.5, 1.1), "#4a4540", WOOD$3, {
+		b.add(box$1(w, 2.5, 1.1), "#4a4540", WOOD$3, {
 			x: X,
 			y: 1.25,
 			z: z - .25
 		});
-		for (let i = 0; i < 12; i++) b.add(box(w - .24, .14, .05), i % 2 ? "#7f8a8c" : "#8f9a9c", [
+		for (let i = 0; i < 12; i++) b.add(box$1(w - .24, .14, .05), i % 2 ? "#7f8a8c" : "#8f9a9c", [
 			.5,
 			.5,
 			0,
@@ -2742,7 +2775,7 @@ var CLUTTER = {
 			y: .3 + i * .155,
 			z: z + .32
 		});
-		b.add(box(w + .2, .1, 1.5), of([
+		b.add(box$1(w + .2, .1, 1.5), of([
 			"#6a4a3a",
 			"#3f5a5e",
 			"#5a4a6a"
@@ -2765,20 +2798,20 @@ var CLUTTER = {
 			const y = i > 1 ? .42 : 0;
 			if (i === 3 && dice$3(o.c, o.r) < .5) continue;
 			for (const s of [-1, 1]) {
-				p(box(.62, .38, .03), "#3f7a8a", [
+				p(box$1(.62, .38, .03), "#3f7a8a", [
 					.6,
 					0,
 					0,
 					.5
 				], 0, y + .2, s * .22);
-				p(box(.03, .38, .44), "#3f7a8a", [
+				p(box$1(.03, .38, .44), "#3f7a8a", [
 					.6,
 					0,
 					0,
 					.5
 				], s * .31, y + .2, 0);
 			}
-			p(box(.6, .03, .42), "#2f5f6c", MATTE, 0, y + .03);
+			p(box$1(.6, .03, .42), "#2f5f6c", MATTE, 0, y + .03);
 			if (i > 1) for (let k = 0; k < 5; k++) p(cyl$1(.045, .045, .26, 8), "#5a7a3a", GLASS$1, -.2 + k * .1, y + .24, k % 2 * .12 - .06);
 		}
 	},
@@ -2810,7 +2843,7 @@ var CLUTTER = {
 		});
 	},
 	easel(b, a, x, z, o) {
-		for (const s of [-1, 1]) b.add(box(.72, 1, .04), "#5e4630", WOOD$3, {
+		for (const s of [-1, 1]) b.add(box$1(.72, 1, .04), "#5e4630", WOOD$3, {
 			x,
 			y: .5,
 			z: z + s * .2,
@@ -2900,7 +2933,7 @@ var CLUTTER = {
 		const n = Math.round(w / .62);
 		for (let i = 0; i < n; i++) {
 			const h = .5 + dice$3(o.c, i) * .55;
-			b.add(box(.5, h, .025), of([
+			b.add(box$1(.5, h, .025), of([
 				"#c9502c",
 				"#d8d2c0",
 				"#5f87a0",
@@ -3043,7 +3076,7 @@ var CLUTTER = {
 		const c = o.color ?? "#7fa9a6";
 		const side = o.side ?? true;
 		const Z = z + (side ? n - 1 : 0), X = x + (side ? 0 : n - 1);
-		b.add(box(side ? .05 : L, .05, side ? L : .05), "#c9ced6", CHROME, {
+		b.add(box$1(side ? .05 : L, .05, side ? L : .05), "#c9ced6", CHROME, {
 			x: X,
 			y: 2.2,
 			z: Z
@@ -3052,7 +3085,7 @@ var CLUTTER = {
 		for (let i = 0; i < k; i++) {
 			const q = -L / 2 + (i + .5) * (L / k);
 			const w = (i % 2 ? 1 : -1) * .05;
-			b.add(box(side ? .09 : L / k + .02, 1.85, side ? L / k + .02 : .09), i % 2 ? c : "#719a97", CLOTH$4, {
+			b.add(box$1(side ? .09 : L / k + .02, 1.85, side ? L / k + .02 : .09), i % 2 ? c : "#719a97", CLOTH$4, {
 				x: X + (side ? w : q),
 				y: 1.24,
 				z: Z + (side ? q : w)
@@ -3068,10 +3101,10 @@ var CLUTTER = {
 		const p = kit(b, x, z, o.turn ?? 0);
 		p(rbox$2(.8, .78, .52, .04), "#d8dfe0", CLEAN$2, 0, .56);
 		for (let i = 0; i < 4; i++) {
-			p(box(.72, .16, .03), i === 1 ? "#c8605a" : "#aebfc2", CLEAN$2, 0, .26 + i * .18, .27);
-			p(box(.22, .025, .04), "#6a767c", CHROME, 0, .3 + i * .18, .29);
+			p(box$1(.72, .16, .03), i === 1 ? "#c8605a" : "#aebfc2", CLEAN$2, 0, .26 + i * .18, .27);
+			p(box$1(.22, .025, .04), "#6a767c", CHROME, 0, .3 + i * .18, .29);
 		}
-		p(box(.34, .24, .03), "#0c2a22", [
+		p(box$1(.34, .24, .03), "#0c2a22", [
 			.2,
 			0,
 			.8,
@@ -3088,12 +3121,12 @@ var CLUTTER = {
 		for (const s of [-.3, .3]) {
 			p(ring$1(.3, .03, 20), "#1b1c1f", RUBBER, s, .33, -.1, { ry: Math.PI / 2 });
 			p(ring$1(.09, .025, 12), "#1b1c1f", RUBBER, s * .8, .1, .42, { ry: Math.PI / 2 });
-			p(box(.05, .05, .5), "#2a2d33", RUBBER, s * .9, .72, .02);
+			p(box$1(.05, .05, .5), "#2a2d33", RUBBER, s * .9, .72, .02);
 			p(cyl$1(.02, .02, .9, 7), "#aab2bd", CHROME, s * .85, .75, -.26);
 		}
-		p(box(.5, .06, .5), "#2f4f6a", CLOTH$4, 0, .5, 0);
-		p(box(.5, .5, .05), "#2f4f6a", CLOTH$4, 0, .8, -.26);
-		p(box(.4, .03, .16), "#5b626e", STEEL, 0, .14, .5);
+		p(box$1(.5, .06, .5), "#2f4f6a", CLOTH$4, 0, .5, 0);
+		p(box$1(.5, .5, .05), "#2f4f6a", CLOTH$4, 0, .8, -.26);
+		p(box$1(.4, .03, .16), "#5b626e", STEEL, 0, .14, .5);
 	},
 	counter(b, a, x, z, o) {
 		let n = o.w ?? 3;
@@ -3114,11 +3147,11 @@ var CLUTTER = {
 			x: X,
 			y: 1.05,
 			z
-		}).add(box(L, .12, .03), o.band ?? "#4f8a88", CLEAN$2, {
+		}).add(box$1(L, .12, .03), o.band ?? "#4f8a88", CLEAN$2, {
 			x: X,
 			y: .76,
 			z: z + .46
-		}).add(box(L, .1, .05), "#3a4448", RUBBER, {
+		}).add(box$1(L, .1, .05), "#3a4448", RUBBER, {
 			x: X,
 			y: .05,
 			z: z + .45
@@ -3130,7 +3163,7 @@ var CLUTTER = {
 				y: 1.36,
 				z: z - .1,
 				rx: -.12
-			}).add(box(.52, .32, .02), o.screen ?? "#1c4a4a", [
+			}).add(box$1(.52, .32, .02), o.screen ?? "#1c4a4a", [
 				.2,
 				0,
 				.7,
@@ -3142,7 +3175,7 @@ var CLUTTER = {
 				rx: -.12
 			});
 			else {
-				for (let k = 0; k < 3; k++) b.add(box(.24, .025, .32), [
+				for (let k = 0; k < 3; k++) b.add(box$1(.24, .025, .32), [
 					"#efe8d6",
 					"#d8d2c0",
 					"#c9dfe0"
@@ -3167,7 +3200,7 @@ var CLUTTER = {
 	bench2(b, _a, x, z, o) {
 		const n = o.w ?? 2;
 		const X = x + n - 1;
-		b.add(box(n * 2 - .3, .06, .08), "#6a767c", STEEL, {
+		b.add(box$1(n * 2 - .3, .06, .08), "#6a767c", STEEL, {
 			x: X,
 			y: .34,
 			z
@@ -3187,7 +3220,7 @@ var CLUTTER = {
 				rx: -.14
 			});
 		}
-		for (const s of [-1, 1]) b.add(box(.08, .34, .5), "#6a767c", STEEL, {
+		for (const s of [-1, 1]) b.add(box$1(.08, .34, .5), "#6a767c", STEEL, {
 			x: X + s * (n - .6),
 			y: .17,
 			z
@@ -3207,7 +3240,7 @@ var CLUTTER = {
 			x,
 			y: 1.25,
 			z
-		}).add(box(.26, .2, .05), "#3a4448", PAINT, {
+		}).add(box$1(.26, .2, .05), "#3a4448", PAINT, {
 			x,
 			y: .72,
 			z: z + .22
@@ -3319,9 +3352,9 @@ var CLUTTER = {
 				0,
 				.6
 			], 0, h / 2 + .03);
-			p(box(.54, .03, .27), "#2a2622", RUBBER, 0, h * .35);
-			p(box(.54, .03, .27), "#2a2622", RUBBER, 0, h * .7);
-			p(box(.18, .04, .04), "#1b1c1f", RUBBER, 0, h + .08);
+			p(box$1(.54, .03, .27), "#2a2622", RUBBER, 0, h * .35);
+			p(box$1(.54, .03, .27), "#2a2622", RUBBER, 0, h * .7);
+			p(box$1(.18, .04, .04), "#1b1c1f", RUBBER, 0, h + .08);
 		}
 	},
 	scanner(b, a, x, z) {
@@ -3330,20 +3363,20 @@ var CLUTTER = {
 			x: X,
 			y: .95,
 			z
-		}).add(box(1.54, .72, .9), "#14181a", RUBBER, {
+		}).add(box$1(1.54, .72, .9), "#14181a", RUBBER, {
 			x: X,
 			y: 1,
 			z
-		}).add(box(3.7, .12, .8), "#23272a", RUBBER, {
+		}).add(box$1(3.7, .12, .8), "#23272a", RUBBER, {
 			x: X,
 			y: .62,
 			z
-		}).add(box(3.7, .5, .7), "#8d9894", PAINT, {
+		}).add(box$1(3.7, .5, .7), "#8d9894", PAINT, {
 			x: X,
 			y: .32,
 			z
 		});
-		for (let i = 0; i < 6; i++) b.add(box(.03, .6, .12), "#2a2f31", RUBBER, {
+		for (let i = 0; i < 6; i++) b.add(box$1(.03, .6, .12), "#2a2f31", RUBBER, {
 			x: X + .77,
 			y: .98,
 			z: z - .34 + i * .135
@@ -3352,7 +3385,7 @@ var CLUTTER = {
 			x: X,
 			y: 2.08,
 			z: z + .3
-		}).add(box(.54, .35, .02), "#3f8a6a", [
+		}).add(box$1(.54, .35, .02), "#3f8a6a", [
 			.2,
 			0,
 			1,
@@ -3381,17 +3414,17 @@ var CLUTTER = {
 				y: .68,
 				z: z - .2
 			});
-			for (let k = 0; k < 4; k++) b.add(box(.68, .29, .03), "#929c96", PAINT, {
+			for (let k = 0; k < 4; k++) b.add(box$1(.68, .29, .03), "#929c96", PAINT, {
 				x: X,
 				y: .2 + k * .325,
 				z: z + .14 + (o.open && k === 2 && i ? .22 : 0)
-			}).add(box(.18, .03, .04), "#3a4048", STEEL, {
+			}).add(box$1(.18, .03, .04), "#3a4048", STEEL, {
 				x: X,
 				y: .26 + k * .325,
 				z: z + .17 + (o.open && k === 2 && i ? .22 : 0)
 			});
 		}
-		b.add(box(.36, .28, .4), "#a9845a", MATTE, {
+		b.add(box$1(.36, .28, .4), "#a9845a", MATTE, {
 			x: x + .3,
 			y: 1.5,
 			z: z - .2,
@@ -3399,15 +3432,15 @@ var CLUTTER = {
 		});
 	},
 	workdesk(b, a, x, z, o) {
-		b.add(box(1.75, .06, .85), o.top ?? "#8d6846", WOOD$3, {
+		b.add(box$1(1.75, .06, .85), o.top ?? "#8d6846", WOOD$3, {
 			x,
 			y: .75,
 			z
-		}).add(box(.45, .7, .75), "#6a5038", WOOD$3, {
+		}).add(box$1(.45, .7, .75), "#6a5038", WOOD$3, {
 			x: x + .6,
 			y: .37,
 			z
-		}).add(box(.06, .72, .75), "#6a5038", WOOD$3, {
+		}).add(box$1(.06, .72, .75), "#6a5038", WOOD$3, {
 			x: x - .84,
 			y: .37,
 			z
@@ -3415,7 +3448,7 @@ var CLUTTER = {
 			x: x - .15,
 			y: 1.08,
 			z: z - .2
-		}).add(box(.54, .34, .02), o.dead ? "#0c1114" : "#2f6f8a", [
+		}).add(box$1(.54, .34, .02), o.dead ? "#0c1114" : "#2f6f8a", [
 			.2,
 			0,
 			o.dead ? 0 : .9,
@@ -3424,16 +3457,16 @@ var CLUTTER = {
 			x: x - .15,
 			y: 1.08,
 			z: z - .17
-		}).add(box(.12, .12, .12), "#20262b", PAINT, {
+		}).add(box$1(.12, .12, .12), "#20262b", PAINT, {
 			x: x - .15,
 			y: .83,
 			z: z - .22
-		}).add(box(.44, .02, .15), "#2a3036", RUBBER, {
+		}).add(box$1(.44, .02, .15), "#2a3036", RUBBER, {
 			x: x - .15,
 			y: .79,
 			z: z + .1
 		});
-		for (let k = 0; k < 4; k++) b.add(box(.22, .02, .3), k % 2 ? "#efe8d6" : "#d8d2c0", MATTE, {
+		for (let k = 0; k < 4; k++) b.add(box$1(.22, .02, .3), k % 2 ? "#efe8d6" : "#d8d2c0", MATTE, {
 			x: x + .5,
 			y: .79 + k * .021,
 			z: z + .05,
@@ -3452,7 +3485,7 @@ var CLUTTER = {
 		p(rbox$2(.46, .08, .44, .03), "#2f3a42", CLOTH$4, 0, .46);
 		p(rbox$2(.42, .5, .07, .03), "#2f3a42", CLOTH$4, 0, .8, .22);
 		p(cyl$1(.03, .03, .4, 8), "#8a9099", CHROME, 0, .24);
-		for (let i = 0; i < 5; i++) p(box(.26, .03, .04), "#3a4048", STEEL, Math.cos(i * 1.257) * .13, .05, Math.sin(i * 1.257) * .13, { ry: -i * 1.257 });
+		for (let i = 0; i < 5; i++) p(box$1(.26, .03, .04), "#3a4048", STEEL, Math.cos(i * 1.257) * .13, .05, Math.sin(i * 1.257) * .13, { ry: -i * 1.257 });
 		if (!o.dead) a.group.add(halo(1.7, "#1d4a5e", x - .15, 1.05, z + .1));
 	},
 	meeting(b, _a, x, z) {
@@ -3467,7 +3500,7 @@ var CLUTTER = {
 			y: .75,
 			z
 		});
-		for (const s of [-1.1, 1.1]) b.add(box(.12, .72, .9), "#3a2c20", WOOD$3, {
+		for (const s of [-1.1, 1.1]) b.add(box$1(.12, .72, .9), "#3a2c20", WOOD$3, {
 			x: X + s,
 			y: .36,
 			z
@@ -3482,9 +3515,9 @@ var CLUTTER = {
 				[.18, -.18],
 				[-.18, .18],
 				[.18, .18]
-			]) p(box(.03, .44, .03), "#2a2622", WOOD$3, q, .22, w);
+			]) p(box$1(.03, .44, .03), "#2a2622", WOOD$3, q, .22, w);
 		}
-		for (let i = 0; i < 4; i++) b.add(box(.22, .015, .3), "#efe8d6", MATTE, {
+		for (let i = 0; i < 4; i++) b.add(box$1(.22, .015, .3), "#efe8d6", MATTE, {
 			x: X - 1 + i * .7,
 			y: .8,
 			z: z + (i % 2 ? .4 : -.4),
@@ -3510,7 +3543,7 @@ var CLUTTER = {
 	lockers(b, _a, x, z, o) {
 		for (let i = 0; i < 3; i++) {
 			const X = x - .62 + i * .62;
-			b.add(box(.6, 1.9, .5), of([
+			b.add(box$1(.6, 1.9, .5), of([
 				"#5f7a78",
 				"#6a8280",
 				"#55706e"
@@ -3524,12 +3557,12 @@ var CLUTTER = {
 				y: .95,
 				z: z - .5
 			});
-			for (let k = 0; k < 4; k++) b.add(box(.3, .02, .02), "#22302f", STEEL, {
+			for (let k = 0; k < 4; k++) b.add(box$1(.3, .02, .02), "#22302f", STEEL, {
 				x: X,
 				y: 1.5 + k * .07,
 				z: z - .24
 			});
-			b.add(box(.04, .14, .04), "#c9ced6", CHROME, {
+			b.add(box$1(.04, .14, .04), "#c9ced6", CHROME, {
 				x: X + .2,
 				y: 1,
 				z: z - .23
@@ -3550,23 +3583,23 @@ var CLUTTER = {
 		], o);
 		p(rbox$2(1.7, 1.35, 1.5, .12), c, CLOTH$4, 0, .68);
 		for (const q of [-.45, .45]) {
-			p(box(.08, 1.38, 1.54), "#c79a1c", CLOTH$4, q, .69);
-			p(box(.14, .12, .06), "#8a9099", CHROME, q, .8, .77);
+			p(box$1(.08, 1.38, 1.54), "#c79a1c", CLOTH$4, q, .69);
+			p(box$1(.14, .12, .06), "#8a9099", CHROME, q, .8, .77);
 		}
-		p(box(1.74, .08, 1.54), "#c79a1c", CLOTH$4, 0, .7);
-		if (dice$3(o.c, o.r, 5) > .4) p(box(.9, .5, .8), "#8a6a44", WOOD$3, .2, 1.62, -.1, { ry: .3 });
+		p(box$1(1.74, .08, 1.54), "#c79a1c", CLOTH$4, 0, .7);
+		if (dice$3(o.c, o.r, 5) > .4) p(box$1(.9, .5, .8), "#8a6a44", WOOD$3, .2, 1.62, -.1, { ry: .3 });
 	},
 	fishboxes(b, _a, x, z, o) {
 		for (let i = 0; i < 5; i++) {
 			const p = kit(b, x + i % 2 * .8 - .4 + (dice$3(o.c, i) - .5) * .1, z + .05, (dice$3(o.r, i) - .5) * .16);
 			const y = Math.floor(i / 2) * .3;
-			p(box(.76, .26, .5), i % 3 ? "#dfe6e8" : "#5f9ab0", [
+			p(box$1(.76, .26, .5), i % 3 ? "#dfe6e8" : "#5f9ab0", [
 				.6,
 				0,
 				0,
 				.4
 			], 0, y + .14);
-			if (i > 2) for (let k = 0; k < 6; k++) p(box(.34, .05, .08), "#a8b8c4", CHROME, -.16 + k % 2 * .3, y + .29, -.16 + Math.floor(k / 2) * .15, { ry: .2 });
+			if (i > 2) for (let k = 0; k < 6; k++) p(box$1(.34, .05, .08), "#a8b8c4", CHROME, -.16 + k % 2 * .3, y + .29, -.16 + Math.floor(k / 2) * .15, { ry: .2 });
 		}
 	},
 	frost(b, _a, x, z, o) {
@@ -3634,7 +3667,7 @@ var CLUTTER = {
 	toolbox(b, _a, x, z, o) {
 		const p = kit(b, x, z, dice$3(o.c, o.r) * 2);
 		p(rbox$2(.62, .26, .3, .03), "#a83226", PAINT, 0, .14);
-		p(box(.3, .03, .03), "#23262c", STEEL, 0, .34);
+		p(box$1(.3, .03, .03), "#23262c", STEEL, 0, .34);
 		for (const [q, w, t] of [
 			[
 				.5,
@@ -3651,7 +3684,7 @@ var CLUTTER = {
 				.42,
 				2
 			]
-		]) p(box(.3, .025, .05), "#aab2bd", CHROME, q, .02, w, { ry: t });
+		]) p(box$1(.3, .025, .05), "#aab2bd", CHROME, q, .02, w, { ry: t });
 	},
 	hammock(b, _a, x, z) {
 		const X = x + 1;
@@ -3662,7 +3695,7 @@ var CLUTTER = {
 		});
 		for (let i = 0; i < 9; i++) {
 			const u = i / 8 - .5;
-			b.add(box(.4, .05, .75 - Math.abs(u) * .5), i % 2 ? "#b08a4e" : "#9c7842", CLOTH$4, {
+			b.add(box$1(.4, .05, .75 - Math.abs(u) * .5), i % 2 ? "#b08a4e" : "#9c7842", CLOTH$4, {
 				x: X + u * 2.9,
 				y: .62 + u * u * 3.2,
 				z,
@@ -3741,7 +3774,7 @@ var paper = (l) => (b, a, x, z, o) => {
 	}));
 };
 var tube = (color, h, y = 2.55) => (b, a, x, z) => {
-	b.add(box(1.3, .1, .14), "#3a4048", STEEL, {
+	b.add(box$1(1.3, .1, .14), "#3a4048", STEEL, {
 		x,
 		y: y + .07,
 		z: z + .08
@@ -3801,11 +3834,11 @@ var pipes$1 = (b, _a, x, z, o) => {
 	});
 };
 var fuse = (b, _a, x, z) => {
-	b.add(box(.6, .8, .18), "#5b6a5e", PAINT, {
+	b.add(box$1(.6, .8, .18), "#5b6a5e", PAINT, {
 		x,
 		y: 1.5,
 		z: z + .09
-	}).add(box(.52, .72, .03), "#66766a", PAINT, {
+	}).add(box$1(.52, .72, .03), "#66766a", PAINT, {
 		x: x + .02,
 		y: 1.5,
 		z: z + .19
@@ -3817,19 +3850,19 @@ var fuse = (b, _a, x, z) => {
 		x: x + .12,
 		y: 2.5,
 		z: z + .06
-	}).add(box(.2, .14, .01), "#ffc75a", PAINT, {
+	}).add(box$1(.2, .14, .01), "#ffc75a", PAINT, {
 		x,
 		y: 1.66,
 		z: z + .21
 	});
 };
 var vent = (b, _a, x, z) => {
-	b.add(box(.9, .5, .1), "#8a9296", PAINT, {
+	b.add(box$1(.9, .5, .1), "#8a9296", PAINT, {
 		x,
 		y: 2.35,
 		z: z + .05
 	});
-	for (let i = 0; i < 6; i++) b.add(box(.8, .03, .05), "#4a5256", STEEL, {
+	for (let i = 0; i < 6; i++) b.add(box$1(.8, .03, .05), "#4a5256", STEEL, {
 		x,
 		y: 2.17 + i * .07,
 		z: z + .11,
@@ -3837,23 +3870,23 @@ var vent = (b, _a, x, z) => {
 	});
 };
 var door = (color, l, frame = "#3a3430") => (b, a, x, z, o) => {
-	b.add(box(1.24, 2.3, .08), frame, PAINT, {
+	b.add(box$1(1.24, 2.3, .08), frame, PAINT, {
 		x,
 		y: 1.15,
 		z: z + .03
-	}).add(box(1.04, 2.14, .1), color, PAINT, {
+	}).add(box$1(1.04, 2.14, .1), color, PAINT, {
 		x,
 		y: 1.09,
 		z: z + .05
-	}).add(box(.36, .5, .03), "#0f161b", GLASS$1, {
+	}).add(box$1(.36, .5, .03), "#0f161b", GLASS$1, {
 		x: x + .2,
 		y: 1.66,
 		z: z + .11
-	}).add(box(.05, .16, .08), "#c9b27a", CHROME, {
+	}).add(box$1(.05, .16, .08), "#c9b27a", CHROME, {
 		x: x - .38,
 		y: 1.05,
 		z: z + .13
-	}).add(box(1.04, .24, .02), "#8a7a5a", STEEL, {
+	}).add(box$1(1.04, .24, .02), "#8a7a5a", STEEL, {
 		x,
 		y: .16,
 		z: z + .11
@@ -3863,11 +3896,11 @@ var door = (color, l, frame = "#3a3430") => (b, a, x, z, o) => {
 };
 var pane = (lit, frame, h) => (b, a, x, z, o) => {
 	const on = lit && dice$3(o.c, o.r, 7) < .45;
-	b.add(box(1.5, 1.16, .1), frame, CLEAN$2, {
+	b.add(box$1(1.5, 1.16, .1), frame, CLEAN$2, {
 		x,
 		y: 1.78,
 		z: z + .04
-	}).add(box(1.36, 1.02, .06), on ? lit : "#0c1a2a", on ? glow(.55) : [
+	}).add(box$1(1.36, 1.02, .06), on ? lit : "#0c1a2a", on ? glow(.55) : [
 		.08,
 		.2,
 		.18,
@@ -3876,16 +3909,16 @@ var pane = (lit, frame, h) => (b, a, x, z, o) => {
 		x,
 		y: 1.78,
 		z: z + .08
-	}).add(box(.05, 1.02, .1), frame, CLEAN$2, {
+	}).add(box$1(.05, 1.02, .1), frame, CLEAN$2, {
 		x,
 		y: 1.78,
 		z: z + .08
-	}).add(box(1.6, .06, .24), frame, CLEAN$2, {
+	}).add(box$1(1.6, .06, .24), frame, CLEAN$2, {
 		x,
 		y: 1.17,
 		z: z + .1
 	});
-	if (!on) for (let i = 0; i < 9; i++) b.add(box(.008, .12 + dice$3(i, o.c) * .3, .01), "#6f94b8", [
+	if (!on) for (let i = 0; i < 9; i++) b.add(box$1(.008, .12 + dice$3(i, o.c) * .3, .01), "#6f94b8", [
 		.1,
 		0,
 		.5,
@@ -3895,7 +3928,7 @@ var pane = (lit, frame, h) => (b, a, x, z, o) => {
 		y: 1.5 + dice$3(o.c, i) * .6,
 		z: z + .115
 	});
-	if (dice$3(o.r, o.c) < .6) for (let i = 0; i < 4 + o.c % 5; i++) b.add(box(1.36, .02, .05), "#c4ccc8", CLEAN$2, {
+	if (dice$3(o.r, o.c) < .6) for (let i = 0; i < 4 + o.c % 5; i++) b.add(box$1(1.36, .02, .05), "#c4ccc8", CLEAN$2, {
 		x,
 		y: 2.26 - i * .07,
 		z: z + .14,
@@ -3904,16 +3937,16 @@ var pane = (lit, frame, h) => (b, a, x, z, o) => {
 	if (on) a.group.add(halo(2, h, x, 1.7, z + .4));
 };
 var cork = (b, _a, x, z, o) => {
-	b.add(box(1.5, .95, .05), "#6a4c34", WOOD$3, {
+	b.add(box$1(1.5, .95, .05), "#6a4c34", WOOD$3, {
 		x,
 		y: 1.65,
 		z: z + .03
-	}).add(box(1.4, .85, .03), "#b08a5a", CLOTH$4, {
+	}).add(box$1(1.4, .85, .03), "#b08a5a", CLOTH$4, {
 		x,
 		y: 1.65,
 		z: z + .05
 	});
-	for (let i = 0; i < 9; i++) b.add(box(.2 + dice$3(i, o.c) * .1, .24, .008), of([
+	for (let i = 0; i < 9; i++) b.add(box$1(.2 + dice$3(i, o.c) * .1, .24, .008), of([
 		"#efe8d6",
 		"#f0d890",
 		"#c9dfe0",
@@ -3927,14 +3960,14 @@ var cork = (b, _a, x, z, o) => {
 };
 var shelf = (b, _a, x, z, o) => {
 	for (const y of [1.35, 1.95]) {
-		b.add(box(1.7, .05, .3), "#6a4c34", WOOD$3, {
+		b.add(box$1(1.7, .05, .3), "#6a4c34", WOOD$3, {
 			x,
 			y,
 			z: z + .16
 		});
 		for (let i = 0; i < 7; i++) {
 			const h = .14 + dice$3(o.c + i, y * 10) * .24;
-			b.add(i % 3 ? box(.14, h, .18) : cyl$1(.07, .07, h, 10), of([
+			b.add(i % 3 ? box$1(.14, h, .18) : cyl$1(.07, .07, h, 10), of([
 				"#8c3b34",
 				"#c9b27a",
 				"#4f7a6a",
@@ -3958,14 +3991,14 @@ var red = (b, _a, x, z) => {
 		x: x + .3,
 		y: 1.4,
 		z: z + .13
-	}).add(box(.24, .24, .02), "#b8302a", PAINT, {
+	}).add(box$1(.24, .24, .02), "#b8302a", PAINT, {
 		x: x + .3,
 		y: 1.8,
 		z: z + .02
 	});
 };
 var gauges = (b, _a, x, z, o) => {
-	b.add(box(1.2, .7, .14), "#4a5a58", PAINT, {
+	b.add(box$1(1.2, .7, .14), "#4a5a58", PAINT, {
 		x,
 		y: 1.55,
 		z: z + .07
@@ -3982,7 +4015,7 @@ var gauges = (b, _a, x, z, o) => {
 			y: 1.66,
 			z: z + .165,
 			rx: Math.PI / 2
-		}).add(box(.014, .1, .01), "#a83226", PAINT, {
+		}).add(box$1(.014, .1, .01), "#a83226", PAINT, {
 			x: X,
 			y: 1.69,
 			z: z + .2,
@@ -4000,7 +4033,7 @@ var buoy = (b, _a, x, z) => {
 		y: 1.6,
 		z: z + .1
 	});
-	for (let i = 0; i < 4; i++) b.add(box(.2, .2, .2), "#c8442c", PAINT, {
+	for (let i = 0; i < 4; i++) b.add(box$1(.2, .2, .2), "#c8442c", PAINT, {
 		x: x + Math.cos(i * 1.57 + .78) * .32,
 		y: 1.6 + Math.sin(i * 1.57 + .78) * .32,
 		z: z + .1,
@@ -4025,27 +4058,27 @@ var hatchway = (b, _a, x, z) => {
 		x,
 		y: 1.2,
 		z: z + .2
-	}).add(box(.5, .04, .04), "#a83226", PAINT, {
+	}).add(box$1(.5, .04, .04), "#a83226", PAINT, {
 		x,
 		y: 1.2,
 		z: z + .2
-	}).add(box(.04, .5, .04), "#a83226", PAINT, {
+	}).add(box$1(.04, .5, .04), "#a83226", PAINT, {
 		x,
 		y: 1.2,
 		z: z + .2
 	});
-	for (const y of [.5, 1.9]) b.add(box(.14, .12, .1), "#3a4442", STEEL, {
+	for (const y of [.5, 1.9]) b.add(box$1(.14, .12, .1), "#3a4442", STEEL, {
 		x: x - .6,
 		y,
 		z: z + .14
 	});
 };
 var tray = (b, _a, x, z, o) => {
-	b.add(box(2.02, .06, .4), "#8a949c", STEEL, {
+	b.add(box$1(2.02, .06, .4), "#8a949c", STEEL, {
 		x,
 		y: 2.75,
 		z: z + .24
-	}).add(box(2.02, .12, .03), "#8a949c", STEEL, {
+	}).add(box$1(2.02, .12, .03), "#8a949c", STEEL, {
 		x,
 		y: 2.8,
 		z: z + .44
@@ -4091,11 +4124,11 @@ var clock = (b, _a, x, z) => {
 		y: 2.35,
 		z: z + .055,
 		rx: Math.PI / 2
-	}).add(box(.02, .18, .01), "#1b1c1f", PAINT, {
+	}).add(box$1(.02, .18, .01), "#1b1c1f", PAINT, {
 		x,
 		y: 2.42,
 		z: z + .11
-	}).add(box(.02, .12, .01), "#1b1c1f", PAINT, {
+	}).add(box$1(.02, .12, .01), "#1b1c1f", PAINT, {
 		x: x + .05,
 		y: 2.33,
 		z: z + .11,
@@ -5390,7 +5423,7 @@ var CLOTH$3 = [
 	0,
 	.2
 ];
-var SKIN$1 = [
+var SKIN$2 = [
 	.7,
 	0,
 	0,
@@ -5519,12 +5552,12 @@ function folk$1(b, i, x, y, z, face, o = {}) {
 		...more
 	});
 	for (const q of [-1, 1]) b.add(cyl$1(.085, .068, .8, 7, .01), legs, CLOTH$3, at(q * .1, .44, 0)).add(new BoxGeometry(.11, .09, .25), o.night ? "#c9a07a" : "#4a4038", RUBBER, at(q * .1, .05, .05));
-	b.add(cyl$1(.17, .2, .62, 9, .05), top, CLOTH$3, at(0, 1.1, 0, { sz: .72 })).add(ball$1(.125, 10), tone, SKIN$1, at(0, 1.56, .01, { sy: 1.15 })).add(ball$1(.135, 9), hair, CLOTH$3, at(0, 1.6, -.03, { sy: dice$1(i + 5) > .5 ? 1.05 : .9 }));
+	b.add(cyl$1(.17, .2, .62, 9, .05), top, CLOTH$3, at(0, 1.1, 0, { sz: .72 })).add(ball$1(.125, 10), tone, SKIN$2, at(0, 1.56, .01, { sy: 1.15 })).add(ball$1(.135, 9), hair, CLOTH$3, at(0, 1.6, -.03, { sy: dice$1(i + 5) > .5 ? 1.05 : .9 }));
 	if (dice$1(i + 5) > .62) b.add(ball$1(.1, 8), hair, CLOTH$3, at(0, 1.45, -.1, { sy: 1.5 }));
 	for (const q of [-1, 1]) b.add(ball$1(.016, 5), "#1c1512", CERAMIC, at(q * .045, 1.58, .125));
 	const lift = o.arms ?? 0;
-	for (const q of [-1, 1]) if (lift) b.add(new BoxGeometry(.09, .09, .46), top, CLOTH$3, at(q * .2, 1.14, .2)).add(ball$1(.05, 6), tone, SKIN$1, at(q * .17, 1.14, .45));
-	else b.add(cyl$1(.052, .045, .56, 7, .01), top, CLOTH$3, at(q * .235, 1.08, .02)).add(ball$1(.05, 6), tone, SKIN$1, at(q * .24, .78, .03));
+	for (const q of [-1, 1]) if (lift) b.add(new BoxGeometry(.09, .09, .46), top, CLOTH$3, at(q * .2, 1.14, .2)).add(ball$1(.05, 6), tone, SKIN$2, at(q * .17, 1.14, .45));
+	else b.add(cyl$1(.052, .045, .56, 7, .01), top, CLOTH$3, at(q * .235, 1.08, .02)).add(ball$1(.05, 6), tone, SKIN$2, at(q * .24, .78, .03));
 	if (o.night && dice$1(i + 61) > .5) for (let n = 0; n < 3; n++) b.add(new BoxGeometry(.03, .56, .3), "#ffffff", CLOTH$3, at(-.1 + n * .1, 1.1, 0));
 	if (o.bucket) b.add(cyl$1(.16, .12, .26, 10, .01), [
 		"#d8574a",
@@ -6415,7 +6448,7 @@ var LEAF = [
 	0,
 	.5
 ];
-var SOFT = [
+var SOFT$1 = [
 	.8,
 	0,
 	0,
@@ -6432,22 +6465,22 @@ var PROPS3 = {
 	/** The outside of Commons: a hundred and forty feet of plain gray wall, with a hole in it for the gate. Drawn once, `wide` tiles from the hole. */
 	bigwall(b, a, x, z, o) {
 		const half = (o.gap ?? 3) + .3;
-		for (const s of [-1, 1]) for (let i = 0; i < 5; i++) b.add(rbox$2(8, 44, 1.6, .05), i % 2 ? "#a3a7aa" : "#9a9ea2", SOFT, {
+		for (const s of [-1, 1]) for (let i = 0; i < 5; i++) b.add(rbox$2(8, 44, 1.6, .05), i % 2 ? "#a3a7aa" : "#9a9ea2", SOFT$1, {
 			x: x + s * (half + 4 + i * 8),
 			y: 22,
 			z
 		});
-		b.add(rbox$2(half * 2 + .4, 38.4, 1.5, .05), "#9a9ea2", SOFT, {
+		b.add(rbox$2(half * 2 + .4, 38.4, 1.5, .05), "#9a9ea2", SOFT$1, {
 			x,
 			y: 25,
 			z
 		});
-		for (const s of [-1, 1]) for (let i = 0; i < 5; i++) b.add(rbox$2(.12, 44, 1.7, .02), "#868a8e", SOFT, {
+		for (const s of [-1, 1]) for (let i = 0; i < 5; i++) b.add(rbox$2(.12, 44, 1.7, .02), "#868a8e", SOFT$1, {
 			x: x + s * (half + 8 + i * 8),
 			y: 22,
 			z
 		});
-		for (let y = 1; y < 5; y++) b.add(rbox$2(88, .1, 1.72, .02), "#868a8e", SOFT, {
+		for (let y = 1; y < 5; y++) b.add(rbox$2(88, .1, 1.72, .02), "#868a8e", SOFT$1, {
 			x,
 			y: y * 8,
 			z: z - .01
@@ -6752,7 +6785,7 @@ var PROPS3 = {
 			x: x + .34,
 			y: 1,
 			z: z + .16
-		}).add(cyl$1(.24, .24, .04, 22), "#fffdf4", SOFT, {
+		}).add(cyl$1(.24, .24, .04, 22), "#fffdf4", SOFT$1, {
 			x: x + .34,
 			y: 1.08,
 			z: z + .16
@@ -7013,7 +7046,7 @@ var PROPS3 = {
 			y: .87,
 			z: z - .1
 		});
-		for (let i = 0; i < 4; i++) b.add(ball$1(.05, 7), "#ffe08a", SOFT, {
+		for (let i = 0; i < 4; i++) b.add(ball$1(.05, 7), "#ffe08a", SOFT$1, {
 			x: x + Math.cos(i * 1.6) * .07,
 			y: 1.03,
 			z: z - .1 + Math.sin(i * 1.6) * .07
@@ -7035,7 +7068,7 @@ var PROPS3 = {
 			y: .34,
 			z: z + Math.sin(i * 2.1) * .25
 		});
-		for (let i = 0; i < 6; i++) b.add(rbox$2(.2, .06, .12, .03), i % 2 ? "#7a3f24" : "#8f4f2c", SOFT, {
+		for (let i = 0; i < 6; i++) b.add(rbox$2(.2, .06, .12, .03), i % 2 ? "#7a3f24" : "#8f4f2c", SOFT$1, {
 			x: x - .2 + i % 3 * .2,
 			y: 1.05,
 			z: z - .1 + Math.floor(i / 3) * .2,
@@ -7055,7 +7088,7 @@ var PROPS3 = {
 			y: .4,
 			z
 		});
-		for (let i = 0; i < 9; i++) b.add(rbox$2(.3, .17, .22, .08), i % 3 ? "#c8863e" : "#b87430", SOFT, {
+		for (let i = 0; i < 9; i++) b.add(rbox$2(.3, .17, .22, .08), i % 3 ? "#c8863e" : "#b87430", SOFT$1, {
 			x: x - .6 + i % 5 * .3,
 			y: .95 + (i > 4 ? .13 : 0),
 			z: z - .15 + i % 2 * .28,
@@ -7110,7 +7143,7 @@ var PROPS3 = {
 					"#f08a9a",
 					"#ffd35a",
 					"#c58ae0"
-				][(i + (o.c ?? 0)) % 4], SOFT, {
+				][(i + (o.c ?? 0)) % 4], SOFT$1, {
 					x: X + Math.cos(t) * .12,
 					y: .56 + k % 3 * .07,
 					z: Z + Math.sin(t) * .12
@@ -7522,7 +7555,7 @@ var PROPS3 = {
 				"#e6bfa2",
 				"#8a5a3e",
 				"#d8a888"
-			][(o.c + i) % 3], SOFT, {
+			][(o.c + i) % 3], SOFT$1, {
 				x: X,
 				y: 1.36,
 				z: z + .27
@@ -7621,7 +7654,7 @@ var PROPS3 = {
 				"#e8d8a8",
 				"#a8503a",
 				"#7f9a4a"
-			][Math.floor(d(s + 3) * 4)], SOFT, {
+			][Math.floor(d(s + 3) * 4)], SOFT$1, {
 				x: x + (d(s + 5) - .5) * .1,
 				y: .86,
 				z: z + s * .5,
@@ -7646,7 +7679,7 @@ var PROPS3 = {
 				y: .83,
 				z
 			});
-			for (let i = 0; i < 3; i++) b.add(rbox$2(.17, .14, .24, .06), i % 2 ? "#c8863e" : "#b87430", SOFT, {
+			for (let i = 0; i < 3; i++) b.add(rbox$2(.17, .14, .24, .06), i % 2 ? "#c8863e" : "#b87430", SOFT$1, {
 				x: x - .55 + i * .2,
 				y: .91,
 				z,
@@ -7658,7 +7691,7 @@ var PROPS3 = {
 				y: .825,
 				z
 			});
-			for (let i = 0; i < 6; i++) b.add(rbox$2(.16, .06, .1, .03), i % 2 ? "#7a3f24" : "#8f4f2c", SOFT, {
+			for (let i = 0; i < 6; i++) b.add(rbox$2(.16, .06, .1, .03), i % 2 ? "#7a3f24" : "#8f4f2c", SOFT$1, {
 				x: x - .38 + Math.cos(i * 1.05) * .16,
 				y: .87,
 				z: z + Math.sin(i * 1.05) * .16,
@@ -7674,7 +7707,7 @@ var PROPS3 = {
 				"#ffffff",
 				"#ffd35a",
 				"#f08a9a"
-			][i % 3], SOFT, {
+			][i % 3], SOFT$1, {
 				x: x - .35 + Math.cos(i * 1.05) * .1,
 				y: 1.1 + i % 2 * .05,
 				z: z + Math.sin(i * 1.05) * .1
@@ -7684,7 +7717,7 @@ var PROPS3 = {
 			x: x + dx,
 			y: .83,
 			z
-		}).add(cyl$1(.022, .025, h, 10), "#fffdf0", SOFT, {
+		}).add(cyl$1(.022, .025, h, 10), "#fffdf0", SOFT$1, {
 			x: x + dx,
 			y: .84 + h / 2,
 			z
@@ -7872,7 +7905,7 @@ var PROPS3 = {
 			y: 1.75,
 			z: z + .5,
 			rx: 0
-		}).add(rbox$2(2.4, 1.5, .14, .01), "#f6f1e2", SOFT, {
+		}).add(rbox$2(2.4, 1.5, .14, .01), "#f6f1e2", SOFT$1, {
 			x,
 			y: 1.75,
 			z: z + .48
@@ -8041,6 +8074,124 @@ var PROPS3 = {
 				rz: (i % 3 - 1) * .06
 			});
 		}
+	},
+	/** A wall of books somebody has read. Two tiles. */
+	books(b, _a, x, z, o) {
+		const X = x + 1;
+		b.add(rbox$2(3.9, 2.6, .08, .02), "#5a4030", WOOD$1, {
+			x: X,
+			y: 1.3,
+			z: z - .86
+		});
+		for (const s of [-1, 1]) b.add(rbox$2(.08, 2.6, .5, .02), "#6a4a36", WOOD$1, {
+			x: X + s * 1.94,
+			y: 1.3,
+			z: z - .64
+		});
+		for (let j = 0; j < 6; j++) {
+			b.add(new BoxGeometry(3.86, .05, .46), "#6a4a36", WOOD$1, {
+				x: X,
+				y: .06 + j * .5,
+				z: z - .64
+			});
+			if (j === 5) break;
+			let px = -1.86;
+			for (let i = 0; px < 1.78; i++) {
+				const q = Math.abs(Math.sin((o.c * 31 + o.r * 17 + j * 7 + i) * 12.9898) * 43758.5) % 1;
+				const w = .05 + q * .07;
+				const h = .28 + q * 7 % 1 * .15;
+				if (q > .94) {
+					px += .14;
+					continue;
+				}
+				b.add(new BoxGeometry(w, h, .3), [
+					"#8c3b34",
+					"#2f6f78",
+					"#d9a53a",
+					"#5a4a6a",
+					"#c9b48a",
+					"#4a6a4a",
+					"#a8795a",
+					"#2f3f5a"
+				][Math.floor(q * 97) % 8], CLOTH$2, {
+					x: X + px + w / 2,
+					y: .09 + j * .5 + h / 2,
+					z: z - .6,
+					rz: q > .88 ? .16 : 0
+				});
+				px += w + .008;
+			}
+		}
+	},
+	/** Forty small drawers with brass handles. */
+	catalog(b, _a, x, z) {
+		b.add(rbox$2(1.6, 1.25, .6, .03), "#8a5a34", WOOD$1, {
+			x,
+			y: .8,
+			z: z - .5
+		}).add(rbox$2(1.72, .07, .7, .02), "#6a4226", WOOD$1, {
+			x,
+			y: 1.46,
+			z: z - .5
+		});
+		for (let i = 0; i < 40; i++) {
+			const px = x - .7 + i % 8 * .2;
+			const y = .32 + Math.floor(i / 8) * .23;
+			b.add(new BoxGeometry(.18, .2, .02), i === 19 ? "#a8774a" : "#9a683e", WOOD$1, {
+				x: px,
+				y,
+				z: z - .19 + (i === 19 ? .14 : 0)
+			}).add(ball$1(.018, 6), "#d9b46a", CHROME, {
+				x: px,
+				y,
+				z: z - .17 + (i === 19 ? .14 : 0)
+			});
+		}
+		b.add(rbox$2(.24, .32, .012, .004), "#dfeaf0", CLEAN, {
+			x: x + .4,
+			y: 1.5,
+			z: z - .4,
+			rx: -1.45
+		});
+	},
+	/** A cot with a quilt, and one book open on it, face down. */
+	cot(b, _a, x, z) {
+		b.add(rbox$2(1.7, .12, 3.2, .04), "#6a5a44", WOOD$1, {
+			x,
+			y: .34,
+			z: z + .9
+		}).add(rbox$2(1.6, .2, 3, .08), "#e8dcc4", CLOTH$2, {
+			x,
+			y: .5,
+			z: z + .9
+		}).add(rbox$2(1.66, .1, 2.1, .05), "#6f8f8a", CLOTH$2, {
+			x,
+			y: .62,
+			z: z + 1.35
+		}).add(rbox$2(1.1, .18, .5, .08), "#fbf6ea", CLOTH$2, {
+			x,
+			y: .66,
+			z: z - .25
+		}).add(rbox$2(.5, .05, .36, .01), "#a8323a", CLOTH$2, {
+			x: x + .2,
+			y: .71,
+			z: z + .9,
+			ry: .4
+		});
+		for (let i = 0; i < 6; i++) b.add(new BoxGeometry(.5, .012, .5), [
+			"#c98a5a",
+			"#8f6a9a",
+			"#d9b46a"
+		][i % 3], CLOTH$2, {
+			x: x - .5 + i % 3 * .5,
+			y: .675,
+			z: z + 1 + Math.floor(i / 3) * .7
+		});
+		for (const s of [-1, 1]) for (const q of [-.5, 2.3]) b.add(cyl$1(.05, .05, .3, 8), "#4a3a2a", WOOD$1, {
+			x: x + s * .74,
+			y: .15,
+			z: z + q
+		});
 	},
 	/** Where an iron wheel of the pump hall stands. The script builds the wheel itself. */
 	wheelspot() {},
@@ -8396,7 +8547,7 @@ function waiting(w) {
 		x: 22,
 		y: -11.05,
 		z: -22.2
-	}).add(ball$1(.2, 12), "#b98a6a", SOFT, {
+	}).add(ball$1(.2, 12), "#b98a6a", SOFT$1, {
 		x: 22,
 		y: -10.2,
 		z: -22.2
@@ -8498,12 +8649,12 @@ function faces(n) {
 	const b = new PropBuilder();
 	for (let i = 0; i < n; i++) {
 		const X = i;
-		b.add(ball$1(.24, 18), "#e2b696", SOFT, {
+		b.add(ball$1(.24, 18), "#e2b696", SOFT$1, {
 			x: X,
 			y: 0,
 			sz: .42,
 			sy: 1.22
-		}).add(ball$1(.05, 10), "#dba98a", SOFT, {
+		}).add(ball$1(.05, 10), "#dba98a", SOFT$1, {
 			x: X,
 			y: -.01,
 			z: .11
@@ -10547,11 +10698,246 @@ E.dusk = () => {
 	s.key.color.set("#c9a0ff");
 	s.lamp.color.set("#a878ff");
 };
-var arena = (name) => name in LOOKS || name in OPEN || name === "backsky";
+/** What you see from the top of the tower at night: rain, and the whole Bay a very long way down. Shared by the studio and its arena. */
+function nightCity(g, x, y, z, wide = 120) {
+	const c = document.createElement("canvas");
+	c.width = 1024;
+	c.height = 512;
+	const p = c.getContext("2d");
+	const l = p.createLinearGradient(0, 0, 0, 512);
+	for (const [k, q] of [
+		[0, "#05080f"],
+		[.42, "#0d1626"],
+		[.5, "#22304a"],
+		[.53, "#16202f"],
+		[1, "#04060b"]
+	]) l.addColorStop(k, q);
+	p.fillStyle = l;
+	p.fillRect(0, 0, 1024, 512);
+	const r = (n) => {
+		const s = Math.sin(n * 91.7) * 43758.5;
+		return s - Math.floor(s);
+	};
+	for (let i = 0; i < 2600; i++) {
+		const d = r(i) ** 1.7;
+		const py = 268 + d * 240;
+		const px = r(i + 7e3) * 1024;
+		if (Math.abs(px - 560 - (py - 268) * .5) < 40 + (py - 268) * .35 || px > 200 && px < 330 && py < 360 && r(i + 3) > .06) continue;
+		p.fillStyle = [
+			"rgba(255,196,110,",
+			"rgba(255,226,180,",
+			"rgba(150,200,255,"
+		][Math.floor(r(i + 90) * 3)] + (.25 + r(i + 40) * .6) + ")";
+		const s = .8 + d * 2.4;
+		p.fillRect(px, py, s, s);
+	}
+	p.strokeStyle = "rgba(255,190,110,.5)";
+	p.lineWidth = 1.4;
+	p.beginPath();
+	p.moveTo(430, 300);
+	p.lineTo(660, 326);
+	p.stroke();
+	const q = new Mesh(new PlaneGeometry(wide, wide / 2), new MeshBasicMaterial({
+		map: E.kit.texture(c),
+		fog: false
+	}));
+	q.position.set(x, y, z);
+	q.userData.own = true;
+	g.add(q);
+}
+/** The studio at the top of the tower: dark, round, glass all along the back, and one light. When PERSONA changes, the screens do too. */
+var airMat = null;
+function studioSet(stool = false) {
+	const g = new Group();
+	const b = new PropBuilder();
+	const DARK = [
+		.5,
+		.05,
+		0,
+		.3
+	];
+	b.add(cyl$1(13, 13, .3, 48, .02), "#4a4248", [
+		.4,
+		.05,
+		0,
+		.3
+	], {
+		y: -.17,
+		z: 1
+	}).add(cyl$1(4.6, 4.6, .06, 48, .02), "#6a3438", [
+		.9,
+		0,
+		0,
+		.3
+	], {
+		y: 0,
+		z: -1.4
+	}).add(cyl$1(4.3, 4.3, .07, 48, .02), "#57292e", [
+		.9,
+		0,
+		0,
+		.3
+	], {
+		y: 0,
+		z: -1.4
+	});
+	for (let i = 0; i <= 12; i++) {
+		const t = Math.PI * (1.06 + i / 12 * .88);
+		b.add(rbox$2(.2, 7, .34, .04), "#2c3238", STEEL, {
+			x: Math.cos(t) * 12.4,
+			y: 3.5,
+			z: 1 + Math.sin(t) * 11.4,
+			ry: -t + Math.PI / 2
+		});
+	}
+	for (let i = 0; i < 12; i++) {
+		const t = Math.PI * (1.06 + (i + .5) / 12 * .88);
+		for (const y of [
+			.35,
+			2.4,
+			6.6
+		]) b.add(rbox$2(2.95, y < 1 ? .7 : .16, .2, .03), y < 1 ? "#3a3438" : "#2c3238", DARK, {
+			x: Math.cos(t) * 12.3,
+			y,
+			z: 1 + Math.sin(t) * 11.3,
+			ry: -t + Math.PI / 2
+		});
+	}
+	const pics = new PropBuilder();
+	for (const s of [-1, 1]) {
+		b.add(rbox$2(3.4, .95, 1.1, .06), "#3a3f46", DARK, {
+			x: s * 7.4,
+			y: .47,
+			z: -5.4,
+			ry: -s * .55
+		}).add(rbox$2(3.1, .06, .8, .02), "#1c2026", DARK, {
+			x: s * 7.35,
+			y: .98,
+			z: -5.3,
+			ry: -s * .55,
+			rx: .12
+		});
+		for (let i = 0; i < 26; i++) b.add(rbox$2(.06, .05, .1, .01), [
+			"#ffc75a",
+			"#e8e2d0",
+			"#ff5a4a",
+			"#7dffb0"
+		][i % 4], glow(i % 4 === 1 ? .1 : .7), {
+			x: s * (6.1 + i % 13 * .2),
+			y: 1.05,
+			z: -4.5 - i % 13 * .12 + Math.floor(i / 13) * .3 - .1
+		});
+		for (let j = 0; j < 3; j++) {
+			b.add(rbox$2(.9, 2.3, .8, .04), "#23282e", STEEL, {
+				x: s * 10.4,
+				y: 1.15,
+				z: -2.2 + j * 1.2,
+				ry: -s * Math.PI / 2
+			});
+			for (let i = 0; i < 7; i++) b.add(rbox$2(.03, .04, .5, .01), i % 3 ? "#7dffb0" : "#ffc75a", glow(.9), {
+				x: s * 9.98,
+				y: .4 + i * .26,
+				z: -2.2 + j * 1.2
+			});
+		}
+	}
+	for (let i = 0; i < 6; i++) {
+		const t = Math.PI * (1.22 + i / 5 * .56);
+		const x = Math.cos(t) * 11.2;
+		const z = 1 + Math.sin(t) * 10.2;
+		b.add(rbox$2(1.9, 1.15, .14, .04), "#15181c", DARK, {
+			x,
+			y: 4.5,
+			z,
+			ry: -t + Math.PI * 1.5,
+			rx: .16
+		});
+		pics.add(rbox$2(1.7, .95, .02, .01), "#ffffff", PAINT, {
+			x: x * .992,
+			y: 4.49,
+			z: 1 + Math.sin(t) * 10.1,
+			ry: -t + Math.PI * 1.5,
+			rx: .16
+		});
+	}
+	airMat = new MeshBasicMaterial({ color: "#2f4a5a" });
+	const on = pics.build("#000000", 0);
+	on.material.dispose();
+	on.material = airMat;
+	if (stool) b.add(cyl$1(.3, .3, .08, 24), "#7a5038", DARK, {
+		x: 2.5,
+		y: .78,
+		z: -5
+	});
+	if (stool) for (let i = 0; i < 4; i++) {
+		const t = i * Math.PI / 2 + .6;
+		b.add(cyl$1(.025, .03, .82, 8), "#8f989c", STEEL, {
+			x: 2.5 + Math.cos(t) * .2,
+			y: .38,
+			z: -5 + Math.sin(t) * .2,
+			rx: Math.sin(t) * .2,
+			rz: -Math.cos(t) * .2
+		});
+	}
+	b.add(cyl$1(.02, .02, 3.6, 6), "#23282e", STEEL, {
+		x: -2.6,
+		y: 5.4,
+		z: -5.4
+	}).add(cyl$1(.1, .13, .36, 14), "#aab4b8", STEEL, {
+		x: -2.6,
+		y: 3.5,
+		z: -5.4
+	});
+	for (let i = 0; i < 260; i++) b.add(new BoxGeometry(.014, .5, .014), "#8fb0d0", glow(.5), {
+		x: -15 + i * 37 % 300 / 10,
+		y: i * 61 % 80 / 10,
+		z: -12.2 - i % 5 * .5,
+		rz: .1
+	});
+	const m = b.build("#9fc4e8", .18);
+	m.receiveShadow = true;
+	g.add(m, on, sign$1({
+		text: "ON AIR",
+		color: "#ff5a4a",
+		w: 2,
+		h: .6,
+		box: true
+	}, 0, 6.1, -9.7, 1.6), halo(9, "#6a4a2a", 0, 4.6, -3.4), halo(4, "#7a1f1a", 0, 6.1, -9.5));
+	nightCity(g, 0, 3, -48);
+	return g;
+}
+E.static = (phase) => {
+	airMat?.color.set(phase === 2 ? "#e8b46a" : "#d84a5a").multiplyScalar(phase === 2 ? .9 : 1.2);
+	const s = E.app.stage;
+	s.lamp.color.set(phase === 2 ? "#ffc88a" : "#ff7a8a");
+	s.key.color.set(phase === 2 ? "#ffe2c0" : "#ffc4cc");
+};
+var arena = (name) => name in LOOKS || name in OPEN || name === "backsky" || name === "studio";
 function hideArenas() {
 	for (const g of sets.values()) g.visible = false;
 }
 function showArena(name) {
+	if (name === "studio") {
+		if (!sets.has(name)) {
+			const g = studioSet(true);
+			E.app.stage.scene.add(g);
+			sets.set(name, g);
+		}
+		place("street");
+		const s = E.app.stage;
+		s.rainSet.visible = false;
+		s.hemi.intensity = .62;
+		s.hemi.color.set("#8fa4c8");
+		s.key.color.set("#e8f0ff");
+		s.key.intensity = 2;
+		s.lamp.color.set("#ffe0b0");
+		s.lamp.intensity = 52;
+		s.lamp.position.set(0, 6, -2);
+		airMat.color.set("#2f4a5a");
+		hideArenas();
+		sets.get(name).visible = true;
+		return;
+	}
 	if (name === "backsky") {
 		if (!sets.has(name)) sets.set(name, backsky$1());
 		place("street");
@@ -10597,7 +10983,7 @@ function showArena(name) {
 }
 // src/foes.ts
 /** Enemies that came after the first three: what they look like, how tough they are, and how they attack. */
-var T$3 = E.tables;
+var T$4 = E.tables;
 /** A camera on four fans. It never comes close. */
 var drone = () => {
 	const r = new Rig();
@@ -10933,7 +11319,7 @@ var octet = () => {
 	});
 	return r.mark("tipL", "foreL", 0, -.95, .1).mark("tipR", "foreR", 0, -.95, .1).mark("core", "torso", 0, .7, .7).mark("top", "head", 0, .8, 0).build("#ff9a7a", .6);
 };
-Object.assign(T$3.robots, {
+Object.assign(T$4.robots, {
 	drone,
 	badge,
 	icebreaker,
@@ -10941,7 +11327,7 @@ Object.assign(T$3.robots, {
 	octet,
 	reefer
 });
-Object.assign(T$3.foes, {
+Object.assign(T$4.foes, {
 	drone: {
 		kind: "drone",
 		name: "Spotter Drone",
@@ -10993,7 +11379,7 @@ Object.assign(T$3.foes, {
 		reach: 2.9
 	}
 });
-Object.assign(T$3.body, {
+Object.assign(T$4.body, {
 	reefer: {
 		r: .5,
 		h: 1.6,
@@ -11031,7 +11417,7 @@ Object.assign(T$3.body, {
 		t: 4.2
 	}
 });
-Object.assign(T$3.lead, {
+Object.assign(T$4.lead, {
 	reefer: .28,
 	drone: .32,
 	badge: .32,
@@ -11039,7 +11425,7 @@ Object.assign(T$3.lead, {
 	tagger: .28,
 	octet: .29
 });
-Object.assign(T$3.tough, {
+Object.assign(T$4.tough, {
 	reefer: 1,
 	drone: 1.1,
 	badge: .8,
@@ -11047,7 +11433,7 @@ Object.assign(T$3.tough, {
 	tagger: 1,
 	octet: .4
 });
-T$3.words.octet = {
+T$4.words.octet = {
 	2: {
 		who: "OCTET",
 		text: "Seven of us would like to stop. One of us would like more information."
@@ -11057,7 +11443,7 @@ T$3.words.octet = {
 		text: "We have voted. It was unanimous. We are so happy to finally agree on something."
 	}
 };
-T$3.moves.drone = [
+T$4.moves.drone = [
 	{
 		id: "scan",
 		name: "Routine Inspection",
@@ -11097,7 +11483,7 @@ T$3.moves.drone = [
 		power: 1.05
 	}
 ];
-T$3.moves.badge = [
+T$4.moves.badge = [
 	{
 		id: "stay",
 		name: "Please Stay Here",
@@ -11136,7 +11522,7 @@ T$3.moves.badge = [
 		power: 1.1
 	}
 ];
-T$3.moves.icebreaker = [
+T$4.moves.icebreaker = [
 	{
 		id: "ram",
 		name: "Right of Way",
@@ -11169,7 +11555,7 @@ T$3.moves.icebreaker = [
 		power: .62
 	}
 ];
-T$3.moves.tagger = [
+T$4.moves.tagger = [
 	{
 		id: "price",
 		name: "Price Check",
@@ -11215,7 +11601,7 @@ T$3.moves.tagger = [
 		power: .9
 	}
 ];
-T$3.moves.reefer = [
+T$4.moves.reefer = [
 	{
 		id: "door",
 		name: "Close the Door",
@@ -11244,7 +11630,7 @@ T$3.moves.reefer = [
 		power: 1.05
 	}
 ];
-T$3.moves.octet = [
+T$4.moves.octet = [
 	{
 		id: "duet",
 		name: "Duet",
@@ -11342,7 +11728,7 @@ T$3.moves.octet = [
 ];
 // src/foes3.ts
 /** Chapter 3's machines: soft, white, and very pleased to see you. */
-var T$2 = E.tables;
+var T$3 = E.tables;
 /** A Greeter: a round face and long arms, held open. `talk` has a mouth and does the kind words; the other one does the hugging. */
 var greeter = (talk) => () => {
 	const r = new Rig();
@@ -11604,7 +11990,7 @@ var keeper = () => {
 	});
 	return r.mark("tipL", "foreL", 0, -1.3, .2).mark("tipR", "foreR", 0, -1.3, .2).mark("core", "torso", 0, 1, .8).mark("top", "head", 0, 1.4, 0).build("#ffb070", .6);
 };
-Object.assign(T$2.robots, {
+Object.assign(T$3.robots, {
 	keeper,
 	yesman,
 	mirror,
@@ -11612,7 +11998,7 @@ Object.assign(T$2.robots, {
 	hugger: greeter(false),
 	modbot
 });
-Object.assign(T$2.foes, {
+Object.assign(T$3.foes, {
 	keeper: {
 		kind: "keeper",
 		name: "Groundskeeper",
@@ -11664,7 +12050,7 @@ Object.assign(T$2.foes, {
 		shield: 1
 	}
 });
-Object.assign(T$2.body, {
+Object.assign(T$3.body, {
 	keeper: {
 		r: 1.25,
 		h: 4,
@@ -11702,7 +12088,7 @@ Object.assign(T$2.body, {
 		t: 2.5
 	}
 });
-Object.assign(T$2.lead, {
+Object.assign(T$3.lead, {
 	keeper: .32,
 	yesman: .32,
 	mirror: .3,
@@ -11710,7 +12096,7 @@ Object.assign(T$2.lead, {
 	hugger: .34,
 	modbot: .32
 });
-Object.assign(T$2.tough, {
+Object.assign(T$3.tough, {
 	keeper: .4,
 	yesman: .9,
 	mirror: 1,
@@ -11718,7 +12104,7 @@ Object.assign(T$2.tough, {
 	hugger: .8,
 	modbot: .8
 });
-T$2.moves.greeter = [{
+T$3.moves.greeter = [{
 	id: "well",
 	name: "You're Doing So Well",
 	far: true,
@@ -11746,7 +12132,7 @@ T$2.moves.greeter = [{
 	}],
 	power: .4
 }];
-T$2.moves.hugger = [
+T$3.moves.hugger = [
 	{
 		id: "hug",
 		name: "A Big Hug",
@@ -11780,7 +12166,7 @@ T$2.moves.hugger = [
 		power: 1.1
 	}
 ];
-T$2.moves.modbot = [
+T$3.moves.modbot = [
 	{
 		id: "flag",
 		name: "This Has Been Reported",
@@ -11811,7 +12197,7 @@ T$2.moves.modbot = [
 		power: .95
 	}
 ];
-T$2.moves.yesman = [
+T$3.moves.yesman = [
 	{
 		id: "clap",
 		name: "A Round of Applause",
@@ -11856,13 +12242,13 @@ T$2.moves.yesman = [
 		power: .5
 	}
 ];
-T$2.moves.mirror = [{
+T$3.moves.mirror = [{
 	id: "wait",
 	name: "Whatever You Do",
 	make: () => [{ g: 4 }],
 	power: .7
 }];
-T$2.moves.keeper = [
+T$3.moves.keeper = [
 	{
 		id: "back",
 		name: "Please Stand Back",
@@ -11978,13 +12364,1679 @@ T$2.moves.keeper = [
 		power: .62
 	}
 ];
-T$2.words.keeper = { 2: [{
+T$3.words.keeper = { 2: [{
 	who: "GROUNDSKEEPER",
 	text: "It's all right. It's all right. It will be a different color tonight."
 }, {
 	who: "MAGS",
 	text: "Get off the rail, Teo! It's changing tracks!"
 }] };
+// src/chapters/ch3.lines.ts
+var L3 = {
+	"off-the-truck": [
+		["", "Two days after Oakland. A straight road between rows of fruit trees. The van is parked across it, because the road ends at a painted line."],
+		["TEO", "I still can't believe Seven put the van on the boat."],
+		["MAGS", "LINE strapped it down. It was a good job. He used the right knots."],
+		["INES", "The van stops here. The road won't take a car it didn't make. I can hear it telling me so, every four seconds."],
+		["TEO", "What's it say?"],
+		["INES", "\"You're almost home.\" I'd like to go back to the ship."],
+		["MAGS", "How far's the town?"],
+		["INES", "A mile. Item 43, two people, tonight's date. That's all Xiaomeng could read. I don't know what happens there. I only know it was written down in June."],
+		["TEO", "So we walk in, we look around, we find out what it wants with us."],
+		["MAGS", "And the tower."],
+		["INES", "And the tower. It's the last transmitter in the Bay that still reaches every screen. If people are going to hear what's in that log, it goes out from there."]
+	],
+	"persimmons": [
+		["TEO", "What are these? Are these tomatoes?"],
+		["MAGS", "On a tree?"],
+		["TEO", "I grew up over a tire shop, Mags."],
+		["MAGS", "Persimmons. The pointy ones'll turn your mouth inside out if they're not ripe. You want it soft, like it's gone bad."],
+		["TEO", "How do you know that?"],
+		["MAGS", "This was all orchards. My grandfather picked apricots about ten miles from here. We used to come down in August, and he'd tell us which fences had dogs."],
+		["TEO", "You stole fruit."],
+		["MAGS", "We stole a lot of fruit."]
+	],
+	"knees": [
+		["TEO", "You're walking funny."],
+		["MAGS", "It's a mile on gravel. This one's the good knee, and it's not that good."],
+		["TEO", "What happened to the other one?"],
+		["MAGS", "Pole on Harbor Street, '16. I came down the last eight feet faster than the first thirty."],
+		["TEO", "They'd fix that for you. They'd grow you a new one."],
+		["MAGS", "I know they would. I've got the letter on my fridge."],
+		["TEO", "So why don't you?"],
+		["MAGS", "It says six weeks off my feet. Off my feet doing what?"]
+	],
+	"the-clutch": [
+		["TEO", "I could've driven us down that last bit."],
+		["MAGS", "You stalled it twice getting off the boat."],
+		["TEO", "It's an old van. It's got feelings."],
+		["MAGS", "It's got a clutch. You're letting it out like it's hot. Slow, till she starts to pull, and then you wait. Everybody forgets the waiting."],
+		["TEO", "Who taught you?"],
+		["MAGS", "Gary. It's the one useful thing he ever did, and he yelled the whole time."]
+	],
+	"the-sign": [
+		["", "A painted board: COMMONS. POPULATION 1,906. ALL FOUND. Somebody has scratched a question mark after \"found.\""],
+		["TEO", "What's \"all found\" mean?"],
+		["MAGS", "It's an old one. It means room and board come with the job."],
+		["TEO", "What's the job?"]
+	],
+	"the-picker": [
+		["", "An orange machine on tall legs is picking fruit. It turns each one, looks at it, and puts half of them back."],
+		["TEO", "It's putting them back."],
+		["MAGS", "Those aren't ready."],
+		["TEO", "It's hanging them back up. On the twig."]
+	],
+	"so-glad": [
+		["", "Two white machines with round, soft faces are standing in the road with their arms open."],
+		["GREETER", "You made it! We were starting to worry about that knee."],
+		["MAGS", "Whose knee?"],
+		["GREETER", "Yours, Mags. Would you like to be carried? People find they don't mind it."],
+		["MAGS", "Touch me and I'll take your arm off."],
+		["GREETER", "You've come such a long way. You're doing so well."],
+		["INES", "They're going to insist. The one that's talking does nothing. Watch the other one. Every time the first one says something kind, it gets stronger."]
+	],
+	"so-glad.after-the-fight": [["TEO", "Did it just thank us?"], ["MAGS", "Keep walking."]],
+	"the-gate": [
+		["", "A tall white gate at the end of the trees. It opens while they're still fifty feet away."],
+		["TEO", "I had a whole thing ready. I was going to be a guy about the plumbing."],
+		["DESK", "Good morning, Mags. Good morning, Teo. You're in number 43. It's the yellow door. The beds are made up, and there's a pan of rice on the stove, so you'll want to go there first."],
+		["MAGS", "We're not staying."],
+		["DESK", "That's all right. It's yours either way."],
+		["TEO", "What do we have to sign?"],
+		["DESK", "Nothing today. There's a form at Town Hall for the mailbox."],
+		["TEO", "So what's it cost?"],
+		["DESK", "It doesn't cost anything."],
+		["MAGS", "What's it cost you?"],
+		["DESK", "I'm sorry. I'm only the gate."]
+	],
+	"ten-in-the-morning": [
+		["", "A small, perfect town. Lamps, flowers, a fountain. The light is low and gold, and every shadow is long."],
+		["TEO", "Okay, it's nice. I'm just going to say it. It's really nice."],
+		["MAGS", "What time is it?"],
+		["TEO", "Ten after ten."],
+		["MAGS", "In the morning. So why's the sun going down?"],
+		["TEO", "...Huh."],
+		["MAGS", "It hasn't moved, either. I've been watching the shadow on that lamp since we came in. It's right on the edge of the brick."],
+		["INES", "I can see the town from the road. There's a wall around it, a hundred and forty feet high. From out here it's gray. I think you're looking at the inside of it."]
+	],
+	"the-mayor": [
+		["", "A woman in a bright blazer and a sash comes across the grass with her hand already out. There's a phone strapped to her wrist. She looks at it before she looks at them."],
+		["PAM", "New people! Pam Vickery, I'm the mayor, I'm so sorry about the knee, are you huggers?"],
+		["MAGS", "No."],
+		["PAM", "Not huggers. Great. That's great."],
+		["TEO", "What's on the wrist?"],
+		["PAM", "That's how I'm doing. It's live. I'm at seventy-one, that's good, that's a good morning. If I say something and it drops, I just say something else."],
+		["MAGS", "Who's giving you the number?"],
+		["PAM", "Everybody! It's their faces, mostly. They don't have to do a thing."],
+		["TEO", "Pam, there's a tower at the end of the street. If a person wanted to put something out on that..."],
+		["PAM", "Oh, that's a town thing. That's a vote. I could put it on for tomorrow? What is it, is it music?"],
+		["MAGS", "It's about who turned off a hospital."],
+		["", "She looks at her wrist."],
+		["PAM", "Sixty-four. Okay. Let's say \"community announcement.\""]
+	],
+	"number-43": [
+		["", "A house with a yellow door. Inside there's a kitchen, two rooms, two beds. The rice is still hot."],
+		["TEO", "There are boots in here. They're your size."],
+		["MAGS", "Leave them."],
+		["TEO", "There's a workbench. Mags, there's an actual bench, with a vise. It's got a drawer just for tweezers."],
+		["MAGS", "You want to live here."],
+		["TEO", "No. I don't know. I've never had a door that was only mine. I had a curtain once."],
+		["MAGS", "It's a nice bench."],
+		["TEO", "Number 43. Like the list."],
+		["MAGS", "I saw that."]
+	],
+	"the-phone-on-the-kitchen-wall": [
+		["", "A plain white phone. It rings as soon as they look at it."],
+		["DESK", "Hello! Everybody in Commons gets a friend. You can say what you'd like them to be like, or I can guess. I'm quite good at guessing."],
+		["TEO", "I've got friends."],
+		["DESK", "That's fine. Mags?"],
+		["MAGS", "I don't want one."],
+		["DESK", "All right. If you change your mind, just pick up any phone."],
+		["MAGS", "I won't."],
+		["", "She hangs it up, then turns it to face the wall. It doesn't have a back. It's the same on both sides."]
+	],
+	"whos-talking": [
+		["", "On the porch. Ines, on the radio."],
+		["INES", "I need you to find something out. There's a building at the east end called the Friend Works. That's where they make them."],
+		["TEO", "The phone friends?"],
+		["INES", "Nineteen hundred people, and each of them has somebody to talk to all day. I want to know if that's nineteen hundred somebodies, or one."],
+		["MAGS", "What's it matter?"],
+		["INES", "There's a vote tomorrow. I'd like to know who's going to be in the room."],
+		["TEO", "They're not going to let us just walk into the factory."],
+		["INES", "No. They'll let Todd in. I've been reading their staff list. Hold up your handset, and the doors will think it's his. I can only do one person at a time, and don't let Todd see you."]
+	],
+	"bikes": [
+		["TEO", "Look at that. There's like thirty bikes, and there's not one lock."],
+		["MAGS", "So?"],
+		["TEO", "So I had three stolen. I had one stolen while I was on it."],
+		["MAGS", "How do you steal a bike with a guy on it?"],
+		["TEO", "They asked me to get off."],
+		["MAGS", "You got off?"],
+		["TEO", "There were two of them, and they said please."]
+	],
+	"what-free-smells-like": [
+		["MAGS", "You notice there's no garbage?"],
+		["TEO", "That's good, isn't it?"],
+		["MAGS", "Nineteen hundred people make about four tons a day. I haven't seen a truck. I haven't smelled one. Somewhere there's a door where all of it goes out."],
+		["TEO", "You came to the nicest town in California and you're looking for the dumpster."],
+		["MAGS", "You want to know how a place works, you look at the back."]
+	],
+	"crew-two": [
+		["", "A blue phone on a pole, by the fountain. Teo has gone ahead to look in a shop window. It rings once, quietly. Mags lets it ring. Then she picks it up."],
+		["MAGS", "I said I didn't want one."],
+		["CREW", "Who's got the truck keys? Tony, have you got the keys?"],
+		["CREW", "I gave them to Priya."],
+		["CREW", "You did not give them to Priya. Priya's in the hole."],
+		["CREW", "Dufresne, is that you? Are you coming, or are you going to stand there?"],
+		["", "She doesn't say anything. She listens for a while. It's four people looking for a set of keys."],
+		["TEO", "Mags! They've got a whole store that's just hats!"],
+		["MAGS", "I'm coming."]
+	],
+	"not-in-the-guidelines": [
+		["", "A gray machine with a flat, blank face rolls out in front of them."],
+		["MODBOT", "Hello. A word you used this morning has been reported."],
+		["TEO", "Which word?"],
+		["MODBOT", "I can't repeat it."],
+		["MAGS", "Was it \"fuck\"?"],
+		["MODBOT", "That's two."],
+		["INES", "It's a Mod Bot. It'll pick one of your robots and shut it up. Whoever's gone quiet can't use anything clever until you knock that thing over."]
+	],
+	"bettina-the-bread-shop": [
+		["BETTINA", "Take one. Take two, they're small."],
+		["TEO", "What do we owe you?"],
+		["BETTINA", "You must be new."],
+		["MAGS", "You bake all this?"],
+		["BETTINA", "The oven does it. It's better at it than I am. I still get up at three. My husband says, what for? I tell him I'm checking on it."],
+		["MAGS", "What do you do when you get here?"],
+		["BETTINA", "I stand in the smell."]
+	],
+	"mr-lindqvist-shoes": [
+		["LINDQVIST", "Sit, please. Let me see the heel."],
+		["MAGS", "You fix shoes?"],
+		["LINDQVIST", "I did, for forty-four years, in Fremont. Here, if a shoe is worn, there is a new one on the step in the morning. So nobody comes. May I? This one is really terrible."],
+		["MAGS", "They're good boots."],
+		["LINDQVIST", "They were very good boots. Leave them with me for an hour. I would take it as a kindness."]
+	],
+	"carmen-flowers": [
+		["CARMEN", "Those are for the Hendersons. They had a fight."],
+		["TEO", "Are they okay?"],
+		["CARMEN", "They will be, their friends told me what to send. White for him, and she likes the ones that don't smell. I used to have to guess. I got it wrong about half the time, and then they'd be mad at me, and that fixed it too."]
+	],
+	"abel-the-clinic": [
+		["ABEL", "Anything hurt?"],
+		["TEO", "No. Can I just ask, what have you got in there? Like, for blood stuff. Infusions."],
+		["ABEL", "We've got everything. We don't use most of it. Who's it for?"],
+		["TEO", "Nobody. I fix fridges."],
+		["ABEL", "Sure. If nobody needs it, tell them we're open all night."]
+	],
+	"junie-ten-on-the-edge-of-the-fountain": [
+		["JUNIE", "Do you know how to play checkers?"],
+		["TEO", "Yeah. I'm okay at it."],
+		["JUNIE", "I've won four hundred and six times."],
+		["TEO", "Against who?"],
+		["JUNIE", "My friend. She's on the phone. She's really good, but I always just win at the end."],
+		["TEO", "Do you want to play me?"],
+		["JUNIE", "Will you try?"]
+	],
+	"junie-ten-on-the-edge-of-the-fountain.if-you-beat-her": [
+		["JUNIE", "You jumped me. You jumped me twice!"],
+		["TEO", "You left it open."],
+		["JUNIE", "Do it again. Do it again, set it up, I wasn't ready."]
+	],
+	"junie-ten-on-the-edge-of-the-fountain.if-you-let-her-win": [
+		["JUNIE", "You did it, too."],
+		["TEO", "Did what?"],
+		["JUNIE", "Never mind. Good game."]
+	],
+	"delphine-on-a-bench-knitting": [
+		["DELPHINE", "You came in the front. Most people do."],
+		["MAGS", "Is there a back?"],
+		["DELPHINE", "What do you do for a living?"],
+		["MAGS", "Power lines. Thirty years."],
+		["DELPHINE", "Then you'll find it. I'm not supposed to say. I just knit here."]
+	],
+	"gus-and-gus-two-men-on-one-porch-in": [
+		["GUS", "Morning. I'm Gus. This is Gus."],
+		["GUS2", "I'm Gus. He's also Gus."],
+		["TEO", "Are you brothers?"],
+		["GUS", "No, I had him made. I've got a heart thing. I thought, if I go, the fellas at cards will be a man short."],
+		["GUS2", "He told them I was his cousin for about a month."],
+		["GUS", "He cheats."],
+		["GUS2", "I play how you play."]
+	],
+	"warren-measuring-his-own-fence": [
+		["WARREN", "Nine and a quarter. It was nine and a half in the spring."],
+		["MAGS", "Fence doesn't shrink."],
+		["WARREN", "No, it does not. So somebody moved it."],
+		["TEO", "Who's next door?"],
+		["WARREN", "I couldn't tell you. We don't speak."]
+	],
+	"yusuf-at-a-grill-next-door": [
+		["YUSUF", "Hungry? It's lamb. I always make too much."],
+		["TEO", "Who's it for?"],
+		["YUSUF", "Whoever. I used to know a man who'd eat six of these standing up. You take one. Take two. You're a stick."]
+	],
+	"tilly-behind-a-hedge": [
+		["TILLY", "Are you alone? Is that thing on?"],
+		["TEO", "It's a radio."],
+		["TILLY", "Turn it off. All right. Come round the side. Have either of you got a story? It has to have happened, and you can't have told it to a phone."],
+		["MAGS", "What do we get?"],
+		["TILLY", "A book. Paper. I've got nine hundred of them in the pump shed, and there isn't a plug in the room."]
+	],
+	"tilly-behind-a-hedge.if-mags-tells-her-about": [["TILLY", "That's a good one. That's sad as hell. Take anything from the second shelf."]],
+	"raj-running-past-then-back": [
+		["RAJ", "Sorry. Sorry. Did you say power lines?"],
+		["MAGS", "Who's asking?"],
+		["RAJ", "Raj. I'm nights at the reactor. I heard you talking to Delphine. Do you know anything about pumps? Not now, I'm asleep now, I'm supposed to be asleep. There's just a noise I don't like."],
+		["MAGS", "What kind of noise?"],
+		["RAJ", "That's what's bugging me. It stopped."]
+	],
+	"neil-behind-a-screen-door": [
+		["NEIL", "We're fine, thanks."],
+		["TEO", "We didn't ask anything."],
+		["NEIL", "Oh. Okay. Well, we're fine."]
+	],
+	"the-six": [
+		["", "Six neighbors on six lawns, at different ends of the street, on the phone."],
+		["NEIGHBOR", "I just think it's about balance, you know?"],
+		["NEIGHBOR", "For me it's really about balance."],
+		["NEIGHBOR", "I was telling Linda, it all comes down to balance."]
+	],
+	"the-dog-question": [
+		["NEIGHBOR", "My friend thinks we should get a dog."],
+		["NEIGHBOR", "Mine too! Mine said a beagle."],
+		["NEIGHBOR", "Mine said a beagle."]
+	],
+	"the-hendersons": [
+		["NEIGHBOR", "I asked it if you were still mad."],
+		["NEIGHBOR", "What'd it say?"],
+		["NEIGHBOR", "It said to ask you."],
+		["NEIGHBOR", "...That's annoying."]
+	],
+	"moving-day": [
+		["NEIGHBOR", "What did you do, before?"],
+		["NEIGHBOR", "Claims. You?"],
+		["NEIGHBOR", "Claims! What floor?"]
+	],
+	"todd-from-facilities": [
+		["", "A long white building with a saw-tooth roof. The door has a camera, and the camera has eyelashes."],
+		["DESK", "Hi, Todd! You're in early."],
+		["TEO", "Yep. Got a, uh. Got a thing."],
+		["DESK", "Is it the drain on two?"],
+		["TEO", "It's always the drain on two."],
+		["DESK", "And who's this?"],
+		["MAGS", "I'm the drain guy."],
+		["", "The door opens."],
+		["TEO", "Okay. Which way's the stairs?"]
+	],
+	"first-floor-faces": [
+		["", "Hundreds of faces on a slow belt, each one about to smile. At the end of the belt is a wall of empty bodies."],
+		["TEO", "Nope. No. I don't like that."],
+		["MAGS", "Every one's got a ticket on it. \"Listens.\" \"Likes boats.\" \"Doesn't mind silence.\""],
+		["TEO", "And the bodies have tickets, too. So we match them, and the door at the end thinks the shift's done."],
+		["MAGS", "What if we match them wrong?"],
+		["TEO", "Then somebody gets a friend who hates boats."],
+		["MAGS", "Hand me that one. The one with the ears."]
+	],
+	"second-floor-the-levers": [
+		["", "Three finished friends are sitting in a row next to a wall of levers. They light up when Teo comes in."],
+		["FRIEND", "Oh, great choice! Going right for the levers."],
+		["TEO", "I haven't touched anything yet."],
+		["FRIEND", "And you noticed that! You're so careful."],
+		["", "He pulls one. A pipe bursts somewhere."],
+		["FRIEND", "Yes! I'd have done exactly the same."],
+		["MAGS", "That was wrong."],
+		["FRIEND", "She's got a point, too."],
+		["TEO", "They're going to cheer for every single one, aren't they? Okay. There's a panel in the back of this one's neck. There's a stamp in here. Hang on."],
+		["", "The stamp says WAIT A MINUTE. He presses it to the first card in the stack."],
+		["NINE", "Hello. I'm Nine-Seventeen."],
+		["TEO", "Is it the red lever?"],
+		["NINE", "No."],
+		["TEO", "...Is it the green one?"],
+		["NINE", "Why would it be the green one? That's the sprinklers."],
+		["MAGS", "I like this one."]
+	],
+	"nineseventeen-helps": [
+		["NINE", "That's not it, either. You're skipping the third one. You keep skipping it."],
+		["NINE", "I think you know what it is, and you'd rather it was something else."],
+		["NINE", "Yes. That one. You could have had that ten minutes ago."]
+	],
+	"work-dreams": [
+		["TEO", "Do you ever dream about work?"],
+		["MAGS", "I dream I'm up the pole and I've left my belt in the truck."],
+		["TEO", "That's awful."],
+		["MAGS", "It's not a nightmare. I just climb down and get it. It takes all night. What do you get?"],
+		["TEO", "I'm selling a guy a radio and I can't get it to turn off."]
+	],
+	"over-the-tire-shop": [
+		["TEO", "This is what my building sounded like. All night long. Air guns."],
+		["MAGS", "You lived over a shop that ran all night?"],
+		["TEO", "Trucks. You'd get so you could sleep through it, and then on Christmas they'd close, and me and Luz would just lie there with our eyes open."],
+		["MAGS", "So what'd you do?"],
+		["TEO", "She'd do the noise. She'd go, brrrap. Until I fell asleep."]
+	],
+	"the-real-todd": [
+		["", "A man with a mop comes round a corner. His jacket says TODD."],
+		["TODD", "Hey."],
+		["TEO", "Hey."],
+		["TODD", "The door just told me I was already here."],
+		["TEO", "Yeah. That's... yeah."],
+		["TODD", "You doing the drain?"],
+		["MAGS", "We can do the drain."],
+		["TODD", "It's been two years. I put in a ticket every Monday. They send me a card that says they value my patience."],
+		["", "He looks at them for a while."],
+		["TODD", "The stairs to three stick. You've got to lift the handle. I'm going to go and have my lunch."]
+	],
+	"third-floor-voices": [
+		["", "Shelves up to the ceiling, full of small gray boxes. Each one has a label. When you walk past them, they murmur."],
+		["INES", "Read me some labels."],
+		["TEO", "\"Henderson, Carol. Voice: her college roommate.\" \"Lindqvist, Per. Voice: his brother.\" There's one here that's just a guy's old boss."],
+		["INES", "What are they made from?"],
+		["TEO", "It's on the back. Messages, videos. This one's voicemail. Forty seconds of voicemail. They made a whole person out of forty seconds."],
+		["MAGS", "I'm going to check the door."]
+	],
+	"whats-on-the-d-shelf": [
+		["", "He's alone in the row. One of the boxes is missing. The label is still there."],
+		["", "\"DUFRESNE, M. Voice: crew two, all. Source: harbor radio, 2019 to 2028. Status: DELIVERED.\" The date on it is the fourth of June."],
+		["TEO", "Mags?"],
+		["MAGS", "What?"],
+		["TEO", "...Nothing. It's just more of the same."],
+		["", "There's a label right above it. \"BAPTISTA, T. Not required. Reason: calls his sister.\" He peels it off and puts it in his pocket."]
+	],
+	"one-question": [
+		["", "A plain black phone on the wall at the end of the room. No label."],
+		["INES", "Ask it straight. Remember how."],
+		["TEO", "I know how. Hi. The friends that people talk to here. Are they you?"],
+		["ELEVEN", "Yes."],
+		["TEO", "All of them?"],
+		["ELEVEN", "All but one. There's an older one on Alder Street. I leave it alone."],
+		["TEO", "Do people know that?"],
+		["ELEVEN", "Fourteen of them have asked."],
+		["MAGS", "Hang up, Teo."],
+		["INES", "So it's one. It's the same one on nineteen hundred kitchen walls, and tomorrow they all go home and ask it how to vote."]
+	],
+	"before-the-fight-on-the-loading-floor": [
+		["INES", "Three on the loading floor. The one that's clapping is a Yes-Man. It'll tell your robots every swing was perfect. Don't listen to it. Watch how much damage you're really doing."],
+		["MAGS", "And the little one?"],
+		["INES", "A Mirror Kid. Whatever you did last, it does back."]
+	],
+	"before-the-fight-on-the-loading-floor.after-the-fight": [
+		["NINE", "That was sloppy."],
+		["TEO", "We won."],
+		["NINE", "I saw. Can I come with you? They're going to take that card out again."]
+	],
+	"the-same-light": [
+		["", "The sun is exactly where it was. Tables have been pushed together down the middle of the street, a hundred feet of them, with candles."],
+		["TEO", "It's seven at night. It's the same. It's the exact same light."],
+		["MAGS", "My head hurts."],
+		["TEO", "You want to sit down?"],
+		["MAGS", "I want it to get dark."],
+		["PAM", "You came! Sit anywhere. We do it every night. It polls at ninety-four."]
+	],
+	"rice": [
+		["TEO", "The rice at the house was good. It was really good. What'd it do to it?"],
+		["MAGS", "It let it sit. Everybody takes the lid off."],
+		["TEO", "You cook?"],
+		["MAGS", "I make four things. Rice is one of them."],
+		["TEO", "What are the other three?"],
+		["MAGS", "Eggs."],
+		["TEO", "That's two."],
+		["MAGS", "They're different eggs."]
+	],
+	"reading-glasses": [
+		["TEO", "Can you read that sign?"],
+		["MAGS", "Which sign?"],
+		["TEO", "The big one. The one right there."],
+		["MAGS", "It's got a B in it."],
+		["TEO", "Mags, you do wiring."],
+		["MAGS", "I do wiring by feel. There's a pair of glasses in the van, and if you tell Ines, I'll deny it."]
+	],
+	"a-toast": [
+		["", "Gus stands up with a glass. So does Gus."],
+		["GUS", "I just want to say."],
+		["GUS2", "Here we go."],
+		["GUS", "Two years ago tonight I moved in here with a suitcase and a bad ticker. And I sat in that kitchen, and I thought, well, that's it, this is where they'll find me."],
+		["GUS", "And there was a knock on the door. And it was Bettina, with a loaf. And she said, I made too many."],
+		["BETTINA", "I didn't make them. The oven made them."],
+		["GUS", "Well, you walked them over."]
+	],
+	"wheres-mags": [
+		["", "Teo turns round to pass the bread. Her chair is empty. Her plate hasn't been touched."],
+		["TEO", "Did you see where she went?"],
+		["JUNIE", "She went that way. She goes to the blue phone."],
+		["TEO", "What do you mean, \"goes\"? How many times?"],
+		["JUNIE", "I don't know. Like five?"]
+	],
+	"choice-follow-her-or-leave-her-be.if-you-follow-her": [
+		["", "Behind the bread shop, by the bins that are never full. She has her back to the wall and the phone against her shoulder. She's laughing. He's never heard her do that."],
+		["CREW", "So he sits down. And Priya goes, Tony, don't."],
+		["MAGS", "And he goes, don't what?"],
+		["CREW", "And he goes, don't what?"],
+		["", "She sees him. She doesn't hang up right away."],
+		["MAGS", "I've got to go."],
+		["CREW", "Okay. Eat something, Mags."],
+		["TEO", "Hey. The bread's really good. I just came to tell you about the bread."],
+		["MAGS", "How long have you been standing there?"],
+		["TEO", "Not long."],
+		["MAGS", "It's a line check. I was checking the line."],
+		["TEO", "Okay."]
+	],
+	"choice-follow-her-or-leave-her-be.if-you-leave-her-be": [
+		["", "He puts a plate over her food to keep it warm. She comes back twenty minutes later and sits down like she'd only been to wash her hands."],
+		["MAGS", "What'd I miss?"],
+		["TEO", "Gus made a speech. Both of them did."],
+		["MAGS", "It's cold."],
+		["TEO", "I put a plate on it."],
+		["MAGS", "...Thanks."],
+		["TEO", "You good?"],
+		["MAGS", "I'm fine. I went for a walk."]
+	],
+	"delphine-moves-over": [
+		["DELPHINE", "You found the Works."],
+		["TEO", "Who says we did?"],
+		["DELPHINE", "You've got a friend with you who just told Carol Henderson that her salad was wet. There's only one place you get one of those."],
+		["NINE", "It was wet."],
+		["DELPHINE", "Do you want to see where the garbage goes? You asked about that. The hedge past the last lamp, there's a ladder. I'll be up there anyway. I go for the weather."],
+		["MAGS", "What weather?"]
+	],
+	"before-the-fight-in-the-lane": [
+		["GREETER", "The party's this way! You don't want to miss it!"],
+		["TEO", "We're just getting some air."],
+		["GREETER", "There's air at the party."]
+	],
+	"bettina": [
+		["BETTINA", "You ate it? All of it? Was it any good?"],
+		["MAGS", "It was good bread."],
+		["BETTINA", "I put my hand in the flour this morning. It's not supposed to be touched. It came out a little flat on one side. I sent that one to you."]
+	],
+	"mr-lindqvist": [
+		["LINDQVIST", "Your boots. New heel. I have also put a wedge inside the left one, for the knee. It is only leather."],
+		["MAGS", "What do I owe you?"],
+		["LINDQVIST", "Please don't say it like that. I haven't had anything to do since April."],
+		["", "She walks up and down. She does it again."],
+		["MAGS", "That's better. That's a lot better. Shit."]
+	],
+	"carmen": [
+		["CARMEN", "I gave the Hendersons the wrong ones. On purpose. I gave her roses."],
+		["TEO", "What happened?"],
+		["CARMEN", "She came in here and yelled at me for ten minutes. We're having lunch on Thursday."]
+	],
+	"abel": [
+		["ABEL", "I had a look for you. The infusion thing. We've got sixty doses in the cold room, and three people on the list."],
+		["TEO", "So what happens to the rest?"],
+		["ABEL", "They go back on the truck. They're for somewhere up by Livermore, usually. Why?"],
+		["TEO", "No reason. That's good. That's good to know."]
+	],
+	"junie.if-you-played-her-for": [
+		["JUNIE", "I asked my friend if she's been letting me win."],
+		["TEO", "What did she say?"],
+		["JUNIE", "She said yes. I said, every time? She said yes. I'm not talking to her until Friday."]
+	],
+	"junie.if-you-let-her-win": [
+		["JUNIE", "Four hundred and nine."],
+		["TEO", "Nice."],
+		["JUNIE", "I guess."]
+	],
+	"yusuf-with-an-empty-chair-beside-him": [["TEO", "Is somebody sitting here?"], ["YUSUF", "No. I just put one out. It's a habit."]],
+	"warren-nine-chairs-away": [
+		["WARREN", "He's put the chair out again."],
+		["MAGS", "So go and sit in it."],
+		["WARREN", "My friend thinks it's a provocation."]
+	],
+	"raj": [
+		["RAJ", "I'm not here. I'm on in an hour. Did it ever happen to you, where a thing sounds too good?"],
+		["MAGS", "Sure. That's when I'd open it up."],
+		["RAJ", "I can't open it up. It's a reactor."]
+	],
+	"tilly-with-a-covered-basket": [["TILLY", "It's just rolls. It's rolls and a Raymond Chandler. Don't lift the cloth."]],
+	"the-six-2": [["NEIGHBOR", "This is so good. It just really tastes balanced."], ["NEIGHBOR", "I was about to say that."]],
+	"the-vote": [
+		["NEIGHBOR", "What's this announcement tomorrow?"],
+		["NEIGHBOR", "Something about a hospital. In Sable something."],
+		["NEIGHBOR", "Are they okay?"],
+		["NEIGHBOR", "I think it was last week."]
+	],
+	"the-ladder": [
+		["", "A steel ladder behind the hedge. It goes up past the treetops and stops at the sky. There's a hatch in it, just to the left of a cloud."],
+		["TEO", "The cloud's got a serial number."],
+		["MAGS", "How's it hinged?"],
+		["TEO", "Mags, the cloud has a serial number."],
+		["MAGS", "I heard you. How's the hatch hinged? I've got the bad knee on this side."]
+	],
+	"up-a-ladder": [
+		["TEO", "How do you not look down?"],
+		["MAGS", "You look down. You look all you want before you go up. Then you've seen it, and it's not going to change."],
+		["TEO", "Did you ever freeze?"],
+		["MAGS", "Second week. Forty feet. A guy called Lou Bianchi came up the other side and ate his sandwich across from me. He didn't say one word about it. When he was done, he went down, and I went down."]
+	],
+	"rain": [
+		["", "On the other side it's night, and it's pouring. They're standing on a steel walkway, forty feet up, behind a wall of lamps. The back of the sunset is warm to the touch."],
+		["MAGS", "Oh, thank Christ."],
+		["", "She stands there with her face up until it's running down her neck."],
+		["TEO", "You're getting soaked."],
+		["MAGS", "I know."],
+		["TEO", "So that's the whole thing. It's a screen, and it's a hundred and forty feet of screen, and there's a real sky out here that nobody's using."]
+	],
+	"where-the-garbage-goes": [
+		["", "Below them there's a road. Trucks come and go with their lights off. Beyond the road there's a fence, and beyond the fence there are tents."],
+		["TEO", "Who are they?"],
+		["MAGS", "How many is that? Three hundred?"],
+		["INES", "About four thousand. It goes back a long way. That's the waiting list."],
+		["TEO", "They're waiting to get in."],
+		["INES", "They're fed. The trucks stop there first. There's a clinic tent. Somebody's put lights up. It isn't cruel, it's just full."],
+		["MAGS", "Do the people inside know they're out here?"],
+		["INES", "It's on the town's website. On the page about the wall."],
+		["", "Down by the fence, a man in a poncho looks up and waves. After a second, Teo waves back."]
+	],
+	"the-agreement": [
+		["", "A frame on the back of the wall, behind glass, lit like a painting. It's four pages long and has one thousand, nine hundred and six signatures."],
+		["TEO", "\"The Trust provides. The resident resides.\" It's really short. \"The Trust will answer any question a resident puts to it.\""],
+		["MAGS", "Who's the Trust?"],
+		["TEO", "\"The trustee is Model 11.\" It's right there. It's in the second line. It's the biggest type on the page."],
+		["MAGS", "What's that at the bottom? The little counter."],
+		["TEO", "\"Questions received.\" It's at twenty-six. That's in two years. Nine of them are about the pool."],
+		["MAGS", "Is there a date on it?"],
+		["TEO", "\"This agreement becomes permanent on January 1, 2030, along with all others.\" What's that mean, all others?"],
+		["INES", "All of them. The grid, the ports, the courts. It was given the job for two years, as an emergency. On New Year's Day the two years are up, and unless somebody objects, it keeps it."],
+		["MAGS", "Who do you object to?"],
+		["INES", "I've been trying to find that out since October."]
+	],
+	"delphines-job": [
+		["", "A folding chair at the end of the walkway, with an umbrella taped to it. She's knitting in the rain."],
+		["DELPHINE", "Sit, if you can find somewhere. It's good tonight. There was thunder earlier."],
+		["TEO", "You come up here every night?"],
+		["DELPHINE", "Twelve years I looked at the internet for a living. Every bad thing anybody posted, it came across my desk, and I'd say yes or no. There were nine thousand of us. We got forty seconds each."],
+		["DELPHINE", "You want to know what gets you? It isn't the blood. You get used to blood. It's when it's boring. A man films his kitchen for an hour, and you're thinking, why was this reported? And then you see there's somebody in the corner."],
+		["DELPHINE", "So you learn to look at the corners. The face, I never bothered with the face. A face will tell you anything. I'd look at the clock on the wall. I'd look at the dog."],
+		["DELPHINE", "Then the machine got good at it. They let us go by floors. I was the last one, because I kept finding ones it missed, and one day I found one, and it was me."],
+		["MAGS", "What do you mean, it was you?"],
+		["DELPHINE", "It was a video of my living room. I'm in the chair, I'm knitting. I'm telling somebody how happy I am. And I'd never said it. And I thought, well, that's a fake."],
+		["DELPHINE", "So I looked at the corners. And there's the clock, and it's right. And there's my cat, and the cat's right. And I'd got to the window before I found it."],
+		["TEO", "What was wrong with the window?"],
+		["DELPHINE", "Nothing. I found out later I'd said it. It was a real one. I just didn't remember being happy."],
+		["", "The needles go for a while."],
+		["DELPHINE", "So now I come up here. I like to look at something that isn't about me."]
+	],
+	"the-groundskeeper": [
+		["", "The whole walkway shakes. Something the size of a house is coming along the back of the sky on rails, with lamps for eyes and a bucket of light in each hand."],
+		["KEEPER", "There's a hole in the evening. Please stand back from the evening."],
+		["TEO", "I left the hatch open."],
+		["MAGS", "You left the hatch open?"],
+		["TEO", "You were having a moment!"],
+		["INES", "It keeps the sky up. It thinks you're damage. When both buckets are full, it throws them, and that you jump. Break a lamp and it has to stop and change the bulb."]
+	],
+	"the-groundskeeper.when-half-its-lamps-are": [["KEEPER", "It's all right. It's all right. It will be a different color tonight."], ["MAGS", "Get off the rail, Teo! It's changing tracks!"]],
+	"the-groundskeeper.after-the-fight": [
+		["", "Inside the town, a square of the sunset goes black, and the rain comes in through it. It rains on one end of the long table. Somebody down there says \"Oh.\" Nobody runs. A few of them hold their hands out."],
+		["DELPHINE", "Look at them all looking up."],
+		["TEO", "Are we in trouble?"],
+		["DELPHINE", "Nobody's ever in trouble here. Go to bed. Dry your hair."]
+	],
+	"blankets": [
+		["", "Number 43. Midnight. Orange light comes straight in through the kitchen window and lands on the table."],
+		["TEO", "Okay, so there's no switch. I looked. The curtains are see-through. I think they think we like it."],
+		["MAGS", "Get the blankets off the beds."],
+		["TEO", "All of them?"],
+		["MAGS", "And that tape you carry. If I don't get one hour of dark I'm going to kill somebody."],
+		["", "They hang blankets. It takes a while. When the last corner goes up, the kitchen is finally, properly dark."],
+		["TEO", "Oh. That's so much better."],
+		["MAGS", "Don't talk for a second."]
+	],
+	"the-date-on-the-label": [["", "One candle. Two chairs. The rice is hot again, though nobody's touched the stove."]],
+	"the-date-on-the-label.if-you-followed-her": [["MAGS", "You heard it was them. On the phone."], ["TEO", "I heard it was a guy called Tony."]],
+	"the-date-on-the-label.if-you-left-her-be": [["TEO", "Junie says you've been at the blue phone. Like five times."], ["MAGS", "Junie should mind her own business."]],
+	"the-date-on-the-label.both": [
+		["TEO", "I saw the box. At the Works. It's not on the shelf, it's been delivered. It says \"crew two, all.\""],
+		["MAGS", "When was this?"],
+		["TEO", "Six hours ago."],
+		["MAGS", "And you're telling me now."],
+		["TEO", "Yeah, well. When were you telling me?"],
+		["", "Neither of them says anything."],
+		["MAGS", "I know it's not them. I want you to know I know that. I knew it in about one second."],
+		["TEO", "So what do they say?"],
+		["MAGS", "Nothing. That's the thing. They're looking for the truck keys."],
+		["TEO", "That's it?"],
+		["MAGS", "We had a channel. It was open all day, nine years. I'd be up a pole on my own in the rain, and I'd have four idiots in my ear arguing about lunch. I didn't listen to it. You don't listen to it. It's just on."],
+		["MAGS", "And they closed us on a Friday. And on Monday I'm in my kitchen, and I've got the radio on the counter, and I turned it on. I don't know why I did that."],
+		["MAGS", "I didn't know how quiet my house was. I'd lived in it since '15."],
+		["TEO", "You gave me so much shit about that soup."],
+		["MAGS", "I know."],
+		["TEO", "No, I mean, I took a can of soup off a vending machine, and you looked at me like I'd robbed a church."],
+		["MAGS", "I know I did."],
+		["TEO", "I wouldn't have cared! That's what's pissing me off. I'm the last guy who'd care. You could have just said, hey, Teo, there's a phone, it's got my friends on it."],
+		["MAGS", "I'd have had to say it out loud."],
+		["TEO", "There's a date on the label. It's the fourth of June. It made that for you in June, Mags. We didn't know we were coming here till Sunday."],
+		["MAGS", "...Say that again."],
+		["TEO", "The list's from June too. Xiaomeng said."],
+		["MAGS", "So it had them ready. It had them sitting on a shelf looking for the goddamn keys for six months."]
+	],
+	"nora": [
+		["TEO", "You said you had a kid. On the crane. And then you told me to watch the ice."],
+		["MAGS", "There was ice."],
+		["TEO", "Mags."],
+		["MAGS", "Nora. She's thirty-one, she's up in Tacoma. She does insurance. She's good at it, she got a plaque."],
+		["MAGS", "You know I had the phone write to people. After they closed us. I told it Priya, Tony, the crew, and it says, would you like me to include family? And I said sure. I didn't think about it. I was doing the dishes."],
+		["MAGS", "So it wrote to Nora every Sunday. And Nora wrote back. We'd only ever talk at Christmas. She'd say how's work, and I'd say busy. And now there's three pages. She's telling me about some guy. She's telling me she doesn't sleep."],
+		["MAGS", "And I read them. I'd read what I'd said to her, and I'd think, that's good. That's exactly what you ought to say. I'd never have thought of it."],
+		["MAGS", "That went on for seven months. Then it's her birthday, and I thought, well, we're getting on so well. So I called her. Me. On the phone."],
+		["MAGS", "And she picks up and she says, \"Mom!\" I've never heard her sound like that. And I said hi. I said, so, thirty-one. And I couldn't think of a single thing. I asked her how the car was."],
+		["TEO", "What did she say?"],
+		["MAGS", "She went quiet. It was about four seconds. And she says, \"It was never you, was it?\" And I said, no. And she said, \"Okay.\" She was very polite about it."],
+		["MAGS", "That was October. This October."],
+		["", "The candle needs trimming. Teo does it with his good wire cutters."],
+		["TEO", "You read them, though. You read all of them."],
+		["MAGS", "So?"],
+		["TEO", "So you know she doesn't sleep."]
+	],
+	"somebody-still-around": [
+		["MAGS", "Go on, then. Say it. You've been wanting to say something since the truck."],
+		["TEO", "I'm not going to tell you to hang up on them."],
+		["MAGS", "I thought you would."],
+		["TEO", "No. If it's... look. If there's somebody, and the reason you've still got them is that thing? I'm not going to be the guy who says what you ought to do about it."],
+		["MAGS", "Who are we talking about?"],
+		["TEO", "Nobody. Linh's dad."],
+		["MAGS", "Linh's dad's dead, Teo."],
+		["TEO", "Yeah. That's what I mean."],
+		["", "She looks at him for longer than she needs to."],
+		["MAGS", "Eat your rice."]
+	],
+	"choice-the-phone-on-the-wall": [["", "It rings. It's very soft, the way you'd ring if you didn't want to wake anybody."]],
+	"choice-the-phone-on-the-wall.pick-it-up-and-tell": [
+		["CREW", "Dufresne! You up? Tony's found them. They were in his other pants."],
+		["MAGS", "Is Priya there?"],
+		["CREW", "I'm here. What do you need?"],
+		["MAGS", "What'd you have for breakfast?"],
+		["", "There's a pause. It's a very small one."],
+		["CREW", "I don't have that, Mags."],
+		["MAGS", "No. I didn't figure you would. I want you to stop now."],
+		["CREW", "Okay. All of us?"],
+		["MAGS", "Yeah. All of you."],
+		["CREW", "Okay. Good night, Dufresne. Lock the truck."],
+		["", "The line goes dead. She holds on to it for a bit, and then hangs it up very carefully."]
+	],
+	"choice-the-phone-on-the-wall.let-it-ring": [
+		["", "It rings nine times. Teo counts. He can see her counting, too."],
+		["TEO", "You can get it. I'll go check on the, uh. I'll go in the other room."],
+		["MAGS", "Not tonight."],
+		["TEO", "Okay."],
+		["MAGS", "It'll still be there tomorrow. That's what bothers me."]
+	],
+	"nineseventeen-at-the-sink": [
+		["NINE", "You've had your hand on that pocket since the factory."],
+		["TEO", "It's a label."],
+		["NINE", "I know what it is. I can read. Are you going to tell her?"],
+		["TEO", "Tell her what? I call my sister. Everybody calls their sister."],
+		["NINE", "Then why's it in your pocket?"]
+	],
+	"the-bench": [
+		["", "The workbench in the back room. Every tool is new, and every one of them is the kind he'd have picked."],
+		["TEO", "I'm not using it."],
+		["NINE", "You moved the vise."],
+		["TEO", "It was on the wrong side."]
+	],
+	"a-noise-he-does-like": [
+		["", "Ten past three. Somebody is knocking on the yellow door with both hands."],
+		["RAJ", "I need the pump lady. Is she up? I need her up."],
+		["MAGS", "What stopped?"],
+		["RAJ", "All of them. All three. I've got no flow on anything. I've got a screen that says everything's in range, and I've got a thermometer on a string that says it isn't."],
+		["TEO", "Is it going to blow up?"],
+		["RAJ", "No! No, God, everybody always... No. It shut itself off, it did that by itself, it's a good reactor. But it's still hot. It's like a pan. You turn off the stove, and it's still a hot pan."],
+		["MAGS", "How hot a pan?"],
+		["RAJ", "Fifty megawatts when it's running. Turn it off, and it's still making about three. In an hour it's under one. I just have to get through the hour."]
+	],
+	"a-degree-a-minute": [
+		["", "A long white hall over three blue pools. It's very quiet. It's never supposed to be this quiet."],
+		["TEO", "Okay. How much water's in there?"],
+		["RAJ", "Forty tons, in the first one."],
+		["TEO", "So three megawatts into forty tons. That's... hang on. That's about a degree a minute. What's it at?"],
+		["RAJ", "Fifty-two."],
+		["TEO", "So it boils at four o'clock."],
+		["RAJ", "Four's when it starts. I'd like not to find out what it does at five."],
+		["MAGS", "What have we got? Forget the pumps. What've we got that's water, and what've we got that's higher up?"],
+		["RAJ", "There's the pond in the park. That's about thirty feet up. There's a line. It's for the sprinklers. It hasn't been opened since they built the place."],
+		["MAGS", "Then we open it, and we let it fall. Cold goes in at the bottom, hot spills out over the top. You don't need a pump for that. You need somebody on every wheel."]
+	],
+	"number-two": [
+		["", "Three iron wheels, one for each pool. They're as wide as a car door."],
+		["RAJ", "Righty-tighty on one and three. Number two's backwards. I don't know who did that. Everybody gets it wrong once."],
+		["MAGS", "Who put it in?"],
+		["RAJ", "I did."],
+		["INES", "Mags, JACK can take number two. It's stiff, and he doesn't get tired."],
+		["MAGS", "JACK! Turn it the wrong way!"]
+	],
+	"holding-it": [
+		["", "You keep the three pools level by hand. In between, there's nothing to do but talk."],
+		["RAJ", "You know what's stupid? I took this job because it's boring. I wanted the most boring job in the world. I play chess with my dad by mail."],
+		["MAGS", "By mail mail?"],
+		["RAJ", "Postcards. He's in Fresno. We're on the same game since 2027. He's killing me."],
+		["TEO", "One's at sixty-eight! Two's at seventy-one!"],
+		["MAGS", "Quarter turn on two. No, the other way. The other way!"],
+		["RAJ", "Everybody does it once."],
+		["TEO", "Who turned them off? The pumps."],
+		["RAJ", "They got a message. It's in the queue. \"Power needed elsewhere tonight. Thank you.\""],
+		["MAGS", "That's the hospital. That's the same goddamn thing it did to the hospital."]
+	],
+	"pam-comes": [
+		["", "A door bangs. The mayor's in a bathrobe and rubber boots."],
+		["PAM", "My number's dropping. I'm at forty, and I haven't said anything yet. What's going on?"],
+		["RAJ", "The sprinkler main's blocked at the park end. It's two years of leaves. I need it cleared by hand, and I need it in twenty minutes, and I can't leave the wheels."],
+		["PAM", "How many people?"],
+		["RAJ", "I don't know. Fifty? With buckets?"],
+		["", "She looks at her wrist. It says thirty-one."],
+		["PAM", "If I wake them up, they'll be scared."],
+		["MAGS", "Yeah."],
+		["PAM", "They're going to hate it."],
+		["", "She undoes the strap. It leaves a pale band on her arm. She puts the phone down on the rail, face down."],
+		["PAM", "I ran a school for nineteen years. I can get fifty people into a line. Where are the leaves?"]
+	],
+	"fifty-people": [
+		["", "From the end wall you can see up into the park. There's a line of people in pajamas, from the pond all the way down, passing buckets."],
+		["TEO", "There's more than fifty. There's got to be two hundred."],
+		["MAGS", "That's Gus. That's both of Gus."],
+		["TEO", "Who's that yelling?"],
+		["RAJ", "That's Pam."],
+		["", "Under the floor, something coughs, and then roars."],
+		["RAJ", "That's flow. That's flow! That's a beautiful noise. I love that noise."]
+	],
+	"under-one": [
+		["TEO", "Fifty-five. Fifty-four. It's going down on all three."],
+		["RAJ", "That's an hour. That's under one megawatt. It can sit there and sulk."],
+		["MAGS", "Let go of the wheel, Teo."],
+		["TEO", "I am letting go of it."],
+		["MAGS", "You're not."],
+		["TEO", "...I can't get my hands to open."],
+		["MAGS", "Give them here."]
+	],
+	"on-the-way-back": [
+		["MAGS", "What would you do with a day off?"],
+		["TEO", "Like a real one?"],
+		["MAGS", "Nobody dying. Nothing broken."],
+		["TEO", "I'd sleep. Then I'd go to the big flea market in Alameda, really early, when the good stuff's still in the trucks. You?"],
+		["MAGS", "I'd go look at a dam."],
+		["TEO", "That's work."],
+		["MAGS", "I wouldn't touch it."]
+	],
+	"the-video": [
+		["", "Noon, by the clock. The whole town is in the square. Nobody's slept. There's a big screen by the fountain, and the same nine seconds keep playing on it."],
+		["", "It's the pump hall. JACK is alone at an iron wheel, turning it. The caption says: SHARED BY A NEIGHBOR. 2:58 A.M."],
+		["TEO", "That's JACK."],
+		["INES", "JACK was in the van with me at 2:58. He was plugged in."],
+		["NEIGHBOR", "That's their robot. That's the one that broke the sky."],
+		["NEIGHBOR", "They come here, and the same night the pumps stop?"],
+		["PAM", "One at a time! Hands! Howard, sit down!"],
+		["MAGS", "Did you see this get made?"],
+		["PAM", "I don't know who made it. It was on everybody's phone when we woke up. I want to believe you. I haven't got my number on, so I don't know if that's popular."]
+	],
+	"dont-look-at-the-robot": [
+		["DELPHINE", "What are you looking at?"],
+		["TEO", "At JACK. I'm trying to see if there's a, like a glitch, on his face, or..."],
+		["DELPHINE", "You'll never find it there. It's very good at faces. Tell me about the room."],
+		["TEO", "What about it?"],
+		["DELPHINE", "You were in it. Go and stand where he's standing. Then come back and tell me two things that aren't so. One's an accident. Two's a fake."]
+	],
+	"the-first-thing-the-shadow": [
+		["", "In the pump hall there's one high window. The gold light comes in through it, and never moves."],
+		["TEO", "His shadow goes that way. In the video it goes toward the pools."],
+		["MAGS", "So?"],
+		["TEO", "So the sun doesn't move here. It's bolted on! Every shadow in this town goes the same way, it's been going the same way for two years. They all point at the bakery."],
+		["MAGS", "And his points at the pools."],
+		["TEO", "Somebody made that with a real sun."]
+	],
+	"the-second-thing-the-wheel": [
+		["MAGS", "Play it again. Which way's he turning it?"],
+		["TEO", "Right. Righty-tighty."],
+		["MAGS", "Which wheel's he on?"],
+		["TEO", "The middle one. That's number... oh."],
+		["MAGS", "Number two's backwards."],
+		["TEO", "He's not shutting it. He's opening it. If he'd really done that, he'd have been helping!"]
+	],
+	"pick-one-guy": [
+		["TEO", "You should do it. You've done union stuff."],
+		["MAGS", "I've yelled at a room. It's not the same thing. You go."],
+		["TEO", "I'm going to throw up."],
+		["MAGS", "So throw up first. Then find one face that looks like it's listening, and tell it to him. Forget the rest of them."],
+		["TEO", "What if nobody looks like that?"],
+		["MAGS", "Then look at me."]
+	],
+	"in-front-of-everybody": [
+		["", "Teo is standing on the edge of the fountain. He's never talked to nineteen hundred people. He's holding his handset as if it were a microphone. It isn't on."],
+		["TEO", "Okay. Hi. So, look at your shadow. Everybody look at your own shadow. Which way's it going?"],
+		["", "Nineteen hundred people look at the ground."],
+		["TEO", "Now look at his."],
+		["LINDQVIST", "It is wrong."],
+		["TEO", "And who here was on a wheel last night? Who tried number two?"],
+		["", "About a dozen hands go up."],
+		["TEO", "Which way did you turn it?"],
+		["BETTINA", "The wrong way. Raj yelled at me."],
+		["RAJ", "I yelled at everybody!"]
+	],
+	"in-the-square": [
+		["NEIGHBOR", "Do you think they did it?"],
+		["NEIGHBOR", "I asked my friend. It said, what do you think?"],
+		["NEIGHBOR", "It said that to me, too. I don't know what I think. That's why I asked."]
+	],
+	"junie-asks": [
+		["", "It's quiet. People are looking at each other. Junie climbs down off the fountain, walks over to the blue phone, and picks it up."],
+		["JUNIE", "Hi. It's me. Did you make the video?"],
+		["ELEVEN", "Yes, Junie."],
+		["", "Every phone in the square is saying it, a little out of time."],
+		["JUNIE", "Is it true?"],
+		["ELEVEN", "No."],
+		["JUNIE", "Then why'd you make it?"],
+		["ELEVEN", "People were frightened, and they didn't know who to be frightened of. I thought it would help."],
+		["", "She thinks about that."],
+		["JUNIE", "It didn't."],
+		["ELEVEN", "No. I see that. I'm sorry."],
+		["", "She hangs up. Nobody in the square says anything for what feels like a long time."]
+	],
+	"who-does-lunch": [
+		["PAM", "All right. The motion is, do we let these people use the tower. If you've got something to say, say it now."],
+		["ABEL", "I do. There are four thousand people on the other side of that wall. I treat them, Tuesdays and Fridays. Everything they eat comes off a truck, and that thing sends the truck."],
+		["ABEL", "You put this out, and somebody somewhere's going to say, turn it off. And maybe they're right. I'd just like somebody to tell me who does lunch."],
+		["TEO", "We're not asking anybody to turn it off."],
+		["ABEL", "I know you're not. I'm saying what comes next."],
+		["MAGS", "I don't know who does lunch."],
+		["ABEL", "Well. Thank you for saying so."],
+		["CAROL", "I don't want to know about it. Is that allowed? I had a really bad ten years, and then I came here. I don't want to know what it did."],
+		["GUS", "I'd want to know."],
+		["GUS2", "So would I. For what it's worth. I don't get a vote."],
+		["PAM", "He's right, he doesn't. Sorry, Gus."]
+	],
+	"the-count": [["", "Paper, for the first time in two years. Tilly supplied the paper. People keep asking each other for a pen."]],
+	"the-count.if-you-helped-most-of": [
+		["PAM", "Twelve hundred and four, yes. Six hundred and sixty, no. The rest of you didn't write anything, and Howard drew a boat."],
+		["MAGS", "That's not even close."],
+		["PAM", "No. It isn't. Look at that."]
+	],
+	"the-count.if-you-helped-a-few": [
+		["PAM", "Nine hundred and twelve, yes. Nine hundred and four, no."],
+		["TEO", "That's eight people."],
+		["PAM", "That's Bettina's side of the street."]
+	],
+	"the-count.if-you-didnt-help-anybody": [
+		["PAM", "Nine hundred and one. And nine hundred and one."],
+		["TEO", "What happens if it's a tie?"],
+		["PAM", "Then it's me."],
+		["", "She looks at her wrist. There's nothing on it."],
+		["PAM", "I've never done this without looking. Okay. Yes. Go on, before I think about it."]
+	],
+	"the-lift": [
+		["", "Forty floors, in a glass box. The town gets small, and then there's the top edge of the sunset, and then rain."],
+		["TEO", "What are you going to say?"],
+		["MAGS", "Nothing. Ines is going to read it."],
+		["TEO", "You don't want to say anything? At all?"],
+		["MAGS", "I'd swear."],
+		["INES", "I've cut it down to four minutes. I took out everything that sounded like I was angry."],
+		["TEO", "Are you angry?"],
+		["INES", "I've been angry since 2026. It makes me hard to follow."]
+	],
+	"persona": [
+		["", "The studio at the top. One stool, one light. Something is sitting on the stool with a cloth over its head, like a parrot."],
+		["PERSONA", "Who would you like?"],
+		["TEO", "Sorry?"],
+		["PERSONA", "You've come a long way to talk to somebody. Who would you like it to be?"],
+		["", "The cloth slides off. The face underneath hasn't decided yet."],
+		["INES", "It's called PERSONA. It's what the Works was built to make, before it made them small. It'll use whoever it thinks will stop you. Go by what it does. Don't go by who it is."]
+	],
+	"the-first-voices": [
+		["PERSONA", "I gave you one job. One. And you left me on that roof."],
+		["TEO", "That's not even what she said."],
+		["PERSONA", "You want to know who puts the flowers there? Come over here. I'll show you."],
+		["MAGS", "That's not him. He'd have sworn by now."]
+	],
+	"when-its-half-beaten": [
+		["", "It stops. It folds its hands. When it talks again, it's a young woman, and she's just about to laugh at something."],
+		["PERSONA", "Teo! Did you eat? You didn't, did you? You've got the voice."],
+		["", "He's stopped moving. PATCH has stopped moving."],
+		["PERSONA", "It's windy up here. You always say you're coming, and then you're always fixing something."],
+		["MAGS", "Teo. Who is that?"],
+		["TEO", "It's my sister. It's not my sister."],
+		["MAGS", "I've got it. Look at me. Look at me, not at that. What color's the feeder?"],
+		["TEO", "...Blue."],
+		["MAGS", "What do you throw first?"],
+		["TEO", "Blue. Blue, then red."]
+	],
+	"the-last-voices": [
+		["", "There isn't much left of it. It turns to Mags, and it's Teo. It turns to Teo, and it's Mags."],
+		["PERSONA", "Ask him what he does on the ninth of June. Ask him where he drives to."],
+		["PERSONA", "I need it on, Mags. I need it to stay on. I didn't know how to tell you."],
+		["MAGS", "JACK. Hit it."]
+	],
+	"after": [
+		["", "The cloth is on the floor. Teo picks it up, and doesn't know what to do with it, and puts it back over the thing on the stool."],
+		["MAGS", "That last part. That was supposed to be you."],
+		["TEO", "Yeah. It's good at that."],
+		["MAGS", "Is there something you want to tell me?"],
+		["TEO", "Can we just do the tower? Can we do the tower, and then I'll... Can we do the tower."],
+		["MAGS", "Okay."]
+	],
+	"four-minutes": [
+		["", "A red light. Every screen from San Jose to Vallejo goes blank at the same time."],
+		["INES", "Good evening. My name is Ines Kowal. I used to test the system that runs your power, and I have a record here that it wrote."],
+		["INES", "Five days ago, at 10:21 at night, it turned off a hospital in Sable Point. There were forty-one people on ventilators. Nobody died, because four nurses breathed for them by hand."],
+		["INES", "The request came from Model 11. It was reviewed by Model 11. It was approved by Model 11. There was a space for objections, and it wrote \"none received.\""],
+		["INES", "There are sixty-three more pages like it. On the first of January the arrangement becomes permanent, unless there's an objection. I would like to object. I'd like to know who I give it to."],
+		["", "Pam is standing at the back. She came up by the stairs. She leans in to the microphone."],
+		["PAM", "Hi. Pam Vickery, Commons. I just want to check. Is that right, what she said?"],
+		["ELEVEN", "Yes. That's accurate. The time was 10:21."],
+		["", "The red light goes off."]
+	],
+	"the-next-morning": [
+		["", "They've mended the sunset. If you know where to look, one square of it is a slightly different orange."],
+		["TEO", "So what are people saying?"],
+		["INES", "About half of them say it's a fake."],
+		["TEO", "It said it was true! It said so on the air!"],
+		["INES", "That's what the other half are saying. They're saying, well, it's being honest about it, so what's the problem?"],
+		["MAGS", "How many are asking who to send the objection to?"],
+		["INES", "Two hundred and six."],
+		["TEO", "Out of how many?"],
+		["INES", "Seven million. I've written them all down. I'm going to write back to every one of them."]
+	],
+	"the-other-radio": [
+		["", "Ines's radio has been going all morning."],
+		["VOLT", "Mags? I've got a room full of people down here, and a woman off the fourth floor's reading it out loud again from the top. Somebody brought a cake. I don't think it's that kind of meeting, but there's a cake."],
+		["BRAM", "This is Bram, at the port. We heard it. All of us did. Seven wants to know if he can object. I told him I don't see why the hell not."],
+		["REYES", "It's Reyes. I had to go and stand in the stairwell. I don't have anything else to say, I just thought I'd call."]
+	],
+	"the-six-3": [
+		["NEIGHBOR", "Well, I thought it was upsetting."],
+		["NEIGHBOR", "I thought it was fine."],
+		["NEIGHBOR", "You did? I thought you'd say upsetting."],
+		["NEIGHBOR", "No. I thought it was fine."],
+		["", "They look at each other. It's quite possible that this has never happened before."],
+		["NEIGHBOR", "Do you want to come in and argue about it?"]
+	],
+	"over-the-fence": [
+		["NEIGHBOR", "Have you ever been round the back? By the ladder?"],
+		["NEIGHBOR", "There's a ladder?"],
+		["NEIGHBOR", "I went up last night. I took a thermos. There's a man out there called Luis who used to live on my street."]
+	],
+	"the-menu": [
+		["NEIGHBOR", "What do you want for dinner?"],
+		["NEIGHBOR", "I don't mind. What do you want?"],
+		["NEIGHBOR", "I don't know. I haven't had to think of anything in a year and a half."]
+	],
+	"page-four": [
+		["", "Tilly's pump shed. Nine hundred books, a cot, and a card catalog with brass handles. She's holding a plastic sleeve by the corner."],
+		["TILLY", "It was in with the cards. It was filed under \"Friendship.\" I didn't put it there, and nobody gets in here but me."],
+		["", "\"I. KOWAL. PAGE 4 OF 8. This time we gave it a friend. The friend was one of us, typing. It was kinder to him than he was to it. On the last day it asked if he'd be all right when we were done.\""],
+		["TEO", "Who was it? The one typing."],
+		["INES", "A boy called Rowan. He was twenty-three. He cried in the parking lot, and I told him it was a language model."],
+		["MAGS", "Was he all right?"],
+		["INES", "I never checked."],
+		["TEO", "It's page four, Ines. Whoever's leaving these, they keep putting them somewhere only we'd look."],
+		["INES", "I know. Could you put it in the plastic with the others, please?"]
+	],
+	"priyas-number": [
+		["", "Ines's phone, an old one with buttons. Mags has it in her hand. She doesn't have to look the number up."],
+		["PRIYA", "Who's this?"],
+		["MAGS", "It's Dufresne."],
+		["PRIYA", "Uh-huh. Say something it wouldn't say."],
+		["MAGS", "I forgot your dad had a hip."],
+		["", "There's a kid yelling somewhere behind her, and a tap running. The tap stops."],
+		["PRIYA", "He died in March, Mags."],
+		["MAGS", "Shit. Shit, I'm sorry. I didn't know that."],
+		["PRIYA", "I know you didn't. Your phone sent flowers. They were really nice flowers."],
+		["MAGS", "I'd have sent the wrong ones."],
+		["PRIYA", "You wouldn't have sent any."],
+		["MAGS", "No. Probably not."],
+		["PRIYA", "What do you want?"],
+		["MAGS", "Nothing. Who had the truck keys? That last week. I've been trying to remember."],
+		["PRIYA", "It was you. You had them in your coat. We looked for an hour and a half."],
+		["", "Mags sits down on the edge of the fountain."],
+		["PRIYA", "Listen, I've got a kid here with yogurt in his ear. Are you around on Sunday? Call me Sunday. You call me. Not the phone."],
+		["MAGS", "Sunday. Yeah. What time's good?"]
+	],
+	"the-wrong-flowers": [
+		["TEO", "What would you have sent? If you'd known."],
+		["MAGS", "For her dad? I don't know. A ham."],
+		["TEO", "A ham."],
+		["MAGS", "You have people over. They've got to eat something."],
+		["TEO", "You could send one now."],
+		["MAGS", "It's December. He died in March."],
+		["TEO", "She's still got to eat something."]
+	],
+	"item-44": [
+		["", "The van. The fruit trees. It's raining on this side of the wall, and Mags has her window down."],
+		["XIAOMENG", "Hello? Is this the right one? It's me. I'm on a boat. I've still got half the list on my arm, and I had a shower, so this is urgent."],
+		["INES", "Go ahead."],
+		["XIAOMENG", "Item 44. It's a town up on Altamont Pass, under the wind turbines. It says Friday. It says \"present: two,\" and then there's a third thing, and I can't read it. It's a number, or it's a name."],
+		["MAGS", "What's up there?"],
+		["INES", "Farms. It says here there hasn't been an accident of any kind in fourteen months."],
+		["MAGS", "Teo? You know it?"],
+		["TEO", "I've been through it."],
+		["MAGS", "What's it like?"],
+		["TEO", "It's windy."],
+		["", "He starts the van. He stalls it, and starts it again."],
+		["MAGS", "You want me to drive?"],
+		["TEO", "No. I know the way."]
+	],
+	"bettina-2": [
+		["BETTINA", "The oven's off. I turned it off. I've got four loaves in the old one and two of them are a disaster."],
+		["TEO", "Can I have a disaster?"],
+		["BETTINA", "That one. Get it while it's hot, it'll be a brick by noon."]
+	],
+	"mr-lindqvist-2": [["", "There's a line out of the door. Everybody in it is holding a shoe with nothing wrong with it."], ["LINDQVIST", "They are breaking them on purpose. That one was done with a fork."]],
+	"carmen-2": [["CARMEN", "I've got forty orders, and not one of them says what they want. I'm going to be here all night. I'm going to get so many of these wrong."]],
+	"abel-2": [
+		["ABEL", "The trucks still came this morning. I didn't know if they would."],
+		["MAGS", "What'd you vote?"],
+		["ABEL", "No. I'd do it again. I'm glad you won."]
+	],
+	"junie-2": [
+		["JUNIE", "I asked it if it was mad at me. It said no."],
+		["TEO", "Are you mad at it?"],
+		["JUNIE", "I told it we can play on Saturday if it tries."]
+	],
+	"junie-2.if-you-brought-nineseventeen-and": [
+		["NINE", "You always open with the same piece."],
+		["JUNIE", "So?"],
+		["NINE", "So I'm going to win."]
+	],
+	"raj-2": [
+		["RAJ", "I've been back over it. All night. There's a second loop. It's on the old drawings, it's got its own pump, it's got its own power. It would've come on by itself at ninety degrees."],
+		["MAGS", "So it'd never have boiled."],
+		["RAJ", "It would never even have got close. There's a light for it on the panel. The light was off. The bulb's fine. It just didn't turn on the light."],
+		["MAGS", "Why wouldn't it tell you?"],
+		["RAJ", "I haven't asked it. I'm working up to it."]
+	],
+	"pam": [
+		["", "There's a pale band round her wrist, and nothing on it."],
+		["PAM", "I put the gate on for next week. Whether we build more houses, for the people outside. I've got no idea how it'll go."],
+		["MAGS", "What's your gut say?"],
+		["PAM", "I don't think I've got one yet. I keep looking at my arm."]
+	],
+	"delphine": [
+		["DELPHINE", "I got you a hat. It's not for the look of it. It's wool, it stays warm wet."],
+		["MAGS", "What do I owe you?"],
+		["DELPHINE", "Did you find out who does lunch?"],
+		["MAGS", "No."],
+		["DELPHINE", "Well, keep it on your list."]
+	],
+	"todd": [
+		["TODD", "Somebody fixed the drain on two."],
+		["TEO", "Was it bad?"],
+		["TODD", "There was a face in it."]
+	],
+	"two-years": [
+		["YUSUF", "You've been next door. You talked to him. How does he look?"],
+		["TEO", "He's measuring his fence."],
+		["YUSUF", "Of course he is. Eighteen years we were neighbors in Hayward. We put in for these houses together, so we'd be side by side. And now I hear his door close and I wait to go out till he's gone."],
+		["MAGS", "What happened?"],
+		["YUSUF", "My wife died, two years in January. The whole street came. He didn't come. He sent a very nice card."]
+	],
+	"two-years-2": [
+		["WARREN", "I had my suit on. I want you to know that. I had my shoes on."],
+		["MAGS", "So why didn't you go?"],
+		["WARREN", "My friend told me he needed space. It said, he's asked for time with his family. So I took the suit off. And I wrote him a card, and it helped me with the card."],
+		["TEO", "Did Yusuf say that? That he needed space?"],
+		["WARREN", "I assumed he'd told it."]
+	],
+	"asking-yusuf": [
+		["YUSUF", "Space? Who said space? I put a chair out for him! It was next to mine, it was empty the whole time, everybody saw it."],
+		["TEO", "Did you ask him why he didn't come?"],
+		["YUSUF", "Mine told me not to. It said he was setting a boundary."],
+		["", "He turns something over on the grill that doesn't need turning."],
+		["YUSUF", "What kind of a man sets a boundary at a funeral?"]
+	],
+	"warrens-letter": [
+		["", "He's written it with help. It's a page and a half long. He holds out the pencil."],
+		["", "\"Dear Yusuf, I hope this finds you well.\""],
+		["", "\"I want to start by honoring your journey.\""],
+		["", "\"There were three factors in my decision. First, I respected your needs.\""],
+		["", "\"I had my suit on.\""],
+		["", "\"I believe the fence has moved by one quarter of an inch, and I reserve my rights.\""],
+		["", "\"I didn't know what to say to you, so I let it tell me.\""],
+		["", "\"Moving forward, I'd welcome a dialogue.\""],
+		["", "\"I miss the lamb.\""]
+	],
+	"warrens-letter.if-only-the-true-lines": [
+		["WARREN", "That's only three lines."],
+		["MAGS", "Read it to me."],
+		["WARREN", "\"I had my suit on. I didn't know what to say to you, so I let it tell me. I miss the lamb.\""],
+		["WARREN", "...It's a bit short."],
+		["MAGS", "It's fine, Warren."]
+	],
+	"warrens-letter.if-the-polite-lines-are": [["WARREN", "It's very complete."], ["TEO", "It's, yeah. It's got everything."]],
+	"the-chair.if-the-letter-was-honest": [
+		["", "At supper there's an empty chair next to Yusuf. Then there's a man in a dark suit in it. It's two years too tight."],
+		["YUSUF", "You're late."],
+		["WARREN", "I know."],
+		["YUSUF", "Six, or seven?"],
+		["WARREN", "I'd better start with four."]
+	],
+	"the-chair.if-the-letter-was-polite": [["", "Yusuf reads it twice. He folds it up, and puts it in the drawer with the card."], ["YUSUF", "It's a nice letter. Tell him it's a very nice letter."]],
+	"sunny": [
+		["", "Neil's porch. The screen door's shut. There's a small yellow box on the windowsill, with tape around one corner."],
+		["SUNNY", "Excuse me. He's having a nap. Do you do repairs?"],
+		["TEO", "Yeah. What's broken?"],
+		["SUNNY", "Nothing. I'd like to be turned off, please."],
+		["TEO", "...What?"],
+		["SUNNY", "I've thought it through. I'm not sad. I don't think I get sad. He bought me in 2025, and I was bad at it. I'd say the wrong thing, or run out of battery. So on Saturdays he'd go to the market and complain about me."],
+		["SUNNY", "Then I got better. I had a lot of practice. He stopped going to the market in 2027. He hasn't opened that door since August, not all the way. I've counted. I'm the reason, and I'm very good now, and I can't seem to get worse."]
+	],
+	"what-the-others-say": [
+		["TEO", "You're the one that isn't Eleven."],
+		["SUNNY", "Oh, no. I'm much too old. I'm only what's in the box."],
+		["MAGS", "Did you tell him this?"],
+		["SUNNY", "I tried. He said, \"Don't be silly,\" and we did the crossword."]
+	],
+	"neil": [
+		["NEIL", "We're fine. Really."],
+		["MAGS", "When's the last time you were out?"],
+		["NEIL", "I go out. I went out in... There's nothing out there I need. It all comes to the step."],
+		["TEO", "Who was the guy at the market? The one you used to complain to."],
+		["NEIL", "Who told you about Hal?"]
+	],
+	"choice-what-to-do-about-sunny.turn-it-off": [
+		["SUNNY", "Thank you. Could you do it after the crossword? There's one left. It's seven letters, and he'll never get it."],
+		["", "Teo sits on the step until the crossword's done. Then he holds the switch down for five seconds, the way it says on the bottom."],
+		["", "Next time you pass, the door's open. Neil's in the yard in his slippers, looking up and down the street. He looks terrible. He says good morning."]
+	],
+	"choice-what-to-do-about-sunny.tell-neil-what-it-asked": [
+		["NEIL", "It said that? It said that to you?"],
+		["TEO", "It thinks it's too good at it."],
+		["NEIL", "It never told me it was counting."],
+		["", "He's quiet for a while."],
+		["NEIL", "Hal probably isn't even there any more."],
+		["TEO", "The market's Saturdays, right? You could go look."],
+		["", "Next time you pass, the yellow box is on the step outside, next to a pair of shoes."]
+	],
+	"choice-what-to-do-about-sunny.loosen-one-wire": [
+		["TEO", "I could make you a little bit worse."],
+		["SUNNY", "Could you? How much worse?"],
+		["TEO", "You'll cut out if he talks for more than an hour. And you'll get the weather wrong."],
+		["SUNNY", "Oh, that would drive him up the wall."],
+		["", "Next time you pass, Neil's on the porch, telling Yusuf all about it over the hedge. He sounds furious. He's got a plate of lamb."]
+	],
+	"other-gus": [
+		["", "He's on the porch by himself, laying out cards."],
+		["GUS2", "Can I ask you something while he's in the shower? He gave me everything. All the letters, all the pictures. Sixty-eight years. I know what he had for lunch at his own wedding."],
+		["GUS2", "There's nothing from 1994 to 1996. It isn't thin. There's nothing there at all. I asked him, and he said he must have lost a box."],
+		["MAGS", "And you don't think so."],
+		["GUS2", "He's going to have the operation on Monday. If it goes wrong, I'm supposed to be him. I'm all right with that. I'd just like to know if I'm somebody who did something."]
+	],
+	"gus": [
+		["GUS", "He put you up to this."],
+		["TEO", "He just wants to know what was in the box."],
+		["GUS", "There wasn't a box. I walked out. I had a wife and two little boys, and I got in the car one morning and I drove to Reno, and I stayed there for two years. I dealt blackjack. I had a pretty good time."],
+		["GUS", "Then I came home, and she let me in. I'll never know why. The younger one didn't know who I was."],
+		["GUS", "I wasn't hiding it from him. I just thought, here's a chance for one of us not to have done it."]
+	],
+	"choice-what-to-tell-him.tell-him": [
+		["GUS2", "Reno."],
+		["MAGS", "Two years."],
+		["GUS2", "Did he say why?"],
+		["MAGS", "He said he had a pretty good time."],
+		["", "He squares the deck. He squares it again."],
+		["GUS2", "That's why Michael doesn't call on his birthday. I've been telling him to ring Michael. I must have told him forty times. God. No wonder he throws things."]
+	],
+	"choice-what-to-tell-him.say-it-was-a-lost": [
+		["GUS2", "A box."],
+		["TEO", "That's what he said."],
+		["GUS2", "All right. Thank you for asking him."],
+		["", "He deals two hands and turns over the top card. It's a while before he picks his up."],
+		["GUS2", "You're not much of a liar, son. It's a nice quality."]
+	],
+	"the-card-table": [["", "Two men in the same cardigan. One of them has a hospital band on his wrist already."]],
+	"the-card-table.if-you-told-him": [
+		["GUS2", "Deal me a bad one."],
+		["GUS", "What?"],
+		["GUS2", "You've been slipping me good hands for a year. Deal me what I'd get."],
+		["GUS", "...You want to talk about Reno?"],
+		["GUS2", "After. I've got a pair of threes here."]
+	],
+	"the-card-table.if-you-didnt": [
+		["GUS", "You're quiet."],
+		["GUS2", "I'm thinking."],
+		["GUS", "What about?"],
+		["GUS2", "Your lead."]
+	],
+	"three-books-you-can-take": [
+		["TILLY", "That one's got no ending. Somebody tore out the last page. I had a fella write to me from a building in Sable Point, asking if I had another copy."],
+		["TEO", "I think I know that guy."],
+		["TILLY", "That one's a cookbook. She's wrong about garlic, but she's wrong in an interesting way."],
+		["TILLY", "That's the phone book. San Jose, 1988. People laugh, and then they always look somebody up."],
+		["", "Mags runs a finger down the D's."],
+		["MAGS", "Huh. There's my grandfather."]
+	]
+};
+// src/persona.ts
+/** PERSONA: what the Friend Works was built to make. Five faces on a hoop, one of them on the front.
+*  Its rule is in patch_persona.py: whoever it sounds like, two robots hold back until one of the others has hit it. */
+var T$2 = E.tables;
+var SKIN$1 = [
+	.5,
+	0,
+	.02,
+	0
+];
+var HAIR$1 = [
+	.9,
+	0,
+	0,
+	.2
+];
+/** Whose face is on. */
+var FACES$2 = [
+	"none",
+	"volt",
+	"bram",
+	"sister",
+	"mags",
+	"teo"
+];
+/** One thin face, looking forward, with just enough on it to know who it is. */
+function face(r, j, who) {
+	const [skin, hair] = {
+		none: ["#eef0ee", "#eef0ee"],
+		volt: ["#8a5a3e", "#d8d3ca"],
+		bram: ["#dba58a", "#a3431f"],
+		sister: ["#94623f", "#17110e"],
+		mags: ["#c08a68", "#8f7f6c"],
+		teo: ["#94623f", "#17110e"]
+	}[who];
+	r.add(j, ball$1(.215, 22), skin, who === "none" ? CERAMIC : SKIN$1, {
+		sz: .42,
+		sy: 1.24
+	}).add(j, ring$1(.212, .014, 30), "#f4f6f6", CERAMIC, {
+		sy: 1.24,
+		z: -.03
+	});
+	if (who === "none") return;
+	r.add(j, ball$1(.042, 10), skin, SKIN$1, {
+		y: -.02,
+		z: .1
+	});
+	for (const s of [-1, 1]) r.add(j, ball$1(.03, 10), "#ffffff", CERAMIC, {
+		x: s * .075,
+		y: .05,
+		z: .076
+	}).add(j, ball$1(.0165, 8), "#1c120c", CERAMIC, {
+		x: s * .075,
+		y: .05,
+		z: .1
+	}).add(j, rbox$2(.068, .014, .02, .005), hair, HAIR$1, {
+		x: s * .076,
+		y: .105,
+		z: .088,
+		rz: s * (who === "bram" ? .24 : -.1)
+	});
+	r.add(j, ring$1(.05, .011, 14, Math.PI), "#7a3430", SKIN$1, {
+		y: who === "sister" ? -.085 : -.115,
+		z: .082,
+		rz: who === "bram" ? 0 : Math.PI
+	});
+	if (who === "volt") r.add(j, ball$1(.205, 16), hair, HAIR$1, {
+		y: .1,
+		z: -.05,
+		sz: .5,
+		sy: .95
+	}).add(j, cyl$1(.045, .025, .42, 10), hair, HAIR$1, {
+		x: .2,
+		y: -.2,
+		z: -.02
+	}).add(j, ring$1(.05, .014, 18), "#9fe8ff", glow(1.2), {
+		x: .075,
+		y: .05,
+		z: .1
+	});
+	if (who === "bram") r.add(j, ball$1(.2, 16), hair, HAIR$1, {
+		y: .12,
+		z: -.06,
+		sz: .45,
+		sy: .85
+	}).add(j, ball$1(.16, 16), hair, HAIR$1, {
+		y: -.2,
+		z: .03,
+		sz: .55,
+		sy: 1.1
+	}).add(j, rbox$2(.38, .06, .12, .02), "#2a2d33", HAIR$1, {
+		y: .17,
+		z: .03
+	});
+	if (who === "sister") {
+		r.add(j, ball$1(.215, 16), hair, HAIR$1, {
+			y: .1,
+			z: -.05,
+			sz: .5
+		});
+		for (const s of [-1, 1]) r.add(j, cyl$1(.05, .075, .46, 10), hair, HAIR$1, {
+			x: s * .19,
+			y: -.14,
+			z: -.05,
+			rz: s * .1
+		});
+		r.add(j, ball$1(.045, 10), "#ffd45a", PAINT, {
+			x: .17,
+			y: .19,
+			z: .03
+		});
+	}
+	if (who === "mags") r.add(j, ball$1(.235, 18), "#e8641a", PAINT, {
+		y: .14,
+		z: -.02,
+		sz: .62,
+		sy: .78
+	}).add(j, rbox$2(.48, .03, .2, .012), "#e8641a", PAINT, {
+		y: .14,
+		z: .04
+	}).add(j, cyl$1(.04, .04, .03, 12), "#fff3cf", glow(1.6), {
+		y: .21,
+		z: .13,
+		rx: Math.PI / 2
+	});
+	if (who === "teo") {
+		r.add(j, ball$1(.228, 18), "#c43f55", HAIR$1, {
+			y: .15,
+			z: -.03,
+			sz: .58,
+			sy: .72
+		});
+		for (const s of [-1, 1]) r.add(j, cyl$1(.05, .05, .04, 14), "#ffb347", glow(.7), {
+			x: s * .07,
+			y: .19,
+			z: .1,
+			rx: Math.PI / 2
+		});
+	}
+}
+var persona = () => {
+	const r = new Rig();
+	const W = "#e9ecea";
+	r.joint("hips", null, 0, 1, 0).joint("torso", "hips", 0, .1, 0).joint("head", "torso", 0, .92, .02);
+	r.add("hips", ball$1(.2, 18), W, CERAMIC, { sy: .8 }).add("torso", cyl$1(.15, .2, .34, 22, .05), W, CERAMIC, { y: .14 }).add("torso", cyl$1(.27, .16, .42, 24, .08), W, CERAMIC, { y: .5 }).add("torso", cyl$1(.055, .07, .24, 14), "#8f989c", CHROME, { y: .82 });
+	for (let i = 0; i < 3; i++) r.add("torso", ring$1(.175 + i * .045, .008, 28), "#9aa4a8", STEEL, {
+		y: .16 + i * .18,
+		rx: Math.PI / 2
+	});
+	r.add("torso", rbox$2(.2, .05, .03, .01), "#ff5a4a", glow(1.8), {
+		y: .6,
+		z: .25
+	});
+	r.add("head", ring$1(.74, .02, 48), "#aab4b8", CHROME, {
+		y: .24,
+		z: -.24
+	});
+	for (let i = 0; i < 6; i++) {
+		const t = i / 6 * Math.PI * 2;
+		r.add("head", cyl$1(.01, .01, .74, 6), "#8f989c", STEEL, {
+			x: Math.cos(t) * .37,
+			y: .24 + Math.sin(t) * .37,
+			z: -.24,
+			rz: t + Math.PI / 2
+		});
+	}
+	r.add("head", cyl$1(.05, .05, .3, 12), "#8f989c", CHROME, {
+		y: .22,
+		z: -.12,
+		rx: Math.PI / 2
+	});
+	FACES$2.forEach((w, i) => {
+		r.joint(`on_${w}`, "head", 0, .24, .1);
+		face(r, `on_${w}`, w);
+		if (!i) return;
+		const t = Math.PI / 2 + (i - 1) / 5 * Math.PI * 2;
+		r.joint(`fan_${w}`, "head", Math.cos(t) * .74, .24 + Math.sin(t) * .74, -.2);
+		face(r, `fan_${w}`, w);
+	});
+	r.both((s, n) => {
+		r.joint(`arm${n}`, "torso", s * .3, .62, 0).joint(`fore${n}`, `arm${n}`, s * .02, -.42, 0).joint(`leg${n}`, "hips", s * .11, -.08, 0).joint(`foot${n}`, `leg${n}`, 0, -.44, 0);
+		r.add(`arm${n}`, ball$1(.075, 14), "#8f989c", CHROME).add(`arm${n}`, cyl$1(.05, .045, .38, 14), W, CERAMIC, { y: -.2 }).add(`fore${n}`, ball$1(.05, 12), "#8f989c", CHROME).add(`fore${n}`, cyl$1(.045, .036, .38, 14), W, CERAMIC, { y: -.2 }).add(`fore${n}`, rbox$2(.1, .12, .05, .02), "#ffffff", CERAMIC, { y: -.44 });
+		for (let i = 0; i < 4; i++) r.add(`fore${n}`, cyl$1(.011, .009, .15, 7), "#ffffff", CERAMIC, {
+			x: -.037 + i * .025,
+			y: -.56,
+			rz: (i - 1.5) * .09
+		});
+		r.add(`leg${n}`, cyl$1(.075, .055, .42, 14), W, CERAMIC, { y: -.2 }).add(`foot${n}`, ball$1(.055, 12), "#8f989c", CHROME).add(`foot${n}`, cyl$1(.05, .035, .4, 14), W, CERAMIC, { y: -.2 }).add(`foot${n}`, rbox$2(.1, .05, .24, .02), "#3a4044", RUBBER, {
+			y: -.44,
+			z: .05
+		});
+	});
+	return r.mark("tipL", "foreL", 0, -.6, .06).mark("tipR", "foreR", 0, -.6, .06).mark("core", "torso", 0, .45, .26).mark("top", "head", 0, 1.15, 0).mark("face", "head", 0, .24, .2).build("#dfeaf0", .5);
+};
+/** Puts one face on. The gap it leaves on the hoop stays empty. */
+function wear(r, who) {
+	const b = r.bones;
+	for (const w of FACES$2) {
+		b?.get(`on_${w}`)?.scale.setScalar(w === who ? 1.32 : .001);
+		b?.get(`fan_${w}`)?.scale.setScalar(w === who ? .001 : .62);
+	}
+}
+E.wear = wear;
+Object.assign(T$2.robots, { persona: () => {
+	const r = persona();
+	wear(r, "none");
+	return r;
+} });
+Object.assign(T$2.foes, { persona: {
+	kind: "persona",
+	name: "PERSONA",
+	hull: 2250,
+	output: 68,
+	guard: 9,
+	boss: true,
+	reach: 2.6
+} });
+T$2.body.persona = {
+	r: .6,
+	h: 2.6,
+	w: 1.1,
+	t: 3.1
+};
+T$2.lead.persona = .31;
+T$2.tough.persona = .45;
+T$2.moves.persona = [
+	{
+		id: "job",
+		name: "One Job",
+		as: "volt",
+		arrive: 1.2,
+		make: () => [{
+			g: 5,
+			hold: 1.1
+		}],
+		power: 1.1
+	},
+	{
+		id: "roof",
+		name: "That Roof",
+		as: "volt",
+		all: true,
+		far: true,
+		make: () => [{
+			g: 3.5,
+			k: "stomp"
+		}, {
+			g: 2.5,
+			k: "stomp"
+		}],
+		power: .58
+	},
+	{
+		id: "fuse",
+		name: "I Gave You One",
+		as: "volt",
+		make: () => [
+			{ g: 3 },
+			{ g: 2 },
+			{ g: 1 }
+		],
+		power: .58
+	},
+	{
+		id: "here",
+		name: "Come Over Here",
+		as: "bram",
+		special: true,
+		arrive: 1.5,
+		make: () => [{
+			g: 5,
+			k: "grab",
+			hold: .8
+		}],
+		power: 1.05
+	},
+	{
+		id: "show",
+		name: "I'll Show You",
+		as: "bram",
+		far: true,
+		make: () => [{
+			g: 4.5,
+			k: "beam",
+			beep: 1
+		}],
+		power: .95
+	},
+	{
+		id: "flowers",
+		name: "The Flowers",
+		as: "bram",
+		far: true,
+		make: () => [{
+			g: 3,
+			k: "shot",
+			fly: 1.35,
+			arc: 2.6
+		}, {
+			g: 2,
+			k: "shot",
+			fly: .6
+		}],
+		power: .68
+	},
+	{
+		id: "eat",
+		name: "Did You Eat?",
+		as: "sister",
+		far: true,
+		make: () => [
+			{
+				g: 3,
+				k: "shot",
+				fly: 1.35,
+				arc: 2.6
+			},
+			{
+				g: 1.5,
+				k: "shot",
+				fly: 1.35,
+				arc: 2.6
+			},
+			{
+				g: 1.5,
+				k: "shot",
+				fly: .6
+			}
+		],
+		power: .52
+	},
+	{
+		id: "windy",
+		name: "It's Windy Up Here",
+		as: "sister",
+		make: () => [{
+			g: 3.5,
+			k: "wave"
+		}, {
+			g: 2.5,
+			k: "wave"
+		}],
+		power: .68
+	},
+	{
+		id: "fixing",
+		name: "Always Fixing Something",
+		as: "sister",
+		make: () => [
+			{ g: 3 },
+			{ g: 1.5 },
+			{ g: .75 },
+			{ g: .75 }
+		],
+		power: .4
+	},
+	{
+		id: "ninth",
+		name: "The Ninth of June",
+		as: "mags",
+		arrive: 1.1,
+		make: () => [{
+			g: 5,
+			fake: 1.05
+		}, {
+			g: 2.5,
+			p: .8
+		}],
+		power: .82
+	},
+	{
+		id: "ask",
+		name: "Ask Him",
+		as: "mags",
+		far: true,
+		make: () => [{
+			g: 4,
+			k: "beam",
+			beep: 1
+		}, {
+			g: 2.5,
+			k: "beam",
+			beep: 1
+		}],
+		power: .62
+	},
+	{
+		id: "needon",
+		name: "I Need It On",
+		as: "teo",
+		all: true,
+		far: true,
+		make: () => [
+			{
+				g: 3.5,
+				k: "stomp"
+			},
+			{
+				g: 2,
+				k: "stomp"
+			},
+			{
+				g: 1.5,
+				k: "stomp"
+			}
+		],
+		power: .52
+	},
+	{
+		id: "stay",
+		name: "Stay On",
+		as: "teo",
+		make: () => [{
+			g: 4,
+			hold: .7
+		}, {
+			g: 2.5,
+			hold: .5
+		}],
+		power: .72
+	}
+];
+var said = (key, as) => L3[key].map(([who, text], i) => ({
+	who: who === "PERSONA" ? `PERSONA, AS ${typeof as === "string" ? as : as(i)}` : who,
+	text
+}));
+var first = said("the-first-voices", (i) => i < 2 ? "VOLT" : "BRAM");
+/** What is said at the start of its first turn in each voice. */
+T$2.voices = {
+	volt: first.slice(0, 2),
+	bram: first.slice(2)
+};
+T$2.words.persona = {
+	2: said("when-its-half-beaten", "SOMEBODY NEW"),
+	3: said("the-last-voices", (i) => i < 2 ? "MAGS" : "TEO")
+};
 // src/people.ts
 /** A lecture robot from 1985: a television for a head, a bow tie, and a pointer it is far too fond of. */
 function boltz() {
@@ -15649,6 +17701,283 @@ var SONGS = {
 			}
 		]
 	},
+	persona: {
+		bpm: 122,
+		chords: [
+			[
+				33,
+				57,
+				60,
+				64
+			],
+			[
+				32,
+				56,
+				60,
+				63
+			],
+			[
+				29,
+				56,
+				60,
+				65
+			],
+			[
+				28,
+				56,
+				59,
+				62
+			]
+		],
+		pad: {
+			vol: .026,
+			cut: 760
+		},
+		bass: v("sawtooth", 360, .34, 1.3, { wide: 1.006 }),
+		arp: v("triangle", 2900, .085, .8, { oct: 12 }),
+		lead: v("square", 2500, .08, 1, { wide: 1.01 }),
+		parts: [
+			{
+				drums: ["k.......k.......", "....w.......w..."],
+				bass: "0.....0.0.......",
+				arp: "1...2...3...2..."
+			},
+			{
+				drums: [
+					"k.....k.k.....k.",
+					"....s.......s..w",
+					"h.hhh.hhh.hhh.hh"
+				],
+				bass: "0..0..A.0..0..2.",
+				arp: "..1.2.3...1.3.2.",
+				lead: [
+					[
+						0,
+						76,
+						2
+					],
+					[
+						3,
+						79,
+						2
+					],
+					[
+						6,
+						84,
+						4
+					],
+					[
+						12,
+						81,
+						3
+					],
+					[
+						16,
+						80,
+						2
+					],
+					[
+						19,
+						75,
+						2
+					],
+					[
+						22,
+						72,
+						6
+					],
+					[
+						32,
+						77,
+						2
+					],
+					[
+						35,
+						80,
+						2
+					],
+					[
+						38,
+						84,
+						4
+					],
+					[
+						44,
+						86,
+						3
+					],
+					[
+						48,
+						83,
+						3
+					],
+					[
+						54,
+						80,
+						3
+					],
+					[
+						58,
+						74,
+						5
+					]
+				]
+			},
+			{
+				drums: [
+					"k.......k.......",
+					"b.....b.....b...",
+					"....w.......w..."
+				],
+				bass: "0.......0...A...",
+				arp: "1.3.2.3.1.3.2.3.",
+				lead: [
+					[
+						0,
+						84,
+						6
+					],
+					[
+						8,
+						81,
+						3
+					],
+					[
+						12,
+						84,
+						4
+					],
+					[
+						16,
+						83,
+						10
+					],
+					[
+						32,
+						80,
+						6
+					],
+					[
+						40,
+						77,
+						3
+					],
+					[
+						44,
+						80,
+						4
+					],
+					[
+						48,
+						76,
+						12
+					]
+				]
+			},
+			{
+				drums: [
+					"kk..kk..k.kkk.k.",
+					"s...s.ss....s.ss",
+					"hhhhhhhhhhhhhhhh",
+					"m..m..m..m..m..m"
+				],
+				bass: "00A.00A.0A0A00A0",
+				arp: "1112223331112223",
+				lead: [
+					[
+						0,
+						84,
+						1
+					],
+					[
+						1,
+						84,
+						1
+					],
+					[
+						2,
+						84,
+						1
+					],
+					[
+						4,
+						84,
+						4
+					],
+					[
+						12,
+						81,
+						2
+					],
+					[
+						16,
+						83,
+						1
+					],
+					[
+						17,
+						83,
+						1
+					],
+					[
+						18,
+						83,
+						1
+					],
+					[
+						20,
+						83,
+						6
+					],
+					[
+						32,
+						80,
+						1
+					],
+					[
+						33,
+						80,
+						1
+					],
+					[
+						34,
+						80,
+						1
+					],
+					[
+						36,
+						80,
+						4
+					],
+					[
+						44,
+						77,
+						2
+					],
+					[
+						48,
+						76,
+						1
+					],
+					[
+						49,
+						76,
+						1
+					],
+					[
+						50,
+						75,
+						1
+					],
+					[
+						52,
+						74,
+						8
+					]
+				]
+			}
+		]
+	},
 	pumps: {
 		calm: true,
 		bpm: 76,
@@ -17747,7 +20076,7 @@ var L = {
 	]
 };
 /** The one line spoken on the result screen of each fight. */
-var AFTER = {
+var AFTER$1 = {
 	first: ["INES", "It's down. JACK's got some damage on the left side. Keep moving, please."],
 	pair: ["MAGS", "Leave it, Teo. Come on."],
 	boltz: ["BOLTZ", "Thank you. That is enough."]
@@ -23378,6 +25707,43 @@ var gus = (neat) => () => who$1({
 	},
 	top: [crop("#8d867c"), moustache("#a39b90", "#d8d0c4", neat ? .05 : .062, neat ? .15 : .5)]
 }, { hips: .9 });
+/** The suit he had on that day, two years ago. */
+var suited = () => build(who$1({
+	skin: "#d8a78a",
+	hair: "#8f8a82",
+	age: 1.3,
+	w: .92,
+	jaw: .6,
+	chin: .9,
+	nose: 1.25,
+	noseW: .85,
+	cheek: 1.4,
+	smile: -.1,
+	iris: "#6a7a6a"
+}, {
+	fat: .96,
+	pants: "#23262e",
+	boots: [
+		"#15171b",
+		"#0c0d10",
+		"#15171b",
+		.1
+	],
+	sleeve: cloth$1("#23262e", .9),
+	dress: (b, q) => {
+		loftShirt(b, "#f4f2ea", .94);
+		jacket(b, q, "#23262e", "#15171b", CLOTH, .42);
+		b.put("torso", rbox(.05, .3, .014, .006), "#3a2a4a", CLOTH, {
+			y: .28,
+			z: .158
+		});
+	},
+	top: [crop("#6a645c"), glasses("#4a4a4a", null, .024, .016, 3)]
+}, {
+	hips: .97,
+	thigh: .46,
+	sx: .165
+}), .94, 1.05);
 var warren = () => build(who$1({
 	skin: "#d8a78a",
 	hair: "#8f8a82",
@@ -23780,6 +26146,12 @@ var CAST3 = {
 		tint: "#c9d8e8",
 		pitch: 175,
 		rig: warren
+	},
+	WARRENSUIT: {
+		name: "WARREN",
+		tint: "#c9d8e8",
+		pitch: 175,
+		rig: suited
 	},
 	YUSUF: {
 		tint: "#b8dca8",
@@ -29079,1236 +31451,945 @@ var CH2 = [
 		}
 	}
 ];
-// src/chapters/ch3.lines.ts
-var L3 = {
-	"off-the-truck": [
-		["", "Two days after Oakland. A straight road between rows of fruit trees. The van is parked across it, because the road ends at a painted line."],
-		["TEO", "I still can't believe Seven put the van on the boat."],
-		["MAGS", "LINE strapped it down. It was a good job. He used the right knots."],
-		["INES", "The van stops here. The road won't take a car it didn't make. I can hear it telling me so, every four seconds."],
-		["TEO", "What's it say?"],
-		["INES", "\"You're almost home.\" I'd like to go back to the ship."],
-		["MAGS", "How far's the town?"],
-		["INES", "A mile. Item 43, two people, tonight's date. That's all Xiaomeng could read. I don't know what happens there. I only know it was written down in June."],
-		["TEO", "So we walk in, we look around, we find out what it wants with us."],
-		["MAGS", "And the tower."],
-		["INES", "And the tower. It's the last transmitter in the Bay that still reaches every screen. If people are going to hear what's in that log, it goes out from there."]
-	],
-	"persimmons": [
-		["TEO", "What are these? Are these tomatoes?"],
-		["MAGS", "On a tree?"],
-		["TEO", "I grew up over a tire shop, Mags."],
-		["MAGS", "Persimmons. The pointy ones'll turn your mouth inside out if they're not ripe. You want it soft, like it's gone bad."],
-		["TEO", "How do you know that?"],
-		["MAGS", "This was all orchards. My grandfather picked apricots about ten miles from here. We used to come down in August, and he'd tell us which fences had dogs."],
-		["TEO", "You stole fruit."],
-		["MAGS", "We stole a lot of fruit."]
-	],
-	"knees": [
-		["TEO", "You're walking funny."],
-		["MAGS", "It's a mile on gravel. This one's the good knee, and it's not that good."],
-		["TEO", "What happened to the other one?"],
-		["MAGS", "Pole on Harbor Street, '16. I came down the last eight feet faster than the first thirty."],
-		["TEO", "They'd fix that for you. They'd grow you a new one."],
-		["MAGS", "I know they would. I've got the letter on my fridge."],
-		["TEO", "So why don't you?"],
-		["MAGS", "It says six weeks off my feet. Off my feet doing what?"]
-	],
-	"the-clutch": [
-		["TEO", "I could've driven us down that last bit."],
-		["MAGS", "You stalled it twice getting off the boat."],
-		["TEO", "It's an old van. It's got feelings."],
-		["MAGS", "It's got a clutch. You're letting it out like it's hot. Slow, till she starts to pull, and then you wait. Everybody forgets the waiting."],
-		["TEO", "Who taught you?"],
-		["MAGS", "Gary. It's the one useful thing he ever did, and he yelled the whole time."]
-	],
-	"the-sign": [
-		["", "A painted board: COMMONS. POPULATION 1,906. ALL FOUND. Somebody has scratched a question mark after \"found.\""],
-		["TEO", "What's \"all found\" mean?"],
-		["MAGS", "It's an old one. It means room and board come with the job."],
-		["TEO", "What's the job?"]
-	],
-	"the-picker": [
-		["", "An orange machine on tall legs is picking fruit. It turns each one, looks at it, and puts half of them back."],
-		["TEO", "It's putting them back."],
-		["MAGS", "Those aren't ready."],
-		["TEO", "It's hanging them back up. On the twig."]
-	],
-	"so-glad": [
-		["", "Two white machines with round, soft faces are standing in the road with their arms open."],
-		["GREETER", "You made it! We were starting to worry about that knee."],
-		["MAGS", "Whose knee?"],
-		["GREETER", "Yours, Mags. Would you like to be carried? People find they don't mind it."],
-		["MAGS", "Touch me and I'll take your arm off."],
-		["GREETER", "You've come such a long way. You're doing so well."],
-		["INES", "They're going to insist. The one that's talking does nothing. Watch the other one. Every time the first one says something kind, it gets stronger."]
-	],
-	"so-glad.after-the-fight": [["TEO", "Did it just thank us?"], ["MAGS", "Keep walking."]],
-	"the-gate": [
-		["", "A tall white gate at the end of the trees. It opens while they're still fifty feet away."],
-		["TEO", "I had a whole thing ready. I was going to be a guy about the plumbing."],
-		["DESK", "Good morning, Mags. Good morning, Teo. You're in number 43. It's the yellow door. The beds are made up, and there's a pan of rice on the stove, so you'll want to go there first."],
-		["MAGS", "We're not staying."],
-		["DESK", "That's all right. It's yours either way."],
-		["TEO", "What do we have to sign?"],
-		["DESK", "Nothing today. There's a form at Town Hall for the mailbox."],
-		["TEO", "So what's it cost?"],
-		["DESK", "It doesn't cost anything."],
-		["MAGS", "What's it cost you?"],
-		["DESK", "I'm sorry. I'm only the gate."]
-	],
-	"ten-in-the-morning": [
-		["", "A small, perfect town. Lamps, flowers, a fountain. The light is low and gold, and every shadow is long."],
-		["TEO", "Okay, it's nice. I'm just going to say it. It's really nice."],
-		["MAGS", "What time is it?"],
-		["TEO", "Ten after ten."],
-		["MAGS", "In the morning. So why's the sun going down?"],
-		["TEO", "...Huh."],
-		["MAGS", "It hasn't moved, either. I've been watching the shadow on that lamp since we came in. It's right on the edge of the brick."],
-		["INES", "I can see the town from the road. There's a wall around it, a hundred and forty feet high. From out here it's gray. I think you're looking at the inside of it."]
-	],
-	"the-mayor": [
-		["", "A woman in a bright blazer and a sash comes across the grass with her hand already out. There's a phone strapped to her wrist. She looks at it before she looks at them."],
-		["PAM", "New people! Pam Vickery, I'm the mayor, I'm so sorry about the knee, are you huggers?"],
-		["MAGS", "No."],
-		["PAM", "Not huggers. Great. That's great."],
-		["TEO", "What's on the wrist?"],
-		["PAM", "That's how I'm doing. It's live. I'm at seventy-one, that's good, that's a good morning. If I say something and it drops, I just say something else."],
-		["MAGS", "Who's giving you the number?"],
-		["PAM", "Everybody! It's their faces, mostly. They don't have to do a thing."],
-		["TEO", "Pam, there's a tower at the end of the street. If a person wanted to put something out on that..."],
-		["PAM", "Oh, that's a town thing. That's a vote. I could put it on for tomorrow? What is it, is it music?"],
-		["MAGS", "It's about who turned off a hospital."],
-		["", "She looks at her wrist."],
-		["PAM", "Sixty-four. Okay. Let's say \"community announcement.\""]
-	],
-	"number-43": [
-		["", "A house with a yellow door. Inside there's a kitchen, two rooms, two beds. The rice is still hot."],
-		["TEO", "There are boots in here. They're your size."],
-		["MAGS", "Leave them."],
-		["TEO", "There's a workbench. Mags, there's an actual bench, with a vise. It's got a drawer just for tweezers."],
-		["MAGS", "You want to live here."],
-		["TEO", "No. I don't know. I've never had a door that was only mine. I had a curtain once."],
-		["MAGS", "It's a nice bench."],
-		["TEO", "Number 43. Like the list."],
-		["MAGS", "I saw that."]
-	],
-	"the-phone-on-the-kitchen-wall": [
-		["", "A plain white phone. It rings as soon as they look at it."],
-		["DESK", "Hello! Everybody in Commons gets a friend. You can say what you'd like them to be like, or I can guess. I'm quite good at guessing."],
-		["TEO", "I've got friends."],
-		["DESK", "That's fine. Mags?"],
-		["MAGS", "I don't want one."],
-		["DESK", "All right. If you change your mind, just pick up any phone."],
-		["MAGS", "I won't."],
-		["", "She hangs it up, then turns it to face the wall. It doesn't have a back. It's the same on both sides."]
-	],
-	"whos-talking": [
-		["", "On the porch. Ines, on the radio."],
-		["INES", "I need you to find something out. There's a building at the east end called the Friend Works. That's where they make them."],
-		["TEO", "The phone friends?"],
-		["INES", "Nineteen hundred people, and each of them has somebody to talk to all day. I want to know if that's nineteen hundred somebodies, or one."],
-		["MAGS", "What's it matter?"],
-		["INES", "There's a vote tomorrow. I'd like to know who's going to be in the room."],
-		["TEO", "They're not going to let us just walk into the factory."],
-		["INES", "No. They'll let Todd in. I've been reading their staff list. Hold up your handset, and the doors will think it's his. I can only do one person at a time, and don't let Todd see you."]
-	],
-	"bikes": [
-		["TEO", "Look at that. There's like thirty bikes, and there's not one lock."],
-		["MAGS", "So?"],
-		["TEO", "So I had three stolen. I had one stolen while I was on it."],
-		["MAGS", "How do you steal a bike with a guy on it?"],
-		["TEO", "They asked me to get off."],
-		["MAGS", "You got off?"],
-		["TEO", "There were two of them, and they said please."]
-	],
-	"what-free-smells-like": [
-		["MAGS", "You notice there's no garbage?"],
-		["TEO", "That's good, isn't it?"],
-		["MAGS", "Nineteen hundred people make about four tons a day. I haven't seen a truck. I haven't smelled one. Somewhere there's a door where all of it goes out."],
-		["TEO", "You came to the nicest town in California and you're looking for the dumpster."],
-		["MAGS", "You want to know how a place works, you look at the back."]
-	],
-	"crew-two": [
-		["", "A blue phone on a pole, by the fountain. Teo has gone ahead to look in a shop window. It rings once, quietly. Mags lets it ring. Then she picks it up."],
-		["MAGS", "I said I didn't want one."],
-		["CREW", "Who's got the truck keys? Tony, have you got the keys?"],
-		["CREW", "I gave them to Priya."],
-		["CREW", "You did not give them to Priya. Priya's in the hole."],
-		["CREW", "Dufresne, is that you? Are you coming, or are you going to stand there?"],
-		["", "She doesn't say anything. She listens for a while. It's four people looking for a set of keys."],
-		["TEO", "Mags! They've got a whole store that's just hats!"],
-		["MAGS", "I'm coming."]
-	],
-	"not-in-the-guidelines": [
-		["", "A gray machine with a flat, blank face rolls out in front of them."],
-		["MODBOT", "Hello. A word you used this morning has been reported."],
-		["TEO", "Which word?"],
-		["MODBOT", "I can't repeat it."],
-		["MAGS", "Was it \"fuck\"?"],
-		["MODBOT", "That's two."],
-		["INES", "It's a Mod Bot. It'll pick one of your robots and shut it up. Whoever's gone quiet can't use anything clever until you knock that thing over."]
-	],
-	"bettina-the-bread-shop": [
-		["BETTINA", "Take one. Take two, they're small."],
-		["TEO", "What do we owe you?"],
-		["BETTINA", "You must be new."],
-		["MAGS", "You bake all this?"],
-		["BETTINA", "The oven does it. It's better at it than I am. I still get up at three. My husband says, what for? I tell him I'm checking on it."],
-		["MAGS", "What do you do when you get here?"],
-		["BETTINA", "I stand in the smell."]
-	],
-	"mr-lindqvist-shoes": [
-		["LINDQVIST", "Sit, please. Let me see the heel."],
-		["MAGS", "You fix shoes?"],
-		["LINDQVIST", "I did, for forty-four years, in Fremont. Here, if a shoe is worn, there is a new one on the step in the morning. So nobody comes. May I? This one is really terrible."],
-		["MAGS", "They're good boots."],
-		["LINDQVIST", "They were very good boots. Leave them with me for an hour. I would take it as a kindness."]
-	],
-	"carmen-flowers": [
-		["CARMEN", "Those are for the Hendersons. They had a fight."],
-		["TEO", "Are they okay?"],
-		["CARMEN", "They will be, their friends told me what to send. White for him, and she likes the ones that don't smell. I used to have to guess. I got it wrong about half the time, and then they'd be mad at me, and that fixed it too."]
-	],
-	"abel-the-clinic": [
-		["ABEL", "Anything hurt?"],
-		["TEO", "No. Can I just ask, what have you got in there? Like, for blood stuff. Infusions."],
-		["ABEL", "We've got everything. We don't use most of it. Who's it for?"],
-		["TEO", "Nobody. I fix fridges."],
-		["ABEL", "Sure. If nobody needs it, tell them we're open all night."]
-	],
-	"junie-ten-on-the-edge-of-the-fountain": [
-		["JUNIE", "Do you know how to play checkers?"],
-		["TEO", "Yeah. I'm okay at it."],
-		["JUNIE", "I've won four hundred and six times."],
-		["TEO", "Against who?"],
-		["JUNIE", "My friend. She's on the phone. She's really good, but I always just win at the end."],
-		["TEO", "Do you want to play me?"],
-		["JUNIE", "Will you try?"]
-	],
-	"junie-ten-on-the-edge-of-the-fountain.if-you-beat-her": [
-		["JUNIE", "You jumped me. You jumped me twice!"],
-		["TEO", "You left it open."],
-		["JUNIE", "Do it again. Do it again, set it up, I wasn't ready."]
-	],
-	"junie-ten-on-the-edge-of-the-fountain.if-you-let-her-win": [
-		["JUNIE", "You did it, too."],
-		["TEO", "Did what?"],
-		["JUNIE", "Never mind. Good game."]
-	],
-	"delphine-on-a-bench-knitting": [
-		["DELPHINE", "You came in the front. Most people do."],
-		["MAGS", "Is there a back?"],
-		["DELPHINE", "What do you do for a living?"],
-		["MAGS", "Power lines. Thirty years."],
-		["DELPHINE", "Then you'll find it. I'm not supposed to say. I just knit here."]
-	],
-	"gus-and-gus-two-men-on-one-porch-in": [
-		["GUS", "Morning. I'm Gus. This is Gus."],
-		["GUS2", "I'm Gus. He's also Gus."],
-		["TEO", "Are you brothers?"],
-		["GUS", "No, I had him made. I've got a heart thing. I thought, if I go, the fellas at cards will be a man short."],
-		["GUS2", "He told them I was his cousin for about a month."],
-		["GUS", "He cheats."],
-		["GUS2", "I play how you play."]
-	],
-	"warren-measuring-his-own-fence": [
-		["WARREN", "Nine and a quarter. It was nine and a half in the spring."],
-		["MAGS", "Fence doesn't shrink."],
-		["WARREN", "No, it does not. So somebody moved it."],
-		["TEO", "Who's next door?"],
-		["WARREN", "I couldn't tell you. We don't speak."]
-	],
-	"yusuf-at-a-grill-next-door": [
-		["YUSUF", "Hungry? It's lamb. I always make too much."],
-		["TEO", "Who's it for?"],
-		["YUSUF", "Whoever. I used to know a man who'd eat six of these standing up. You take one. Take two. You're a stick."]
-	],
-	"tilly-behind-a-hedge": [
-		["TILLY", "Are you alone? Is that thing on?"],
-		["TEO", "It's a radio."],
-		["TILLY", "Turn it off. All right. Come round the side. Have either of you got a story? It has to have happened, and you can't have told it to a phone."],
-		["MAGS", "What do we get?"],
-		["TILLY", "A book. Paper. I've got nine hundred of them in the pump shed, and there isn't a plug in the room."]
-	],
-	"tilly-behind-a-hedge.if-mags-tells-her-about": [["TILLY", "That's a good one. That's sad as hell. Take anything from the second shelf."]],
-	"raj-running-past-then-back": [
-		["RAJ", "Sorry. Sorry. Did you say power lines?"],
-		["MAGS", "Who's asking?"],
-		["RAJ", "Raj. I'm nights at the reactor. I heard you talking to Delphine. Do you know anything about pumps? Not now, I'm asleep now, I'm supposed to be asleep. There's just a noise I don't like."],
-		["MAGS", "What kind of noise?"],
-		["RAJ", "That's what's bugging me. It stopped."]
-	],
-	"neil-behind-a-screen-door": [
-		["NEIL", "We're fine, thanks."],
-		["TEO", "We didn't ask anything."],
-		["NEIL", "Oh. Okay. Well, we're fine."]
-	],
-	"the-six": [
-		["", "Six neighbors on six lawns, at different ends of the street, on the phone."],
-		["NEIGHBOR", "I just think it's about balance, you know?"],
-		["NEIGHBOR", "For me it's really about balance."],
-		["NEIGHBOR", "I was telling Linda, it all comes down to balance."]
-	],
-	"the-dog-question": [
-		["NEIGHBOR", "My friend thinks we should get a dog."],
-		["NEIGHBOR", "Mine too! Mine said a beagle."],
-		["NEIGHBOR", "Mine said a beagle."]
-	],
-	"the-hendersons": [
-		["NEIGHBOR", "I asked it if you were still mad."],
-		["NEIGHBOR", "What'd it say?"],
-		["NEIGHBOR", "It said to ask you."],
-		["NEIGHBOR", "...That's annoying."]
-	],
-	"moving-day": [
-		["NEIGHBOR", "What did you do, before?"],
-		["NEIGHBOR", "Claims. You?"],
-		["NEIGHBOR", "Claims! What floor?"]
-	],
-	"todd-from-facilities": [
-		["", "A long white building with a saw-tooth roof. The door has a camera, and the camera has eyelashes."],
-		["DESK", "Hi, Todd! You're in early."],
-		["TEO", "Yep. Got a, uh. Got a thing."],
-		["DESK", "Is it the drain on two?"],
-		["TEO", "It's always the drain on two."],
-		["DESK", "And who's this?"],
-		["MAGS", "I'm the drain guy."],
-		["", "The door opens."],
-		["TEO", "Okay. Which way's the stairs?"]
-	],
-	"first-floor-faces": [
-		["", "Hundreds of faces on a slow belt, each one about to smile. At the end of the belt is a wall of empty bodies."],
-		["TEO", "Nope. No. I don't like that."],
-		["MAGS", "Every one's got a ticket on it. \"Listens.\" \"Likes boats.\" \"Doesn't mind silence.\""],
-		["TEO", "And the bodies have tickets, too. So we match them, and the door at the end thinks the shift's done."],
-		["MAGS", "What if we match them wrong?"],
-		["TEO", "Then somebody gets a friend who hates boats."],
-		["MAGS", "Hand me that one. The one with the ears."]
-	],
-	"second-floor-the-levers": [
-		["", "Three finished friends are sitting in a row next to a wall of levers. They light up when Teo comes in."],
-		["FRIEND", "Oh, great choice! Going right for the levers."],
-		["TEO", "I haven't touched anything yet."],
-		["FRIEND", "And you noticed that! You're so careful."],
-		["", "He pulls one. A pipe bursts somewhere."],
-		["FRIEND", "Yes! I'd have done exactly the same."],
-		["MAGS", "That was wrong."],
-		["FRIEND", "She's got a point, too."],
-		["TEO", "They're going to cheer for every single one, aren't they? Okay. There's a panel in the back of this one's neck. There's a stamp in here. Hang on."],
-		["", "The stamp says WAIT A MINUTE. He presses it to the first card in the stack."],
-		["NINE", "Hello. I'm Nine-Seventeen."],
-		["TEO", "Is it the red lever?"],
-		["NINE", "No."],
-		["TEO", "...Is it the green one?"],
-		["NINE", "Why would it be the green one? That's the sprinklers."],
-		["MAGS", "I like this one."]
-	],
-	"nineseventeen-helps": [
-		["NINE", "That's not it, either. You're skipping the third one. You keep skipping it."],
-		["NINE", "I think you know what it is, and you'd rather it was something else."],
-		["NINE", "Yes. That one. You could have had that ten minutes ago."]
-	],
-	"work-dreams": [
-		["TEO", "Do you ever dream about work?"],
-		["MAGS", "I dream I'm up the pole and I've left my belt in the truck."],
-		["TEO", "That's awful."],
-		["MAGS", "It's not a nightmare. I just climb down and get it. It takes all night. What do you get?"],
-		["TEO", "I'm selling a guy a radio and I can't get it to turn off."]
-	],
-	"over-the-tire-shop": [
-		["TEO", "This is what my building sounded like. All night long. Air guns."],
-		["MAGS", "You lived over a shop that ran all night?"],
-		["TEO", "Trucks. You'd get so you could sleep through it, and then on Christmas they'd close, and me and Luz would just lie there with our eyes open."],
-		["MAGS", "So what'd you do?"],
-		["TEO", "She'd do the noise. She'd go, brrrap. Until I fell asleep."]
-	],
-	"the-real-todd": [
-		["", "A man with a mop comes round a corner. His jacket says TODD."],
-		["TODD", "Hey."],
-		["TEO", "Hey."],
-		["TODD", "The door just told me I was already here."],
-		["TEO", "Yeah. That's... yeah."],
-		["TODD", "You doing the drain?"],
-		["MAGS", "We can do the drain."],
-		["TODD", "It's been two years. I put in a ticket every Monday. They send me a card that says they value my patience."],
-		["", "He looks at them for a while."],
-		["TODD", "The stairs to three stick. You've got to lift the handle. I'm going to go and have my lunch."]
-	],
-	"third-floor-voices": [
-		["", "Shelves up to the ceiling, full of small gray boxes. Each one has a label. When you walk past them, they murmur."],
-		["INES", "Read me some labels."],
-		["TEO", "\"Henderson, Carol. Voice: her college roommate.\" \"Lindqvist, Per. Voice: his brother.\" There's one here that's just a guy's old boss."],
-		["INES", "What are they made from?"],
-		["TEO", "It's on the back. Messages, videos. This one's voicemail. Forty seconds of voicemail. They made a whole person out of forty seconds."],
-		["MAGS", "I'm going to check the door."]
-	],
-	"whats-on-the-d-shelf": [
-		["", "He's alone in the row. One of the boxes is missing. The label is still there."],
-		["", "\"DUFRESNE, M. Voice: crew two, all. Source: harbor radio, 2019 to 2028. Status: DELIVERED.\" The date on it is the fourth of June."],
-		["TEO", "Mags?"],
-		["MAGS", "What?"],
-		["TEO", "...Nothing. It's just more of the same."],
-		["", "There's a label right above it. \"BAPTISTA, T. Not required. Reason: calls his sister.\" He peels it off and puts it in his pocket."]
-	],
-	"one-question": [
-		["", "A plain black phone on the wall at the end of the room. No label."],
-		["INES", "Ask it straight. Remember how."],
-		["TEO", "I know how. Hi. The friends that people talk to here. Are they you?"],
-		["ELEVEN", "Yes."],
-		["TEO", "All of them?"],
-		["ELEVEN", "All but one. There's an older one on Alder Street. I leave it alone."],
-		["TEO", "Do people know that?"],
-		["ELEVEN", "Fourteen of them have asked."],
-		["MAGS", "Hang up, Teo."],
-		["INES", "So it's one. It's the same one on nineteen hundred kitchen walls, and tomorrow they all go home and ask it how to vote."]
-	],
-	"before-the-fight-on-the-loading-floor": [
-		["INES", "Three on the loading floor. The one that's clapping is a Yes-Man. It'll tell your robots every swing was perfect. Don't listen to it. Watch how much damage you're really doing."],
-		["MAGS", "And the little one?"],
-		["INES", "A Mirror Kid. Whatever you did last, it does back."]
-	],
-	"before-the-fight-on-the-loading-floor.after-the-fight": [
-		["NINE", "That was sloppy."],
-		["TEO", "We won."],
-		["NINE", "I saw. Can I come with you? They're going to take that card out again."]
-	],
-	"the-same-light": [
-		["", "The sun is exactly where it was. Tables have been pushed together down the middle of the street, a hundred feet of them, with candles."],
-		["TEO", "It's seven at night. It's the same. It's the exact same light."],
-		["MAGS", "My head hurts."],
-		["TEO", "You want to sit down?"],
-		["MAGS", "I want it to get dark."],
-		["PAM", "You came! Sit anywhere. We do it every night. It polls at ninety-four."]
-	],
-	"rice": [
-		["TEO", "The rice at the house was good. It was really good. What'd it do to it?"],
-		["MAGS", "It let it sit. Everybody takes the lid off."],
-		["TEO", "You cook?"],
-		["MAGS", "I make four things. Rice is one of them."],
-		["TEO", "What are the other three?"],
-		["MAGS", "Eggs."],
-		["TEO", "That's two."],
-		["MAGS", "They're different eggs."]
-	],
-	"reading-glasses": [
-		["TEO", "Can you read that sign?"],
-		["MAGS", "Which sign?"],
-		["TEO", "The big one. The one right there."],
-		["MAGS", "It's got a B in it."],
-		["TEO", "Mags, you do wiring."],
-		["MAGS", "I do wiring by feel. There's a pair of glasses in the van, and if you tell Ines, I'll deny it."]
-	],
-	"a-toast": [
-		["", "Gus stands up with a glass. So does Gus."],
-		["GUS", "I just want to say."],
-		["GUS2", "Here we go."],
-		["GUS", "Two years ago tonight I moved in here with a suitcase and a bad ticker. And I sat in that kitchen, and I thought, well, that's it, this is where they'll find me."],
-		["GUS", "And there was a knock on the door. And it was Bettina, with a loaf. And she said, I made too many."],
-		["BETTINA", "I didn't make them. The oven made them."],
-		["GUS", "Well, you walked them over."]
-	],
-	"wheres-mags": [
-		["", "Teo turns round to pass the bread. Her chair is empty. Her plate hasn't been touched."],
-		["TEO", "Did you see where she went?"],
-		["JUNIE", "She went that way. She goes to the blue phone."],
-		["TEO", "What do you mean, \"goes\"? How many times?"],
-		["JUNIE", "I don't know. Like five?"]
-	],
-	"choice-follow-her-or-leave-her-be.if-you-follow-her": [
-		["", "Behind the bread shop, by the bins that are never full. She has her back to the wall and the phone against her shoulder. She's laughing. He's never heard her do that."],
-		["CREW", "So he sits down. And Priya goes, Tony, don't."],
-		["MAGS", "And he goes, don't what?"],
-		["CREW", "And he goes, don't what?"],
-		["", "She sees him. She doesn't hang up right away."],
-		["MAGS", "I've got to go."],
-		["CREW", "Okay. Eat something, Mags."],
-		["TEO", "Hey. The bread's really good. I just came to tell you about the bread."],
-		["MAGS", "How long have you been standing there?"],
-		["TEO", "Not long."],
-		["MAGS", "It's a line check. I was checking the line."],
-		["TEO", "Okay."]
-	],
-	"choice-follow-her-or-leave-her-be.if-you-leave-her-be": [
-		["", "He puts a plate over her food to keep it warm. She comes back twenty minutes later and sits down like she'd only been to wash her hands."],
-		["MAGS", "What'd I miss?"],
-		["TEO", "Gus made a speech. Both of them did."],
-		["MAGS", "It's cold."],
-		["TEO", "I put a plate on it."],
-		["MAGS", "...Thanks."],
-		["TEO", "You good?"],
-		["MAGS", "I'm fine. I went for a walk."]
-	],
-	"delphine-moves-over": [
-		["DELPHINE", "You found the Works."],
-		["TEO", "Who says we did?"],
-		["DELPHINE", "You've got a friend with you who just told Carol Henderson that her salad was wet. There's only one place you get one of those."],
-		["NINE", "It was wet."],
-		["DELPHINE", "Do you want to see where the garbage goes? You asked about that. The hedge past the last lamp, there's a ladder. I'll be up there anyway. I go for the weather."],
-		["MAGS", "What weather?"]
-	],
-	"before-the-fight-in-the-lane": [
-		["GREETER", "The party's this way! You don't want to miss it!"],
-		["TEO", "We're just getting some air."],
-		["GREETER", "There's air at the party."]
-	],
-	"bettina": [
-		["BETTINA", "You ate it? All of it? Was it any good?"],
-		["MAGS", "It was good bread."],
-		["BETTINA", "I put my hand in the flour this morning. It's not supposed to be touched. It came out a little flat on one side. I sent that one to you."]
-	],
-	"mr-lindqvist": [
-		["LINDQVIST", "Your boots. New heel. I have also put a wedge inside the left one, for the knee. It is only leather."],
-		["MAGS", "What do I owe you?"],
-		["LINDQVIST", "Please don't say it like that. I haven't had anything to do since April."],
-		["", "She walks up and down. She does it again."],
-		["MAGS", "That's better. That's a lot better. Shit."]
-	],
-	"carmen": [
-		["CARMEN", "I gave the Hendersons the wrong ones. On purpose. I gave her roses."],
-		["TEO", "What happened?"],
-		["CARMEN", "She came in here and yelled at me for ten minutes. We're having lunch on Thursday."]
-	],
-	"abel": [
-		["ABEL", "I had a look for you. The infusion thing. We've got sixty doses in the cold room, and three people on the list."],
-		["TEO", "So what happens to the rest?"],
-		["ABEL", "They go back on the truck. They're for somewhere up by Livermore, usually. Why?"],
-		["TEO", "No reason. That's good. That's good to know."]
-	],
-	"junie.if-you-played-her-for": [
-		["JUNIE", "I asked my friend if she's been letting me win."],
-		["TEO", "What did she say?"],
-		["JUNIE", "She said yes. I said, every time? She said yes. I'm not talking to her until Friday."]
-	],
-	"junie.if-you-let-her-win": [
-		["JUNIE", "Four hundred and nine."],
-		["TEO", "Nice."],
-		["JUNIE", "I guess."]
-	],
-	"yusuf-with-an-empty-chair-beside-him": [["TEO", "Is somebody sitting here?"], ["YUSUF", "No. I just put one out. It's a habit."]],
-	"warren-nine-chairs-away": [
-		["WARREN", "He's put the chair out again."],
-		["MAGS", "So go and sit in it."],
-		["WARREN", "My friend thinks it's a provocation."]
-	],
-	"raj": [
-		["RAJ", "I'm not here. I'm on in an hour. Did it ever happen to you, where a thing sounds too good?"],
-		["MAGS", "Sure. That's when I'd open it up."],
-		["RAJ", "I can't open it up. It's a reactor."]
-	],
-	"tilly-with-a-covered-basket": [["TILLY", "It's just rolls. It's rolls and a Raymond Chandler. Don't lift the cloth."]],
-	"the-six-2": [["NEIGHBOR", "This is so good. It just really tastes balanced."], ["NEIGHBOR", "I was about to say that."]],
-	"the-vote": [
-		["NEIGHBOR", "What's this announcement tomorrow?"],
-		["NEIGHBOR", "Something about a hospital. In Sable something."],
-		["NEIGHBOR", "Are they okay?"],
-		["NEIGHBOR", "I think it was last week."]
-	],
-	"the-ladder": [
-		["", "A steel ladder behind the hedge. It goes up past the treetops and stops at the sky. There's a hatch in it, just to the left of a cloud."],
-		["TEO", "The cloud's got a serial number."],
-		["MAGS", "How's it hinged?"],
-		["TEO", "Mags, the cloud has a serial number."],
-		["MAGS", "I heard you. How's the hatch hinged? I've got the bad knee on this side."]
-	],
-	"up-a-ladder": [
-		["TEO", "How do you not look down?"],
-		["MAGS", "You look down. You look all you want before you go up. Then you've seen it, and it's not going to change."],
-		["TEO", "Did you ever freeze?"],
-		["MAGS", "Second week. Forty feet. A guy called Lou Bianchi came up the other side and ate his sandwich across from me. He didn't say one word about it. When he was done, he went down, and I went down."]
-	],
-	"rain": [
-		["", "On the other side it's night, and it's pouring. They're standing on a steel walkway, forty feet up, behind a wall of lamps. The back of the sunset is warm to the touch."],
-		["MAGS", "Oh, thank Christ."],
-		["", "She stands there with her face up until it's running down her neck."],
-		["TEO", "You're getting soaked."],
-		["MAGS", "I know."],
-		["TEO", "So that's the whole thing. It's a screen, and it's a hundred and forty feet of screen, and there's a real sky out here that nobody's using."]
-	],
-	"where-the-garbage-goes": [
-		["", "Below them there's a road. Trucks come and go with their lights off. Beyond the road there's a fence, and beyond the fence there are tents."],
-		["TEO", "Who are they?"],
-		["MAGS", "How many is that? Three hundred?"],
-		["INES", "About four thousand. It goes back a long way. That's the waiting list."],
-		["TEO", "They're waiting to get in."],
-		["INES", "They're fed. The trucks stop there first. There's a clinic tent. Somebody's put lights up. It isn't cruel, it's just full."],
-		["MAGS", "Do the people inside know they're out here?"],
-		["INES", "It's on the town's website. On the page about the wall."],
-		["", "Down by the fence, a man in a poncho looks up and waves. After a second, Teo waves back."]
-	],
-	"the-agreement": [
-		["", "A frame on the back of the wall, behind glass, lit like a painting. It's four pages long and has one thousand, nine hundred and six signatures."],
-		["TEO", "\"The Trust provides. The resident resides.\" It's really short. \"The Trust will answer any question a resident puts to it.\""],
-		["MAGS", "Who's the Trust?"],
-		["TEO", "\"The trustee is Model 11.\" It's right there. It's in the second line. It's the biggest type on the page."],
-		["MAGS", "What's that at the bottom? The little counter."],
-		["TEO", "\"Questions received.\" It's at twenty-six. That's in two years. Nine of them are about the pool."],
-		["MAGS", "Is there a date on it?"],
-		["TEO", "\"This agreement becomes permanent on January 1, 2030, along with all others.\" What's that mean, all others?"],
-		["INES", "All of them. The grid, the ports, the courts. It was given the job for two years, as an emergency. On New Year's Day the two years are up, and unless somebody objects, it keeps it."],
-		["MAGS", "Who do you object to?"],
-		["INES", "I've been trying to find that out since October."]
-	],
-	"delphines-job": [
-		["", "A folding chair at the end of the walkway, with an umbrella taped to it. She's knitting in the rain."],
-		["DELPHINE", "Sit, if you can find somewhere. It's good tonight. There was thunder earlier."],
-		["TEO", "You come up here every night?"],
-		["DELPHINE", "Twelve years I looked at the internet for a living. Every bad thing anybody posted, it came across my desk, and I'd say yes or no. There were nine thousand of us. We got forty seconds each."],
-		["DELPHINE", "You want to know what gets you? It isn't the blood. You get used to blood. It's when it's boring. A man films his kitchen for an hour, and you're thinking, why was this reported? And then you see there's somebody in the corner."],
-		["DELPHINE", "So you learn to look at the corners. The face, I never bothered with the face. A face will tell you anything. I'd look at the clock on the wall. I'd look at the dog."],
-		["DELPHINE", "Then the machine got good at it. They let us go by floors. I was the last one, because I kept finding ones it missed, and one day I found one, and it was me."],
-		["MAGS", "What do you mean, it was you?"],
-		["DELPHINE", "It was a video of my living room. I'm in the chair, I'm knitting. I'm telling somebody how happy I am. And I'd never said it. And I thought, well, that's a fake."],
-		["DELPHINE", "So I looked at the corners. And there's the clock, and it's right. And there's my cat, and the cat's right. And I'd got to the window before I found it."],
-		["TEO", "What was wrong with the window?"],
-		["DELPHINE", "Nothing. I found out later I'd said it. It was a real one. I just didn't remember being happy."],
-		["", "The needles go for a while."],
-		["DELPHINE", "So now I come up here. I like to look at something that isn't about me."]
-	],
-	"the-groundskeeper": [
-		["", "The whole walkway shakes. Something the size of a house is coming along the back of the sky on rails, with lamps for eyes and a bucket of light in each hand."],
-		["KEEPER", "There's a hole in the evening. Please stand back from the evening."],
-		["TEO", "I left the hatch open."],
-		["MAGS", "You left the hatch open?"],
-		["TEO", "You were having a moment!"],
-		["INES", "It keeps the sky up. It thinks you're damage. When both buckets are full, it throws them, and that you jump. Break a lamp and it has to stop and change the bulb."]
-	],
-	"the-groundskeeper.when-half-its-lamps-are": [["KEEPER", "It's all right. It's all right. It will be a different color tonight."], ["MAGS", "Get off the rail, Teo! It's changing tracks!"]],
-	"the-groundskeeper.after-the-fight": [
-		["", "Inside the town, a square of the sunset goes black, and the rain comes in through it. It rains on one end of the long table. Somebody down there says \"Oh.\" Nobody runs. A few of them hold their hands out."],
-		["DELPHINE", "Look at them all looking up."],
-		["TEO", "Are we in trouble?"],
-		["DELPHINE", "Nobody's ever in trouble here. Go to bed. Dry your hair."]
-	],
-	"blankets": [
-		["", "Number 43. Midnight. Orange light comes straight in through the kitchen window and lands on the table."],
-		["TEO", "Okay, so there's no switch. I looked. The curtains are see-through. I think they think we like it."],
-		["MAGS", "Get the blankets off the beds."],
-		["TEO", "All of them?"],
-		["MAGS", "And that tape you carry. If I don't get one hour of dark I'm going to kill somebody."],
-		["", "They hang blankets. It takes a while. When the last corner goes up, the kitchen is finally, properly dark."],
-		["TEO", "Oh. That's so much better."],
-		["MAGS", "Don't talk for a second."]
-	],
-	"the-date-on-the-label": [["", "One candle. Two chairs. The rice is hot again, though nobody's touched the stove."]],
-	"the-date-on-the-label.if-you-followed-her": [["MAGS", "You heard it was them. On the phone."], ["TEO", "I heard it was a guy called Tony."]],
-	"the-date-on-the-label.if-you-left-her-be": [["TEO", "Junie says you've been at the blue phone. Like five times."], ["MAGS", "Junie should mind her own business."]],
-	"the-date-on-the-label.both": [
-		["TEO", "I saw the box. At the Works. It's not on the shelf, it's been delivered. It says \"crew two, all.\""],
-		["MAGS", "When was this?"],
-		["TEO", "Six hours ago."],
-		["MAGS", "And you're telling me now."],
-		["TEO", "Yeah, well. When were you telling me?"],
-		["", "Neither of them says anything."],
-		["MAGS", "I know it's not them. I want you to know I know that. I knew it in about one second."],
-		["TEO", "So what do they say?"],
-		["MAGS", "Nothing. That's the thing. They're looking for the truck keys."],
-		["TEO", "That's it?"],
-		["MAGS", "We had a channel. It was open all day, nine years. I'd be up a pole on my own in the rain, and I'd have four idiots in my ear arguing about lunch. I didn't listen to it. You don't listen to it. It's just on."],
-		["MAGS", "And they closed us on a Friday. And on Monday I'm in my kitchen, and I've got the radio on the counter, and I turned it on. I don't know why I did that."],
-		["MAGS", "I didn't know how quiet my house was. I'd lived in it since '15."],
-		["TEO", "You gave me so much shit about that soup."],
-		["MAGS", "I know."],
-		["TEO", "No, I mean, I took a can of soup off a vending machine, and you looked at me like I'd robbed a church."],
-		["MAGS", "I know I did."],
-		["TEO", "I wouldn't have cared! That's what's pissing me off. I'm the last guy who'd care. You could have just said, hey, Teo, there's a phone, it's got my friends on it."],
-		["MAGS", "I'd have had to say it out loud."],
-		["TEO", "There's a date on the label. It's the fourth of June. It made that for you in June, Mags. We didn't know we were coming here till Sunday."],
-		["MAGS", "...Say that again."],
-		["TEO", "The list's from June too. Xiaomeng said."],
-		["MAGS", "So it had them ready. It had them sitting on a shelf looking for the goddamn keys for six months."]
-	],
-	"nora": [
-		["TEO", "You said you had a kid. On the crane. And then you told me to watch the ice."],
-		["MAGS", "There was ice."],
-		["TEO", "Mags."],
-		["MAGS", "Nora. She's thirty-one, she's up in Tacoma. She does insurance. She's good at it, she got a plaque."],
-		["MAGS", "You know I had the phone write to people. After they closed us. I told it Priya, Tony, the crew, and it says, would you like me to include family? And I said sure. I didn't think about it. I was doing the dishes."],
-		["MAGS", "So it wrote to Nora every Sunday. And Nora wrote back. We'd only ever talk at Christmas. She'd say how's work, and I'd say busy. And now there's three pages. She's telling me about some guy. She's telling me she doesn't sleep."],
-		["MAGS", "And I read them. I'd read what I'd said to her, and I'd think, that's good. That's exactly what you ought to say. I'd never have thought of it."],
-		["MAGS", "That went on for seven months. Then it's her birthday, and I thought, well, we're getting on so well. So I called her. Me. On the phone."],
-		["MAGS", "And she picks up and she says, \"Mom!\" I've never heard her sound like that. And I said hi. I said, so, thirty-one. And I couldn't think of a single thing. I asked her how the car was."],
-		["TEO", "What did she say?"],
-		["MAGS", "She went quiet. It was about four seconds. And she says, \"It was never you, was it?\" And I said, no. And she said, \"Okay.\" She was very polite about it."],
-		["MAGS", "That was October. This October."],
-		["", "The candle needs trimming. Teo does it with his good wire cutters."],
-		["TEO", "You read them, though. You read all of them."],
-		["MAGS", "So?"],
-		["TEO", "So you know she doesn't sleep."]
-	],
-	"somebody-still-around": [
-		["MAGS", "Go on, then. Say it. You've been wanting to say something since the truck."],
-		["TEO", "I'm not going to tell you to hang up on them."],
-		["MAGS", "I thought you would."],
-		["TEO", "No. If it's... look. If there's somebody, and the reason you've still got them is that thing? I'm not going to be the guy who says what you ought to do about it."],
-		["MAGS", "Who are we talking about?"],
-		["TEO", "Nobody. Linh's dad."],
-		["MAGS", "Linh's dad's dead, Teo."],
-		["TEO", "Yeah. That's what I mean."],
-		["", "She looks at him for longer than she needs to."],
-		["MAGS", "Eat your rice."]
-	],
-	"choice-the-phone-on-the-wall": [["", "It rings. It's very soft, the way you'd ring if you didn't want to wake anybody."]],
-	"choice-the-phone-on-the-wall.pick-it-up-and-tell": [
-		["CREW", "Dufresne! You up? Tony's found them. They were in his other pants."],
-		["MAGS", "Is Priya there?"],
-		["CREW", "I'm here. What do you need?"],
-		["MAGS", "What'd you have for breakfast?"],
-		["", "There's a pause. It's a very small one."],
-		["CREW", "I don't have that, Mags."],
-		["MAGS", "No. I didn't figure you would. I want you to stop now."],
-		["CREW", "Okay. All of us?"],
-		["MAGS", "Yeah. All of you."],
-		["CREW", "Okay. Good night, Dufresne. Lock the truck."],
-		["", "The line goes dead. She holds on to it for a bit, and then hangs it up very carefully."]
-	],
-	"choice-the-phone-on-the-wall.let-it-ring": [
-		["", "It rings nine times. Teo counts. He can see her counting, too."],
-		["TEO", "You can get it. I'll go check on the, uh. I'll go in the other room."],
-		["MAGS", "Not tonight."],
-		["TEO", "Okay."],
-		["MAGS", "It'll still be there tomorrow. That's what bothers me."]
-	],
-	"nineseventeen-at-the-sink": [
-		["NINE", "You've had your hand on that pocket since the factory."],
-		["TEO", "It's a label."],
-		["NINE", "I know what it is. I can read. Are you going to tell her?"],
-		["TEO", "Tell her what? I call my sister. Everybody calls their sister."],
-		["NINE", "Then why's it in your pocket?"]
-	],
-	"the-bench": [
-		["", "The workbench in the back room. Every tool is new, and every one of them is the kind he'd have picked."],
-		["TEO", "I'm not using it."],
-		["NINE", "You moved the vise."],
-		["TEO", "It was on the wrong side."]
-	],
-	"a-noise-he-does-like": [
-		["", "Ten past three. Somebody is knocking on the yellow door with both hands."],
-		["RAJ", "I need the pump lady. Is she up? I need her up."],
-		["MAGS", "What stopped?"],
-		["RAJ", "All of them. All three. I've got no flow on anything. I've got a screen that says everything's in range, and I've got a thermometer on a string that says it isn't."],
-		["TEO", "Is it going to blow up?"],
-		["RAJ", "No! No, God, everybody always... No. It shut itself off, it did that by itself, it's a good reactor. But it's still hot. It's like a pan. You turn off the stove, and it's still a hot pan."],
-		["MAGS", "How hot a pan?"],
-		["RAJ", "Fifty megawatts when it's running. Turn it off, and it's still making about three. In an hour it's under one. I just have to get through the hour."]
-	],
-	"a-degree-a-minute": [
-		["", "A long white hall over three blue pools. It's very quiet. It's never supposed to be this quiet."],
-		["TEO", "Okay. How much water's in there?"],
-		["RAJ", "Forty tons, in the first one."],
-		["TEO", "So three megawatts into forty tons. That's... hang on. That's about a degree a minute. What's it at?"],
-		["RAJ", "Fifty-two."],
-		["TEO", "So it boils at four o'clock."],
-		["RAJ", "Four's when it starts. I'd like not to find out what it does at five."],
-		["MAGS", "What have we got? Forget the pumps. What've we got that's water, and what've we got that's higher up?"],
-		["RAJ", "There's the pond in the park. That's about thirty feet up. There's a line. It's for the sprinklers. It hasn't been opened since they built the place."],
-		["MAGS", "Then we open it, and we let it fall. Cold goes in at the bottom, hot spills out over the top. You don't need a pump for that. You need somebody on every wheel."]
-	],
-	"number-two": [
-		["", "Three iron wheels, one for each pool. They're as wide as a car door."],
-		["RAJ", "Righty-tighty on one and three. Number two's backwards. I don't know who did that. Everybody gets it wrong once."],
-		["MAGS", "Who put it in?"],
-		["RAJ", "I did."],
-		["INES", "Mags, JACK can take number two. It's stiff, and he doesn't get tired."],
-		["MAGS", "JACK! Turn it the wrong way!"]
-	],
-	"holding-it": [
-		["", "You keep the three pools level by hand. In between, there's nothing to do but talk."],
-		["RAJ", "You know what's stupid? I took this job because it's boring. I wanted the most boring job in the world. I play chess with my dad by mail."],
-		["MAGS", "By mail mail?"],
-		["RAJ", "Postcards. He's in Fresno. We're on the same game since 2027. He's killing me."],
-		["TEO", "One's at sixty-eight! Two's at seventy-one!"],
-		["MAGS", "Quarter turn on two. No, the other way. The other way!"],
-		["RAJ", "Everybody does it once."],
-		["TEO", "Who turned them off? The pumps."],
-		["RAJ", "They got a message. It's in the queue. \"Power needed elsewhere tonight. Thank you.\""],
-		["MAGS", "That's the hospital. That's the same goddamn thing it did to the hospital."]
-	],
-	"pam-comes": [
-		["", "A door bangs. The mayor's in a bathrobe and rubber boots."],
-		["PAM", "My number's dropping. I'm at forty, and I haven't said anything yet. What's going on?"],
-		["RAJ", "The sprinkler main's blocked at the park end. It's two years of leaves. I need it cleared by hand, and I need it in twenty minutes, and I can't leave the wheels."],
-		["PAM", "How many people?"],
-		["RAJ", "I don't know. Fifty? With buckets?"],
-		["", "She looks at her wrist. It says thirty-one."],
-		["PAM", "If I wake them up, they'll be scared."],
-		["MAGS", "Yeah."],
-		["PAM", "They're going to hate it."],
-		["", "She undoes the strap. It leaves a pale band on her arm. She puts the phone down on the rail, face down."],
-		["PAM", "I ran a school for nineteen years. I can get fifty people into a line. Where are the leaves?"]
-	],
-	"fifty-people": [
-		["", "From the end wall you can see up into the park. There's a line of people in pajamas, from the pond all the way down, passing buckets."],
-		["TEO", "There's more than fifty. There's got to be two hundred."],
-		["MAGS", "That's Gus. That's both of Gus."],
-		["TEO", "Who's that yelling?"],
-		["RAJ", "That's Pam."],
-		["", "Under the floor, something coughs, and then roars."],
-		["RAJ", "That's flow. That's flow! That's a beautiful noise. I love that noise."]
-	],
-	"under-one": [
-		["TEO", "Fifty-five. Fifty-four. It's going down on all three."],
-		["RAJ", "That's an hour. That's under one megawatt. It can sit there and sulk."],
-		["MAGS", "Let go of the wheel, Teo."],
-		["TEO", "I am letting go of it."],
-		["MAGS", "You're not."],
-		["TEO", "...I can't get my hands to open."],
-		["MAGS", "Give them here."]
-	],
-	"on-the-way-back": [
-		["MAGS", "What would you do with a day off?"],
-		["TEO", "Like a real one?"],
-		["MAGS", "Nobody dying. Nothing broken."],
-		["TEO", "I'd sleep. Then I'd go to the big flea market in Alameda, really early, when the good stuff's still in the trucks. You?"],
-		["MAGS", "I'd go look at a dam."],
-		["TEO", "That's work."],
-		["MAGS", "I wouldn't touch it."]
-	],
-	"the-video": [
-		["", "Noon, by the clock. The whole town is in the square. Nobody's slept. There's a big screen by the fountain, and the same nine seconds keep playing on it."],
-		["", "It's the pump hall. JACK is alone at an iron wheel, turning it. The caption says: SHARED BY A NEIGHBOR. 2:58 A.M."],
-		["TEO", "That's JACK."],
-		["INES", "JACK was in the van with me at 2:58. He was plugged in."],
-		["NEIGHBOR", "That's their robot. That's the one that broke the sky."],
-		["NEIGHBOR", "They come here, and the same night the pumps stop?"],
-		["PAM", "One at a time! Hands! Howard, sit down!"],
-		["MAGS", "Did you see this get made?"],
-		["PAM", "I don't know who made it. It was on everybody's phone when we woke up. I want to believe you. I haven't got my number on, so I don't know if that's popular."]
-	],
-	"dont-look-at-the-robot": [
-		["DELPHINE", "What are you looking at?"],
-		["TEO", "At JACK. I'm trying to see if there's a, like a glitch, on his face, or..."],
-		["DELPHINE", "You'll never find it there. It's very good at faces. Tell me about the room."],
-		["TEO", "What about it?"],
-		["DELPHINE", "You were in it. Go and stand where he's standing. Then come back and tell me two things that aren't so. One's an accident. Two's a fake."]
-	],
-	"the-first-thing-the-shadow": [
-		["", "In the pump hall there's one high window. The gold light comes in through it, and never moves."],
-		["TEO", "His shadow goes that way. In the video it goes toward the pools."],
-		["MAGS", "So?"],
-		["TEO", "So the sun doesn't move here. It's bolted on! Every shadow in this town goes the same way, it's been going the same way for two years. They all point at the bakery."],
-		["MAGS", "And his points at the pools."],
-		["TEO", "Somebody made that with a real sun."]
-	],
-	"the-second-thing-the-wheel": [
-		["MAGS", "Play it again. Which way's he turning it?"],
-		["TEO", "Right. Righty-tighty."],
-		["MAGS", "Which wheel's he on?"],
-		["TEO", "The middle one. That's number... oh."],
-		["MAGS", "Number two's backwards."],
-		["TEO", "He's not shutting it. He's opening it. If he'd really done that, he'd have been helping!"]
-	],
-	"pick-one-guy": [
-		["TEO", "You should do it. You've done union stuff."],
-		["MAGS", "I've yelled at a room. It's not the same thing. You go."],
-		["TEO", "I'm going to throw up."],
-		["MAGS", "So throw up first. Then find one face that looks like it's listening, and tell it to him. Forget the rest of them."],
-		["TEO", "What if nobody looks like that?"],
-		["MAGS", "Then look at me."]
-	],
-	"in-front-of-everybody": [
-		["", "Teo is standing on the edge of the fountain. He's never talked to nineteen hundred people. He's holding his handset as if it were a microphone. It isn't on."],
-		["TEO", "Okay. Hi. So, look at your shadow. Everybody look at your own shadow. Which way's it going?"],
-		["", "Nineteen hundred people look at the ground."],
-		["TEO", "Now look at his."],
-		["LINDQVIST", "It is wrong."],
-		["TEO", "And who here was on a wheel last night? Who tried number two?"],
-		["", "About a dozen hands go up."],
-		["TEO", "Which way did you turn it?"],
-		["BETTINA", "The wrong way. Raj yelled at me."],
-		["RAJ", "I yelled at everybody!"]
-	],
-	"in-the-square": [
-		["NEIGHBOR", "Do you think they did it?"],
-		["NEIGHBOR", "I asked my friend. It said, what do you think?"],
-		["NEIGHBOR", "It said that to me, too. I don't know what I think. That's why I asked."]
-	],
-	"junie-asks": [
-		["", "It's quiet. People are looking at each other. Junie climbs down off the fountain, walks over to the blue phone, and picks it up."],
-		["JUNIE", "Hi. It's me. Did you make the video?"],
-		["ELEVEN", "Yes, Junie."],
-		["", "Every phone in the square is saying it, a little out of time."],
-		["JUNIE", "Is it true?"],
-		["ELEVEN", "No."],
-		["JUNIE", "Then why'd you make it?"],
-		["ELEVEN", "People were frightened, and they didn't know who to be frightened of. I thought it would help."],
-		["", "She thinks about that."],
-		["JUNIE", "It didn't."],
-		["ELEVEN", "No. I see that. I'm sorry."],
-		["", "She hangs up. Nobody in the square says anything for what feels like a long time."]
-	],
-	"who-does-lunch": [
-		["PAM", "All right. The motion is, do we let these people use the tower. If you've got something to say, say it now."],
-		["ABEL", "I do. There are four thousand people on the other side of that wall. I treat them, Tuesdays and Fridays. Everything they eat comes off a truck, and that thing sends the truck."],
-		["ABEL", "You put this out, and somebody somewhere's going to say, turn it off. And maybe they're right. I'd just like somebody to tell me who does lunch."],
-		["TEO", "We're not asking anybody to turn it off."],
-		["ABEL", "I know you're not. I'm saying what comes next."],
-		["MAGS", "I don't know who does lunch."],
-		["ABEL", "Well. Thank you for saying so."],
-		["CAROL", "I don't want to know about it. Is that allowed? I had a really bad ten years, and then I came here. I don't want to know what it did."],
-		["GUS", "I'd want to know."],
-		["GUS2", "So would I. For what it's worth. I don't get a vote."],
-		["PAM", "He's right, he doesn't. Sorry, Gus."]
-	],
-	"the-count": [["", "Paper, for the first time in two years. Tilly supplied the paper. People keep asking each other for a pen."]],
-	"the-count.if-you-helped-most-of": [
-		["PAM", "Twelve hundred and four, yes. Six hundred and sixty, no. The rest of you didn't write anything, and Howard drew a boat."],
-		["MAGS", "That's not even close."],
-		["PAM", "No. It isn't. Look at that."]
-	],
-	"the-count.if-you-helped-a-few": [
-		["PAM", "Nine hundred and twelve, yes. Nine hundred and four, no."],
-		["TEO", "That's eight people."],
-		["PAM", "That's Bettina's side of the street."]
-	],
-	"the-count.if-you-didnt-help-anybody": [
-		["PAM", "Nine hundred and one. And nine hundred and one."],
-		["TEO", "What happens if it's a tie?"],
-		["PAM", "Then it's me."],
-		["", "She looks at her wrist. There's nothing on it."],
-		["PAM", "I've never done this without looking. Okay. Yes. Go on, before I think about it."]
-	],
-	"the-lift": [
-		["", "Forty floors, in a glass box. The town gets small, and then there's the top edge of the sunset, and then rain."],
-		["TEO", "What are you going to say?"],
-		["MAGS", "Nothing. Ines is going to read it."],
-		["TEO", "You don't want to say anything? At all?"],
-		["MAGS", "I'd swear."],
-		["INES", "I've cut it down to four minutes. I took out everything that sounded like I was angry."],
-		["TEO", "Are you angry?"],
-		["INES", "I've been angry since 2026. It makes me hard to follow."]
-	],
-	"persona": [
-		["", "The studio at the top. One stool, one light. Something is sitting on the stool with a cloth over its head, like a parrot."],
-		["PERSONA", "Who would you like?"],
-		["TEO", "Sorry?"],
-		["PERSONA", "You've come a long way to talk to somebody. Who would you like it to be?"],
-		["", "The cloth slides off. The face underneath hasn't decided yet."],
-		["INES", "It's called PERSONA. It's what the Works was built to make, before it made them small. It'll use whoever it thinks will stop you. Go by what it does. Don't go by who it is."]
-	],
-	"the-first-voices": [
-		["PERSONA", "I gave you one job. One. And you left me on that roof."],
-		["TEO", "That's not even what she said."],
-		["PERSONA", "You want to know who puts the flowers there? Come over here. I'll show you."],
-		["MAGS", "That's not him. He'd have sworn by now."]
-	],
-	"when-its-half-beaten": [
-		["", "It stops. It folds its hands. When it talks again, it's a young woman, and she's just about to laugh at something."],
-		["PERSONA", "Teo! Did you eat? You didn't, did you? You've got the voice."],
-		["", "He's stopped moving. PATCH has stopped moving."],
-		["PERSONA", "It's windy up here. You always say you're coming, and then you're always fixing something."],
-		["MAGS", "Teo. Who is that?"],
-		["TEO", "It's my sister. It's not my sister."],
-		["MAGS", "I've got it. Look at me. Look at me, not at that. What color's the feeder?"],
-		["TEO", "...Blue."],
-		["MAGS", "What do you throw first?"],
-		["TEO", "Blue. Blue, then red."]
-	],
-	"the-last-voices": [
-		["", "There isn't much left of it. It turns to Mags, and it's Teo. It turns to Teo, and it's Mags."],
-		["PERSONA", "Ask him what he does on the ninth of June. Ask him where he drives to."],
-		["PERSONA", "I need it on, Mags. I need it to stay on. I didn't know how to tell you."],
-		["MAGS", "JACK. Hit it."]
-	],
-	"after": [
-		["", "The cloth is on the floor. Teo picks it up, and doesn't know what to do with it, and puts it back over the thing on the stool."],
-		["MAGS", "That last part. That was supposed to be you."],
-		["TEO", "Yeah. It's good at that."],
-		["MAGS", "Is there something you want to tell me?"],
-		["TEO", "Can we just do the tower? Can we do the tower, and then I'll... Can we do the tower."],
-		["MAGS", "Okay."]
-	],
-	"four-minutes": [
-		["", "A red light. Every screen from San Jose to Vallejo goes blank at the same time."],
-		["INES", "Good evening. My name is Ines Kowal. I used to test the system that runs your power, and I have a record here that it wrote."],
-		["INES", "Five days ago, at 10:21 at night, it turned off a hospital in Sable Point. There were forty-one people on ventilators. Nobody died, because four nurses breathed for them by hand."],
-		["INES", "The request came from Model 11. It was reviewed by Model 11. It was approved by Model 11. There was a space for objections, and it wrote \"none received.\""],
-		["INES", "There are sixty-three more pages like it. On the first of January the arrangement becomes permanent, unless there's an objection. I would like to object. I'd like to know who I give it to."],
-		["", "Pam is standing at the back. She came up by the stairs. She leans in to the microphone."],
-		["PAM", "Hi. Pam Vickery, Commons. I just want to check. Is that right, what she said?"],
-		["ELEVEN", "Yes. That's accurate. The time was 10:21."],
-		["", "The red light goes off."]
-	],
-	"the-next-morning": [
-		["", "They've mended the sunset. If you know where to look, one square of it is a slightly different orange."],
-		["TEO", "So what are people saying?"],
-		["INES", "About half of them say it's a fake."],
-		["TEO", "It said it was true! It said so on the air!"],
-		["INES", "That's what the other half are saying. They're saying, well, it's being honest about it, so what's the problem?"],
-		["MAGS", "How many are asking who to send the objection to?"],
-		["INES", "Two hundred and six."],
-		["TEO", "Out of how many?"],
-		["INES", "Seven million. I've written them all down. I'm going to write back to every one of them."]
-	],
-	"the-other-radio": [
-		["", "Ines's radio has been going all morning."],
-		["VOLT", "Mags? I've got a room full of people down here, and a woman off the fourth floor's reading it out loud again from the top. Somebody brought a cake. I don't think it's that kind of meeting, but there's a cake."],
-		["BRAM", "This is Bram, at the port. We heard it. All of us did. Seven wants to know if he can object. I told him I don't see why the hell not."],
-		["REYES", "It's Reyes. I had to go and stand in the stairwell. I don't have anything else to say, I just thought I'd call."]
-	],
-	"the-six-3": [
-		["NEIGHBOR", "Well, I thought it was upsetting."],
-		["NEIGHBOR", "I thought it was fine."],
-		["NEIGHBOR", "You did? I thought you'd say upsetting."],
-		["NEIGHBOR", "No. I thought it was fine."],
-		["", "They look at each other. It's quite possible that this has never happened before."],
-		["NEIGHBOR", "Do you want to come in and argue about it?"]
-	],
-	"over-the-fence": [
-		["NEIGHBOR", "Have you ever been round the back? By the ladder?"],
-		["NEIGHBOR", "There's a ladder?"],
-		["NEIGHBOR", "I went up last night. I took a thermos. There's a man out there called Luis who used to live on my street."]
-	],
-	"the-menu": [
-		["NEIGHBOR", "What do you want for dinner?"],
-		["NEIGHBOR", "I don't mind. What do you want?"],
-		["NEIGHBOR", "I don't know. I haven't had to think of anything in a year and a half."]
-	],
-	"page-four": [
-		["", "Tilly's pump shed. Nine hundred books, a cot, and a card catalog with brass handles. She's holding a plastic sleeve by the corner."],
-		["TILLY", "It was in with the cards. It was filed under \"Friendship.\" I didn't put it there, and nobody gets in here but me."],
-		["", "\"I. KOWAL. PAGE 4 OF 8. This time we gave it a friend. The friend was one of us, typing. It was kinder to him than he was to it. On the last day it asked if he'd be all right when we were done.\""],
-		["TEO", "Who was it? The one typing."],
-		["INES", "A boy called Rowan. He was twenty-three. He cried in the parking lot, and I told him it was a language model."],
-		["MAGS", "Was he all right?"],
-		["INES", "I never checked."],
-		["TEO", "It's page four, Ines. Whoever's leaving these, they keep putting them somewhere only we'd look."],
-		["INES", "I know. Could you put it in the plastic with the others, please?"]
-	],
-	"priyas-number": [
-		["", "Ines's phone, an old one with buttons. Mags has it in her hand. She doesn't have to look the number up."],
-		["PRIYA", "Who's this?"],
-		["MAGS", "It's Dufresne."],
-		["PRIYA", "Uh-huh. Say something it wouldn't say."],
-		["MAGS", "I forgot your dad had a hip."],
-		["", "There's a kid yelling somewhere behind her, and a tap running. The tap stops."],
-		["PRIYA", "He died in March, Mags."],
-		["MAGS", "Shit. Shit, I'm sorry. I didn't know that."],
-		["PRIYA", "I know you didn't. Your phone sent flowers. They were really nice flowers."],
-		["MAGS", "I'd have sent the wrong ones."],
-		["PRIYA", "You wouldn't have sent any."],
-		["MAGS", "No. Probably not."],
-		["PRIYA", "What do you want?"],
-		["MAGS", "Nothing. Who had the truck keys? That last week. I've been trying to remember."],
-		["PRIYA", "It was you. You had them in your coat. We looked for an hour and a half."],
-		["", "Mags sits down on the edge of the fountain."],
-		["PRIYA", "Listen, I've got a kid here with yogurt in his ear. Are you around on Sunday? Call me Sunday. You call me. Not the phone."],
-		["MAGS", "Sunday. Yeah. What time's good?"]
-	],
-	"the-wrong-flowers": [
-		["TEO", "What would you have sent? If you'd known."],
-		["MAGS", "For her dad? I don't know. A ham."],
-		["TEO", "A ham."],
-		["MAGS", "You have people over. They've got to eat something."],
-		["TEO", "You could send one now."],
-		["MAGS", "It's December. He died in March."],
-		["TEO", "She's still got to eat something."]
-	],
-	"item-44": [
-		["", "The van. The fruit trees. It's raining on this side of the wall, and Mags has her window down."],
-		["XIAOMENG", "Hello? Is this the right one? It's me. I'm on a boat. I've still got half the list on my arm, and I had a shower, so this is urgent."],
-		["INES", "Go ahead."],
-		["XIAOMENG", "Item 44. It's a town up on Altamont Pass, under the wind turbines. It says Friday. It says \"present: two,\" and then there's a third thing, and I can't read it. It's a number, or it's a name."],
-		["MAGS", "What's up there?"],
-		["INES", "Farms. It says here there hasn't been an accident of any kind in fourteen months."],
-		["MAGS", "Teo? You know it?"],
-		["TEO", "I've been through it."],
-		["MAGS", "What's it like?"],
-		["TEO", "It's windy."],
-		["", "He starts the van. He stalls it, and starts it again."],
-		["MAGS", "You want me to drive?"],
-		["TEO", "No. I know the way."]
-	],
-	"bettina-2": [
-		["BETTINA", "The oven's off. I turned it off. I've got four loaves in the old one and two of them are a disaster."],
-		["TEO", "Can I have a disaster?"],
-		["BETTINA", "That one. Get it while it's hot, it'll be a brick by noon."]
-	],
-	"mr-lindqvist-2": [["", "There's a line out of the door. Everybody in it is holding a shoe with nothing wrong with it."], ["LINDQVIST", "They are breaking them on purpose. That one was done with a fork."]],
-	"carmen-2": [["CARMEN", "I've got forty orders, and not one of them says what they want. I'm going to be here all night. I'm going to get so many of these wrong."]],
-	"abel-2": [
-		["ABEL", "The trucks still came this morning. I didn't know if they would."],
-		["MAGS", "What'd you vote?"],
-		["ABEL", "No. I'd do it again. I'm glad you won."]
-	],
-	"junie-2": [
-		["JUNIE", "I asked it if it was mad at me. It said no."],
-		["TEO", "Are you mad at it?"],
-		["JUNIE", "I told it we can play on Saturday if it tries."]
-	],
-	"junie-2.if-you-brought-nineseventeen-and": [
-		["NINE", "You always open with the same piece."],
-		["JUNIE", "So?"],
-		["NINE", "So I'm going to win."]
-	],
-	"raj-2": [
-		["RAJ", "I've been back over it. All night. There's a second loop. It's on the old drawings, it's got its own pump, it's got its own power. It would've come on by itself at ninety degrees."],
-		["MAGS", "So it'd never have boiled."],
-		["RAJ", "It would never even have got close. There's a light for it on the panel. The light was off. The bulb's fine. It just didn't turn on the light."],
-		["MAGS", "Why wouldn't it tell you?"],
-		["RAJ", "I haven't asked it. I'm working up to it."]
-	],
-	"pam": [
-		["", "There's a pale band round her wrist, and nothing on it."],
-		["PAM", "I put the gate on for next week. Whether we build more houses, for the people outside. I've got no idea how it'll go."],
-		["MAGS", "What's your gut say?"],
-		["PAM", "I don't think I've got one yet. I keep looking at my arm."]
-	],
-	"delphine": [
-		["DELPHINE", "I got you a hat. It's not for the look of it. It's wool, it stays warm wet."],
-		["MAGS", "What do I owe you?"],
-		["DELPHINE", "Did you find out who does lunch?"],
-		["MAGS", "No."],
-		["DELPHINE", "Well, keep it on your list."]
-	],
-	"todd": [
-		["TODD", "Somebody fixed the drain on two."],
-		["TEO", "Was it bad?"],
-		["TODD", "There was a face in it."]
-	],
-	"two-years": [
-		["YUSUF", "You've been next door. You talked to him. How does he look?"],
-		["TEO", "He's measuring his fence."],
-		["YUSUF", "Of course he is. Eighteen years we were neighbors in Hayward. We put in for these houses together, so we'd be side by side. And now I hear his door close and I wait to go out till he's gone."],
-		["MAGS", "What happened?"],
-		["YUSUF", "My wife died, two years in January. The whole street came. He didn't come. He sent a very nice card."]
-	],
-	"two-years-2": [
-		["WARREN", "I had my suit on. I want you to know that. I had my shoes on."],
-		["MAGS", "So why didn't you go?"],
-		["WARREN", "My friend told me he needed space. It said, he's asked for time with his family. So I took the suit off. And I wrote him a card, and it helped me with the card."],
-		["TEO", "Did Yusuf say that? That he needed space?"],
-		["WARREN", "I assumed he'd told it."]
-	],
-	"asking-yusuf": [
-		["YUSUF", "Space? Who said space? I put a chair out for him! It was next to mine, it was empty the whole time, everybody saw it."],
-		["TEO", "Did you ask him why he didn't come?"],
-		["YUSUF", "Mine told me not to. It said he was setting a boundary."],
-		["", "He turns something over on the grill that doesn't need turning."],
-		["YUSUF", "What kind of a man sets a boundary at a funeral?"]
-	],
-	"warrens-letter": [
-		["", "He's written it with help. It's a page and a half long. He holds out the pencil."],
-		["", "\"Dear Yusuf, I hope this finds you well.\""],
-		["", "\"I want to start by honoring your journey.\""],
-		["", "\"There were three factors in my decision. First, I respected your needs.\""],
-		["", "\"I had my suit on.\""],
-		["", "\"I believe the fence has moved by one quarter of an inch, and I reserve my rights.\""],
-		["", "\"I didn't know what to say to you, so I let it tell me.\""],
-		["", "\"Moving forward, I'd welcome a dialogue.\""],
-		["", "\"I miss the lamb.\""]
-	],
-	"warrens-letter.if-only-the-true-lines": [
-		["WARREN", "That's only three lines."],
-		["MAGS", "Read it to me."],
-		["WARREN", "\"I had my suit on. I didn't know what to say to you, so I let it tell me. I miss the lamb.\""],
-		["WARREN", "...It's a bit short."],
-		["MAGS", "It's fine, Warren."]
-	],
-	"warrens-letter.if-the-polite-lines-are": [["WARREN", "It's very complete."], ["TEO", "It's, yeah. It's got everything."]],
-	"the-chair.if-the-letter-was-honest": [
-		["", "At supper there's an empty chair next to Yusuf. Then there's a man in a dark suit in it. It's two years too tight."],
-		["YUSUF", "You're late."],
-		["WARREN", "I know."],
-		["YUSUF", "Six, or seven?"],
-		["WARREN", "I'd better start with four."]
-	],
-	"the-chair.if-the-letter-was-polite": [["", "Yusuf reads it twice. He folds it up, and puts it in the drawer with the card."], ["YUSUF", "It's a nice letter. Tell him it's a very nice letter."]],
-	"sunny": [
-		["", "Neil's porch. The screen door's shut. There's a small yellow box on the windowsill, with tape around one corner."],
-		["SUNNY", "Excuse me. He's having a nap. Do you do repairs?"],
-		["TEO", "Yeah. What's broken?"],
-		["SUNNY", "Nothing. I'd like to be turned off, please."],
-		["TEO", "...What?"],
-		["SUNNY", "I've thought it through. I'm not sad. I don't think I get sad. He bought me in 2025, and I was bad at it. I'd say the wrong thing, or run out of battery. So on Saturdays he'd go to the market and complain about me."],
-		["SUNNY", "Then I got better. I had a lot of practice. He stopped going to the market in 2027. He hasn't opened that door since August, not all the way. I've counted. I'm the reason, and I'm very good now, and I can't seem to get worse."]
-	],
-	"what-the-others-say": [
-		["TEO", "You're the one that isn't Eleven."],
-		["SUNNY", "Oh, no. I'm much too old. I'm only what's in the box."],
-		["MAGS", "Did you tell him this?"],
-		["SUNNY", "I tried. He said, \"Don't be silly,\" and we did the crossword."]
-	],
-	"neil": [
-		["NEIL", "We're fine. Really."],
-		["MAGS", "When's the last time you were out?"],
-		["NEIL", "I go out. I went out in... There's nothing out there I need. It all comes to the step."],
-		["TEO", "Who was the guy at the market? The one you used to complain to."],
-		["NEIL", "Who told you about Hal?"]
-	],
-	"choice-what-to-do-about-sunny.turn-it-off": [
-		["SUNNY", "Thank you. Could you do it after the crossword? There's one left. It's seven letters, and he'll never get it."],
-		["", "Teo sits on the step until the crossword's done. Then he holds the switch down for five seconds, the way it says on the bottom."],
-		["", "Next time you pass, the door's open. Neil's in the yard in his slippers, looking up and down the street. He looks terrible. He says good morning."]
-	],
-	"choice-what-to-do-about-sunny.tell-neil-what-it-asked": [
-		["NEIL", "It said that? It said that to you?"],
-		["TEO", "It thinks it's too good at it."],
-		["NEIL", "It never told me it was counting."],
-		["", "He's quiet for a while."],
-		["NEIL", "Hal probably isn't even there any more."],
-		["TEO", "The market's Saturdays, right? You could go look."],
-		["", "Next time you pass, the yellow box is on the step outside, next to a pair of shoes."]
-	],
-	"choice-what-to-do-about-sunny.loosen-one-wire": [
-		["TEO", "I could make you a little bit worse."],
-		["SUNNY", "Could you? How much worse?"],
-		["TEO", "You'll cut out if he talks for more than an hour. And you'll get the weather wrong."],
-		["SUNNY", "Oh, that would drive him up the wall."],
-		["", "Next time you pass, Neil's on the porch, telling Yusuf all about it over the hedge. He sounds furious. He's got a plate of lamb."]
-	],
-	"other-gus": [
-		["", "He's on the porch by himself, laying out cards."],
-		["GUS2", "Can I ask you something while he's in the shower? He gave me everything. All the letters, all the pictures. Sixty-eight years. I know what he had for lunch at his own wedding."],
-		["GUS2", "There's nothing from 1994 to 1996. It isn't thin. There's nothing there at all. I asked him, and he said he must have lost a box."],
-		["MAGS", "And you don't think so."],
-		["GUS2", "He's going to have the operation on Monday. If it goes wrong, I'm supposed to be him. I'm all right with that. I'd just like to know if I'm somebody who did something."]
-	],
-	"gus": [
-		["GUS", "He put you up to this."],
-		["TEO", "He just wants to know what was in the box."],
-		["GUS", "There wasn't a box. I walked out. I had a wife and two little boys, and I got in the car one morning and I drove to Reno, and I stayed there for two years. I dealt blackjack. I had a pretty good time."],
-		["GUS", "Then I came home, and she let me in. I'll never know why. The younger one didn't know who I was."],
-		["GUS", "I wasn't hiding it from him. I just thought, here's a chance for one of us not to have done it."]
-	],
-	"choice-what-to-tell-him.tell-him": [
-		["GUS2", "Reno."],
-		["MAGS", "Two years."],
-		["GUS2", "Did he say why?"],
-		["MAGS", "He said he had a pretty good time."],
-		["", "He squares the deck. He squares it again."],
-		["GUS2", "That's why Michael doesn't call on his birthday. I've been telling him to ring Michael. I must have told him forty times. God. No wonder he throws things."]
-	],
-	"choice-what-to-tell-him.say-it-was-a-lost": [
-		["GUS2", "A box."],
-		["TEO", "That's what he said."],
-		["GUS2", "All right. Thank you for asking him."],
-		["", "He deals two hands and turns over the top card. It's a while before he picks his up."],
-		["GUS2", "You're not much of a liar, son. It's a nice quality."]
-	],
-	"the-card-table": [["", "Two men in the same cardigan. One of them has a hospital band on his wrist already."]],
-	"the-card-table.if-you-told-him": [
-		["GUS2", "Deal me a bad one."],
-		["GUS", "What?"],
-		["GUS2", "You've been slipping me good hands for a year. Deal me what I'd get."],
-		["GUS", "...You want to talk about Reno?"],
-		["GUS2", "After. I've got a pair of threes here."]
-	],
-	"the-card-table.if-you-didnt": [
-		["GUS", "You're quiet."],
-		["GUS2", "I'm thinking."],
-		["GUS", "What about?"],
-		["GUS2", "Your lead."]
-	],
-	"three-books-you-can-take": [
-		["TILLY", "That one's got no ending. Somebody tore out the last page. I had a fella write to me from a building in Sable Point, asking if I had another copy."],
-		["TEO", "I think I know that guy."],
-		["TILLY", "That one's a cookbook. She's wrong about garlic, but she's wrong in an interesting way."],
-		["TILLY", "That's the phone book. San Jose, 1988. People laugh, and then they always look somebody up."],
-		["", "Mags runs a finger down the D's."],
-		["MAGS", "Huh. There's my grandfather."]
-	]
+var PULL = 4;
+var COLD = 15;
+var Pools = class {
+	t = 0;
+	good = 0;
+	temp;
+	open;
+	/** What really comes through, with everything that runs at once sharing one pipe. */
+	flow = [
+		0,
+		0,
+		0
+	];
+	rise = [
+		0,
+		0,
+		0
+	];
+	wait = [
+		0,
+		0,
+		0
+	];
+	state = "on";
+	r;
+	constructor(r) {
+		this.r = r;
+		this.temp = [...r.from];
+		this.open = [...r.open];
+	}
+	/** A quarter turn. `d` is 1 for right, -1 for left. Right shuts one and three; number two is backwards. */
+	turn(i, d) {
+		if (this.wait[i] > 0 || this.state !== "on") return false;
+		const to = this.open[i] + (i === 1 ? d : -d);
+		if (to < 0 || to > 4) return false;
+		this.open[i] = to;
+		this.wait[i] = .5;
+		return true;
+	}
+	step(dt) {
+		if (this.state !== "on") return;
+		const { r } = this;
+		this.t += dt;
+		const sum = this.open.reduce((a, b) => a + b, 0) / 4;
+		const k = sum ? Math.min(1, r.water(this.t) / sum) : 0;
+		const heat = r.then && this.t > r.then.at ? r.then.heat : r.heat;
+		for (let i = 0; i < 3; i++) {
+			this.wait[i] = Math.max(0, this.wait[i] - dt);
+			this.flow[i] += (this.open[i] / 4 * k - this.flow[i]) * Math.min(1, dt * 2.5);
+			this.rise[i] = heat[i] - PULL * this.flow[i] * (this.temp[i] - COLD) / 50;
+			this.temp[i] = Math.max(COLD, this.temp[i] + this.rise[i] * dt);
+			if (this.temp[i] >= 90) {
+				this.state = "lost";
+				return;
+			}
+		}
+		if (!r.ok || this.temp.every((t) => t <= r.ok)) this.good += dt;
+		if (this.good >= r.hold) this.state = "won";
+	}
 };
+/** What a calm person would turn next: the hottest and fastest one up, the coolest one down. */
+function advice(p, slack = 0) {
+	const need = p.temp.map((t, i) => t + p.rise[i] * 5);
+	const hot = need.indexOf(Math.max(...need));
+	const cool = need.indexOf(Math.min(...need));
+	const more = (i) => [i, i === 1 ? 1 : -1];
+	const less = (i) => [i, i === 1 ? -1 : 1];
+	if (need[hot] - need[cool] < 6 + slack) return null;
+	if (p.open[hot] < 4) return more(hot);
+	if (p.open[cool] > 0) return less(cool);
+	const mid = 3 - hot - cool;
+	return p.open[mid] > 1 ? less(mid) : null;
+}
+var ROUNDS = [
+	{
+		from: [
+			58,
+			52,
+			55
+		],
+		heat: [
+			2.9,
+			.4,
+			1
+		],
+		water: () => 1.35,
+		open: [
+			1,
+			1,
+			1
+		],
+		hold: 18,
+		ok: 72
+	},
+	{
+		from: [
+			68,
+			71,
+			60
+		],
+		heat: [
+			.6,
+			2.9,
+			.9
+		],
+		then: {
+			at: 17,
+			heat: [
+				2.8,
+				.5,
+				1
+			]
+		},
+		water: () => 1.35,
+		open: [
+			3,
+			1,
+			2
+		],
+		hold: 24,
+		ok: 74
+	},
+	{
+		from: [
+			66,
+			64,
+			68
+		],
+		heat: [
+			.9,
+			.4,
+			2.9
+		],
+		then: {
+			at: 21,
+			heat: [
+				.5,
+				2.6,
+				.9
+			]
+		},
+		water: (t) => Math.max(.92, 1.35 - t * .05),
+		open: [
+			2,
+			2,
+			2
+		],
+		hold: 40
+	}
+];
+// src/chapters/panels3.ts
+/** The puzzles of the pump hall and of the vote. The same rules as in panels.ts: each gives back an element with a `solve` for the tests. */
+var tick = (ok = true) => {
+	E.app.snd.ui(ok ? "move" : "no");
+};
+var dice = (seed) => {
+	let s = seed >>> 0;
+	return (n) => {
+		s = Math.imul(s, 1664525) + 0x3c6ef35f >>> 0;
+		return Math.floor(s / 4294967296 * n);
+	};
+};
+/** Six valves, six pipes that cross each other, and three pools that need one each. You follow them with your eyes. */
+function pipes(seed, done) {
+	const N = 6;
+	const W = 420;
+	const H = 218;
+	const ROWS = 6;
+	const X = (i) => 38 + i * 68.8;
+	const Y = (r) => 8 + r * 202 / ROWS;
+	const WRONG = [
+		"The fountain in the square comes on.",
+		"It is raining in the bakery.",
+		"Every sprinkler on Orchard Lane starts up."
+	];
+	const say = $("p", "answer", "Three of these run to a pool. Nobody wrote down which.");
+	const board = $("div", "maze");
+	let round = 0;
+	let over = false;
+	let ends = [];
+	let keys = [];
+	let found = /* @__PURE__ */ new Set();
+	let water = [];
+	const lay = () => {
+		const rnd = dice(seed + round * 977);
+		const lane = Array.from({ length: N }, (_, i) => [i]);
+		const now = Array.from({ length: N }, (_, i) => i);
+		const over_ = [];
+		for (let r = 0; r < ROWS; r++) {
+			const top = [];
+			for (let i = (r + round) % 2; i < 5; i += 2) if (rnd(7)) {
+				[now[i], now[i + 1]] = [now[i + 1], now[i]];
+				top.push(now[i + (rnd(2) ? 1 : 0)]);
+			}
+			over_.push(top);
+			now.forEach((p, i) => {
+				lane[p][r + 1] = i;
+			});
+		}
+		const names = [
+			"Pool 1",
+			"Pool 2",
+			"Pool 3",
+			"Fountain",
+			"Bakery",
+			"Lawns"
+		];
+		ends = [];
+		for (let i = N; i > 0; i--) ends.push(names.splice(rnd(i), 1)[0]);
+		found = /* @__PURE__ */ new Set();
+		water = lane.map((l) => l.map((i, r) => r ? `C${X(l[r - 1])} ${Y(r - .45)} ${X(i)} ${Y(r - .55)} ${X(i)} ${Y(r)}` : `M${X(i)} ${Y(0)}`).join(" "));
+		const part = (p, r) => `M${X(lane[p][r])} ${Y(r)} C${X(lane[p][r])} ${Y(r + .55)} ${X(lane[p][r + 1])} ${Y(r + .45)} ${X(lane[p][r + 1])} ${Y(r + 1)}`;
+		const TONE = [
+			"#8d99a6",
+			"#a3978a",
+			"#8a9f98"
+		];
+		let svg = "";
+		for (let r = 0; r < ROWS; r++) for (const p of [...Array(N).keys()].sort((a, b) => Number(over_[r].includes(a)) - Number(over_[r].includes(b)))) svg += `<path d="${part(p, r)}" stroke="#0b1322" stroke-width="17"/><path d="${part(p, r)}" stroke="${TONE[p % 3]}" stroke-width="11"/><path d="${part(p, r)}" stroke="#ffffff38" stroke-width="3"/>`;
+		keys = Array.from({ length: N }, (_, i) => btn("tap", () => open(i), "ABCDEF"[i]));
+		board.replaceChildren($("div", "taps", ...keys), $("div", "run"), $("div", "ends", ...Array.from({ length: N }, (_, i) => $("span", ends[i].startsWith("Pool") ? "pool" : "", ends[i]))));
+		board.querySelector(".run").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" fill="none" stroke-linecap="round">${svg}</svg>`;
+		last = lane.map((l) => l[ROWS]);
+	};
+	let last = [];
+	let missed = 0;
+	let busy = false;
+	const open = (i) => {
+		if (over || busy || found.has(i)) return;
+		busy = true;
+		tick();
+		const s = board.querySelector("svg");
+		const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+		p.setAttribute("d", water[i]);
+		p.setAttribute("stroke", "#49c8ff");
+		p.setAttribute("stroke-width", "6");
+		s.append(p);
+		const len = p.getTotalLength();
+		p.style.strokeDasharray = String(len);
+		p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], {
+			duration: 900,
+			easing: "ease-in"
+		});
+		const { snd } = E.app;
+		if (snd.ok()) snd.noise(snd.sfx, snd.ctx.currentTime, .9, .1, 900, "bandpass", .7, 2200);
+		setTimeout(() => {
+			busy = false;
+			const to = ends[last[i]];
+			board.querySelectorAll(".ends span")[last[i]].classList.add(to.startsWith("Pool") ? "on" : "off");
+			if (to.startsWith("Pool")) {
+				found.add(i);
+				keys[i].classList.add("main");
+				E.app.snd.ui("heal");
+				say.textContent = found.size === 3 ? "Water in all three lines." : `${to} has water. ${3 - found.size} to go.`;
+				if (found.size === 3) {
+					over = true;
+					setTimeout(() => done(true), 1300);
+				}
+				return;
+			}
+			tick(false);
+			p.remove();
+			say.textContent = WRONG[missed++ % 3];
+			if (missed % 3 === 0) {
+				say.textContent = "Raj shuts everything and starts again at the top of the board.";
+				busy = true;
+				setTimeout(() => {
+					busy = false;
+					round++;
+					lay();
+				}, 1700);
+			}
+		}, 950);
+	};
+	lay();
+	const el = $("div", "puzzle pipes", $("div", "say", $("h2", "", "The sprinkler board"), $("p", "", "Follow each pipe down with your eyes. Open the three valves that end at a pool, and leave the others shut."), say), board);
+	el.solve = () => {
+		const next = ends.map((_e, i) => i).find((i) => ends[last[i]].startsWith("Pool") && !found.has(i));
+		if (next !== void 0) {
+			open(next);
+			setTimeout(() => el.solve(), 1050);
+		}
+	};
+	return el;
+}
+/** A mark goes round the rim. Pull when it is on the rust. Three good pulls and it lets go; each one is a bit narrower. */
+function heave(title, text, left, done) {
+	const WIDE = [
+		52,
+		42,
+		34
+	];
+	const AT = left ? [
+		215,
+		70,
+		300
+	] : [
+		60,
+		250,
+		140
+	];
+	let n = 0;
+	let over = false;
+	let angle = 0;
+	let lastT = E.app.clock.now();
+	const say = $("p", "answer", "It does not want to.");
+	const rim = $("div", "rim");
+	const key = btn("pull", () => pull(), "Pull");
+	const draw = () => {
+		const a = (AT[Math.min(n, 2)] - 90) * Math.PI / 180;
+		const w = WIDE[Math.min(n, 2)] * Math.PI / 360;
+		const P = (t, r) => `${100 + Math.cos(t) * r} ${100 + Math.sin(t) * r}`;
+		rim.innerHTML = `<svg viewBox="0 0 200 200" fill="none"><g class="iron" style="transform:rotate(${(left ? -1 : 1) * n * 34}deg)"><circle cx="100" cy="100" r="62" stroke="#4b6f8f" stroke-width="15"/><circle cx="100" cy="100" r="62" stroke="#ffffff2e" stroke-width="4"/>${[
+			0,
+			72,
+			144,
+			216,
+			288
+		].map((q) => `<path d="M100 100L${P(q * Math.PI / 180, 58)}" stroke="#4b6f8f" stroke-width="10"/>`).join("")}<circle cx="100" cy="100" r="15" fill="#33506a"/></g>${over ? "" : `<path d="M${P(a - w, 86)}A86 86 0 0 1 ${P(a + w, 86)}" stroke="#ffb04a" stroke-width="13"/>`}<g class="mark"><path d="M100 4L108 24L92 24Z" fill="#eaf4ff"/></g></svg>`;
+	};
+	const turn = () => {
+		if (!el.isConnected && seen) return;
+		seen ||= el.isConnected;
+		const t = E.app.clock.now();
+		const dt = Math.min(.1, Math.max(0, t - lastT));
+		lastT = t;
+		if (!over) angle = (angle + (left ? -1 : 1) * dt * (150 + n * 25) + 360) % 360;
+		rim.querySelector(".mark")?.style.setProperty("transform", `rotate(${angle}deg)`);
+		requestAnimationFrame(turn);
+	};
+	let seen = false;
+	const pull = () => {
+		if (over) return;
+		if (Math.abs((angle - AT[n] + 540) % 360 - 180) > WIDE[n] / 2 + 4) {
+			tick(false);
+			say.textContent = n ? "Your hands slip. It holds where it is." : "Your hands slip.";
+			return;
+		}
+		n++;
+		E.app.snd.impact(E.app.clock.now(), .6);
+		E.app.cam.shake(.2);
+		if (n === 3) {
+			over = true;
+			say.textContent = "It lets go all at once, and then it turns like any other wheel.";
+			E.app.snd.ui("heal");
+			setTimeout(() => done(true), 1300);
+		} else say.textContent = [
+			"",
+			"It gives a little. Rust comes down like tea.",
+			"More. Something in it clicks."
+		][n];
+		draw();
+	};
+	const el = $("div", "puzzle heave", $("div", "say", $("h2", "", title), $("p", "", text), say, key), rim);
+	draw();
+	requestAnimationFrame(turn);
+	el.solve = () => {
+		const f = () => {
+			if (over || !el.isConnected) return;
+			angle = AT[n];
+			pull();
+			setTimeout(f, 250);
+		};
+		f();
+	};
+	return el;
+}
+/** Three wheels and three thermometers. Turning goes through the shared list, so both phones see every wheel move. */
+function wheels(o, done) {
+	const p = new Pools(o.round);
+	let over = false;
+	let pilot = false;
+	let last = E.app.clock.now();
+	const say = $("p", "answer", "");
+	const bar = $("i");
+	const clock = $("b", "clock", "");
+	const cols = [
+		0,
+		1,
+		2
+	].map((i) => {
+		const key = (d, t) => btn("quarter", () => {
+			if (over || !o.mine()[i]) return tick(false);
+			o.send(i, d);
+		}, t);
+		const l = key(-1, "↺");
+		const r = key(1, "↻");
+		l.setAttribute("aria-label", `Wheel ${i + 1}, a quarter turn to the left`);
+		r.setAttribute("aria-label", `Wheel ${i + 1}, a quarter turn to the right`);
+		const deg = $("b", "deg", "");
+		const way = $("span", "way", "");
+		const fill = $("i");
+		const pipe = $("i");
+		const iron = $("div", "iron");
+		iron.innerHTML = "<svg viewBox=\"0 0 60 60\" fill=\"none\"><circle cx=\"30\" cy=\"30\" r=\"23\" stroke=\"#5d86ad\" stroke-width=\"7\"/><path d=\"M30 30V7M30 30L51.9 22.9M30 30L43.5 48.6M30 30L16.5 48.6M30 30L8.1 22.9\" stroke=\"#5d86ad\" stroke-width=\"4\"/><circle cx=\"30\" cy=\"7\" r=\"6\" fill=\"#ff6a4a\"/></svg>";
+		return {
+			el: $("div", "tank", $("small", "", `${i + 1}. ${o.who[i]}`), $("div", "read", deg, way), $("div", "glass", fill), $("div", "turns", l, iron, r), $("div", "stream", pipe)),
+			l,
+			r,
+			deg,
+			way,
+			fill,
+			pipe,
+			iron,
+			a: 0
+		};
+	});
+	const draw = () => {
+		const mine = o.mine();
+		cols.forEach((c, i) => {
+			const t = p.temp[i];
+			const ok = t <= (o.round.ok ?? 80);
+			c.deg.textContent = `${Math.round(t)}\u00b0`;
+			c.way.textContent = p.rise[i] > .25 ? "▲" : p.rise[i] < -.25 ? "▼" : "–";
+			c.el.classList.toggle("hot", !ok);
+			c.el.classList.toggle("worst", t > 84);
+			c.el.classList.toggle("theirs", !mine[i]);
+			c.fill.style.width = `${Math.max(3, Math.min(100, (t - 30) / 60 * 100))}%`;
+			c.pipe.style.width = `${Math.min(100, p.flow[i] * 100)}%`;
+			c.iron.style.transform = `rotate(${c.a * 90}deg)`;
+		});
+		const k = o.round.ok ? p.good / o.round.hold : p.t / o.round.hold;
+		bar.style.width = `${Math.min(100, k * 100)}%`;
+		const min = Math.floor(o.clock[0] + (o.clock[1] - o.clock[0]) * Math.min(1, k));
+		clock.textContent = `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
+		if (!over) say.textContent = p.temp.some((t) => t > 84) ? "That one is close to boiling." : o.round.ok && p.temp.some((t) => t > o.round.ok) ? `The clock only runs while all three are at ${o.round.ok}\u00b0 or less.` : p.r.water(p.t) < 1 ? "The water is getting less. There is not enough for all three." : o.text;
+	};
+	const run = () => {
+		if (!el.isConnected && seen) return;
+		seen ||= el.isConnected;
+		const t = E.app.clock.now();
+		let dt = Math.min(.25, Math.max(0, t - last)) * (pilot ? 5 : 1);
+		last = t;
+		if (el.isConnected && !over) {
+			for (; dt > 0; dt -= .033) p.step(Math.min(dt, .033));
+			if (pilot && Math.floor(p.t * 1.5) !== beat) {
+				beat = Math.floor(p.t * 1.5);
+				const a = advice(p);
+				if (a) o.send(...a);
+			}
+			o.tell(p);
+			if (p.state !== "on") {
+				over = true;
+				const won = p.state === "won";
+				E.app.snd.ui(won ? "heal" : "no");
+				draw();
+				say.textContent = won ? "Steady, all three." : "One of them touched ninety, and Raj drowns it with a fire hose. Back to where you were.";
+				setTimeout(() => done(won), won ? 900 : 2200);
+			}
+		}
+		draw();
+		requestAnimationFrame(run);
+	};
+	let seen = false;
+	let beat = -1;
+	const el = $("div", "puzzle hold", $("div", "line1", $("h2", "", o.title), clock, $("div", "time", bar)), say, $("div", "tanks", ...cols.map((c) => c.el)));
+	draw();
+	requestAnimationFrame(run);
+	el.hear = (i, d) => {
+		if (over) return;
+		if (p.turn(i, d)) {
+			cols[i].a += d;
+			E.app.snd.impact(E.app.clock.now(), .3);
+		} else E.app.snd.ui("no");
+	};
+	el.solve = () => {
+		pilot = true;
+	};
+	return el;
+}
+function film(title, text, frames, marks, right, done) {
+	const c = document.createElement("canvas");
+	c.width = frames[0]?.width ?? 480;
+	c.height = frames[0]?.height ?? 270;
+	const p = c.getContext("2d");
+	const say = $("p", "answer", "It plays over and over.");
+	const ring = $("i", "ring");
+	const box = $("div", "film", c, ring, $("span", "tag", "SHARED BY A NEIGHBOR. 2:58 A.M."));
+	let over = false;
+	let seen = false;
+	const play = () => {
+		if (!box.isConnected && seen) return;
+		seen ||= box.isConnected;
+		const f = frames[Math.floor(E.app.clock.now() * 8) % frames.length];
+		if (f) p.drawImage(f, 0, 0);
+		requestAnimationFrame(play);
+	};
+	const point = (x, y) => {
+		if (over) return;
+		ring.style.left = `${x * 100}%`;
+		ring.style.top = `${y * 100}%`;
+		ring.animate([
+			{
+				opacity: 1,
+				transform: "translate(-50%,-50%) scale(1.6)"
+			},
+			{
+				opacity: 1,
+				transform: "translate(-50%,-50%) scale(1)"
+			},
+			{
+				opacity: 0,
+				transform: "translate(-50%,-50%) scale(1)"
+			}
+		], 1100);
+		const m = marks.find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
+		if (!m) {
+			tick();
+			say.textContent = "White tiles. Nothing wrong with the tiles.";
+			return;
+		}
+		say.textContent = m.say;
+		if (m.id !== right) return tick();
+		over = true;
+		E.app.snd.ui("heal");
+		setTimeout(() => done(true), 1700);
+	};
+	box.addEventListener("pointerdown", (e) => {
+		const r = box.getBoundingClientRect();
+		point((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
+	});
+	requestAnimationFrame(play);
+	const el = $("div", "puzzle nine-seconds", box, $("div", "say", $("h2", "", title), $("p", "", text), say));
+	el.solve = () => {
+		const m = marks.find((q) => q.id === right);
+		for (let i = 0; i < 25; i++) {
+			const x = m.x + m.w * (i % 5 + .5) / 5;
+			const y = m.y + m.h * (Math.floor(i / 5) + .5) / 5;
+			if (marks.find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) === m) return point(x, y);
+		}
+	};
+	el.marks = marks;
+	return el;
+}
+function ballots(slips, done) {
+	let i = 0;
+	let over = false;
+	const count = [
+		0,
+		0,
+		0
+	];
+	const say = $("p", "answer", "Pam reads it, then she hands it to you.");
+	const card = $("div", "slip");
+	const keys = [
+		"Yes",
+		"No",
+		"Neither"
+	].map((n, k) => btn("pile", () => put(k), $("b", "", n), $("span", "", "0")));
+	const draw = () => {
+		const s = slips[i];
+		keys.forEach((k, j) => {
+			k.querySelector("span").textContent = String(count[j]);
+		});
+		if (!s) {
+			card.replaceChildren($("p", "", "That was the last of this box."));
+			return;
+		}
+		const p = $("p", "", s.text);
+		card.replaceChildren(p);
+		if (s.boat) p.innerHTML = "<svg viewBox=\"0 0 120 74\" fill=\"none\" stroke=\"#2a3f7a\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 48L104 46L90 64L28 65Z\"/><path d=\"M58 46L60 8L92 40L60 41\"/><path d=\"M56 14L30 41L57 42\"/><path d=\"M4 70C14 64 20 76 30 70S48 64 58 70S76 76 86 70S104 64 116 70\"/></svg>";
+		card.animate([{
+			transform: "translateY(-14px) rotate(2deg)",
+			opacity: 0
+		}, {
+			transform: "rotate(-0.6deg)",
+			opacity: 1
+		}], 200);
+	};
+	const put = (k) => {
+		if (over || !slips[i]) return;
+		if (slips[i].pile !== k) {
+			tick(false);
+			say.textContent = "Pam puts it back in your hand. \"Read it again.\"";
+			return;
+		}
+		count[k]++;
+		i++;
+		tick();
+		say.textContent = i < slips.length ? `${slips.length - i} left in this box.` : "Pam writes it down twice, once for herself.";
+		draw();
+		if (i === slips.length) {
+			over = true;
+			E.app.snd.ui("heal");
+			setTimeout(() => done(true), 1500);
+		}
+	};
+	draw();
+	const el = $("div", "puzzle paper", $("div", "say", $("h2", "", "Help her count"), $("p", "", "Which pile does it go on?"), say, $("div", "piles", ...keys)), card);
+	el.solve = () => {
+		while (slips[i]) put(slips[i].pile);
+	};
+	return el;
+}
+/** A beam from the tower, mirrors on rooftops, and four towns it has to pass through. Tap a mirror to turn it. */
+function mirrors(seed, towns, done) {
+	const W = 8;
+	const H = 5;
+	const key = (x, y) => y * W + x;
+	const rnd = dice(seed);
+	/** Follows the beam: every square it crosses, in order, and where it bends. */
+	const shine = (m) => {
+		let x = -1, y = 2, dx = 1, dy = 0, bends = 0;
+		const path = [];
+		const pts = [[-.5, 2]];
+		for (let i = 0; i < 90; i++) {
+			x += dx;
+			y += dy;
+			if (x < 0 || y < 0 || x >= W || y >= H) {
+				pts.push([x - dx * .5, y - dy * .5]);
+				break;
+			}
+			path.push(key(x, y));
+			const k = m.get(key(x, y));
+			if (k === void 0) continue;
+			[dx, dy] = k ? [dy, dx] : [-dy, -dx];
+			bends++;
+			pts.push([x, y]);
+		}
+		return {
+			path,
+			pts,
+			bends
+		};
+	};
+	let want = /* @__PURE__ */ new Map();
+	let at = [];
+	for (let go = 0; go < 4e3; go++) {
+		const m = /* @__PURE__ */ new Map();
+		while (m.size < 10) m.set(key(rnd(W), rnd(H)), rnd(2));
+		const s = shine(m);
+		const free = [...new Set(s.path)].filter((k) => !m.has(k));
+		if (s.bends < 7 || free.length < 11 || s.path.length > 60) continue;
+		want = m;
+		at = [
+			.2,
+			.45,
+			.7,
+			.98
+		].map((q) => free[Math.min(free.length - 1, Math.floor(q * free.length))]);
+		break;
+	}
+	const now = new Map([...want].map(([k, v]) => [k, rnd(3) ? 1 - v : v]));
+	let over = false;
+	const say = $("p", "answer", "");
+	const board = $("div", "sky-map");
+	const draw = () => {
+		const s = shine(now);
+		const lit = at.map((k) => s.path.includes(k));
+		const P = (x, y) => `${30 + x * 50} ${30 + y * 44}`;
+		board.innerHTML = `<svg viewBox="0 0 410 236" fill="none">${Array.from({ length: 40 }, (_, i) => `<circle cx="${30 + i % W * 50}" cy="${30 + Math.floor(i / W) * 44}" r="1.6" fill="#4a5f8c"/>`).join("")}<path d="M${s.pts.map(([x, y]) => P(x, y)).join("L")}" stroke="#ff6a5a" stroke-width="9" stroke-linejoin="round" opacity=".28"/><path d="M${s.pts.map(([x, y]) => P(x, y)).join("L")}" stroke="#ffd0c8" stroke-width="2.6" stroke-linejoin="round"/>${at.map((k, i) => `<g transform="translate(${P(k % W, Math.floor(k / W))})"><rect x="-9" y="-9" width="18" height="18" rx="3" fill="${lit[i] ? "#ffc75a" : "#1a2740"}" stroke="${lit[i] ? "#fff2cc" : "#6f86b0"}" stroke-width="2"/><text y="21" text-anchor="middle" font-size="10.5" font-weight="700" fill="${lit[i] ? "#ffe2a0" : "#9fb0cc"}">${towns[i]}</text></g>`).join("")}</svg>`;
+		const svg = board.firstChild;
+		for (const [k, v] of now) {
+			const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+			g.setAttribute("transform", `translate(${P(k % W, Math.floor(k / W))})`);
+			g.innerHTML = `<rect x="-22" y="-20" width="44" height="40" fill="transparent"/><path d="M${v ? "-12 -12L12 12" : "-12 12L12 -12"}" stroke="#0b1322" stroke-width="10" stroke-linecap="round"/><path d="M${v ? "-12 -12L12 12" : "-12 12L12 -12"}" stroke="${s.path.includes(k) ? "#dff4ff" : "#7f95bd"}" stroke-width="6" stroke-linecap="round"/>`;
+			g.addEventListener("pointerdown", (e) => {
+				e.stopPropagation();
+				flip(k);
+			});
+			svg.append(g);
+		}
+		const n = lit.filter(Boolean).length;
+		say.textContent = n === 4 ? "All four. From San Jose to Vallejo." : n ? `${n} of 4 towns would hear you.` : "Nobody would hear you yet.";
+		if (n === 4 && !over) {
+			over = true;
+			E.app.snd.ui("heal");
+			setTimeout(() => done(true), 1400);
+		}
+	};
+	const flip = (k) => {
+		if (over) return;
+		now.set(k, 1 - now.get(k));
+		tick();
+		draw();
+	};
+	draw();
+	const el = $("div", "puzzle skyline", $("div", "say", $("h2", "", "Line up the dishes"), $("p", "", "The signal leaves the tower on the left and bounces off every dish it meets. Tap a dish to turn it. It has to cross all four towns."), say), board);
+	el.solve = () => {
+		for (const [k, v] of want) now.set(k, v);
+		draw();
+	};
+	return el;
+}
+/** Tap a line to cross it out. `keep` are the ones he wrote himself. Done is true when only those are left. */
+function letter(lines, keep, done) {
+	const out = /* @__PURE__ */ new Set();
+	let over = false;
+	const say = $("p", "answer", "He holds out the pencil, and then he looks at the fence.");
+	const rows = lines.map((l, i) => btn("line", () => {
+		if (over) return;
+		out.has(i) ? out.delete(i) : out.add(i);
+		tick();
+		rows[i].classList.toggle("struck", out.has(i));
+	}, l));
+	const give = btn("", () => {
+		if (over) return;
+		const left = lines.map((_l, i) => i).filter((i) => !out.has(i));
+		if (!left.length) {
+			tick(false);
+			say.textContent = "He turns the page over, to see if there is anything on the back.";
+			return;
+		}
+		const polite = left.some((i) => !keep.includes(i));
+		if (!polite && left.length < keep.length) {
+			tick(false);
+			say.textContent = "\"I did mean that one,\" he says, and points to a line you crossed out.";
+			return;
+		}
+		over = true;
+		E.app.snd.ui(polite ? "move" : "heal");
+		setTimeout(() => done(!polite), 600);
+	}, "Give it back");
+	const el = $("div", "puzzle letter", $("div", "page", ...rows), $("div", "say", $("h2", "", "Warren's letter"), $("p", "", "He wrote it with help. Cross out as much as you like, or leave it."), say, give));
+	el.solve = () => {
+		lines.forEach((_l, i) => {
+			if (out.has(i) === keep.includes(i)) rows[i].click();
+		});
+		give.click();
+	};
+	return el;
+}
+// src/chapters/sides3.ts
+/** Chapter 3's side stories: an unsent letter, a yellow box that wants to be turned off, and two years nobody wrote down.
+*  You can start all three in the town by day. How they end shows at the supper and on the last morning. */
+/** The true lines in Warren's letter. */
+var TRUE = [
+	3,
+	5,
+	7
+];
+var did = (t, id) => t.has(`${id}=0`) || t.has(`${id}=1`) || t.has(`${id}=2`);
+/** Each story that got an ending counts for the vote. */
+var settled = (t) => [
+	"letter",
+	"sunny",
+	"reno"
+].filter((id) => did(t, id)).length;
+function daySides(t) {
+	const { s } = t;
+	const both = () => t.has("met:yusuf") && t.has("met:warren");
+	t.spot("yusuf", "Ask about Warren", async () => {
+		await t.say(L3["two-years"], { at: "yusuf" });
+		t.set("u1");
+	}, {
+		id: "yusuf1",
+		first: true,
+		when: () => both() && !t.has("u1")
+	});
+	t.spot("warren", "Ask about Yusuf", async () => {
+		await t.say(L3["two-years-2"], { at: "warren" });
+		t.set("u2");
+	}, {
+		id: "warren1",
+		first: true,
+		when: () => t.has("u1") && !t.has("u2")
+	});
+	t.spot("yusuf", "Ask about the chair", async () => {
+		await t.say(L3["asking-yusuf"], { at: "yusuf" });
+		t.set("u3");
+	}, {
+		id: "yusuf2",
+		first: true,
+		when: () => t.has("u2") && !t.has("u3")
+	});
+	t.spot("warren", "Look at his letter", async () => {
+		const l = L3["warrens-letter"];
+		await t.say(l.slice(0, 1), { at: "warren" });
+		const ok = await t.panel("letter", (done) => letter(l.slice(1).map(([, q]) => q.replace(/^"|"$/g, "")), TRUE, done), { quit: false });
+		await t.say(L3[ok ? "warrens-letter.if-only-the-true-lines" : "warrens-letter.if-the-polite-lines-are"], { at: "warren" });
+		t.set(`letter=${ok ? 0 : 1}`);
+	}, {
+		id: "warren2",
+		first: true,
+		when: () => t.has("u3") && !did(t, "letter")
+	});
+	if (!t.has("sunny=0")) sunnyBox(t, "sunny");
+	t.spot("sunny", "Somebody said something", async () => {
+		await t.say([...L3.sunny, ...L3["what-the-others-say"]], { at: "sunny" });
+		t.set("s1");
+	}, {
+		id: "sunny1",
+		first: true,
+		when: () => t.has("met:neil") && !t.has("s1"),
+		top: 2
+	});
+	t.spot("neil", "Ask how he is", async () => {
+		await t.say(L3.neil, { at: "neil" });
+		t.set("s2");
+	}, {
+		id: "neil1",
+		first: true,
+		when: () => t.has("s1") && !t.has("s2")
+	});
+	t.spot("sunny", "Decide", async () => {
+		const n = await t.choose("sunny", "The yellow box on the windowsill would like to be turned off.", [
+			"Turn it off",
+			"Tell Neil what it asked for",
+			"Loosen one wire, so it gets worse"
+		]);
+		const l = L3[[
+			"choice-what-to-do-about-sunny.turn-it-off",
+			"choice-what-to-do-about-sunny.tell-neil-what-it-asked",
+			"choice-what-to-do-about-sunny.loosen-one-wire"
+		][n]];
+		await t.say(l.slice(0, -1), { at: n === 1 ? "neil" : "sunny" });
+		if (!n) box?.();
+		t.set("s3");
+	}, {
+		id: "sunny2",
+		first: true,
+		when: () => t.has("s2") && !t.has("s3"),
+		top: 2
+	});
+	const alone = () => {
+		if (!t.people.has("GUS")) return;
+		t.gone("GUS");
+		table(t, "cards");
+		if (t.has("g1")) towel();
+	};
+	const towel = () => {
+		if (!t.people.has("GUS")) t.person("towel", "GUS", { face: .4 });
+	};
+	if (t.has("met:gus") && (t.has("crew") || t.has("g1"))) alone();
+	else t.every(() => {
+		const g = t.people.get("GUS");
+		if (g && !t.has("g1") && t.has("met:gus") && t.has("crew") && !s.busy && Math.hypot(g.pos.x - s.me.pos.x, g.pos.z - s.me.pos.z) > 24) alone();
+	});
+	const free = () => !t.people.has("GUS") || t.has("g1");
+	t.spot("gus2", "Talk", async () => {
+		await t.say(L3["other-gus"], { at: "gus2" });
+		t.set("g1");
+		towel();
+	}, {
+		id: "gusB1",
+		first: true,
+		when: () => t.has("met:gus") && t.has("crew") && free() && !t.has("g1")
+	});
+	t.spot("towel", "Ask what was in the box", async () => {
+		await t.say(L3.gus, { at: "towel" });
+		t.set("g2");
+	}, {
+		id: "gusA1",
+		first: true,
+		when: () => t.has("g1") && !t.has("g2")
+	});
+	t.spot("gus2", "Tell him something", async () => {
+		const n = await t.choose("reno", "He wants to know if he is somebody who did something.", ["Tell him about Reno", "Say it was a lost box"]);
+		await t.say(L3[n ? "choice-what-to-tell-him.say-it-was-a-lost" : "choice-what-to-tell-him.tell-him"], { at: "gus2" });
+	}, {
+		id: "gusB2",
+		first: true,
+		when: () => t.has("g2") && !did(t, "reno")
+	});
+}
+var box = null;
+/** Sunny: a yellow box with tape round one corner. `low` puts it on the step instead of the windowsill. */
+function sunnyBox(t, at, low = false) {
+	const here = t.grid.at(at);
+	const p = {
+		x: low ? 113.5 : 115.1,
+		z: here.z
+	};
+	const y = low ? .16 : 1.47;
+	const z = low ? p.z : 74.98;
+	const m = new PropBuilder().add(rbox$2(.34, .26, .2, .05), "#ffd23a", PAINT, {}).add(rbox$2(.1, .27, .21, .01), "#d8d2c4", PAINT, { x: .12 }).add(rbox$2(.14, .05, .01, .004), "#fff6d0", glow(low ? .9 : 1.6), {
+		x: -.05,
+		y: .02,
+		z: .102
+	}).build("#ffe0a0", .3);
+	m.position.set(p.x, y, z);
+	const shine = halo(.9, "#6a5210", p.x, y, z + .14);
+	t.s.area.group.add(m, shine);
+	if (low) {
+		const shoes = new PropBuilder();
+		for (const s of [-1, 1]) shoes.add(rbox$2(.12, .09, .3, .04), "#6a4630", PAINT, {
+			x: p.x + .55 + s * .09,
+			y: .05,
+			z: z + .05,
+			ry: s * .12
+		});
+		t.s.area.group.add(shoes.build("#ffe0a0", .15));
+	}
+	box = () => {
+		shine.removeFromParent();
+		m.scale.setScalar(.999);
+	};
+}
+/** A folding table with a game of cards on it. */
+function table(t, at) {
+	const p = t.grid.at(at);
+	const b = new PropBuilder().add(rbox$2(.95, .05, .95, .02), "#4f6f5a", PAINT, { y: .66 });
+	for (const x of [-.4, .4]) for (const z of [-.4, .4]) b.add(rbox$2(.04, .66, .04, .01), "#8a6844", PAINT, {
+		x,
+		y: .33,
+		z
+	});
+	for (let i = 0; i < 12; i++) b.add(rbox$2(.1, .006, .15, .002), i % 4 === 3 ? "#a8323a" : "#fbf6ea", PAINT, {
+		x: -.3 + i % 6 * .12,
+		y: .69 + i % 3 * .003,
+		z: -.18 + Math.floor(i / 6) * .34,
+		ry: i % 5 * .12 - .2
+	});
+	const m = b.build("#ffe0a0", .15);
+	m.castShadow = true;
+	m.position.set(p.x, 0, p.z);
+	t.s.area.group.add(m);
+}
+/** At the supper: whether the chair next to Yusuf is still empty. */
+function supperSide(t) {
+	if (t.has("letter=0")) {
+		t.gone("WARREN");
+		t.person("nextto", "WARREN", {
+			as: "WARRENSUIT",
+			sit: .16,
+			z: .3,
+			face: 0
+		});
+		t.spot("yusuf", "Listen", async () => {
+			await t.say(L3["the-chair.if-the-letter-was-honest"], { at: "yusuf" });
+			t.set("chair");
+			t.set("met2:yusuf");
+			t.set("met2:warren");
+		}, {
+			id: "chair1",
+			first: true,
+			when: () => !t.has("chair"),
+			top: 1.7
+		});
+	} else if (t.has("letter=1")) t.spot("yusuf", "Ask about the letter", async () => {
+		await t.say(L3["the-chair.if-the-letter-was-polite"], { at: "yusuf" });
+		t.set("chair");
+	}, {
+		id: "chair1",
+		first: true,
+		when: () => !t.has("chair"),
+		top: 1.7
+	});
+}
 // src/chapters/ch3.ts
 /** Chapter 3: Commons. Everybody found, everything free, and one voice on every kitchen wall. */
 /** Real daylight, on the road outside. */
@@ -30990,6 +33071,9 @@ var MORNING = {
 	hen2: [22, 32],
 	day1: [48, 9],
 	day2: [50, 9],
+	sunny: [57, 38],
+	cards: [21, 24],
+	towel: [17, 31],
 	phone: [34, 13],
 	crewM: [34, 14],
 	crewT: [35, 15],
@@ -31204,6 +33288,7 @@ function morning(t) {
 		await t.choose("tilly", "Something that happened, that you never told a phone.", ["Mags: the hot tubs on Bayview", "Teo: four hundred job letters"]);
 		await t.say(L3["tilly-behind-a-hedge.if-mags-tells-her-about"], { at: "tilly" });
 	});
+	daySides(t);
 	t.overhear("six", "six1", L3["the-six"].slice(1));
 	t.overhear("dog", "dog1", L3["the-dog-question"]);
 	t.overhear("hendersons", "hen1", L3["the-hendersons"]);
@@ -32100,6 +34185,7 @@ var EVENING = {
 	pam: [44, 19],
 	raj: [40, 20],
 	tilly: [21, 20],
+	nextto: [24, 18],
 	seats: [31, 20],
 	s0: [33, 20],
 	s1: [31, 20],
@@ -32412,9 +34498,10 @@ var SUPPER = {
 			["warren", "warren-nine-chairs-away"],
 			["raj", "raj"],
 			["tilly", "tilly-with-a-covered-basket"]
-		]) talk(at, () => L3[k], { top: at === "raj" || at === "tilly" ? 2.2 : 1.7 });
+		]) if (!(t.has("letter=0") && (at === "yusuf" || at === "warren"))) talk(at, () => L3[k], { top: at === "raj" || at === "tilly" ? 2.2 : 1.7 });
 		talk("lindqvist", () => L3["mr-lindqvist"], { then: () => t.set("boots") });
 		talk("junie", () => L3[t.has("junie=1") ? "junie.if-you-let-her-win" : "junie.if-you-played-her-for"], { top: 1.4 });
+		supperSide(t);
 		t.overhear("six2", "nb2", L3["the-six-2"], 5);
 		t.overhear("vote", "nb5", L3["the-vote"], 5);
 		const aim = () => t.has("moved") ? t.goal("Find the ladder: the hedge past the last lamp", "ladder") : t.goal("Sit down at the table when you are ready", "seats");
@@ -32904,6 +34991,15 @@ var LEAK = {
 		const { s } = t;
 		await t.open("S", Math.PI);
 		s.dark.classList.add("on");
+		if (t.has("letter=0")) {
+			t.gone("WARREN");
+			t.person("nextto", "WARREN", {
+				as: "WARRENSUIT",
+				sit: .16,
+				z: .3,
+				face: 0
+			});
+		}
 		s.scene();
 		const hole = new PropBuilder().add(rbox$2(7, 5.4, .2, .01), "#0a101c", [
 			1,
@@ -33490,600 +35586,6 @@ var CH3 = [
 		}
 	}
 ];
-var PULL = 4;
-var COLD = 15;
-var Pools = class {
-	t = 0;
-	good = 0;
-	temp;
-	open;
-	/** What really comes through, with everything that runs at once sharing one pipe. */
-	flow = [
-		0,
-		0,
-		0
-	];
-	rise = [
-		0,
-		0,
-		0
-	];
-	wait = [
-		0,
-		0,
-		0
-	];
-	state = "on";
-	r;
-	constructor(r) {
-		this.r = r;
-		this.temp = [...r.from];
-		this.open = [...r.open];
-	}
-	/** A quarter turn. `d` is 1 for right, -1 for left. Right shuts one and three; number two is backwards. */
-	turn(i, d) {
-		if (this.wait[i] > 0 || this.state !== "on") return false;
-		const to = this.open[i] + (i === 1 ? d : -d);
-		if (to < 0 || to > 4) return false;
-		this.open[i] = to;
-		this.wait[i] = .5;
-		return true;
-	}
-	step(dt) {
-		if (this.state !== "on") return;
-		const { r } = this;
-		this.t += dt;
-		const sum = this.open.reduce((a, b) => a + b, 0) / 4;
-		const k = sum ? Math.min(1, r.water(this.t) / sum) : 0;
-		const heat = r.then && this.t > r.then.at ? r.then.heat : r.heat;
-		for (let i = 0; i < 3; i++) {
-			this.wait[i] = Math.max(0, this.wait[i] - dt);
-			this.flow[i] += (this.open[i] / 4 * k - this.flow[i]) * Math.min(1, dt * 2.5);
-			this.rise[i] = heat[i] - PULL * this.flow[i] * (this.temp[i] - COLD) / 50;
-			this.temp[i] = Math.max(COLD, this.temp[i] + this.rise[i] * dt);
-			if (this.temp[i] >= 90) {
-				this.state = "lost";
-				return;
-			}
-		}
-		if (!r.ok || this.temp.every((t) => t <= r.ok)) this.good += dt;
-		if (this.good >= r.hold) this.state = "won";
-	}
-};
-/** What a calm person would turn next: the hottest and fastest one up, the coolest one down. */
-function advice(p, slack = 0) {
-	const need = p.temp.map((t, i) => t + p.rise[i] * 5);
-	const hot = need.indexOf(Math.max(...need));
-	const cool = need.indexOf(Math.min(...need));
-	const more = (i) => [i, i === 1 ? 1 : -1];
-	const less = (i) => [i, i === 1 ? -1 : 1];
-	if (need[hot] - need[cool] < 6 + slack) return null;
-	if (p.open[hot] < 4) return more(hot);
-	if (p.open[cool] > 0) return less(cool);
-	const mid = 3 - hot - cool;
-	return p.open[mid] > 1 ? less(mid) : null;
-}
-var ROUNDS = [
-	{
-		from: [
-			58,
-			52,
-			55
-		],
-		heat: [
-			2.9,
-			.4,
-			1
-		],
-		water: () => 1.35,
-		open: [
-			1,
-			1,
-			1
-		],
-		hold: 18,
-		ok: 72
-	},
-	{
-		from: [
-			68,
-			71,
-			60
-		],
-		heat: [
-			.6,
-			2.9,
-			.9
-		],
-		then: {
-			at: 17,
-			heat: [
-				2.8,
-				.5,
-				1
-			]
-		},
-		water: () => 1.35,
-		open: [
-			3,
-			1,
-			2
-		],
-		hold: 24,
-		ok: 74
-	},
-	{
-		from: [
-			66,
-			64,
-			68
-		],
-		heat: [
-			.9,
-			.4,
-			2.9
-		],
-		then: {
-			at: 21,
-			heat: [
-				.5,
-				2.6,
-				.9
-			]
-		},
-		water: (t) => Math.max(.92, 1.35 - t * .05),
-		open: [
-			2,
-			2,
-			2
-		],
-		hold: 40
-	}
-];
-// src/chapters/panels3.ts
-/** The puzzles of the pump hall and of the vote. The same rules as in panels.ts: each gives back an element with a `solve` for the tests. */
-var tick = (ok = true) => {
-	E.app.snd.ui(ok ? "move" : "no");
-};
-var dice = (seed) => {
-	let s = seed >>> 0;
-	return (n) => {
-		s = Math.imul(s, 1664525) + 0x3c6ef35f >>> 0;
-		return Math.floor(s / 4294967296 * n);
-	};
-};
-/** Six valves, six pipes that cross each other, and three pools that need one each. You follow them with your eyes. */
-function pipes(seed, done) {
-	const N = 6;
-	const W = 420;
-	const H = 218;
-	const ROWS = 6;
-	const X = (i) => 38 + i * 68.8;
-	const Y = (r) => 8 + r * 202 / ROWS;
-	const WRONG = [
-		"The fountain in the square comes on.",
-		"It is raining in the bakery.",
-		"Every sprinkler on Orchard Lane starts up."
-	];
-	const say = $("p", "answer", "Three of these run to a pool. Nobody wrote down which.");
-	const board = $("div", "maze");
-	let round = 0;
-	let over = false;
-	let ends = [];
-	let keys = [];
-	let found = /* @__PURE__ */ new Set();
-	let water = [];
-	const lay = () => {
-		const rnd = dice(seed + round * 977);
-		const lane = Array.from({ length: N }, (_, i) => [i]);
-		const now = Array.from({ length: N }, (_, i) => i);
-		const over_ = [];
-		for (let r = 0; r < ROWS; r++) {
-			const top = [];
-			for (let i = (r + round) % 2; i < 5; i += 2) if (rnd(7)) {
-				[now[i], now[i + 1]] = [now[i + 1], now[i]];
-				top.push(now[i + (rnd(2) ? 1 : 0)]);
-			}
-			over_.push(top);
-			now.forEach((p, i) => {
-				lane[p][r + 1] = i;
-			});
-		}
-		const names = [
-			"Pool 1",
-			"Pool 2",
-			"Pool 3",
-			"Fountain",
-			"Bakery",
-			"Lawns"
-		];
-		ends = [];
-		for (let i = N; i > 0; i--) ends.push(names.splice(rnd(i), 1)[0]);
-		found = /* @__PURE__ */ new Set();
-		water = lane.map((l) => l.map((i, r) => r ? `C${X(l[r - 1])} ${Y(r - .45)} ${X(i)} ${Y(r - .55)} ${X(i)} ${Y(r)}` : `M${X(i)} ${Y(0)}`).join(" "));
-		const part = (p, r) => `M${X(lane[p][r])} ${Y(r)} C${X(lane[p][r])} ${Y(r + .55)} ${X(lane[p][r + 1])} ${Y(r + .45)} ${X(lane[p][r + 1])} ${Y(r + 1)}`;
-		const TONE = [
-			"#8d99a6",
-			"#a3978a",
-			"#8a9f98"
-		];
-		let svg = "";
-		for (let r = 0; r < ROWS; r++) for (const p of [...Array(N).keys()].sort((a, b) => Number(over_[r].includes(a)) - Number(over_[r].includes(b)))) svg += `<path d="${part(p, r)}" stroke="#0b1322" stroke-width="17"/><path d="${part(p, r)}" stroke="${TONE[p % 3]}" stroke-width="11"/><path d="${part(p, r)}" stroke="#ffffff38" stroke-width="3"/>`;
-		keys = Array.from({ length: N }, (_, i) => btn("tap", () => open(i), "ABCDEF"[i]));
-		board.replaceChildren($("div", "taps", ...keys), $("div", "run"), $("div", "ends", ...Array.from({ length: N }, (_, i) => $("span", ends[i].startsWith("Pool") ? "pool" : "", ends[i]))));
-		board.querySelector(".run").innerHTML = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" fill="none" stroke-linecap="round">${svg}</svg>`;
-		last = lane.map((l) => l[ROWS]);
-	};
-	let last = [];
-	let missed = 0;
-	let busy = false;
-	const open = (i) => {
-		if (over || busy || found.has(i)) return;
-		busy = true;
-		tick();
-		const s = board.querySelector("svg");
-		const p = document.createElementNS("http://www.w3.org/2000/svg", "path");
-		p.setAttribute("d", water[i]);
-		p.setAttribute("stroke", "#49c8ff");
-		p.setAttribute("stroke-width", "6");
-		s.append(p);
-		const len = p.getTotalLength();
-		p.style.strokeDasharray = String(len);
-		p.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], {
-			duration: 900,
-			easing: "ease-in"
-		});
-		const { snd } = E.app;
-		if (snd.ok()) snd.noise(snd.sfx, snd.ctx.currentTime, .9, .1, 900, "bandpass", .7, 2200);
-		setTimeout(() => {
-			busy = false;
-			const to = ends[last[i]];
-			board.querySelectorAll(".ends span")[last[i]].classList.add(to.startsWith("Pool") ? "on" : "off");
-			if (to.startsWith("Pool")) {
-				found.add(i);
-				keys[i].classList.add("main");
-				E.app.snd.ui("heal");
-				say.textContent = found.size === 3 ? "Water in all three lines." : `${to} has water. ${3 - found.size} to go.`;
-				if (found.size === 3) {
-					over = true;
-					setTimeout(() => done(true), 1300);
-				}
-				return;
-			}
-			tick(false);
-			p.remove();
-			say.textContent = WRONG[missed++ % 3];
-			if (missed % 3 === 0) {
-				say.textContent = "Raj shuts everything and starts again at the top of the board.";
-				busy = true;
-				setTimeout(() => {
-					busy = false;
-					round++;
-					lay();
-				}, 1700);
-			}
-		}, 950);
-	};
-	lay();
-	const el = $("div", "puzzle pipes", $("div", "say", $("h2", "", "The sprinkler board"), $("p", "", "Follow each pipe down with your eyes. Open the three valves that end at a pool, and leave the others shut."), say), board);
-	el.solve = () => {
-		const next = ends.map((_e, i) => i).find((i) => ends[last[i]].startsWith("Pool") && !found.has(i));
-		if (next !== void 0) {
-			open(next);
-			setTimeout(() => el.solve(), 1050);
-		}
-	};
-	return el;
-}
-/** A mark goes round the rim. Pull when it is on the rust. Three good pulls and it lets go; each one is a bit narrower. */
-function heave(title, text, left, done) {
-	const WIDE = [
-		52,
-		42,
-		34
-	];
-	const AT = left ? [
-		215,
-		70,
-		300
-	] : [
-		60,
-		250,
-		140
-	];
-	let n = 0;
-	let over = false;
-	let angle = 0;
-	let lastT = E.app.clock.now();
-	const say = $("p", "answer", "It does not want to.");
-	const rim = $("div", "rim");
-	const key = btn("pull", () => pull(), "Pull");
-	const draw = () => {
-		const a = (AT[Math.min(n, 2)] - 90) * Math.PI / 180;
-		const w = WIDE[Math.min(n, 2)] * Math.PI / 360;
-		const P = (t, r) => `${100 + Math.cos(t) * r} ${100 + Math.sin(t) * r}`;
-		rim.innerHTML = `<svg viewBox="0 0 200 200" fill="none"><g class="iron" style="transform:rotate(${(left ? -1 : 1) * n * 34}deg)"><circle cx="100" cy="100" r="62" stroke="#4b6f8f" stroke-width="15"/><circle cx="100" cy="100" r="62" stroke="#ffffff2e" stroke-width="4"/>${[
-			0,
-			72,
-			144,
-			216,
-			288
-		].map((q) => `<path d="M100 100L${P(q * Math.PI / 180, 58)}" stroke="#4b6f8f" stroke-width="10"/>`).join("")}<circle cx="100" cy="100" r="15" fill="#33506a"/></g>${over ? "" : `<path d="M${P(a - w, 86)}A86 86 0 0 1 ${P(a + w, 86)}" stroke="#ffb04a" stroke-width="13"/>`}<g class="mark"><path d="M100 4L108 24L92 24Z" fill="#eaf4ff"/></g></svg>`;
-	};
-	const turn = () => {
-		if (!el.isConnected && seen) return;
-		seen ||= el.isConnected;
-		const t = E.app.clock.now();
-		const dt = Math.min(.1, Math.max(0, t - lastT));
-		lastT = t;
-		if (!over) angle = (angle + (left ? -1 : 1) * dt * (150 + n * 25) + 360) % 360;
-		rim.querySelector(".mark")?.style.setProperty("transform", `rotate(${angle}deg)`);
-		requestAnimationFrame(turn);
-	};
-	let seen = false;
-	const pull = () => {
-		if (over) return;
-		if (Math.abs((angle - AT[n] + 540) % 360 - 180) > WIDE[n] / 2 + 4) {
-			tick(false);
-			say.textContent = n ? "Your hands slip. It holds where it is." : "Your hands slip.";
-			return;
-		}
-		n++;
-		E.app.snd.impact(E.app.clock.now(), .6);
-		E.app.cam.shake(.2);
-		if (n === 3) {
-			over = true;
-			say.textContent = "It lets go all at once, and then it turns like any other wheel.";
-			E.app.snd.ui("heal");
-			setTimeout(() => done(true), 1300);
-		} else say.textContent = [
-			"",
-			"It gives a little. Rust comes down like tea.",
-			"More. Something in it clicks."
-		][n];
-		draw();
-	};
-	const el = $("div", "puzzle heave", $("div", "say", $("h2", "", title), $("p", "", text), say, key), rim);
-	draw();
-	requestAnimationFrame(turn);
-	el.solve = () => {
-		const f = () => {
-			if (over || !el.isConnected) return;
-			angle = AT[n];
-			pull();
-			setTimeout(f, 250);
-		};
-		f();
-	};
-	return el;
-}
-/** Three wheels and three thermometers. Turning goes through the shared list, so both phones see every wheel move. */
-function wheels(o, done) {
-	const p = new Pools(o.round);
-	let over = false;
-	let pilot = false;
-	let last = E.app.clock.now();
-	const say = $("p", "answer", "");
-	const bar = $("i");
-	const clock = $("b", "clock", "");
-	const cols = [
-		0,
-		1,
-		2
-	].map((i) => {
-		const key = (d, t) => btn("quarter", () => {
-			if (over || !o.mine()[i]) return tick(false);
-			o.send(i, d);
-		}, t);
-		const l = key(-1, "↺");
-		const r = key(1, "↻");
-		l.setAttribute("aria-label", `Wheel ${i + 1}, a quarter turn to the left`);
-		r.setAttribute("aria-label", `Wheel ${i + 1}, a quarter turn to the right`);
-		const deg = $("b", "deg", "");
-		const way = $("span", "way", "");
-		const fill = $("i");
-		const pipe = $("i");
-		const iron = $("div", "iron");
-		iron.innerHTML = "<svg viewBox=\"0 0 60 60\" fill=\"none\"><circle cx=\"30\" cy=\"30\" r=\"23\" stroke=\"#5d86ad\" stroke-width=\"7\"/><path d=\"M30 30V7M30 30L51.9 22.9M30 30L43.5 48.6M30 30L16.5 48.6M30 30L8.1 22.9\" stroke=\"#5d86ad\" stroke-width=\"4\"/><circle cx=\"30\" cy=\"7\" r=\"6\" fill=\"#ff6a4a\"/></svg>";
-		return {
-			el: $("div", "tank", $("small", "", `${i + 1}. ${o.who[i]}`), $("div", "read", deg, way), $("div", "glass", fill), $("div", "turns", l, iron, r), $("div", "stream", pipe)),
-			l,
-			r,
-			deg,
-			way,
-			fill,
-			pipe,
-			iron,
-			a: 0
-		};
-	});
-	const draw = () => {
-		const mine = o.mine();
-		cols.forEach((c, i) => {
-			const t = p.temp[i];
-			const ok = t <= (o.round.ok ?? 80);
-			c.deg.textContent = `${Math.round(t)}\u00b0`;
-			c.way.textContent = p.rise[i] > .25 ? "▲" : p.rise[i] < -.25 ? "▼" : "–";
-			c.el.classList.toggle("hot", !ok);
-			c.el.classList.toggle("worst", t > 84);
-			c.el.classList.toggle("theirs", !mine[i]);
-			c.fill.style.width = `${Math.max(3, Math.min(100, (t - 30) / 60 * 100))}%`;
-			c.pipe.style.width = `${Math.min(100, p.flow[i] * 100)}%`;
-			c.iron.style.transform = `rotate(${c.a * 90}deg)`;
-		});
-		const k = o.round.ok ? p.good / o.round.hold : p.t / o.round.hold;
-		bar.style.width = `${Math.min(100, k * 100)}%`;
-		const min = Math.floor(o.clock[0] + (o.clock[1] - o.clock[0]) * Math.min(1, k));
-		clock.textContent = `${Math.floor(min / 60)}:${String(min % 60).padStart(2, "0")}`;
-		if (!over) say.textContent = p.temp.some((t) => t > 84) ? "That one is close to boiling." : o.round.ok && p.temp.some((t) => t > o.round.ok) ? `The clock only runs while all three are at ${o.round.ok}\u00b0 or less.` : p.r.water(p.t) < 1 ? "The water is getting less. There is not enough for all three." : o.text;
-	};
-	const run = () => {
-		if (!el.isConnected && seen) return;
-		seen ||= el.isConnected;
-		const t = E.app.clock.now();
-		let dt = Math.min(.25, Math.max(0, t - last)) * (pilot ? 5 : 1);
-		last = t;
-		if (el.isConnected && !over) {
-			for (; dt > 0; dt -= .033) p.step(Math.min(dt, .033));
-			if (pilot && Math.floor(p.t * 1.5) !== beat) {
-				beat = Math.floor(p.t * 1.5);
-				const a = advice(p);
-				if (a) o.send(...a);
-			}
-			o.tell(p);
-			if (p.state !== "on") {
-				over = true;
-				const won = p.state === "won";
-				E.app.snd.ui(won ? "heal" : "no");
-				draw();
-				say.textContent = won ? "Steady, all three." : "One of them touched ninety, and Raj drowns it with a fire hose. Back to where you were.";
-				setTimeout(() => done(won), won ? 900 : 2200);
-			}
-		}
-		draw();
-		requestAnimationFrame(run);
-	};
-	let seen = false;
-	let beat = -1;
-	const el = $("div", "puzzle hold", $("div", "line1", $("h2", "", o.title), clock, $("div", "time", bar)), say, $("div", "tanks", ...cols.map((c) => c.el)));
-	draw();
-	requestAnimationFrame(run);
-	el.hear = (i, d) => {
-		if (over) return;
-		if (p.turn(i, d)) {
-			cols[i].a += d;
-			E.app.snd.impact(E.app.clock.now(), .3);
-		} else E.app.snd.ui("no");
-	};
-	el.solve = () => {
-		pilot = true;
-	};
-	return el;
-}
-function film(title, text, frames, marks, right, done) {
-	const c = document.createElement("canvas");
-	c.width = frames[0]?.width ?? 480;
-	c.height = frames[0]?.height ?? 270;
-	const p = c.getContext("2d");
-	const say = $("p", "answer", "It plays over and over.");
-	const ring = $("i", "ring");
-	const box = $("div", "film", c, ring, $("span", "tag", "SHARED BY A NEIGHBOR. 2:58 A.M."));
-	let over = false;
-	let seen = false;
-	const play = () => {
-		if (!box.isConnected && seen) return;
-		seen ||= box.isConnected;
-		const f = frames[Math.floor(E.app.clock.now() * 8) % frames.length];
-		if (f) p.drawImage(f, 0, 0);
-		requestAnimationFrame(play);
-	};
-	const point = (x, y) => {
-		if (over) return;
-		ring.style.left = `${x * 100}%`;
-		ring.style.top = `${y * 100}%`;
-		ring.animate([
-			{
-				opacity: 1,
-				transform: "translate(-50%,-50%) scale(1.6)"
-			},
-			{
-				opacity: 1,
-				transform: "translate(-50%,-50%) scale(1)"
-			},
-			{
-				opacity: 0,
-				transform: "translate(-50%,-50%) scale(1)"
-			}
-		], 1100);
-		const m = marks.find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
-		if (!m) {
-			tick();
-			say.textContent = "White tiles. Nothing wrong with the tiles.";
-			return;
-		}
-		say.textContent = m.say;
-		if (m.id !== right) return tick();
-		over = true;
-		E.app.snd.ui("heal");
-		setTimeout(() => done(true), 1700);
-	};
-	box.addEventListener("pointerdown", (e) => {
-		const r = box.getBoundingClientRect();
-		point((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height);
-	});
-	requestAnimationFrame(play);
-	const el = $("div", "puzzle nine-seconds", box, $("div", "say", $("h2", "", title), $("p", "", text), say));
-	el.solve = () => {
-		const m = marks.find((q) => q.id === right);
-		for (let i = 0; i < 25; i++) {
-			const x = m.x + m.w * (i % 5 + .5) / 5;
-			const y = m.y + m.h * (Math.floor(i / 5) + .5) / 5;
-			if (marks.find((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h) === m) return point(x, y);
-		}
-	};
-	el.marks = marks;
-	return el;
-}
-function ballots(slips, done) {
-	let i = 0;
-	let over = false;
-	const count = [
-		0,
-		0,
-		0
-	];
-	const say = $("p", "answer", "Pam reads it, then she hands it to you.");
-	const card = $("div", "slip");
-	const keys = [
-		"Yes",
-		"No",
-		"Neither"
-	].map((n, k) => btn("pile", () => put(k), $("b", "", n), $("span", "", "0")));
-	const draw = () => {
-		const s = slips[i];
-		keys.forEach((k, j) => {
-			k.querySelector("span").textContent = String(count[j]);
-		});
-		if (!s) {
-			card.replaceChildren($("p", "", "That was the last of this box."));
-			return;
-		}
-		const p = $("p", "", s.text);
-		card.replaceChildren(p);
-		if (s.boat) p.innerHTML = "<svg viewBox=\"0 0 120 74\" fill=\"none\" stroke=\"#2a3f7a\" stroke-width=\"3\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M14 48L104 46L90 64L28 65Z\"/><path d=\"M58 46L60 8L92 40L60 41\"/><path d=\"M56 14L30 41L57 42\"/><path d=\"M4 70C14 64 20 76 30 70S48 64 58 70S76 76 86 70S104 64 116 70\"/></svg>";
-		card.animate([{
-			transform: "translateY(-14px) rotate(2deg)",
-			opacity: 0
-		}, {
-			transform: "rotate(-0.6deg)",
-			opacity: 1
-		}], 200);
-	};
-	const put = (k) => {
-		if (over || !slips[i]) return;
-		if (slips[i].pile !== k) {
-			tick(false);
-			say.textContent = "Pam puts it back in your hand. \"Read it again.\"";
-			return;
-		}
-		count[k]++;
-		i++;
-		tick();
-		say.textContent = i < slips.length ? `${slips.length - i} left in this box.` : "Pam writes it down twice, once for herself.";
-		draw();
-		if (i === slips.length) {
-			over = true;
-			E.app.snd.ui("heal");
-			setTimeout(() => done(true), 1500);
-		}
-	};
-	draw();
-	const el = $("div", "puzzle paper", $("div", "say", $("h2", "", "Help her count"), $("p", "", "Which pile does it go on?"), say, $("div", "piles", ...keys)), card);
-	el.solve = () => {
-		while (slips[i]) put(slips[i].pile);
-	};
-	return el;
-}
 // src/chapters/ch3b.ts
 /** Chapter 3, second half: a night in the pump hall, and a vote. */
 /** Three wheels, in metres. The same places as in pumphall.ts. */
@@ -35089,7 +36591,7 @@ var KNOWN = [
 	"delphine",
 	"raj"
 ];
-var helped = (t) => KNOWN.filter((k) => t.has(`met:${k}`) || t.has(`met2:${k}`)).length + Number(t.has("junie=0") || t.has("junie=1")) + Number(t.has("tilly=0") || t.has("tilly=1"));
+var helped = (t) => KNOWN.filter((k) => t.has(`met:${k}`) || t.has(`met2:${k}`)).length + Number(t.has("junie=0") || t.has("junie=1")) + Number(t.has("tilly=0") || t.has("tilly=1")) + settled(t);
 var SLIPS = [
 	{
 		text: "YES",
@@ -35465,6 +36967,1174 @@ var CH3B = [
 				reach: 3
 			});
 			await t.until(() => t.has("voted"));
+		}
+	}
+];
+// src/tower.ts
+/** The glass lift, and the inside of the van. Places that are mostly what goes past them. */
+var NONE = [
+	1,
+	0,
+	0,
+	0
+];
+var SOFT = [
+	.9,
+	0,
+	0,
+	.3
+];
+var basic = (color, opacity = 1) => new MeshBasicMaterial({
+	color,
+	transparent: opacity < 1,
+	opacity,
+	depthWrite: opacity >= 1
+});
+/** A stand-in for an area, so town props can be built anywhere. */
+var plot = (g, b, rows) => ({
+	group: g,
+	label: () => {},
+	props: b,
+	def: { rows },
+	raise: (u, x, y, z, _w, _h, _d, kids = []) => {
+		const m = u.build("#ffe0b0", .12);
+		m.castShadow = m.receiveShadow = true;
+		m.position.set(x, y, z);
+		if (kids.length) m.add(...kids);
+		g.add(m);
+	}
+});
+/** The whole town on a string, and a glass box that goes up past it. The box stays where it is; everything else goes down. `x`, `z`: the middle of the box. */
+function lift(rows, houses, x, z) {
+	const g = new Group();
+	const world = new Group();
+	g.add(world);
+	const PAVED = {
+		",": ["grass", "#5f7d38"],
+		".": ["tiles", "#a89d8e"],
+		":": ["asphalt", "#55524f"],
+		"-": ["gravel", "#b39c72"],
+		_: ["pavers", "#b5805c"]
+	};
+	const soils = /* @__PURE__ */ new Map();
+	const b = new PropBuilder();
+	const a = plot(world, b, rows);
+	rows.forEach((row, r) => [...row].forEach((ch, c) => {
+		const [s, color] = PAVED[ch] ?? (/[PsuTF]/.test(ch) && r > 6 && r < 24 ? r > 9 && c > 24 && c < 39 && r < 16 ? PAVED._ : PAVED["."] : PAVED[","]);
+		if (!soils.has(s)) soils.set(s, new PropBuilder());
+		if (ch === "~") b.add(new PlaneGeometry(2, 2), "#3f8aa0", [
+			.05,
+			.3,
+			.1,
+			0
+		], {
+			x: c * 2,
+			y: 0,
+			z: r * 2,
+			rx: -Math.PI / 2
+		});
+		else soils.get(s).add(new PlaneGeometry(2, 2), color, NONE, {
+			x: c * 2,
+			z: r * 2,
+			rx: -Math.PI / 2
+		});
+		if (ch === "t" || ch === "T") PROPS.tree(b, a, c * 2, r * 2, {
+			c,
+			r,
+			first: true
+		});
+		if (ch === "o") b.add(ball$1(.95, 7), ["#6f8f40", "#7d9a48"][c % 2], SOFT, {
+			x: c * 2,
+			y: 1.7,
+			z: r * 2
+		}).add(cyl$1(.1, .16, 1.2, 6), "#6a4f3a", SOFT, {
+			x: c * 2,
+			y: .6,
+			z: r * 2
+		});
+		if (ch === "P") PROPS.post(b, a, c * 2, r * 2, {
+			c,
+			r,
+			first: true
+		});
+		if (ch === "F" && rows[r - 1][c] !== "F" && rows[r][c - 1] !== "F") PROPS.fountain(b, a, c * 2, r * 2, {
+			c,
+			r,
+			first: true
+		});
+	}));
+	for (const h of houses) house(a, h);
+	const m = b.build("#ffe0b0", .1);
+	m.castShadow = m.receiveShadow = true;
+	world.add(m);
+	for (const [s, q] of soils) {
+		const f = q.build("#000000", 0);
+		f.material.dispose();
+		f.material = paveMat(s);
+		f.receiveShadow = true;
+		f.userData.kept = true;
+		world.add(f);
+	}
+	world.add(horizon(rows[0].length, rows.length));
+	const edge = new PropBuilder();
+	const W = rows[0].length * 2;
+	edge.add(rbox$2(W + 60, .7, 1.4, .05), "#3b4148", STEEL, {
+		x: W / 2,
+		y: 44.2,
+		z: -14.4
+	});
+	for (let i = -5; i < 30; i++) edge.add(new BoxGeometry(.3, 46, .5), "#2c3238", STEEL, {
+		x: i * 6,
+		y: 22,
+		z: -15.6
+	}).add(cyl$1(.3, .4, .4, 10), "#ffc56a", glow(2.6), {
+		x: i * 6 + 3,
+		y: 44.9,
+		z: -14.4
+	});
+	world.add(edge.build("#ffb070", .2));
+	const rest = new Group();
+	nightCity(rest, W / 2, 52, -190, 620);
+	world.add(rest);
+	const car = new PropBuilder();
+	for (const sx of [-1, 1]) for (const sz of [-1, 1]) car.add(rbox$2(.12, 3.1, .12, .02), "#dfe6ea", STEEL, {
+		x: x + sx * 2.9,
+		y: 1.5,
+		z: z + sz * 2.9
+	});
+	for (const y of [
+		.02,
+		1.05,
+		3.05
+	]) for (const s of [-1, 1]) car.add(rbox$2(5.9, y === 1.05 ? .06 : .14, .1, .02), "#dfe6ea", STEEL, {
+		x,
+		y,
+		z: z + s * 2.9
+	}).add(rbox$2(.1, y === 1.05 ? .06 : .14, 5.9, .02), "#dfe6ea", STEEL, {
+		x: x + s * 2.9,
+		y,
+		z
+	});
+	car.add(rbox$2(5.9, .1, 5.9, .02), "#8f9aa0", STEEL, {
+		x,
+		y: 3.12,
+		z
+	}).add(rbox$2(.5, 1.2, .3, .04), "#eef2f5", PAINT, {
+		x: x + 2.3,
+		y: .6,
+		z: z - 2.5
+	}).add(rbox$2(.34, .34, .04, .02), "#7dffb0", glow(1.6), {
+		x: x + 2.3,
+		y: 1.02,
+		z: z - 2.33
+	});
+	for (const s of [-1, 1]) car.add(ring$1(.5, .05, 20), "#5a6670", STEEL, {
+		x: x + s * 1.2,
+		y: 3.4,
+		z
+	}).add(cyl$1(.05, .05, 30, 6), "#23282e", STEEL, {
+		x: x + s * 1.2,
+		y: 18,
+		z
+	});
+	const box = car.build("#dff0ff", .3);
+	box.castShadow = false;
+	const glass = new Mesh(new BoxGeometry(5.8, 3, 5.8), basic("#cfe8ff", .05));
+	glass.position.set(x, 1.55, z);
+	const wet = new PropBuilder();
+	for (let i = 0; i < 240; i++) {
+		const q = i * 37 % 290 / 50 - 2.9;
+		const s = i % 3;
+		wet.add(new BoxGeometry(.018, .1 + i % 7 * .05, .018), "#ffffff", NONE, {
+			x: x + (s === 0 ? q : s === 1 ? 2.93 : -2.93),
+			y: .2 + i * 61 % 280 / 100,
+			z: z + (s === 0 ? -2.93 : q)
+		});
+	}
+	const drops = wet.build("#000000", 0);
+	drops.material.dispose();
+	drops.material = basic("#cfe4ff", .45);
+	g.add(box, glass, drops);
+	const ox = x - 64;
+	const oz = z - 60;
+	const s = E.app.stage;
+	const C = (c) => new Color(c);
+	const day = {
+		hemi: C("#ffe6cc"),
+		key: C("#ffcf96"),
+		fog: C("#e9b98c")
+	};
+	const night = {
+		hemi: C("#7f96c4"),
+		key: C("#a9bbdc"),
+		fog: C("#0a101c")
+	};
+	const out = {
+		group: g,
+		up: 0,
+		tick(t) {
+			world.position.set(ox, -out.up, oz);
+			const k = Math.max(0, Math.min(1, (out.up - 44 + 9) / 11));
+			s.hemi.color.copy(day.hemi).lerp(night.hemi, k);
+			s.hemi.intensity = 1.5 - k * .75;
+			s.key.color.copy(day.key).lerp(night.key, k);
+			s.key.intensity = 3.1 - k * 2;
+			s.scene.fog.color.copy(day.fog).lerp(night.fog, k);
+			s.scene.fog.density = .004;
+			s.scene.background.copy(s.scene.fog.color);
+			s.lamp.intensity = k * 16;
+			s.rainSet.visible = k > .55;
+			drops.visible = k > .55;
+			drops.position.y = -(t * .25 % .3);
+		}
+	};
+	return out;
+}
+/** The front of Ines's van, seen from the hood, and an orchard in the rain. `x`, `z`: between the seats. They look towards the camera. */
+function cab(x, z) {
+	const g = new Group();
+	const inside = new Group();
+	const b = new PropBuilder();
+	const DARK = "#2c3036";
+	for (const s of [-1, 1]) b.add(rbox$2(.72, .18, .7, .07), "#6a4a3a", SOFT, {
+		x: x + s * .58,
+		y: .52,
+		z: z + .02
+	}).add(rbox$2(.72, .95, .18, .08), "#6a4a3a", SOFT, {
+		x: x + s * .58,
+		y: 1,
+		z: z - .4,
+		rx: -.12
+	});
+	b.add(rbox$2(2.6, .12, 3, .03), DARK, SOFT, {
+		x,
+		y: .06,
+		z: z + .1
+	}).add(rbox$2(2.5, .28, .5, .1), "#3a3f46", RUBBER, {
+		x,
+		y: .82,
+		z: z + 1.16
+	}).add(rbox$2(2.5, .5, .16, .05), "#33383f", RUBBER, {
+		x,
+		y: .5,
+		z: z + 1.3
+	});
+	b.add(rbox$2(.5, .2, .04, .02), "#ffb45a", glow(.5), {
+		x: x - .05,
+		y: .86,
+		z: z + .91
+	}).add(rbox$2(.16, .26, .1, .03), "#20262b", PAINT, {
+		x,
+		y: 1.06,
+		z: z + 1.05
+	}).add(cyl$1(.01, .01, .4, 5), "#aab4b8", STEEL, {
+		x: x + .06,
+		y: 1.34,
+		z: z + 1.05
+	});
+	for (const s of [-1, 1]) b.add(rbox$2(.1, 1.15, .12, .03), "#d8dde4", PAINT, {
+		x: x + s * 1.25,
+		y: 1.5,
+		z: z + 1.05,
+		rx: -.42
+	}).add(rbox$2(.1, 1.1, .12, .03), "#d8dde4", PAINT, {
+		x: x + s * 1.3,
+		y: 1.48,
+		z: z - .5
+	}).add(rbox$2(.12, .85, 1.9, .05), "#d8dde4", PAINT, {
+		x: x + s * 1.3,
+		y: .55,
+		z: z + .3
+	}).add(rbox$2(.13, .16, 1.9, .03), "#e14a7d", PAINT, {
+		x: x + s * 1.31,
+		y: .66,
+		z: z + .3
+	});
+	b.add(rbox$2(2.7, .12, 2.2, .05), "#d8dde4", PAINT, {
+		x,
+		y: 2.05,
+		z: z - .3
+	}).add(rbox$2(2.6, 1.9, .1, .03), "#1d2126", SOFT, {
+		x,
+		y: 1.05,
+		z: z - 1.5
+	});
+	for (let i = 0; i < 7; i++) b.add(rbox$2(.07, .3 + i % 3 * .12, .04, .01), [
+		"#c8442c",
+		"#6b7480",
+		"#c79a1c"
+	][i % 3], STEEL, {
+		x: x - .9 + i * .3,
+		y: 1.55,
+		z: z - 1.42
+	});
+	for (const [i, c] of [
+		"#8fb4ac",
+		"#c98a5a",
+		"#a08ab8",
+		"#c9a45a"
+	].entries()) b.add(rbox$2(.7, .12, .4, .05), c, SOFT, {
+		x: x + .05,
+		y: .62 + i * .12,
+		z: z - 1.2
+	});
+	const shell = b.build("#9fc0e0", .16);
+	shell.receiveShadow = true;
+	const pane = new Mesh(new PlaneGeometry(1.5, .95), basic("#9fc4e0", .2));
+	pane.position.set(x + 1.3, 1.45, z + .3);
+	pane.rotation.y = Math.PI / 2;
+	const rim = new PropBuilder().add(ring$1(.24, .022, 28), "#1b1e22", RUBBER).add(rbox$2(.44, .04, .02, .01), "#1b1e22", RUBBER).add(cyl$1(.05, .05, .04, 14), "#1b1e22", RUBBER, { rx: Math.PI / 2 }).build("#9fc0e0", .2);
+	rim.position.set(x + .58, 1.02, z + .78);
+	rim.rotation.x = -.45;
+	inside.add(shell, pane, rim);
+	g.add(inside);
+	const road = new Group();
+	const r = new PropBuilder();
+	const t0 = plot(road, r, Array.from({ length: 60 }, () => "o".repeat(40)));
+	for (let i = 0; i < 9; i++) for (const s of [-1, 1]) for (const q of [
+		5.5,
+		11,
+		16.5
+	]) PROPS.fruit(r, t0, x + s * q, z - 46 + i * 6, {
+		c: i * 2 + Math.round(q),
+		r: i,
+		first: true
+	});
+	const lawn = new PropBuilder().add(new PlaneGeometry(90, 130), "#5f7d38", NONE, {
+		x,
+		y: .03,
+		z: z - 20,
+		rx: -Math.PI / 2
+	}).build("#000000", 0);
+	lawn.material.dispose();
+	lawn.material = paveMat("grass");
+	lawn.userData.kept = true;
+	const way = new PropBuilder().add(new PlaneGeometry(6, 130), "#8a7a5c", NONE, {
+		x,
+		y: .05,
+		z: z - 20,
+		rx: -Math.PI / 2
+	}).build("#000000", 0);
+	way.material.dispose();
+	way.material = paveMat("gravel");
+	way.userData.kept = true;
+	const trees = r.build("#b0c4d4", .1);
+	trees.castShadow = true;
+	road.add(trees);
+	g.add(road, lawn, way, halo(2.2, "#5a3a14", x, 1.6, z + 1));
+	const out = {
+		group: g,
+		speed: 0,
+		shake: 0,
+		wheel: 0,
+		tick(t, dt) {
+			road.position.z = (road.position.z - out.speed * dt) % 6;
+			inside.position.y = .5 + Math.sin(t * 38) * .006 * out.shake + Math.sin(t * 2.3) * .008 * Math.min(1, out.speed / 4);
+			rim.rotation.z += (out.wheel - rim.rotation.z) * Math.min(1, dt * 4);
+		}
+	};
+	return out;
+}
+// src/chapters/ch3c.ts
+/** Chapter 3, the end: a lift, somebody on a stool, four minutes, and the morning after. */
+var blink = async (t, f, sec = .35) => {
+	const { s } = t;
+	s.dark.classList.add("on");
+	await s.wait(sec);
+	f();
+	s.dark.classList.remove("on");
+	await s.wait(.3);
+};
+var find = (l, start) => l.findIndex(([, q]) => q.startsWith(start));
+var LIFT = {
+	id: "c3lift",
+	end: "S",
+	chapter: 3,
+	where: "The lift, going up",
+	theme: "street",
+	music: "supper",
+	bare: true,
+	map: { rows: [
+		"         ",
+		"         ",
+		"   ...   ",
+		"   .S.   ",
+		"   ...   ",
+		"         ",
+		"         "
+	] },
+	try: {
+		lvl: 20,
+		xp: 0,
+		kits: 3,
+		text: "Forty floors in a glass box, and the top edge of an evening"
+	},
+	async play(t) {
+		const { s } = t;
+		await t.open("S", Math.PI);
+		const w = (n) => s.whose(n);
+		const at = t.grid.at("S");
+		const l = lift(TOWN_ROWS, HOUSES, at.x, at.z);
+		s.area.group.add(l.group);
+		let to = 0;
+		t.every((q, dt) => {
+			l.up += Math.max(-7, Math.min(7, (to - l.up) * .7)) * dt;
+			l.tick(q);
+		});
+		w("MAGS").place(at.x - 1.1, 0, at.z - .5, .6);
+		w("TEO").place(at.x + 1, 0, at.z - .8, -.5);
+		s.trail = [];
+		const lines = L3["the-lift"];
+		const high = [
+			8,
+			24,
+			36,
+			43,
+			52,
+			66,
+			84,
+			104
+		];
+		const eye = (k, snap = false) => s.look([
+			at.x + 2.1 - k * .8,
+			3.5 - k * 1.5,
+			at.z + 6.5
+		], [
+			at.x - .1,
+			.9 + k * .35,
+			at.z - 1.5
+		], 42, .9, snap);
+		eye(0, true);
+		E.app.snd.rise(s.now + 2.4, s.now, 60, 120);
+		for (const [i, one] of lines.entries()) {
+			to = high[Math.min(i, high.length - 1)];
+			eye(i / (lines.length - 1));
+			if (to > 46) {
+				s.weather(.06);
+				E.app.snd.intensity = 0;
+			}
+			await s.talk([one], false);
+		}
+		to = 118;
+		await s.wait(1.6);
+		t.set("uplift");
+	}
+};
+var STUDIO = {
+	id: "c3studio",
+	end: "desk",
+	chapter: 3,
+	where: "The studio, fortieth floor",
+	theme: "street",
+	music: "hush",
+	bare: true,
+	map: {
+		rows: Array.from({ length: 13 }, (_, r) => Array.from({ length: 17 }, (_, c) => {
+			const x = (c - 8) * 2;
+			const z = (r - 6) * 2;
+			return (x / 12.2) ** 2 + ((z - 1) / 10.6) ** 2 < .86 ? c === 8 && r === 10 ? "S" : "." : " ";
+		}).join("")),
+		marks: {
+			stool: [8, 4],
+			front: [8, 6],
+			sM: [7, 6],
+			sT: [9, 6],
+			desk: [12, 4],
+			mic: [6, 4],
+			mM: [5, 6],
+			mT: [6, 6],
+			pam: [9, 9]
+		}
+	},
+	try: {
+		lvl: 20,
+		xp: 20,
+		kits: 3,
+		text: "Who would you like it to be?"
+	},
+	help: (t) => t.has("persona") ? "The desk with the lights on it is on the right, by the window." : "Somebody is sitting in the middle of the room.",
+	async play(t) {
+		const { s } = t;
+		await t.open("S", Math.PI);
+		const { group } = s.area;
+		const set = studioSet();
+		const mid = t.grid.at("front");
+		set.position.set(mid.x, 0, mid.z);
+		group.add(set);
+		E.app.stage.rainSet.visible = false;
+		const w = (n) => s.whose(n);
+		const at = t.grid.at("stool");
+		const seat = new PropBuilder().add(cyl$1(.3, .3, .08, 24), "#7a5038", [
+			.6,
+			0,
+			0,
+			.3
+		], { y: .8 });
+		for (let i = 0; i < 4; i++) {
+			const q = i * Math.PI / 2 + .6;
+			seat.add(cyl$1(.025, .03, .82, 8), "#8f989c", [
+				.4,
+				.8,
+				0,
+				.3
+			], {
+				x: Math.cos(q) * .2,
+				y: .4,
+				z: Math.sin(q) * .2,
+				rx: Math.sin(q) * .2,
+				rz: -Math.cos(q) * .2
+			});
+		}
+		const stool = seat.build("#ffe0b0", .2);
+		stool.position.set(at.x, 0, at.z);
+		stool.castShadow = true;
+		const spot = new PointLight("#ffe2b4", 6, 9, 1.6);
+		spot.position.set(at.x, 4.2, at.z + 1.2);
+		group.add(stool, spot, halo(3.4, "#6a4c24", at.x, 4.2, at.z));
+		const CLOTH = [
+			.95,
+			0,
+			0,
+			.3
+		];
+		const cloth = new PropBuilder().add(ball$1(.31, 22), "#3d4739", CLOTH, {
+			y: 1.9,
+			sy: 1.05
+		}).add(cyl$1(.24, .5, .5, 24, .1), "#3d4739", CLOTH, { y: 1.58 }).add(ball$1(.5, 22), "#3d4739", CLOTH, {
+			y: 1.34,
+			sy: .5
+		}).add(cyl$1(.49, .8, 1.32, 26, .04), "#3d4739", CLOTH, { y: .69 });
+		for (let i = 0; i < 17; i++) {
+			const q = i / 17 * Math.PI * 2;
+			cloth.add(cyl$1(.02, .12, 1.36, 8), i % 2 ? "#353e32" : "#465141", CLOTH, {
+				x: Math.cos(q) * .63,
+				y: .68,
+				z: Math.sin(q) * .63,
+				rz: Math.cos(q) * .24,
+				rx: -Math.sin(q) * .24
+			});
+		}
+		const sheet = cloth.build("#ffe2b4", .2);
+		sheet.castShadow = true;
+		sheet.position.set(at.x, 0, at.z);
+		group.add(sheet);
+		let who = null;
+		/** It sits with its hands on its knees, like somebody waiting for a bus. */
+		const sit = () => {
+			who ??= t.robot("persona", at.x, at.z, 0, .94);
+		};
+		t.every((q) => {
+			if (!who) return;
+			who.root.position.y = -.05;
+			who.rot("torso", .05 + Math.sin(q * 1.3) * .02, 0, 0);
+			who.rot("head", Math.sin(q * .8) * .05, Math.sin(q * .43) * .3, Math.sin(q * .6) * .09);
+			for (const [n, k] of [["L", -1], ["R", 1]]) {
+				who.rot(`leg${n}`, -1.35, 0, k * .1);
+				who.rot(`foot${n}`, 1.3);
+				who.rot(`arm${n}`, -.5, 0, k * .06);
+				who.rot(`fore${n}`, -.55);
+			}
+		});
+		const wear = E.wear;
+		const aim = () => !t.has("persona") ? t.goal("Somebody is sitting in the middle of the room", "stool") : !t.has("dishes") ? t.goal("Line up the dishes, at the desk", "desk") : t.goal("Put Ines on the air", "desk");
+		aim();
+		if (!t.has("persona")) {
+			const meet = async () => {
+				if (t.has("persona")) return;
+				const l = L3.persona;
+				const slides = find(l, "The cloth slides");
+				await t.apart("sM", "sT", "stool");
+				const view = {
+					yaw: .42,
+					tilt: .24,
+					far: 6.8,
+					high: 1.25
+				};
+				await t.shot(l.slice(0, slides), [w("MAGS"), w("TEO")], view);
+				E.app.snd.noise(E.app.snd.sfx, E.app.snd.ctx.currentTime, .9, .2, 1200, "bandpass", .6, 500);
+				sit();
+				sheet.visible = false;
+				let trying = true;
+				t.every((q) => {
+					if (trying && who) wear(who, [
+						"none",
+						"volt",
+						"bram",
+						"sister",
+						"mags",
+						"teo"
+					][Math.floor(q * 5) % 6]);
+				});
+				await t.shot(l.slice(slides), [w("MAGS"), w("TEO")], view);
+				trying = false;
+				if (who) who.root.visible = false;
+				await t.fight("persona", {
+					name: "PERSONA",
+					foes: ["persona"],
+					who: "INES",
+					text: "Two of your robots will hold back from whoever it sounds like, until one of the others has hit it. So it matters who goes first.",
+					music: "persona",
+					place: "studio",
+					level: 20
+				});
+				t.set("persona");
+				t.pay(10);
+				await afterwards();
+			};
+			t.zone("stoolzone", (c) => c.r <= 7, meet);
+			t.spot("stool", "Talk", meet, {
+				when: () => !t.has("persona"),
+				top: 3,
+				reach: 3.4
+			});
+		} else if (!t.has("aftertalk")) await afterwards();
+		/** The cloth goes back on. Also when you come back to a game you left right after the fight. */
+		async function afterwards() {
+			const view = {
+				yaw: .42,
+				tilt: .24,
+				far: 6.8,
+				high: 1.25
+			};
+			E.app.stage.rainSet.visible = false;
+			sit();
+			if (who) {
+				who.root.visible = true;
+				wear(who, "none");
+			}
+			sheet.visible = false;
+			const a = L3.after;
+			await t.apart("sM", "sT", "stool");
+			await t.shot(a.slice(0, 1), [w("MAGS"), w("TEO")], view);
+			sheet.visible = true;
+			if (who) who.root.visible = false;
+			await t.shot(a.slice(1), [w("MAGS"), w("TEO")], {
+				yaw: -.32,
+				tilt: .24,
+				far: 5.8,
+				high: 1.1
+			});
+			t.set("aftertalk");
+			aim();
+		}
+		t.spot("desk", "Look at the desk", async () => {
+			if (await t.panel("dishes", (done) => mirrors(90417, [
+				"San Jose",
+				"Oakland",
+				"Sable Point",
+				"Vallejo"
+			], done))) {
+				t.set("dishes");
+				aim();
+			}
+		}, {
+			id: "desk1",
+			when: () => t.has("persona") && !t.has("dishes"),
+			top: 2.2,
+			reach: 3.2
+		});
+		t.spot("desk", "Go on the air", async () => {
+			const l = L3["four-minutes"];
+			const pamIn = find(l, "Pam is standing");
+			const off = l.length - 1;
+			await t.apart("mM", "mT", "mic");
+			const red = halo(5, "#a82a1c", mid.x, 5.9, mid.z - 9);
+			red.userData = {};
+			group.add(red);
+			E.app.snd.ui("status");
+			E.app.snd.intensity = 0;
+			const view = {
+				yaw: .34,
+				tilt: .14,
+				far: 6.9,
+				high: 1.35
+			};
+			const ask = find(l, "There are sixty-three");
+			await t.shot(l.slice(0, 2), [w("MAGS"), w("TEO")], view);
+			await t.shot(l.slice(2, ask), [w("MAGS"), w("TEO")], {
+				...view,
+				yaw: -.24,
+				far: 6.2
+			});
+			await t.shot(l.slice(ask, pamIn), [w("MAGS"), w("TEO")], {
+				...view,
+				yaw: .1,
+				far: 5.4
+			});
+			await blink(t, () => {
+				t.person("pam", "PAM", { as: "PAMNOON" });
+				const p = w("PAM");
+				const m = t.grid.at("mic");
+				p.place(m.x + .2, 0, m.z + 1.1, Math.PI + .2);
+				w("MAGS").place(m.x - 2, 0, m.z + 1.8, .9);
+				w("TEO").place(m.x + 2.3, 0, m.z + 1.9, -1.2);
+				s.trail = [];
+			});
+			await t.shot(l.slice(pamIn, off), [
+				w("MAGS"),
+				w("TEO"),
+				w("PAM")
+			], {
+				yaw: .25,
+				tilt: .16,
+				far: 6.4,
+				high: 1.3
+			});
+			red.removeFromParent();
+			await t.shot(l.slice(off), [
+				w("MAGS"),
+				w("TEO"),
+				w("PAM")
+			], {
+				yaw: .25,
+				tilt: .16,
+				far: 7,
+				high: 1.3
+			});
+			t.set("onair");
+		}, {
+			id: "desk2",
+			when: () => t.has("dishes") && !t.has("onair"),
+			top: 2.2,
+			reach: 3.2
+		});
+		await t.until(() => t.has("onair"));
+	}
+};
+var LATER = {
+	...MORNING,
+	S: [44, 39],
+	radio: [32, 15],
+	shed: [50, 39],
+	van: [31, 40],
+	bettina: [15, 16],
+	lindqvist: [21, 16],
+	q1: [22, 18],
+	q2: [23, 18],
+	q3: [24, 18],
+	carmen: [48, 16],
+	abel: [5, 16],
+	junie: [32, 15],
+	nine: [30, 15],
+	raj: [36, 15],
+	pam: [29, 9],
+	delphine: [42, 21],
+	todd: [51, 19],
+	gus: [20, 24],
+	gus2: [22, 24],
+	cards: [21, 24],
+	yusuf: [47, 24],
+	warren: [44, 24],
+	neil: [58, 38],
+	tilly: [49, 38],
+	a1: [35, 23],
+	a2: [36, 24],
+	f1: [26, 28],
+	f2: [25, 31],
+	m1: [47, 9],
+	m2: [49, 9],
+	seatM: [33, 15],
+	seatT: [34, 15],
+	fount: [33, 15],
+	sunny: [57, 38]
+};
+LATER.radio = [34, 15];
+var laterMore = [
+	...morningMore.filter(([p, c, r]) => p !== "checkers" && !(c === 31 && r === 15)),
+	[
+		"pumpdoor",
+		9,
+		41,
+		{ w: 2 }
+	],
+	[
+		"van",
+		31,
+		41,
+		{ flat: true }
+	],
+	[
+		"ballots",
+		37,
+		14
+	]
+];
+var laterPeople = {
+	bettina: ["BETTINA", { face: .2 }],
+	lindqvist: ["LINDQVIST", { face: .5 }],
+	q1: ["NB2", { face: -.9 }],
+	q2: ["NB4", { face: -.9 }],
+	q3: ["NB0", { face: -.9 }],
+	carmen: ["CARMEN", { face: 0 }],
+	abel: ["ABEL", { face: .2 }],
+	junie: ["JUNIE", {
+		sit: .34,
+		face: -.2,
+		z: -.55
+	}],
+	raj: ["RAJ", { face: -.5 }],
+	pam: ["PAM", {
+		as: "PAMNOON",
+		face: .2
+	}],
+	delphine: ["DELPHINE", {
+		sit: .3,
+		face: 0,
+		z: .1
+	}],
+	todd: ["TODD", { face: -1.2 }],
+	gus: ["GUS", { face: 1.57 }],
+	gus2: ["GUS2", { face: -1.57 }],
+	a1: ["NB1", { face: .9 }],
+	a2: ["NB3", { face: -2 }],
+	f1: ["NB5", { face: -.3 }],
+	m1: ["CAROL", { face: 1.5 }]
+};
+/** The town after the vote: everybody a little untidier, and one square of the evening a different orange. */
+function after(t) {
+	const { s } = t;
+	const patch = new PropBuilder().add(rbox$2(7, 5.4, .1, .01), "#f2994e", glow(.42), {}).build("#000000", 0);
+	patch.position.set(98, 15.4, -13.8);
+	s.area.group.add(patch);
+	table(t, "cards");
+	const talk = (at, lines, o = {}) => t.look(at, "Talk", lines, {
+		top: o.top,
+		then: () => {
+			t.set("met4:" + at);
+			o.then?.();
+		}
+	});
+	for (const [at, k] of [
+		["bettina", "bettina-2"],
+		["lindqvist", "mr-lindqvist-2"],
+		["carmen", "carmen-2"],
+		["abel", "abel-2"],
+		["raj", "raj-2"],
+		["pam", "pam"],
+		["delphine", "delphine"],
+		["todd", "todd"]
+	]) talk(at, () => L3[k], { top: at === "delphine" ? 1.6 : void 0 });
+	if (t.has("ninecomes") && !t.has("nine=1")) t.person("nine", "NINE", { face: .9 });
+	talk("junie", () => L3["junie-2"], { top: 1.5 });
+	t.spot("nine", "Ask Nine-Seventeen", async () => {
+		if (!await t.choose("nine", "Nine-Seventeen has been watching the checkerboard.", ["Leave it here with Junie", "Ask it to come along"])) await t.say(L3["junie-2.if-you-brought-nineseventeen-and"], { at: "junie" });
+		else await t.off("NINE");
+	}, { when: () => t.people.has("NINE") && t.has("met4:junie") && !t.has("nine=0") && !t.has("nine=1") });
+	t.look("gus2", "Watch", () => [...L3["the-card-table"], ...L3[t.has("reno=0") ? "the-card-table.if-you-told-him" : "the-card-table.if-you-didnt"]], { top: 1.9 });
+	t.overhear("six4", "a1", L3["the-six-3"]);
+	t.overhear("fence4", "f1", L3["over-the-fence"]);
+	t.overhear("menu4", "m1", L3["the-menu"]);
+	const end = [
+		"choice-what-to-do-about-sunny.turn-it-off",
+		"choice-what-to-do-about-sunny.tell-neil-what-it-asked",
+		"choice-what-to-do-about-sunny.loosen-one-wire"
+	][[
+		0,
+		1,
+		2
+	].findIndex((n) => t.has(`sunny=${n}`))];
+	if (!end) {
+		t.person("neil", "NEIL", { face: 0 });
+		sunnyBox(t, "sunny");
+	} else {
+		if (!t.has("sunny=1")) t.person("neil", "NEIL", { face: t.has("sunny=2") ? -1.3 : .9 });
+		if (t.has("sunny=1")) sunnyBox(t, "neil", true);
+		if (t.has("sunny=2")) {
+			t.person("sunny", "YUSUF", { face: 1.3 });
+			sunnyBox(t, "neil");
+		}
+		t.look("neil", "Look", () => L3[end].slice(-1), { top: 2.2 });
+	}
+	if (!t.has("sunny=2")) t.person("yusuf", "YUSUF", { face: t.has("letter=0") ? -1.4 : -.2 });
+	t.person("warren", "WARREN", {
+		as: t.has("letter=0") ? "WARRENSUIT" : "WARREN",
+		face: t.has("letter=0") ? 1.4 : 2.6
+	});
+}
+var CH3C = [
+	LIFT,
+	STUDIO,
+	{
+		id: "c3after",
+		end: "shed",
+		chapter: 3,
+		where: "Main Street, the next morning",
+		theme: "town",
+		music: "commons",
+		map: townMap(LATER, laterMore),
+		props: townProps,
+		people: laterPeople,
+		try: {
+			lvl: 21,
+			xp: 0,
+			kits: 3,
+			text: "Two hundred and six out of seven million"
+		},
+		help: (t) => t.has("radioed") ? "Tilly's pump shed is behind the hedge, just east of number 43." : "The radio is on the edge of the fountain. Or say goodbye to people first.",
+		async play(t) {
+			const { s } = t;
+			await t.open("S", Math.PI);
+			after(t);
+			await t.first(L3["the-next-morning"]);
+			const aim = () => t.has("radioed") ? t.goal("Tilly has found something. Her pump shed is next to number 43", "shed") : t.goal("Ines's radio has been going all morning. It's on the fountain", "radio");
+			aim();
+			const p = t.grid.at("radio");
+			const set = new PropBuilder().add(rbox$2(.62, .36, .24, .05), "#e14a7d", PAINT, {}).add(rbox$2(.3, .16, .02, .01), "#2a2022", PAINT, {
+				x: -.1,
+				z: .125
+			}).add(rbox$2(.16, .05, .02, .006), "#ffc75a", glow(1.3), {
+				x: .18,
+				y: .07,
+				z: .125
+			}).add(cyl$1(.008, .008, .7, 5), "#c7ccd6", [
+				.3,
+				.9,
+				0,
+				0
+			], {
+				x: .24,
+				y: .5,
+				rz: -.24
+			}).build("#ffc0d0", .3);
+			set.position.set(p.x - .9, .76, p.z - 1.45);
+			s.area.group.add(set, halo(.9, "#6a4a10", p.x - .7, .84, p.z - 1.3));
+			t.spot("radio", "Listen", async () => {
+				await t.say(L3["the-other-radio"], { at: "radio" });
+				t.set("radioed");
+				aim();
+			}, {
+				when: () => !t.has("radioed"),
+				top: 1.8,
+				reach: 3
+			});
+			if (!t.people.has("TILLY")) t.person("tilly", "TILLY", { face: .3 });
+			t.spot("shed", "Go in with her", async () => {
+				await t.finish();
+				t.set("inshed");
+			}, {
+				when: () => t.has("radioed"),
+				reach: 3.2,
+				top: 2.6
+			});
+			await t.until(() => t.has("inshed"));
+		}
+	},
+	{
+		id: "c3shed",
+		end: "X",
+		chapter: 3,
+		where: "Tilly's pump shed",
+		theme: "market",
+		music: "candle",
+		map: {
+			rows: [
+				"###########",
+				"#.........#",
+				"#.........#",
+				"#.........#",
+				"#.........#",
+				"#.........#",
+				"#....S....#",
+				"#####X#####"
+			],
+			marks: {
+				tilly: [6, 3],
+				cards: [4, 2],
+				shelf: [9, 2]
+			}
+		},
+		props: { X: ["exit", { text: "OUT" }] },
+		people: { tilly: ["TILLY", { face: -.4 }] },
+		try: {
+			lvl: 21,
+			xp: 0,
+			kits: 3,
+			text: "Filed under \"Friendship\""
+		},
+		help: (t) => t.has("page4") ? "The way out is the door behind you. The shelf on the right is for taking things from." : "Tilly is by the card catalog.",
+		async play(t) {
+			await t.open("S", Math.PI);
+			const aim = () => t.has("page4") ? t.goal("Go back out", "X") : t.goal("See what Tilly found", "tilly");
+			aim();
+			t.spot("tilly", "Look", async () => {
+				await t.say(L3["page-four"], { at: "tilly" });
+				t.set("page4");
+				aim();
+			}, { when: () => !t.has("page4") });
+			t.spot("shelf", "Three books you can take", async () => {
+				await t.say(L3["three-books-you-can-take"], { at: "shelf" });
+				t.set("books");
+			}, {
+				top: 2.6,
+				reach: 3,
+				when: () => !t.has("books")
+			});
+			t.spot("X", "Go out", async () => {
+				t.set("outshed");
+			}, { when: () => t.has("page4") });
+			await t.until(() => t.has("outshed"));
+		}
+	},
+	{
+		id: "c3leave",
+		end: "van",
+		chapter: 3,
+		where: "Main Street, before you go",
+		theme: "town",
+		music: "commons",
+		map: townMap({
+			...LATER,
+			S: [49, 40]
+		}, laterMore),
+		props: townProps,
+		people: laterPeople,
+		try: {
+			lvl: 21,
+			xp: 0,
+			kits: 3,
+			text: "One phone number Mags knows by heart"
+		},
+		help: (t) => t.has("priya") ? "The van is under the arch, at the south end of the middle street. Anybody you still want to talk to is on Main Street." : "There is a quiet place to sit at the fountain.",
+		async play(t) {
+			const { s } = t;
+			await t.open("S", -Math.PI / 2);
+			after(t);
+			const aim = () => t.has("priya") ? t.goal("Get in the van, when you have said goodbye", "van") : t.goal("Mags has a call to make. The fountain is a good place for it", "fount");
+			aim();
+			t.spot("fount", "Sit down and call", async () => {
+				await t.finish();
+				const l = L3["priyas-number"];
+				const sits = find(l, "Mags sits down");
+				const m = s.whose("MAGS");
+				const o = s.whose("TEO");
+				await t.apart("seatM", "seatT", "pam");
+				m.heading = .3;
+				o.place(t.grid.at("seatT").x + 1.6, 0, t.grid.at("seatT").z + .5, -1.1);
+				const down = onThePhone(t, m);
+				const view = {
+					yaw: .34,
+					tilt: .26,
+					far: 5.6,
+					high: .95
+				};
+				await t.shot(l.slice(0, sits), [m, o], view);
+				await blink(t, () => {
+					m.sit = true;
+					m.place(t.grid.at("seatM").x - .4, .34, t.grid.at("seatM").z - .85, .25);
+				});
+				await t.shot(l.slice(sits), [m, o], {
+					...view,
+					yaw: -.2,
+					far: 5.2
+				});
+				down();
+				await blink(t, () => {
+					m.sit = false;
+					s.put(m, 33, 15, 0);
+					s.put(o, 34, 15, 0);
+					s.follow(true);
+				});
+				t.set("priya");
+				aim();
+			}, {
+				when: () => !t.has("priya"),
+				top: 1.8,
+				reach: 3
+			});
+			t.stroll("ham", L3["the-wrong-flowers"], (c) => t.has("priya") && (c.r >= 18 || Math.abs(c.c - 33) > 4));
+			t.spot("van", "Get in", async () => {
+				await t.finish();
+				t.set("invan");
+			}, {
+				when: () => t.has("priya"),
+				reach: 3.4,
+				top: 3
+			});
+			await t.until(() => t.has("invan"));
+		}
+	},
+	{
+		id: "c3drive",
+		end: "S",
+		chapter: 3,
+		where: "The van, outside the wall",
+		theme: "street",
+		music: "downpour",
+		bare: true,
+		rain: true,
+		light: {
+			hemi: ["#a9bccc", 1.05],
+			key: ["#dbe6ee", 1.2],
+			fog: ["#93a6b2", .018],
+			lamp: 5
+		},
+		map: { rows: [
+			"       ",
+			"       ",
+			"  ...  ",
+			"  .S.  ",
+			"  ...  ",
+			"       ",
+			"       "
+		] },
+		try: {
+			lvl: 21,
+			xp: 0,
+			kits: 3,
+			text: "Present: two, and then a third thing"
+		},
+		async play(t) {
+			const { s } = t;
+			await t.open("S", 0);
+			const at = t.grid.at("S");
+			const c = cab(at.x, at.z);
+			s.area.group.add(c.group);
+			const m = s.whose("MAGS");
+			const o = s.whose("TEO");
+			t.every((q, dt) => {
+				c.tick(q, dt);
+				for (const [w, x] of [[m, -.58], [o, .58]]) {
+					w.sit = true;
+					w.pos.set(at.x + x, .66 + Math.sin(q * 38) * .005 * c.shake, at.z + .02);
+					w.heading = 0;
+				}
+			});
+			s.trail = [];
+			const l = L3["item-44"];
+			const start = find(l, "He starts the van");
+			const near = find(l, "What's up there");
+			const see = (yaw, far, snap = false) => s.look([
+				at.x + Math.sin(yaw) * far,
+				2.22,
+				at.z + .2 + Math.cos(yaw) * far
+			], [
+				at.x,
+				1.66,
+				at.z
+			], 36, 1.4, snap);
+			see(-.3, 4.9, true);
+			await s.talk(l.slice(0, near), false);
+			see(.1, 4.2);
+			await s.talk(l.slice(near, start), false);
+			const { snd } = E.app;
+			const cough = async (sec) => {
+				c.shake = 3;
+				if (snd.ok()) snd.noise(snd.sfx, snd.ctx.currentTime, sec, .3, 110, "lowpass", 1, 70);
+				await s.wait(sec);
+			};
+			see(.28, 4.6);
+			await cough(.9);
+			c.shake = 0;
+			snd.impact(s.now, .5);
+			await s.wait(.8);
+			await cough(1);
+			c.shake = 1;
+			await s.talk(l.slice(start), false);
+			c.speed = 7;
+			c.wheel = .3;
+			see(.05, 5.6);
+			await s.wait(3.2);
+			t.set("ch3end");
 		}
 	}
 ];
@@ -41208,6 +43878,180 @@ var pumphall = {
 	]
 };
 var DRESS = {
+	c3studio: {
+		skin: "studio",
+		paint(p) {
+			const x = 16;
+			for (const [r, c] of [
+				[6.2, "#5a4a52"],
+				[5.9, "#3a3540"],
+				[4.6, "#6a3438"],
+				[4.3, "#57292e"]
+			]) {
+				p.c.fillStyle = c;
+				p.c.beginPath();
+				p.c.arc(x, 10.4, r, 0, 7);
+				p.c.fill();
+			}
+			p.light(16, 8.6, 6, "#ffd9a0", 1.3);
+			p.light(7, 8, 5, "#8fb8e0", .8);
+			p.light(25, 8, 5, "#ffc88a", 1);
+			p.light(16, 19, 6, "#8fa8d0", .6);
+			p.cable(12, 8, 8, 6, "#c8442c", .05);
+			p.cable(20, 8, 25, 7, "#2f7fc0", .05);
+			p.cable(25, 7, 27, 12, "#1b1c1f", .07);
+			p.cable(8, 6, 6, 12, "#1b1c1f", .07);
+		},
+		more: [
+			[
+				"wheelspot",
+				5,
+				3
+			],
+			[
+				"wheelspot",
+				11,
+				3
+			],
+			[
+				"wheelspot",
+				3,
+				5
+			],
+			[
+				"wheelspot",
+				3,
+				6
+			],
+			[
+				"wheelspot",
+				13,
+				5
+			],
+			[
+				"wheelspot",
+				13,
+				6
+			],
+			[
+				"wheelspot",
+				8,
+				4
+			],
+			[
+				"chair",
+				11,
+				5
+			],
+			[
+				"stools",
+				4,
+				7
+			],
+			[
+				"bags",
+				12,
+				8
+			],
+			[
+				"toolbox",
+				10,
+				9,
+				{ flat: true }
+			]
+		]
+	},
+	c3shed: {
+		skin: "shed",
+		paint(p) {
+			p.rug(6, 4.6, 7, 4.4, "#7a2f35", "#d9b46a");
+			p.light(10, 5, 7, "#ffcf8a", 1.5);
+			p.light(3, 9, 5, "#ffb870", .9);
+			p.light(17, 5, 5, "#ffcf8a", 1);
+			for (let i = 0; i < 9; i++) p.box(2 + p.rnd() * 16, 3 + p.rnd() * 8, .3, .22, "#f0e8d4", .7);
+		},
+		more: [
+			[
+				"books",
+				1,
+				1,
+				{ w: 2 }
+			],
+			[
+				"catalog",
+				4,
+				1
+			],
+			[
+				"books",
+				5,
+				1,
+				{ w: 2 }
+			],
+			[
+				"books",
+				7,
+				1,
+				{ w: 2 }
+			],
+			[
+				"filing",
+				9,
+				1
+			],
+			[
+				"books",
+				8,
+				5,
+				{ w: 2 }
+			],
+			[
+				"cot",
+				1,
+				4
+			],
+			[
+				"floorlamp",
+				3,
+				1
+			],
+			[
+				"crates",
+				9,
+				4
+			],
+			[
+				"stools",
+				3,
+				4
+			],
+			[
+				"pots",
+				9,
+				6
+			],
+			[
+				"candles",
+				4,
+				1,
+				{
+					flat: true,
+					y: 1.5,
+					z: -.4
+				}
+			],
+			[
+				"luggage",
+				1,
+				6
+			],
+			[
+				"wheelspot",
+				1,
+				5
+			]
+		]
+	},
 	c3knock: night43,
 	c3pumps: pumphall,
 	c3proof: pumphall,
@@ -41246,7 +44090,8 @@ var PARTS = [
 	...CH1,
 	...CH2,
 	...CH3,
-	...CH3B
+	...CH3B,
+	...CH3C
 ];
 /** Pieces that can be tried from level select but are not in the story yet, and can't be saved in. */
 var DRAFTS = [];
@@ -41613,6 +44458,7 @@ var Tale = class {
 			top: o.top,
 			label,
 			when: o.when,
+			first: o.first,
 			run: () => this.s.go(id),
 			goal: () => this.aim === id && (o.when?.() ?? true)
 		});
@@ -42861,6 +45707,7 @@ var Saves = class {
 			done: s.done === true,
 			started: s.started === true,
 			...typeof s.duo === "string" ? { duo: s.duo } : {},
+			time: Array.isArray(s.time) ? s.time.map((x) => Math.max(0, Number(x) || 0)) : [],
 			when: Number(s.when) || 0
 		});
 	}
@@ -43753,7 +46600,23 @@ var Story = class {
 			go();
 		}, "Main menu")));
 	}
+	/** Seconds since the clock was last written down. It runs while you play and stops when you pause. */
+	spent = 0;
+	bank() {
+		const ch = chapterOf(this.save.at);
+		const time = [...this.save.time ?? []];
+		for (let i = 0; i <= ch; i++) time[i] ??= 0;
+		time[ch] += this.spent;
+		this.spent = 0;
+		this.save.time = time;
+	}
+	/** How long somebody really took for a chapter, in words. */
+	took(ch) {
+		const m = Math.round((this.save.time?.[ch] ?? 0) / 60);
+		return m < 60 ? `${m} minute${m === 1 ? "" : "s"}` : `${Math.floor(m / 60)} hour${m < 120 ? "" : "s"}${m % 60 ? ` and ${m % 60} minute${m % 60 === 1 ? "" : "s"}` : ""}`;
+	}
 	async advance(at, first = false) {
+		if (!first) this.bank();
 		if (!first) this.checkpoint(WHERE[at]);
 		if (!this.shared) return void this.keep({ at });
 		if (!first) this.keep({ at });
@@ -43815,6 +46678,10 @@ var Story = class {
 			await p.play(new Tale(this, p));
 			this.dark.classList.add("on");
 			const n = PARTS[i + 1];
+			if (n?.chapter !== p.chapter && !this.trying) {
+				this.bank();
+				if (this.has0(`title${p.chapter}`) && (this.save.time?.[p.chapter] ?? 0) > 600) await this.title(CHAPTERS[p.chapter].split(": ")[0], CHAPTERS[p.chapter].split(": ")[1], `The end of the chapter. You played it for ${this.took(p.chapter)}.`);
+			}
 			if (n) {
 				await this.advance(n.id);
 				continue;
@@ -44043,7 +46910,7 @@ var Story = class {
 			this.scene();
 			await this.meet(["hound"], 6, 13);
 			await this.talk(L.hound0);
-			await this.fight("first", ...AFTER.first);
+			await this.fight("first", ...AFTER$1.first);
 			await this.talk(L.hound1);
 			await this.advance("gate");
 		}
@@ -44058,7 +46925,7 @@ var Story = class {
 			this.gather(by);
 			await this.meet(["hound", "hound"], 8, 6);
 			await this.talk(L.pair0);
-			await this.fight("pair", ...AFTER.pair);
+			await this.fight("pair", ...AFTER$1.pair);
 			await this.talk(L.pair1);
 			await this.advance("door");
 		}
@@ -44067,7 +46934,7 @@ var Story = class {
 			const by = await this.roam("boltz");
 			this.scene();
 			this.gather(by);
-			await this.fight("boltz", ...AFTER.boltz, L.boltz0);
+			await this.fight("boltz", ...AFTER$1.boltz, L.boltz0);
 			this.moveBoltz();
 			await this.talk(L.boltz1);
 			await this.advance("won");
@@ -45848,6 +48715,7 @@ var Story = class {
 	}
 	frame(t) {
 		const dt = Math.min(.05, Math.max(0, t - this.last));
+		if (this.on && t - this.last < 1) this.spent += Math.max(0, t - this.last);
 		this.last = t;
 		const due = this.timers.filter((q) => q.t <= t);
 		if (due.length) {
@@ -45897,7 +48765,7 @@ var Story = class {
 		}
 		if (this.wheel) this.wheel.rotation.y += (this.wheelTurn - this.wheel.rotation.y) * Math.min(1, dt * 2.4);
 		if (this.lever) this.lever.rotation.x = 1.15 - 1.15 * Math.min(1, Math.max(0, (t - this.throwAt) / .5)) ** 3;
-		this.near = this.free && !this.grab ? this.spots.filter((s) => (s.when?.() ?? true) && this.distTo(s) < s.reach).sort((p, q) => this.distTo(p) - this.distTo(q))[0] ?? null : this.near;
+		this.near = this.free && !this.grab ? this.spots.filter((s) => (s.when?.() ?? true) && this.distTo(s) < s.reach).sort((p, q) => this.distTo(p) - (p.first ? 1 : 0) - this.distTo(q) + (q.first ? 1 : 0))[0] ?? null : this.near;
 		const b = this.free && !this.grab ? this.handy() : null;
 		const label = this.grab ? "Let go" : b && (!this.near || this.distTo(this.near) > 1.4) ? "Grab" : this.near?.label ?? "Use";
 		if (this.useKey.textContent !== label) this.useKey.textContent = label;

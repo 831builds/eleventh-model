@@ -186,11 +186,11 @@ export class Tale {
 
   /* ---- things to do ---- */
   /** Something that happens when one of you uses a place. */
-  spot(at: string, label: string, f: Handler, o: { id?: string; when?: () => boolean; reach?: number; top?: number; x?: number; z?: number } = {}): void {
+  spot(at: string, label: string, f: Handler, o: { id?: string; when?: () => boolean; reach?: number; top?: number; x?: number; z?: number; first?: boolean } = {}): void {
     const id = o.id ?? at;
     const p = this.grid.at(at);
     this.on.set(id, f);
-    this.s.spots.push({ id, x: p.x + (o.x ?? 0), z: p.z + (o.z ?? 0), reach: o.reach ?? 2.6, top: o.top, label, when: o.when, run: () => this.s.go(id), goal: () => this.aim === id && (o.when?.() ?? true) });
+    this.s.spots.push({ id, x: p.x + (o.x ?? 0), z: p.z + (o.z ?? 0), reach: o.reach ?? 2.6, top: o.top, label, when: o.when, first: o.first, run: () => this.s.go(id), goal: () => this.aim === id && (o.when?.() ?? true) });
   }
   /** Something to read or somebody to talk to. If your friend is far away they don't have to listen. */
   look(at: string, label: string, lines: readonly Line[] | (() => readonly Line[]), o: { id?: string; when?: () => boolean; reach?: number; top?: number; then?: () => void } = {}): void {

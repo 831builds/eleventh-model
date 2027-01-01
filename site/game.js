@@ -5167,6 +5167,8 @@ var CBT = (() => {
     let m = n.stalled ? 1.35 : 1;
     t.side === `squad` && n.status.mark && ((m *= 1.5), delete n.status.mark);
     t.status.power && (m *= 1.3);
+    // a friend's face: half a swing. Once somebody else has hit it, everybody can see what it is. The Merge never fell for it
+    n.kind === `persona` && t.side === `squad` && (t.id !== `squad` && shy(n, t.id) ? (m *= 0.45) : (n.seen = !0));
     t.status.slow && (m *= 0.65);
     return m;
   }
@@ -5627,7 +5629,7 @@ var CBT = (() => {
   // what this enemy will do. Never the same thing twice running, and the first fight starts easy.
   function choose(s, u) {
     let all = MOVES[u.kind],
-      pool = all.filter((e) => !e.pails && (!e.ph || e.ph.includes(u.phase)) && !(e.special && u.status.lock) && e.id !== u.lastMove);
+      pool = all.filter((e) => !e.pails && (!e.as || e.as === u.as) && (!e.ph || e.ph.includes(u.phase)) && !(e.special && u.status.lock) && e.id !== u.lastMove);
     pool = pool.filter((e) => !e.pair || (s.round > 2 && uS(s, `foe`).some((t) => t !== u && t.kind === u.kind && !t.planned)));
     if (u.kind === `hound` && s.teach) {
       s.round === 1 && (pool = [all[0]]);
@@ -5648,6 +5650,7 @@ var CBT = (() => {
     let squad = uS(s, `squad`),
       out = [];
     for (let e of s.units) (e.planned = !1), e.kind === `keeper` && ((s.thrown = !1), (s.pails = Math.min(2, (s.pails ?? -1) + 1)), (e.lit ??= 8));
+    for (let e of s.units) e.kind === `persona` && ((e.as = guise(s, e)), (e.seen = !1));
     for (let u of uS(s, `foe`)) {
       if (u.planned) continue;
       for (let n = 0; n < (u.boss ? 2 : 1); n++) {
@@ -5751,10 +5754,25 @@ var CBT = (() => {
     }
   }
 
+  // whose voice it is this round, and who can't bring themselves to hit that person
+  const HELD = { volt: [`jack`, `kettle`], teo: [`jack`, `kettle`], bram: [`patch`, `dolly`], sister: [`patch`, `dolly`], mags: [`patch`, `dolly`] };
+  const guise = (s, u) => (u.phase === 2 ? `sister` : u.phase === 3 ? (s.round % 2 ? `mags` : `teo`) : s.round % 2 ? `volt` : `bram`);
+  const shy = (n, id) => n.kind === `persona` && n.hp > 0 && !n.seen && (HELD[n.as] ?? []).includes(id);
+  // the first time it uses a voice, it says something in it
+  async function voices(f) {
+    let u = f.s.units.find((e) => e.kind === `persona` && e.hp > 0);
+    if (!u || u.phase > 1) return;
+    f.heard ??= {};
+    if (f.heard[u.as] || !eleventh.tables.voices?.[u.as]) return;
+    f.heard[u.as] = 1;
+    for (let w of eleventh.tables.voices[u.as]) await f.speak(w);
+  }
   // how many of its eight lamps are still on
   const lamps = (u) => Math.ceil((u.hp / u.max) * 8 - 1e-6);
   // lamps go dark, and the light in the buckets rises
   function glowing(f) {
+    let pp = f.s.units.find((e) => e.kind === `persona`);
+    if (pp && f.worn !== pp.as) (f.worn && (f.fx.burst(f.a(pp.id).spot(`core`), `#eaf4ff`, 26, 6, 0.1, 0.6), f.snd.ui(`status`)), (f.worn = pp.as), eleventh.wear?.(f.a(pp.id).rig, pp.as));
     let u = f.s.units.find((e) => e.kind === `keeper`),
       rig = u && f.a(u.id)?.rig;
     if (!rig?.bones) return;
@@ -5767,8 +5785,11 @@ var CBT = (() => {
   }
   // what a boss says when it changes, one line or several
   async function words(f, e) {
-    e.kind === `keeper` && E.dusk?.();
+    e.kind === `keeper` && eleventh.dusk?.();
+    e.kind === `persona` && ((e.as = guise(f.s, e)), (e.seen = !1), eleventh.static?.(f.shown), glowing(f));
     for (let w of [(WORDS[e.kind] ?? iw)[f.shown]].flat()) await f.speak(w);
+    // blue, then red: whoever was just talked through it comes back stronger
+    if (e.kind === `persona`) for (let t of f.shown === 2 ? [`patch`, `dolly`] : [`jack`]) { let n = f.s.units.find((e) => e.id === t); n && n.hp > 0 && ((n.status.power = 2), f.apply([{ e: `status`, id: t, s: `power` }], null)); }
   }
   const flat = (f) => f.s.units.some((e) => e.kind === `yesman` && e.hp > 0);
   // kind words: the strongest friend is powered up and mended a little. Alone, it talks itself into a shield.
@@ -6327,7 +6348,7 @@ var CBT = (() => {
     pain(n, hp, ev) {
       return hp <= 0 && wears(n, `wind`) && !n.windUsed ? ((n.windUsed = !0), ev.push({ e: `wind`, id: n.id }), 1) : Math.max(0, hp);
     },
-    holds, unpeek, echo, flat, lamps, glowing, words, show: (stage) => card?.draw(stage),
+    holds, unpeek, echo, flat, lamps, glowing, words, shy, voices, show: (stage) => card?.draw(stage),
     edge, guarded, cook, bot, tune, HARD, GROW, WORDS,
   };
 })();
@@ -7917,7 +7938,7 @@ function hS(e, t, n, r, i, a) {
   if (((n.hp = CBT.pain(n, n.hp - c, a)), a.push({ e: `damage`, id: n.id, n: c, grade: i, from: t.id }), n.hp <= 0))
     ((n.status = {}), (n.hot = n.shield = 0), a.push({ e: `down`, id: n.id }));
   else if (n.boss) {
-    let e = n.kind === `keeper` ? (n.hp / n.max > 0.5 ? 1 : 2) : n.hp / n.max > 0.6 ? 1 : n.hp / n.max > 0.25 ? 2 : 3;
+    let e = n.kind === `keeper` ? (n.hp / n.max > 0.5 ? 1 : 2) : n.kind === `persona` ? (n.hp / n.max > 0.5 ? 1 : n.hp / n.max > 0.2 ? 2 : 3) : n.hp / n.max > 0.6 ? 1 : n.hp / n.max > 0.25 ? 2 : 3;
     e > (n.phase ?? 1) && ((n.phase = e), a.push({ e: `phase`, id: n.id, n: e }));
   }
 }
@@ -8611,6 +8632,7 @@ var rw = {
     }
     async foeTurn() {
       this.snd.intensity = this.level();
+      await CBT.voices(this);
       for (let e of this.plans) {
         if (this.s.over) return;
         let t = sC(this.s, e),
@@ -9793,7 +9815,7 @@ var _w = new W(),
             .filter((e) => e.side === `squad`)
             .map((n) => {
               let a = r.some((t) => t.targets.includes(n.id) && e.units.find((e) => e.id === t.foe).hp > 0),
-                o = n.hp <= 0 ? `Down` : n.jammed ? `Jammed` : this.who?.(n.id) ? this.who(n.id) : this.bot === n.id ? `Bot` : a && i ? `Target` : ``,
+                o = n.hp <= 0 ? `Down` : n.jammed ? `Jammed` : e.units.some((e) => CBT.shy(e, n.id)) ? `Holds back` : this.who?.(n.id) ? this.who(n.id) : this.bot === n.id ? `Bot` : a && i ? `Target` : ``,
                 s = gw(
                   `card tap${t === n.id ? ` sel` : ``}${i && (n.acted || n.hp <= 0) ? ` spent` : ``}`,
                   () => this.onCard(n.id),
@@ -9818,6 +9840,7 @@ var _w = new W(),
         let o = $(`div`);
         t.stalled ? o.append($(`span`, `st`, `STALLED`)) : t.strain >= 100 && o.append($(`span`, `st ready`, `BREAK IT`));
         t.shield > 0 && o.append($(`span`, `st k-shd`, `SHIELD`));
+        t.kind === `persona` && o.append($(`span`, `st k-hot`, `AS ${ { volt: `VOLT`, bram: `BRAM`, sister: `HIS SISTER`, mags: `MAGS`, teo: `TEO` }[t.as] ?? `NOBODY`}`));
         t.kind === `keeper` && o.append($(`span`, `st k-hot`, `LAMPS ${CBT.lamps(t)}`), $(`span`, `st${(e.pails ?? 0) > 1 ? ` ready` : ` k-shd`}`, (e.pails ?? 0) > 1 ? `BUCKETS FULL` : `BUCKETS ${[0, 50][e.pails ?? 0]}%`));
         t.hot > 0 && o.append($(`span`, `st k-hot`, `HOT ${t.hot}`));
         for (let e of Object.keys(t.status)) {

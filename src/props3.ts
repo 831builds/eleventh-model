@@ -306,6 +306,22 @@ export const PROPS3: Record<string, Prop> = {
       b.add(cyl(0.055, 0.055, 2.3, 10), ['#8d99a6', '#a3978a', '#8a9f98'][i % 3], STEEL, { x: px, y: 1.25, z: z - 0.62 }).add(ring(0.15, 0.028, 18), i % 2 ? '#d8574a' : '#c9a23a', PAINT, { x: px, y: 1.55, z: z - 0.5 }).add(rbox(0.28, 0.035, 0.03, 0.01), i % 2 ? '#d8574a' : '#c9a23a', PAINT, { x: px, y: 1.55, z: z - 0.5 }).add(rbox(0.3, 0.12, 0.01, 0.003), '#f4eedd', PAINT, { x: px, y: 1.95, z: z - 0.7, rz: (i % 3 - 1) * 0.06 });
     }
   },
+  /** A wall of books somebody has read. Two tiles. */
+  books(b, _a, x, z, o) {
+    const X = x + 1;
+    b.add(rbox(3.9, 2.6, 0.08, 0.02), '#5a4030', WOOD, { x: X, y: 1.3, z: z - 0.86 });
+    for (const s of [-1, 1]) b.add(rbox(0.08, 2.6, 0.5, 0.02), '#6a4a36', WOOD, { x: X + s * 1.94, y: 1.3, z: z - 0.64 });
+    for (let j = 0; j < 6; j++) {
+      b.add(new THREE.BoxGeometry(3.86, 0.05, 0.46), '#6a4a36', WOOD, { x: X, y: 0.06 + j * 0.5, z: z - 0.64 });
+      if (j === 5) break;
+      let px = -1.86;
+      for (let i = 0; px < 1.78; i++) { const q = Math.abs(Math.sin((o.c * 31 + o.r * 17 + j * 7 + i) * 12.9898) * 43758.5) % 1; const w = 0.05 + q * 0.07; const h = 0.28 + ((q * 7) % 1) * 0.15; if (q > 0.94) { px += 0.14; continue; } b.add(new THREE.BoxGeometry(w, h, 0.3), ['#8c3b34', '#2f6f78', '#d9a53a', '#5a4a6a', '#c9b48a', '#4a6a4a', '#a8795a', '#2f3f5a'][Math.floor(q * 97) % 8], CLOTH, { x: X + px + w / 2, y: 0.09 + j * 0.5 + h / 2, z: z - 0.6, rz: q > 0.88 ? 0.16 : 0 }); px += w + 0.008; }
+    }
+  },
+  /** Forty small drawers with brass handles. */
+  catalog(b, _a, x, z) { b.add(rbox(1.6, 1.25, 0.6, 0.03), '#8a5a34', WOOD, { x, y: 0.8, z: z - 0.5 }).add(rbox(1.72, 0.07, 0.7, 0.02), '#6a4226', WOOD, { x, y: 1.46, z: z - 0.5 }); for (let i = 0; i < 40; i++) { const px = x - 0.7 + (i % 8) * 0.2; const y = 0.32 + Math.floor(i / 8) * 0.23; b.add(new THREE.BoxGeometry(0.18, 0.2, 0.02), i === 19 ? '#a8774a' : '#9a683e', WOOD, { x: px, y, z: z - 0.19 + (i === 19 ? 0.14 : 0) }).add(ball(0.018, 6), '#d9b46a', CHROME, { x: px, y, z: z - 0.17 + (i === 19 ? 0.14 : 0) }); } b.add(rbox(0.24, 0.32, 0.012, 0.004), '#dfeaf0', CLEAN, { x: x + 0.4, y: 1.5, z: z - 0.4, rx: -1.45 }); },
+  /** A cot with a quilt, and one book open on it, face down. */
+  cot(b, _a, x, z) { b.add(rbox(1.7, 0.12, 3.2, 0.04), '#6a5a44', WOOD, { x, y: 0.34, z: z + 0.9 }).add(rbox(1.6, 0.2, 3, 0.08), '#e8dcc4', CLOTH, { x, y: 0.5, z: z + 0.9 }).add(rbox(1.66, 0.1, 2.1, 0.05), '#6f8f8a', CLOTH, { x, y: 0.62, z: z + 1.35 }).add(rbox(1.1, 0.18, 0.5, 0.08), '#fbf6ea', CLOTH, { x, y: 0.66, z: z - 0.25 }).add(rbox(0.5, 0.05, 0.36, 0.01), '#a8323a', CLOTH, { x: x + 0.2, y: 0.71, z: z + 0.9, ry: 0.4 }); for (let i = 0; i < 6; i++) b.add(new THREE.BoxGeometry(0.5, 0.012, 0.5), ['#c98a5a', '#8f6a9a', '#d9b46a'][i % 3], CLOTH, { x: x - 0.5 + (i % 3) * 0.5, y: 0.675, z: z + 1 + Math.floor(i / 3) * 0.7 }); for (const s of [-1, 1]) for (const q of [-0.5, 2.3]) b.add(cyl(0.05, 0.05, 0.3, 8), '#4a3a2a', WOOD, { x: x + s * 0.74, y: 0.15, z: z + q }); },
   /** Where an iron wheel of the pump hall stands. The script builds the wheel itself. */
   wheelspot() {},
   /** What the computer thinks: everything in range. */

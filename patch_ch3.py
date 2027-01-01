@@ -87,7 +87,7 @@ sub('  const flat = (f) =>', '''  // how many of its eight lamps are still on
   }
   // what a boss says when it changes, one line or several
   async function words(f, e) {
-    e.kind === `keeper` && E.dusk?.();
+    e.kind === `keeper` && eleventh.dusk?.();
     for (let w of [(WORDS[e.kind] ?? iw)[f.shown]].flat()) await f.speak(w);
   }
   const flat = (f) =>''')

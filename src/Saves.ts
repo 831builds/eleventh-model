@@ -3,7 +3,7 @@ import { PARTS } from './chapters';
 /** A place in the story: a part of the prologue, or the id of a part of a chapter. */
 export type At = string;
 /** One game in progress. `duo` names the shared game it belongs to, `when` is when it was last saved. */
-export interface Save { who: Hero; at: At; kits: number; seen: string[]; done: boolean; started: boolean; duo?: string; when?: number }
+export interface Save { who: Hero; at: At; kits: number; seen: string[]; done: boolean; started: boolean; duo?: string; when?: number; /** Seconds played, one number for each chapter. */ time?: number[] }
 export const STAGES: At[] = ['yard', 'drain', 'gate', 'door', 'won', ...PARTS.map((p) => p.id)];
 export const fresh = (p: Partial<Save> = {}): Save => ({ who: 'mags', at: 'yard', kits: 1, seen: [], done: false, started: false, ...p });
 const ON = 'eleventh.slot';
@@ -21,7 +21,7 @@ export class Saves {
     return fresh({
       who: s.who === 'teo' ? 'teo' : 'mags', at: STAGES.includes(s.at) ? s.at : 'yard', kits: Math.max(1, Math.min(3, Number(s.kits) || 1)),
       seen: Array.isArray(s.seen) ? s.seen.filter((x: unknown) => typeof x === 'string') : [], done: s.done === true, started: s.started === true,
-      ...(typeof s.duo === 'string' ? { duo: s.duo } : {}), when: Number(s.when) || 0,
+      ...(typeof s.duo === 'string' ? { duo: s.duo } : {}), time: Array.isArray(s.time) ? s.time.map((x: unknown) => Math.max(0, Number(x) || 0)) : [], when: Number(s.when) || 0,
     });
   }
   put(s: Save, n = this.on): void { write(this.key('story', n), { ...s, when: Date.now() }); }

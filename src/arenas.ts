@@ -100,9 +100,66 @@ function backsky(): THREE.Group {
   return g;
 }
 (E as any).dusk = (): void => { lampMat?.color.set('#a878ff').multiplyScalar(1.5); const s = E.app.stage; s.key.color.set('#c9a0ff'); s.lamp.color.set('#a878ff'); };
-export const arena = (name: string): boolean => name in LOOKS || name in OPEN || name === 'backsky';
+/** What you see from the top of the tower at night: rain, and the whole Bay a very long way down. Shared by the studio and its arena. */
+export function nightCity(g: THREE.Group, x: number, y: number, z: number, wide = 120): void {
+  const c = document.createElement('canvas');
+  c.width = 1024; c.height = 512;
+  const p = c.getContext('2d')!;
+  const l = p.createLinearGradient(0, 0, 0, 512);
+  for (const [k, q] of [[0, '#05080f'], [0.42, '#0d1626'], [0.5, '#22304a'], [0.53, '#16202f'], [1, '#04060b']] as const) l.addColorStop(k, q);
+  p.fillStyle = l; p.fillRect(0, 0, 1024, 512);
+  const r = (n: number): number => { const s = Math.sin(n * 91.7) * 43758.5; return s - Math.floor(s); };
+  // streets of lamps that get closer together the further away they are, water where there are none, and a dark patch that is somebody's turn
+  for (let i = 0; i < 2600; i++) { const d = r(i) ** 1.7; const py = 268 + d * 240; const px = r(i + 7000) * 1024; const bay = Math.abs(px - 560 - (py - 268) * 0.5) < 40 + (py - 268) * 0.35; const off = px > 200 && px < 330 && py < 360; if (bay || (off && r(i + 3) > 0.06)) continue; p.fillStyle = ['rgba(255,196,110,', 'rgba(255,226,180,', 'rgba(150,200,255,'][Math.floor(r(i + 90) * 3)] + (0.25 + r(i + 40) * 0.6) + ')'; const s = 0.8 + d * 2.4; p.fillRect(px, py, s, s); }
+  p.strokeStyle = 'rgba(255,190,110,.5)'; p.lineWidth = 1.4; p.beginPath(); p.moveTo(430, 300); p.lineTo(660, 326); p.stroke();
+  const q = new THREE.Mesh(new THREE.PlaneGeometry(wide, wide / 2), new THREE.MeshBasicMaterial({ map: E.kit.texture(c), fog: false }));
+  q.position.set(x, y, z);
+  q.userData.own = true;
+  g.add(q);
+}
+/** The studio at the top of the tower: dark, round, glass all along the back, and one light. When PERSONA changes, the screens do too. */
+let airMat: THREE.MeshBasicMaterial | null = null;
+export function studioSet(stool = false): THREE.Group {
+  const g = new THREE.Group();
+  const b = new PropBuilder();
+  const DARK: Stuff = [0.5, 0.05, 0, 0.3];
+  b.add(cyl(13, 13, 0.3, 48, 0.02), '#4a4248', [0.4, 0.05, 0, 0.3], { y: -0.17, z: 1 }).add(cyl(4.6, 4.6, 0.06, 48, 0.02), '#6a3438', [0.9, 0, 0, 0.3], { y: 0, z: -1.4 }).add(cyl(4.3, 4.3, 0.07, 48, 0.02), '#57292e', [0.9, 0, 0, 0.3], { y: 0, z: -1.4 });
+  // the window goes all the way round the back
+  for (let i = 0; i <= 12; i++) { const t = Math.PI * (1.06 + (i / 12) * 0.88); b.add(rbox(0.2, 7, 0.34, 0.04), '#2c3238', STEEL, { x: Math.cos(t) * 12.4, y: 3.5, z: 1 + Math.sin(t) * 11.4, ry: -t + Math.PI / 2 }); }
+  for (let i = 0; i < 12; i++) { const t = Math.PI * (1.06 + ((i + 0.5) / 12) * 0.88); for (const y of [0.35, 2.4, 6.6]) b.add(rbox(2.95, y < 1 ? 0.7 : 0.16, 0.2, 0.03), y < 1 ? '#3a3438' : '#2c3238', DARK, { x: Math.cos(t) * 12.3, y, z: 1 + Math.sin(t) * 11.3, ry: -t + Math.PI / 2 }); }
+  // desks, racks, cables and a row of screens with nobody on them
+  const pics = new PropBuilder();
+  for (const s of [-1, 1]) { b.add(rbox(3.4, 0.95, 1.1, 0.06), '#3a3f46', DARK, { x: s * 7.4, y: 0.47, z: -5.4, ry: -s * 0.55 }).add(rbox(3.1, 0.06, 0.8, 0.02), '#1c2026', DARK, { x: s * 7.35, y: 0.98, z: -5.3, ry: -s * 0.55, rx: 0.12 }); for (let i = 0; i < 26; i++) b.add(rbox(0.06, 0.05, 0.1, 0.01), ['#ffc75a', '#e8e2d0', '#ff5a4a', '#7dffb0'][i % 4], glow(i % 4 === 1 ? 0.1 : 0.7), { x: s * (6.1 + (i % 13) * 0.2), y: 1.05, z: -4.5 - (i % 13) * 0.12 + Math.floor(i / 13) * 0.3 - 0.1 }); for (let j = 0; j < 3; j++) { b.add(rbox(0.9, 2.3, 0.8, 0.04), '#23282e', STEEL, { x: s * 10.4, y: 1.15, z: -2.2 + j * 1.2, ry: -s * Math.PI / 2 }); for (let i = 0; i < 7; i++) b.add(rbox(0.03, 0.04, 0.5, 0.01), i % 3 ? '#7dffb0' : '#ffc75a', glow(0.9), { x: s * 9.98, y: 0.4 + i * 0.26, z: -2.2 + j * 1.2 }); } }
+  for (let i = 0; i < 6; i++) { const t = Math.PI * (1.22 + (i / 5) * 0.56); const x = Math.cos(t) * 11.2; const z = 1 + Math.sin(t) * 10.2; b.add(rbox(1.9, 1.15, 0.14, 0.04), '#15181c', DARK, { x, y: 4.5, z, ry: -t + Math.PI * 1.5, rx: 0.16 }); pics.add(rbox(1.7, 0.95, 0.02, 0.01), '#ffffff', PAINT, { x: x * 0.992, y: 4.49, z: 1 + Math.sin(t) * 10.1, ry: -t + Math.PI * 1.5, rx: 0.16 }); }
+  airMat = new THREE.MeshBasicMaterial({ color: '#2f4a5a' });
+  const on = pics.build('#000000', 0);
+  (on.material as THREE.Material).dispose();
+  on.material = airMat;
+  // the stool, and a microphone that comes down from the ceiling
+  if (stool) b.add(cyl(0.3, 0.3, 0.08, 24), '#7a5038', DARK, { x: 2.5, y: 0.78, z: -5 }); if (stool) for (let i = 0; i < 4; i++) { const t = i * Math.PI / 2 + 0.6; b.add(cyl(0.025, 0.03, 0.82, 8), '#8f989c', STEEL, { x: 2.5 + Math.cos(t) * 0.2, y: 0.38, z: -5 + Math.sin(t) * 0.2, rx: Math.sin(t) * 0.2, rz: -Math.cos(t) * 0.2 }); }
+  b.add(cyl(0.02, 0.02, 3.6, 6), '#23282e', STEEL, { x: -2.6, y: 5.4, z: -5.4 }).add(cyl(0.1, 0.13, 0.36, 14), '#aab4b8', STEEL, { x: -2.6, y: 3.5, z: -5.4 });
+  for (let i = 0; i < 260; i++) b.add(new THREE.BoxGeometry(0.014, 0.5, 0.014), '#8fb0d0', glow(0.5), { x: -15 + ((i * 37) % 300) / 10, y: ((i * 61) % 80) / 10, z: -12.2 - (i % 5) * 0.5, rz: 0.1 });
+  const m = b.build('#9fc4e8', 0.18);
+  m.receiveShadow = true;
+  g.add(m, on, sign({ text: 'ON AIR', color: '#ff5a4a', w: 2, h: 0.6, box: true }, 0, 6.1, -9.7, 1.6), halo(9, '#6a4a2a', 0, 4.6, -3.4), halo(4, '#7a1f1a', 0, 6.1, -9.5));
+  nightCity(g, 0, 3, -48);
+  return g;
+}
+(E as any).static = (phase: number): void => { airMat?.color.set(phase === 2 ? '#e8b46a' : '#d84a5a').multiplyScalar(phase === 2 ? 0.9 : 1.2); const s = E.app.stage; s.lamp.color.set(phase === 2 ? '#ffc88a' : '#ff7a8a'); s.key.color.set(phase === 2 ? '#ffe2c0' : '#ffc4cc'); };
+export const arena = (name: string): boolean => name in LOOKS || name in OPEN || name === 'backsky' || name === 'studio';
 export function hideArenas(): void { for (const g of sets.values()) g.visible = false; }
 export function showArena(name: string): void {
+  if (name === 'studio') {
+    if (!sets.has(name)) { const g = studioSet(true); E.app.stage.scene.add(g); sets.set(name, g); }
+    place('street');
+    const s = E.app.stage;
+    s.rainSet.visible = false;
+    s.hemi.intensity = 0.62; s.hemi.color.set('#8fa4c8'); s.key.color.set('#e8f0ff'); s.key.intensity = 2; s.lamp.color.set('#ffe0b0'); s.lamp.intensity = 52; s.lamp.position.set(0, 6, -2);
+    airMat!.color.set('#2f4a5a');
+    hideArenas();
+    sets.get(name)!.visible = true;
+    return;
+  }
   if (name === 'backsky') {
     if (!sets.has(name)) sets.set(name, backsky());
     place('street');

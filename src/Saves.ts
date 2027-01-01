@@ -17,7 +17,10 @@ export class Saves {
   private key(kind: 'story' | 'squad', n: number): string { return `eleventh.${kind}${n > 1 ? `.${n}` : ''}`; }
   use(n: number): void { write(ON, n); }
   load(n = this.on): Save {
-    const s = read(this.key('story', n)) ?? {};
+    const s = { ...(read(this.key('story', n)) ?? {}) };
+    // somebody who had played everything there was, and now there is more: the story goes on where it stopped
+    const more = s.done === true && s.started !== true && PARTS.some((p) => p.id === s.at) ? STAGES[STAGES.indexOf(s.at) + 1] : undefined;
+    if (more) { s.at = more; s.started = true; s.done = false; }
     return fresh({
       who: s.who === 'teo' ? 'teo' : 'mags', at: STAGES.includes(s.at) ? s.at : 'yard', kits: Math.max(1, Math.min(3, Number(s.kits) || 1)),
       seen: Array.isArray(s.seen) ? s.seen.filter((x: unknown) => typeof x === 'string') : [], done: s.done === true, started: s.started === true,

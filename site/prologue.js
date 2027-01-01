@@ -45698,7 +45698,13 @@ var Saves = class {
 		write(ON, n);
 	}
 	load(n = this.on) {
-		const s = read(this.key("story", n)) ?? {};
+		const s = { ...read(this.key("story", n)) ?? {} };
+		const more = s.done === true && s.started !== true && PARTS.some((p) => p.id === s.at) ? STAGES[STAGES.indexOf(s.at) + 1] : void 0;
+		if (more) {
+			s.at = more;
+			s.started = true;
+			s.done = false;
+		}
 		return fresh({
 			who: s.who === "teo" ? "teo" : "mags",
 			at: STAGES.includes(s.at) ? s.at : "yard",
